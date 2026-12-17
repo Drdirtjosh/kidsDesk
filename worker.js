@@ -603,7 +603,7 @@ async function checkAndIncrementRateCap(env, request, body, actionName, maxAllow
   if (email === MASTER_CREATOR_EMAIL || hasWonderfulPromoCode(body)) {
     return { allowed: true, bypass: true, promo: hasWonderfulPromoCode(body) ? "wonderful" : "", email: email || "promo_wonderful" };
   }
-  if (body && body.paidWithVoiceCredits === true && /^(hero_anchor|extract_character_dna|paid_book_job|paid_page_redraw)/.test(actionName)) {
+  if (body && body.paidWithVoiceCredits === true && /^(hero_anchor|extract_character_dna|paid_book_job|paid_book_script_draft|paid_page_redraw)/.test(actionName)) {
     maxAllowed = Math.max(Number(maxAllowed || 1), 16);
   }
 
@@ -840,35 +840,122 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
 // ============================================================================
 let _lastGeminiImageDiag = { code: "unknown", status: 0, detail: "" };
 
-async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4) {
+function escapeRawNewlinesInJsonStrings(src) {
+  let out = "";
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (esc) {
+      out += ch;
+      esc = false;
+      continue;
+    }
+    if (ch === "\\") {
+      out += ch;
+      esc = true;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = !inStr;
+      out += ch;
+      continue;
+    }
+    if (inStr && ch === "\n") {
+      out += "\\n";
+      continue;
+    }
+    if (inStr && ch === "\r") {
+      continue;
+    }
+    if (inStr && ch === "\t") {
+      out += " ";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function parseLooseJsonObject(rawTxt) {
+  if (!rawTxt || typeof rawTxt !== "string") return null;
+  let cleaned = rawTxt.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const candidates = [cleaned];
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+  }
+  for (const cand of candidates) {
+    try {
+      return JSON.parse(cand);
+    } catch (_) {
+      try {
+        return JSON.parse(escapeRawNewlinesInJsonStrings(cand));
+      } catch (_2) {}
+    }
+  }
+  return null;
+}
+
+async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null) {
   const apiKey = getGeminiKey(env);
   if (!apiKey) return null;
   bumpKidsDeskHqMetrics(env, { geminiCalls: 1 }).catch(() => {});
-  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.5-flash-lite"];
+  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+
   for (const modelId of textModels) {
-    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+    const is25 = modelId.startsWith("gemini-2.5");
+    const genCfg = {
+      temperature,
+      maxOutputTokens: 4096,
+      responseMimeType: "application/json"
+    };
+    if (responseSchema) genCfg.responseSchema = responseSchema;
+    if (is25) genCfg.thinkingConfig = { thinkingBudget: 0 };
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    let resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: "user", parts: userParts }],
-        generationConfig: {
-          temperature,
-          responseMimeType: "application/json"
-        }
+        generationConfig: genCfg
       })
     }).catch(() => null);
+
+    // Fallback without thinkingConfig/responseSchema if an endpoint rejects optional config fields
+    if (resp && resp.status === 400 && (is25 || responseSchema)) {
+      resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: userParts }],
+          generationConfig: { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" }
+        })
+      }).catch(() => null);
+    }
+
     if (!resp || !resp.ok) continue;
     const data = await resp.json().catch(() => null);
-    const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    if (!txt) continue;
-    try {
-      return JSON.parse(txt);
-    } catch (_) {
-      const m = txt.match(/\{[\s\S]*\}/);
-      if (m) {
-        try { return JSON.parse(m[0]); } catch (_2) {}
-      }
+    const allParts = data?.candidates?.[0]?.content?.parts || [];
+    // CRITICAL: Skip Gemini 2.5 `thought: true` parts so thinking prose in parts[0] never hides the real JSON in parts[1]!
+    const nonThoughtText = allParts
+      .filter((p) => p && !p.thought && typeof p.text === "string")
+      .map((p) => p.text)
+      .join("\n")
+      .trim();
+
+    const parsedPrimary = parseLooseJsonObject(nonThoughtText);
+    if (parsedPrimary) return parsedPrimary;
+
+    // Secondary scan across individual parts from last to first
+    for (let i = allParts.length - 1; i >= 0; i--) {
+      const pTxt = allParts[i] && typeof allParts[i].text === "string" ? allParts[i].text : "";
+      const parsedPart = parseLooseJsonObject(pTxt);
+      if (parsedPart) return parsedPart;
     }
   }
   return null;
@@ -1313,7 +1400,21 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
   ].filter(Boolean).join("\n");
 
-  let bookTitle = `${heroName}'s Adventure`;
+  function extractCleanCompanionShortName(rawComp) {
+    const s = String(rawComp || "").trim();
+    if (!s || /^just\s+/i.test(s)) return "";
+    // e.g. "A Friend (Boy — Miles)" -> "Miles", "A Pet Puppy (Biscuit)" -> "Biscuit"
+    const parenDash = s.match(/\((?:[^)]*[—\-:]\s*)([A-Za-z][A-Za-z0-9'\s-]{0,20})\)/);
+    if (parenDash && parenDash[1]) return parenDash[1].trim();
+    const parenSimple = s.match(/\(([A-Za-z][A-Za-z0-9'\s-]{0,18})\)/);
+    if (parenSimple && parenSimple[1] && !/^(boy|girl|kid|dog|cat|pet)$/i.test(parenSimple[1].trim())) {
+      return parenSimple[1].trim();
+    }
+    return s.replace(/^a\s+friend\s*/i, "").replace(/[()]/g, "").trim().slice(0, 22) || "their friend";
+  }
+
+  const cleanFriendShort = extractCleanCompanionShortName(storyCompanion);
+  let bookTitle = `${heroName}'s ${storySetting} Adventure`;
   let pages = [];
   let rawPanels = [];
 
@@ -1322,43 +1423,110 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     bookTitle = `${heroName} in ${anthSrc.title}`;
     pages = anthSrc.pages.slice(0, 6);
   } else if (isComic) {
+    const comicSchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        panels: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              speakerRole: { type: "STRING" },
+              dialogue: { type: "STRING" },
+              storyBeat: { type: "STRING" }
+            },
+            required: ["speakerRole", "dialogue", "storyBeat"]
+          }
+        }
+      },
+      required: ["title", "panels"]
+    };
     const comicAuthorJson = await callGeminiJson(
       env,
       `You are a master children's comic book writer crafting an original, funny, warm, kid-safe ${panelCount}-panel comic adventure for ${heroName} (age ${heroAge}). ` +
+      (cleanFriendShort ? `Refer to their companion naturally by name as "${cleanFriendShort}" (never include parenthetical labels in dialogue). ` : "") +
       `Honor EVERY detail of the child's setting, companions, and story plot below! ` +
       `Build a real story arc across all ${panelCount} panels (vivid arrival -> curious discovery or funny complication -> clever teamwork action -> joyful earned payoff). ` +
       `Write natural, punchy, expressive spoken dialogue (10–20 words per panel, never dry labels, and NEVER include 'Speaker:' prefixes inside dialogue). ` +
       `Assign speakerRole strictly from "hero" | "friend" | "orbie". ` +
       `Return JSON: { "title": "Exciting Comic Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence description of what happens visually in this panel" } ] }`,
       [{ text: fullCreativeBrief }],
-      0.62
+      0.62,
+      comicSchema
     );
-    bookTitle = String((comicAuthorJson && comicAuthorJson.title) || `${heroName} & the ${storySetting} Adventure`).trim();
-    rawPanels = (comicAuthorJson && Array.isArray(comicAuthorJson.panels)) ? comicAuthorJson.panels.slice(0, panelCount) : [];
+    bookTitle = String((comicAuthorJson && (comicAuthorJson.title || comicAuthorJson.bookTitle)) || `${heroName} & the ${storySetting} Adventure`).trim();
+    const candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
+    rawPanels = Array.isArray(candPanels) ? candPanels.slice(0, panelCount) : [];
   } else {
+    const storySchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        pages: {
+          type: "ARRAY",
+          items: { type: "STRING" }
+        }
+      },
+      required: ["title", "pages"]
+    };
     const storyAuthorJson = await callGeminiJson(
       env,
       `You are a beloved master children's picture-book author (in the warm, bouncy, imaginative tradition of Dr. Dirt's 'Stubborn Seed' & classic heirloom storybooks) writing a 5-page hardcover storybook for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
+      (cleanFriendShort ? `Refer to their companion naturally as "${cleanFriendShort}" (never print parenthetical form labels like "Boy —" inside the story text). ` : "") +
       `Honor 100% of the child's chosen setting, companions, and what the book is about! ` +
       `LITERARY CRAFT RULES:\n` +
       `1. Write exactly 5 rich hardcover story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n` +
-      `2. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by a blank line \n\n). Place character names (${heroName}, ${orbName}) inside the middle of lines rather than forcing awkward end-rhymes so every stanza reads aloud like a real published book!\n` +
+      `2. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${cleanFriendShort ? ", " + cleanFriendShort : ""}) inside the middle of lines rather than forcing awkward end-rhymes so every stanza reads aloud like a real published book!\n` +
       `3. Never lecture or sound preachy; weave any lesson naturally through joyful action, sensory details, and humor.\n` +
       `Return JSON: { "title": "Memorable Storybook Title", "pages": ["Page 1 two 4-line stanzas", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
       [{ text: fullCreativeBrief }],
-      0.62
+      0.62,
+      storySchema
     );
-    bookTitle = String((storyAuthorJson && storyAuthorJson.title) || `${heroName} and the Secret of ${storySetting}`).trim();
-    pages = (storyAuthorJson && Array.isArray(storyAuthorJson.pages))
-      ? storyAuthorJson.pages.map(p => String(typeof p === "string" ? p : (p && p.text) || "").trim()).filter(Boolean).slice(0, 5)
-      : [];
+    bookTitle = String((storyAuthorJson && (storyAuthorJson.title || storyAuthorJson.bookTitle)) || `${heroName}'s ${storySetting} Surprise`).trim();
+    const rawArr = (storyAuthorJson && (storyAuthorJson.pages || storyAuthorJson.storyPages || storyAuthorJson.spreads || storyAuthorJson.chapters)) || [];
+    if (Array.isArray(rawArr)) {
+      pages = rawArr.map((p) => {
+        if (typeof p === "string") return p.trim();
+        if (!p || typeof p !== "object") return "";
+        if (Array.isArray(p.stanzas)) return p.stanzas.map((s) => String(s || "").trim()).filter(Boolean).join("\n\n");
+        if (Array.isArray(p.lines)) return p.lines.map((s) => String(s || "").trim()).filter(Boolean).join("\n");
+        return String(p.text || p.content || p.poem || p.verse || "").trim();
+      }).filter(Boolean).slice(0, 5);
+    }
   }
 
+  // Zero-failure bespoke Story/Comic Author fallback if Gemini text API hits a transient 429/503 burst!
   if (!isComic && !pages.length) {
-    throw new Error("Story author could not draft pages right now — please tap Create to try again.");
+    const pal = cleanFriendShort || orbName;
+    const place = storySetting || "the sunny shore";
+    const plotLow = String(storyAbout || "a clever new invention").trim().replace(/\.$/, "");
+    bookTitle = `${heroName} and the Great ${place} Surprise`;
+    pages = [
+      `Out at ${place} where the bright morning shone,\nYoung ${heroName} had big plans they couldn't tackle alone.\nBeside them ${pal} carried gear in a stack,\nWhile ${orbName} floated cheering right over their back!\n\nThey laid out their sketches for ${plotLow.toLowerCase()},\nWith gizmos and widgets arranged on display.\nEvery bolt had a purpose, every wheel had a spin,\nAnd ${heroName} grinned wide as the fun could begin!`,
+      `Then whoosh came a rumble nobody had planned,\nA sudden commotion swept right cross the land!\nThe crowd looked around with a gasp and a shout,\nWondering how they would ever get out.\n\n"Hold steady!" called ${heroName}, taking aim with a smile,\nWhile ${pal} tightened gears in miraculous style.\nBright ${orbName} lit up like a lantern of blue,\n"Our wacky creation knows just what to do!"`,
+      `First ${heroName} flipped switches that wiggled and whirred,\nThe silliest clatter that anyone heard!\n Springs bounced like kangaroos, pulleys went ping,\nAs ${pal} held the lever and steadied the wing.\n\nAt first it rolled sideways and puffed out a bubble,\nWhich looked for a second like double the trouble!\nYet ${heroName} spotted why one little gear slipped,\nAnd anchored the latch right before the frame tipped.`,
+      `With one final click the contraption took flight,\nTurning chaos around into pure, cheering delight!\nThe silly design that had looked like a joke\nSaved everything smoothly in one clever stroke!\n\nHigh-fives echoed loudly as ${pal} gave a cheer,\nAnd ${orbName} spun loops in the warm, breezy air.\nEveryone gathered to marvel and see\nHow bold imagination had set the day free!`,
+      `As golden light settled all over ${place},\nA proud, happy grin shone on ${heroName}'s bright face.\nWith ${pal} right beside them and ${orbName} aglow,\nThey packed up their toolkit and got set to go.\n\nFor even the goofiest, wildest idea\nCan rescue the moment when teammates stay near.\nAnd ${heroName} headed homeward already inspired\nFor tomorrow's next project whenever required!`
+    ];
   }
   if (isComic && !rawPanels.length) {
-    throw new Error("Comic author could not draft panels right now — please tap Create to try again.");
+    const pal = cleanFriendShort || orbName;
+    const place = storySetting || "Adventure Bay";
+    const plotLow = String(storyAbout || "our wild new invention").trim().replace(/\.$/, "");
+    bookTitle = `${heroName}'s Big ${place} Invention!`;
+    const baseComic = [
+      { speakerRole: "hero", dialogue: `Alright ${pal}, ${place} is the coolest testing spot ever for ${plotLow.toLowerCase()}!`, storyBeat: `${heroName}, ${pal}, and ${orbName} arrive at ${place} carrying colorful parts and tools.` },
+      { speakerRole: cleanFriendShort ? "friend" : "orbie", dialogue: `Check out these spinning gears, ${heroName}—one press of this button and watch it go!`, storyBeat: `${pal} attaches a wacky oversized gadget while ${orbName} hovers excitedly.` },
+      { speakerRole: "orbie", dialogue: `Uh-oh! Heads up team, a giant runaway wave of trouble is heading right this way!`, storyBeat: `A sudden surprise problem appears across ${place} as everyone gasps.` },
+      { speakerRole: "hero", dialogue: `Quick, help me aim the main launcher—our silly gizmo might actually stop it!`, storyBeat: `${heroName} and ${pal} work together aiming their colorful contraption.` },
+      { speakerRole: cleanFriendShort ? "friend" : "hero", dialogue: `It's working! The spring-loaded catcher bounced everything right back into place!`, storyBeat: `The wacky invention activates in spectacular slapstick fashion and saves ${place}.` },
+      { speakerRole: "hero", dialogue: `Best team ever! Who knew our silliest idea would end up saving the whole day!`, storyBeat: `${heroName}, ${pal}, and ${orbName} celebrate together at ${place} under golden skies.` },
+      { speakerRole: "orbie", dialogue: `Everyone at ${place} is cheering—that deserves triple gold stars for teamwork!`, storyBeat: `Bystanders cheer while ${orbName} glows brightly above ${heroName} and ${pal}.` },
+      { speakerRole: "hero", dialogue: `Come on ${pal}, I already have an even funnier blueprint for tomorrow!`, storyBeat: `${heroName} and ${pal} high-five happily with their trusty invention.` }
+    ];
+    rawPanels = baseComic.slice(0, panelCount);
   }
 
   // PASS 2: DEDICATED MASTER PICTURE-BOOK ART DIRECTOR & SCENE COMPOSER
@@ -1471,7 +1639,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
 
   const heroRef = await loadR2ImageAsBase64Ref(env, heroAnchorUrl);
   const sc = sceneCards[idx] || {};
-  const orbieRef = sc.orbiePresent !== false ? await ensureIsolatedOrbieAnchorRef(env) : null;
+  const orbieRef = (sc.orbiePresent !== false && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
   const refs = [heroRef, orbieRef].filter(Boolean);
   const aspectRatio = isComic ? "1:1" : "3:4";
 
@@ -1789,8 +1957,34 @@ async function handlePaidBookJob(request, env, ctx) {
     });
   }
 
-  // POST: Start Paid Book Job OR Step Stateless Wave when D1/KV are unbound
+  // POST: Start Paid Book Job OR Paint a Single Unit (O(1) ~35KB request — zero cumulative base64 bloat!)
   const body = await request.json().catch(() => ({}));
+  if (body && body.action === "paint_single_unit" && body.jobId && body.wavePlan && Array.isArray(body.wavePlan.sceneCards)) {
+    const uJobId = String(body.jobId).slice(0, 48);
+    const uIdx = Number(body.unitIdx || 0);
+    const planObj = body.wavePlan;
+    if (uIdx < 0 || uIdx >= planObj.sceneCards.length) {
+      return jsonResponse({ ok: false, error: "Invalid unitIdx" }, 400);
+    }
+    try {
+      const paintedItem = await paintSingleWaveItem(env, uJobId, uIdx, planObj);
+      return jsonResponse({
+        ok: true,
+        jobId: uJobId,
+        status: "unit_painted",
+        unitIdx: uIdx,
+        totalUnits: planObj.sceneCards.length,
+        item: paintedItem
+      });
+    } catch (uErr) {
+      return jsonResponse({
+        ok: false,
+        jobId: uJobId,
+        unitIdx: uIdx,
+        error: String((uErr && uErr.message) || "Unit paint error").slice(0, 200)
+      }, 500);
+    }
+  }
   if (body && body.action === "step_wave" && body.jobId && body.waveState && body.waveState.__waveState) {
     const sJobId = String(body.jobId).slice(0, 48);
     await savePaidJobState(db, kv, sJobId, body.waveState.ownerEmail || "guest", {
@@ -1872,7 +2066,7 @@ async function handlePaidBookJob(request, env, ctx) {
         heroAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/hero_anchor.png`, ancGen);
       }
     }
-    await ensureIsolatedOrbieAnchorRef(env);
+    if (getR2(env)) await ensureIsolatedOrbieAnchorRef(env);
 
     // Run Pass 1 (Master Storybook/Comic Author) + Pass 2 (Dedicated Art Director & Companion Lock)
     const plan = await authorAndDirectPaidBookPlan(env, {
@@ -1911,6 +2105,21 @@ async function handlePaidBookJob(request, env, ctx) {
       stepLabel: firstStepLabel,
       resultObj: waveState
     });
+    const slimWavePlan = {
+      heroName,
+      orbName,
+      includeColoring,
+      isComic,
+      anthSrc,
+      dna,
+      dnaPrompt,
+      heroAnchorUrl,
+      bookTitle: plan.bookTitle,
+      pages: plan.pages,
+      sceneCards: plan.sceneCards,
+      companionVisualBlueprint: plan.companionVisualBlueprint,
+      worldVisualPalette: plan.worldVisualPalette
+    };
     return jsonResponse({
       ok: true,
       jobId,
@@ -1918,7 +2127,7 @@ async function handlePaidBookJob(request, env, ctx) {
       progressPct: 32,
       stepLabel: firstStepLabel,
       heroAnchorUrl,
-      waveState: (db || kv) ? undefined : waveState
+      wavePlan: slimWavePlan
     });
   } catch (err) {
     const errMsg = String((err && err.message) || "Book illustration pipeline error").slice(0, 220);
@@ -2752,13 +2961,15 @@ async function handleRedrawSinglePage(request, env) {
   const body = await request.json().catch(() => ({}));
   const bookId = String(body.bookId || "").trim();
   const pageIndex = Math.max(0, Number(body.pageIndex || 0));
+  const changeNotes = String(body.changeNotes || "").replace(/\s+/g, " ").trim().slice(0, 320);
   if (!bookId) return jsonResponse({ ok: false, error: "Missing bookId." }, 400);
   if (!getGeminiKey(env)) return jsonResponse({ ok: false, error: "Attach GEMINI_API_KEY on Worker." }, 503);
 
-  // Enforce max 1 free single-page redraw fix per paid book credit (with full bypass for Joshtheworstdad@gmail.com)
-  const cap = await checkAndIncrementRateCap(env, request, body, `paid_page_redraw_${bookId}`, 1, "lifetime_trial");
+  // Paid page changes (60 Voice Credits per page redraw, or active promo pass) allow up to 20 paid redraws/day
+  const maxRedraws = (body && body.paidWithVoiceCredits) ? 20 : 2;
+  const cap = await checkAndIncrementRateCap(env, request, body, `paid_page_redraw_${bookId}`, maxRedraws, "daily");
   if (!cap.allowed) {
-    return jsonResponse({ ok: false, error: "Your 1 free single-page redraw fix for this book credit has already been used." }, 429);
+    return jsonResponse({ ok: false, error: cap.reason || "Daily page redraw safety cap reached." }, 429);
   }
 
   const db = await ensureD1Schema(env);
@@ -2780,8 +2991,9 @@ async function handleRedrawSinglePage(request, env) {
   const longHairReminder = dna.hasLongHairLock
     ? " MANDATORY LONG-HAIR CHECK: Keep the hero's hair extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT cropped."
     : "";
-  const basePrompt = spec.scenePromptUsed ||
-    (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Fresh camera framing and lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder);
+  const changeDirective = changeNotes ? ` APPLY THESE REQUESTED ILLUSTRATION CHANGES CLEARLY: ${changeNotes}.` : " Fresh, improved camera framing and lively storybook staging.";
+  const basePrompt = (spec.scenePromptUsed ||
+    (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
 
   const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
   const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with crisp facial expression and natural hands.", refs, redrawAspect);
@@ -3341,7 +3553,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v33",
+        version: "v37",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -3352,7 +3564,7 @@ export default {
     }
     if (url.pathname === "/sw.js" && request.method === "GET") {
       const swCode = [
-        'const CACHE_NAME = "kidsdesk-pwa-v33-live";',
+        'const CACHE_NAME = "kidsdesk-pwa-v34-live";',
         'self.addEventListener("install", () => self.skipWaiting());',
         'self.addEventListener("activate", (e) => {',
         '  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.map((k) => k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))).then(() => self.clients.claim()));',
