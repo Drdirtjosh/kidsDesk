@@ -87,6 +87,11 @@ const FREE_AI_SPEAKERS = new Set([
 
 const ORBIE_ELEVENLABS_VOICE_ID = "KCQ1wApH6YWfIiTbVTjf";
 const MASTER_CREATOR_EMAIL = "joshtheworstdad@gmail.com";
+const MASTER_CREATOR_ALT_EMAIL = "joshthebestdad@gmail.com";
+function isMasterCreatorEmail(em) {
+  const clean = String(em || "").trim().toLowerCase();
+  return clean === MASTER_CREATOR_EMAIL || clean === MASTER_CREATOR_ALT_EMAIL;
+}
 
 // Flexible Binding Resolvers (works out-of-the-box across kidsDesk & withYou bindings)
 function getD1(env) { return (env && (env.KIDSDESK_DB || env.WITHYOU_DB || env.DB)) || null; }
@@ -115,7 +120,7 @@ function corsHeaders(extra = {}) {
   return Object.assign({
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization"
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email"
   }, extra);
 }
 
@@ -746,84 +751,164 @@ const LIGHT_CLASSROOM_ACTIONS = new Set([
   "spelling_sentence", "orbie_brain", "find_catalog_story", "kid_wish_log"
 ]);
 
+async function fetchUpstreamWithYouProfile(tok, env) {
+  if (!tok || (env && env.DISABLE_UPSTREAM_AUTH_FETCH)) return null;
+  const ctrl = new AbortController();
+  const tId = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000);
+  try {
+    const upRes = await fetch("https://alongwithyou.app/api/account/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tok}` },
+      body: JSON.stringify({ clientSyncedAt: Date.now() }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tId);
+    if (!upRes || !upRes.ok) return null;
+    const upData = await upRes.json().catch(() => null);
+    if (!upData || upData.ok === false) return null;
+    const upUser = (upData && upData.user && typeof upData.user === "object") ? upData.user : {};
+    const upFlags = (upData && upData.userFlags && typeof upData.userFlags === "object") ? upData.userFlags : {};
+    const upProf = (upData && (upData.serverProfile || upData.profile) && typeof (upData.serverProfile || upData.profile) === "object")
+      ? (upData.serverProfile || upData.profile)
+      : null;
+    if (!upProf && !upUser.email) return null;
+    const prof = upProf || {};
+    const bal = typeof prof.minutesBalance === "number"
+      ? Math.max(0, Math.floor(prof.minutesBalance))
+      : (typeof prof.voiceCredits === "number" ? Math.max(0, Math.floor(prof.voiceCredits)) : null);
+    const kde = (prof.kidsDeskEntitlements && typeof prof.kidsDeskEntitlements === "object") ? prof.kidsDeskEntitlements : {};
+    const passesT1 = Math.max(0, Math.floor(Number(prof.kidsBookPasses != null ? prof.kidsBookPasses : (kde.prepaidBookPassesT1 || 0))));
+    const passesT2 = Math.max(0, Math.floor(Number(prof.kidsTwinColoringPasses != null ? prof.kidsTwinColoringPasses : (kde.prepaidBookPassesT2 || 0))));
+    return {
+      upData,
+      upUser,
+      upFlags,
+      upProf: prof,
+      balance: bal,
+      passesT1,
+      passesT2
+    };
+  } catch (_) {
+    clearTimeout(tId);
+    return null;
+  }
+}
+
+async function pushUpstreamWithYouProfilePatch(tok, patchObj, env) {
+  if (!tok || !patchObj || (env && env.DISABLE_UPSTREAM_AUTH_FETCH)) return false;
+  const ctrl = new AbortController();
+  const tId = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 5000);
+  try {
+    const res = await fetch("https://alongwithyou.app/api/account/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tok}` },
+      body: JSON.stringify({ clientSyncedAt: Date.now(), profile: patchObj }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tId);
+    return Boolean(res && res.ok);
+  } catch (_) {
+    clearTimeout(tId);
+    return false;
+  }
+}
+
 async function resolveVerifiedAccount(request, body, env) {
+  const simulateCustomer = Boolean(body && body.simulateCustomerView);
   const tok = String((body && body.token) || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")).trim();
+  const rawHintEmail = String(
+    (body && (body.email || (body.user && body.user.email))) ||
+    request.headers.get("X-KidsDesk-Email") ||
+    ""
+  ).trim().toLowerCase();
+  const hintEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawHintEmail) ? rawHintEmail : "";
+
   if (body && body.adminPassword && env && env.ADMIN_PASSWORD && String(env.ADMIN_PASSWORD).trim() && body.adminPassword === env.ADMIN_PASSWORD) {
-    return { email: MASTER_CREATOR_EMAIL, isCreator: true, source: "admin_pw" };
+    return { email: MASTER_CREATOR_EMAIL, isCreator: !simulateCustomer, isRawAdmin: true, source: "admin_pw" };
   }
   if (!tok) return { email: "", isCreator: false, source: "none" };
 
   const kv = getEdgeKV(env);
+  const db = await ensureD1Schema(env);
+
+  if (db) {
+    const row = await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE token = ?").bind(tok).first().catch(() => null);
+    if (row && row.email) {
+      const em = String(row.email).trim().toLowerCase();
+      const rawAdmin = isMasterCreatorEmail(em) || Boolean(row.is_admin);
+      return { email: em, isCreator: !simulateCustomer && rawAdmin, isRawAdmin: rawAdmin, source: "d1", d1Row: row, token: tok };
+    }
+  }
+
   try {
     const sessRaw = (await kv.get(`session:${tok}`)) || (await kv.get(`auth_token:${tok}`));
     if (sessRaw) {
       const sess = typeof sessRaw === "string" ? JSON.parse(sessRaw) : sessRaw;
       if (sess && sess.email) {
         const em = String(sess.email).trim().toLowerCase();
-        return { email: em, isCreator: em === MASTER_CREATOR_EMAIL, source: "kv_session", token: tok };
+        const rawAdmin = isMasterCreatorEmail(em) || Boolean(sess.user && sess.user.isAdmin);
+        const d1ByEmail = db ? await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(em).first().catch(() => null) : null;
+        return { email: em, isCreator: !simulateCustomer && rawAdmin, isRawAdmin: rawAdmin, source: "kv_session", d1Row: d1ByEmail, token: tok };
       }
     }
   } catch (_) {}
 
-  const db = await ensureD1Schema(env);
-  if (db) {
-    const row = await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE token = ?").bind(tok).first().catch(() => null);
-    if (row && row.email) {
-      const em = String(row.email).trim().toLowerCase();
-      return { email: em, isCreator: em === MASTER_CREATOR_EMAIL || Boolean(row.is_admin), source: "d1", d1Row: row, token: tok };
-    }
-  }
-
-  // Check cached upstream alongwithyou.app session verification
   try {
     const cachedUp = await kv.get(`wy_sess_cache:${tok}`, "json").catch(() => null);
     if (cachedUp && cachedUp.email) {
-      const em = String(cachedUp.email).trim().toLowerCase();
+      const em = (cachedUp.email === "member@alongwithyou.app" && hintEmail) ? hintEmail : String(cachedUp.email).trim().toLowerCase();
+      const rawAdmin = isMasterCreatorEmail(em) || Boolean(cachedUp.isAdmin);
+      const d1ByEmail = db ? await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(em).first().catch(() => null) : null;
       return {
         email: em,
-        isCreator: em === MASTER_CREATOR_EMAIL || Boolean(cachedUp.isAdmin),
+        isCreator: !simulateCustomer && rawAdmin,
+        isRawAdmin: rawAdmin,
         source: "upstream_cached",
         upstreamBalance: cachedUp.upstreamBalance,
+        upstreamPassesT1: cachedUp.upstreamPassesT1,
+        upstreamPassesT2: cachedUp.upstreamPassesT2,
+        d1Row: d1ByEmail,
         token: tok
       };
     }
   } catch (_) {}
 
-  if (!(env && env.DISABLE_UPSTREAM_AUTH_FETCH)) {
-    const ctrl = new AbortController();
-    const tId = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500);
-    try {
-      const upRes = await fetch("https://alongwithyou.app/api/account/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tok}` },
-        body: JSON.stringify({ clientSyncedAt: Date.now() }),
-        signal: ctrl.signal
-      });
-      clearTimeout(tId);
-      if (upRes && upRes.ok) {
-        const upData = await upRes.json().catch(() => null);
-        const upUser = upData && upData.user;
-        const upProf = (upData && (upData.serverProfile || upData.profile)) || {};
-        if (upUser && upUser.email) {
-          const em = String(upUser.email).trim().toLowerCase();
-          const bal = typeof upProf.minutesBalance === "number" ? upProf.minutesBalance : (typeof upProf.voiceCredits === "number" ? upProf.voiceCredits : null);
-          await kv.put(`wy_sess_cache:${tok}`, JSON.stringify({
-            email: em,
-            isAdmin: Boolean(upUser.isAdmin),
-            upstreamBalance: bal
-          }), { expirationTtl: 600 }).catch(() => {});
-          return {
-            email: em,
-            isCreator: em === MASTER_CREATOR_EMAIL || Boolean(upUser.isAdmin),
-            source: "upstream_live",
-            upstreamBalance: bal,
-            token: tok
-          };
-        }
-      }
-    } catch (_) {
-      clearTimeout(tId);
+  const upLive = await fetchUpstreamWithYouProfile(tok, env);
+  if (upLive) {
+    const em = String(
+      upLive.upUser.email ||
+      upLive.upProf.email ||
+      (upLive.upProf.user && upLive.upProf.user.email) ||
+      hintEmail ||
+      "member@alongwithyou.app"
+    ).trim().toLowerCase();
+    const rawAdmin = isMasterCreatorEmail(em) || Boolean(upLive.upUser.isAdmin || upLive.upFlags.isAdmin);
+    await kv.put(`wy_sess_cache:${tok}`, JSON.stringify({
+      email: em,
+      isAdmin: rawAdmin,
+      upstreamBalance: upLive.balance,
+      upstreamPassesT1: upLive.passesT1,
+      upstreamPassesT2: upLive.passesT2
+    }), { expirationTtl: 300 }).catch(() => {});
+    if (em && em !== "member@alongwithyou.app") {
+      await kv.put(`session:${tok}`, JSON.stringify({
+        email: em,
+        user: { email: em, name: upLive.upUser.name || upLive.upProf.name || "Parent", isAdmin: rawAdmin, isVip: Boolean(rawAdmin || upLive.upFlags.isVip) }
+      }), { expirationTtl: 60 * 60 * 24 * 30 }).catch(() => {});
     }
+    const d1ByEmail = (db && em) ? await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(em).first().catch(() => null) : null;
+    return {
+      email: em,
+      isCreator: !simulateCustomer && rawAdmin,
+      isRawAdmin: rawAdmin,
+      source: "upstream_live",
+      upstreamBalance: upLive.balance,
+      upstreamPassesT1: upLive.passesT1,
+      upstreamPassesT2: upLive.passesT2,
+      upstreamProfile: upLive.upProf,
+      d1Row: d1ByEmail,
+      token: tok
+    };
   }
 
   return { email: "", isCreator: false, source: "unverified" };
@@ -984,20 +1069,25 @@ async function checkAndIncrementRateCap(env, request, body, actionName, maxAllow
 async function handleAuthorizeSpend(request, env) {
   const body = await request.json().catch(() => ({}));
   const action = String(body.action || "book_unlock").trim();
-  const method = String(body.method || "voice_credits").trim();
+  let method = String(body.method || "voice_credits").trim();
+  const explicitSpendMethod = Boolean(body.explicitSpendMethod);
   const tier = body.tier === "tier2_699" ? "tier2_699" : "tier1_499";
   const acc = await resolveVerifiedAccount(request, body, env);
   const kv = getEdgeKV(env);
   const db = await ensureD1Schema(env);
 
-  // 1. Creator bypass
-  if (acc.isCreator) {
+  if (method === "creator_bypass" && !acc.isCreator && body.fallbackMethod) {
+    method = String(body.fallbackMethod).trim();
+  }
+
+  // 1. Creator bypass (only when Creator requested bypass or didn't explicitly ask to test a Pass / Voice Credits!)
+  if (acc.isCreator && action !== "promo_verify" && (method === "creator_bypass" || !explicitSpendMethod)) {
     const kind = action === "char_change" ? "char_change" : (action === "page_redraw" ? "page_redraw" : (action === "sibling_create" ? "sibling_create" : (action === "sibling_reuse" ? "sibling_reuse" : "book_session")));
     const spendPassToken = await mintSpendPassToken(env, {
       kind,
       tier,
       method: "creator_bypass",
-      email: MASTER_CREATOR_EMAIL,
+      email: acc.email || MASTER_CREATOR_EMAIL,
       creditsCharged: 0
     });
     return jsonResponse({ ok: true, spendPassToken, chargedCredits: 0, serverDeducted: false });
@@ -1025,15 +1115,14 @@ async function handleAuthorizeSpend(request, env) {
       }
     }
     if (!promoOk) {
-      return jsonResponse({ ok: false, error: "Code not recognized — check spelling or unlock with Voice Credits." }, 403);
+      return jsonResponse({ ok: false, error: "Code not recognized — check spelling or unlock with your Book Pass or Voice Credits." }, 403);
     }
     if (action === "promo_verify") {
       return jsonResponse({ ok: true, promoValid: true, promoPassToken });
     }
 
-    // Enforce safe daily promo rate caps so a leaked promo code can NEVER drain the API wallet
     const promoBucket = action === "book_unlock" ? "promo_book_unlock_daily" : "promo_art_adjust_daily";
-    const promoMax = action === "book_unlock" ? 3 : 8;
+    const promoMax = action === "book_unlock" ? 25 : 50;
     const pCap = await checkAndIncrementRateCap(env, request, body, promoBucket, promoMax, "daily");
     if (!pCap.allowed) {
       return jsonResponse({ ok: false, error: `Daily Free Pass safety limit (${promoMax}/day) reached. Please try again tomorrow!` }, 429);
@@ -1046,34 +1135,41 @@ async function handleAuthorizeSpend(request, env) {
       email: acc.email || "promo_guest",
       creditsCharged: 0,
       maxUnits: tier === "tier2_699" ? 20 : 12,
-      exp: Date.now() + (kind === "book_session" ? 86400 * 1000 : 1800 * 1000)
+      exp: Date.now() + (kind === "book_session" ? 86400 * 1000 : 3600 * 1000)
     });
     return jsonResponse({ ok: true, spendPassToken, promoPassToken, chargedCredits: 0, serverDeducted: false });
   }
 
   // 3. Prepaid Square / Gift Book Pass unlock
   if (action === "book_unlock" && method === "prepaid_pass") {
-    const passCap = await checkAndIncrementRateCap(env, request, body, "prepaid_pass_book_daily", 12, "daily");
+    const passCap = await checkAndIncrementRateCap(env, request, body, "prepaid_pass_book_daily", 24, "daily");
     if (!passCap.allowed) return jsonResponse({ ok: false, error: passCap.reason }, 429);
 
     let serverPassDeducted = false;
+    let nextPassesT1 = undefined;
+    let nextPassesT2 = undefined;
     if (acc.email) {
-      // Deduct from server profile if stored locally in D1 or KV
       if (db && acc.d1Row) {
         const prof = acc.d1Row.profile_json ? JSON.parse(acc.d1Row.profile_json) : {};
         const t2 = Math.max(0, Number(prof.kidsTwinColoringPasses || (prof.kidsDeskEntitlements && prof.kidsDeskEntitlements.prepaidBookPassesT2) || 0));
         const t1 = Math.max(0, Number(prof.kidsBookPasses || (prof.kidsDeskEntitlements && prof.kidsDeskEntitlements.prepaidBookPassesT1) || 0));
         if (tier === "tier2_699" && t2 > 0) {
-          prof.kidsTwinColoringPasses = t2 - 1;
-          if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = t2 - 1;
+          nextPassesT2 = t2 - 1;
+          nextPassesT1 = t1;
+          prof.kidsTwinColoringPasses = nextPassesT2;
+          if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = nextPassesT2;
           serverPassDeducted = true;
         } else if (tier !== "tier2_699" && (t1 > 0 || t2 > 0)) {
           if (t1 > 0) {
-            prof.kidsBookPasses = t1 - 1;
-            if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT1 = t1 - 1;
+            nextPassesT1 = t1 - 1;
+            nextPassesT2 = t2;
+            prof.kidsBookPasses = nextPassesT1;
+            if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT1 = nextPassesT1;
           } else {
-            prof.kidsTwinColoringPasses = t2 - 1;
-            if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = t2 - 1;
+            nextPassesT1 = t1;
+            nextPassesT2 = t2 - 1;
+            prof.kidsTwinColoringPasses = nextPassesT2;
+            if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = nextPassesT2;
           }
           serverPassDeducted = true;
         }
@@ -1088,15 +1184,37 @@ async function handleAuthorizeSpend(request, env) {
         const t1 = Math.max(0, Number(uRec.profile.kidsBookPasses || 0));
         if (tier === "tier2_699" && t2 > 0) {
           uRec.profile.kidsTwinColoringPasses = t2 - 1;
+          nextPassesT2 = t2 - 1;
           serverPassDeducted = true;
         } else if (tier !== "tier2_699" && (t1 > 0 || t2 > 0)) {
-          if (t1 > 0) uRec.profile.kidsBookPasses = t1 - 1;
-          else uRec.profile.kidsTwinColoringPasses = t2 - 1;
+          if (t1 > 0) { uRec.profile.kidsBookPasses = t1 - 1; nextPassesT1 = t1 - 1; }
+          else { uRec.profile.kidsTwinColoringPasses = t2 - 1; nextPassesT2 = t2 - 1; }
           serverPassDeducted = true;
         }
         if (serverPassDeducted) {
           uRec.updatedAt = Date.now();
           await kv.put(`user:${acc.email}`, JSON.stringify(uRec));
+        }
+      }
+      if (!serverPassDeducted && acc.token && !acc.token.startsWith("kdtok_")) {
+        const upLive = acc.upstreamProfile ? { passesT1: acc.upstreamPassesT1 || 0, passesT2: acc.upstreamPassesT2 || 0 } : await fetchUpstreamWithYouProfile(acc.token, env);
+        if (upLive) {
+          const t1 = Math.max(0, Number(upLive.passesT1 || 0));
+          const t2 = Math.max(0, Number(upLive.passesT2 || 0));
+          const patch = {};
+          if (tier === "tier2_699" && t2 > 0) {
+            patch.kidsTwinColoringPasses = t2 - 1;
+            nextPassesT2 = t2 - 1;
+            serverPassDeducted = true;
+          } else if (tier !== "tier2_699" && (t1 > 0 || t2 > 0)) {
+            if (t1 > 0) { patch.kidsBookPasses = t1 - 1; nextPassesT1 = t1 - 1; }
+            else { patch.kidsTwinColoringPasses = t2 - 1; nextPassesT2 = t2 - 1; }
+            serverPassDeducted = true;
+          }
+          if (serverPassDeducted) {
+            await pushUpstreamWithYouProfilePatch(acc.token, patch, env);
+            await kv.delete(`wy_sess_cache:${acc.token}`).catch(() => {});
+          }
         }
       }
     }
@@ -1110,10 +1228,17 @@ async function handleAuthorizeSpend(request, env) {
       maxUnits: tier === "tier2_699" ? 20 : 12,
       exp: Date.now() + 86400 * 1000
     });
-    return jsonResponse({ ok: true, spendPassToken, chargedCredits: 0, serverPassDeducted });
+    return jsonResponse({
+      ok: true,
+      spendPassToken,
+      chargedCredits: 0,
+      serverPassDeducted,
+      remainingPassesT1: nextPassesT1,
+      remainingPassesT2: nextPassesT2
+    });
   }
 
-  // 4. Paid Voice Credits (book_unlock: 350 / 480 / 130 upgrade; char_change: 45; page_redraw: 60)
+  // 4. Paid Voice Credits (book_unlock: 350 / 480 / 130 upgrade; char_change: 35; page_redraw: 60)
   if (!acc.email) {
     return jsonResponse({
       ok: false,
@@ -1130,16 +1255,27 @@ async function handleAuthorizeSpend(request, env) {
     }
   }
 
-  const paidCap = await checkAndIncrementRateCap(env, request, body, `paid_spend_${action}`, 24, "daily");
+  const paidCap = await checkAndIncrementRateCap(env, request, body, `paid_spend_${action}`, 30, "daily");
   if (!paidCap.allowed) return jsonResponse({ ok: false, error: paidCap.reason }, 429);
 
   let serverDeducted = false;
   let remainingCredits = undefined;
 
-  // Deduct atomically on server when account exists in D1 or KV; verify upstream balance otherwise
+  // Refresh live upstream balance if user is signed in with an alongwithyou.app token so newly purchased credits are always available
+  let liveUpstreamBal = typeof acc.upstreamBalance === "number" ? acc.upstreamBalance : null;
+  if (acc.token && !acc.token.startsWith("kdtok_") && (liveUpstreamBal === null || liveUpstreamBal < requiredCredits)) {
+    const freshUp = await fetchUpstreamWithYouProfile(acc.token, env);
+    if (freshUp && typeof freshUp.balance === "number") {
+      liveUpstreamBal = freshUp.balance;
+    }
+  }
+
   if (db && acc.d1Row) {
     const prof = acc.d1Row.profile_json ? JSON.parse(acc.d1Row.profile_json) : { minutesBalance: 0, voiceCredits: 0 };
-    const curBal = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+    let curBal = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+    if (typeof liveUpstreamBal === "number" && liveUpstreamBal > curBal) {
+      curBal = liveUpstreamBal;
+    }
     if (curBal < requiredCredits) {
       return jsonResponse({
         ok: false,
@@ -1159,7 +1295,10 @@ async function handleAuthorizeSpend(request, env) {
 
   const kvUser = await kv.get(`user:${acc.email}`, "json").catch(() => null);
   if (kvUser && kvUser.profile) {
-    const curKvBal = Math.max(0, Math.floor(Number(kvUser.profile.minutesBalance != null ? kvUser.profile.minutesBalance : (kvUser.profile.voiceCredits || 0))));
+    let curKvBal = Math.max(0, Math.floor(Number(kvUser.profile.minutesBalance != null ? kvUser.profile.minutesBalance : (kvUser.profile.voiceCredits || 0))));
+    if (typeof liveUpstreamBal === "number" && liveUpstreamBal > curKvBal) {
+      curKvBal = liveUpstreamBal;
+    }
     if (!serverDeducted && curKvBal < requiredCredits) {
       return jsonResponse({
         ok: false,
@@ -1178,16 +1317,26 @@ async function handleAuthorizeSpend(request, env) {
     serverDeducted = true;
   }
 
-  if (!serverDeducted && typeof acc.upstreamBalance === "number") {
-    if (acc.upstreamBalance < requiredCredits) {
+  if (!serverDeducted && typeof liveUpstreamBal === "number") {
+    if (liveUpstreamBal < requiredCredits) {
       return jsonResponse({
         ok: false,
         needsCredits: true,
-        available: acc.upstreamBalance,
+        available: liveUpstreamBal,
         required: requiredCredits,
-        error: `Need ${requiredCredits} Voice Credits (${acc.upstreamBalance} available).`
+        error: `Need ${requiredCredits} Voice Credits (${liveUpstreamBal} available).`
       }, 402);
     }
+    remainingCredits = liveUpstreamBal - requiredCredits;
+    serverDeducted = true;
+  }
+
+  if (acc.token && !acc.token.startsWith("kdtok_") && typeof remainingCredits === "number") {
+    await pushUpstreamWithYouProfilePatch(acc.token, {
+      minutesBalance: remainingCredits,
+      voiceCredits: remainingCredits
+    }, env);
+    await kv.delete(`wy_sess_cache:${acc.token}`).catch(() => {});
   }
 
   const kind = action === "char_change" ? "char_change" : (action === "page_redraw" ? "page_redraw" : (action === "sibling_create" ? "sibling_create" : (action === "sibling_reuse" ? "sibling_reuse" : "book_session")));
@@ -1295,8 +1444,8 @@ async function handleFreeTTS(request, env, ctx) {
   const text = cleanSpeechInput(body.text);
   if (!text) return jsonResponse({ error: "Missing text." }, 400);
 
-  const rawSpeaker = String(body.speaker || body.voiceId || "asteria").trim().toLowerCase().replace(/^cf_/, "");
-  const speaker = FREE_AI_SPEAKERS.has(rawSpeaker) ? rawSpeaker : "asteria";
+  const rawSpeaker = String(body.speaker || body.voiceId || "luna").trim().toLowerCase().replace(/^cf_/, "");
+  const speaker = FREE_AI_SPEAKERS.has(rawSpeaker) ? rawSpeaker : "luna";
 
   const cache = caches.default;
   const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -1381,7 +1530,17 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
   const text = cleanSpeechInput(body.text);
   if (!text) return jsonResponse({ error: "Missing text." }, 400);
 
-  const requestedVoice = String(body.voiceId || ORBIE_ELEVENLABS_VOICE_ID).trim() || ORBIE_ELEVENLABS_VOICE_ID;
+  const rawRequested = String(body.voiceId || "").trim();
+  // Default Orbie always uses Original Free Voice ("luna" via Deepgram Aura-2) at $0.00 ElevenLabs cost!
+  if (!rawRequested || rawRequested === "cf_luna" || rawRequested === "luna" || rawRequested === "el_orbie" || rawRequested === ORBIE_ELEVENLABS_VOICE_ID) {
+    const freeProxyReq = new Request(request.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, speaker: "luna", voiceId: "cf_luna" })
+    });
+    return handleFreeTTS(freeProxyReq, env, ctx);
+  }
+  const requestedVoice = rawRequested.replace(/^custom_el_/, "");
   const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
   const hash = await sha256Hex(`v4-book-hd|el|${requestedVoice}|${normText}`);
   const r2AudioKey = `tts/v4-book-hd/el/${requestedVoice}/${hash}.mp3`;
@@ -1479,15 +1638,7 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
     return jsonResponse({ error: "Custom family voice temporarily unavailable.", fallback: true }, 503);
   }
 
-  // Seamless fallback to R2-cached Deepgram Aura-2 (`amalthea` expressive story voice) when ElevenLabs key is absent!
-  if (env && env.AI) {
-    const proxyReq = new Request(request.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, speaker: "amalthea" })
-    });
-    return handleFreeTTS(proxyReq, env, ctx);
-  }
+  // Strict Orbie ElevenLabs-only policy: NEVER masquerade Deepgram Aura-2 (`amalthea`) as Orbie on `/api/tts`!
 
   return jsonResponse({ error: "TTS service unconfigured.", fallback: true }, 503);
 }
@@ -1989,6 +2140,46 @@ const ILLUSTRATION_STYLE_SPECS = {
     directorCraftNote: "handcrafted stop-motion sculpted polymer clay and cozy felted-wool miniature diorama textures",
     pageStyleLock:
       "Charming handcrafted stop-motion children's storybook diorama made of sculpted matte polymer clay and cozy stitched wool-felt textures, warm tilt-shift miniature studio lighting, rich foreground/midground/background depth, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  anime_storybook: {
+    id: "anime_storybook",
+    label: "Storybook Gouache Anime",
+    anchorStyleClause: "Wholesome all-ages Japanese storybook animation character design with fine organic warm-sepia ink lineart, soft gouache and watercolor shading, authentic skull-and-socket anime eye construction (natural 4.5-to-5.5-heads-tall child proportions), and modest everyday children's adventure attire (if wearing traditional kimono/yukata, strictly wrap left collar over right forming a lowercase y).",
+    directorCraftNote: "wholesome all-ages Japanese pastoral storybook animation with lush hand-painted gouache and watercolor bijutsu backgrounds, warm sepia ink linework, and dappled natural light",
+    pageStyleLock:
+      "Wholesome all-ages Japanese pastoral storybook animation key visual with lush hand-painted gouache and watercolor background art (sunlit clouds, timber, botanical depth), fine organic warm-sepia ink linework, authentic natural child proportions and grounded expressive anime eyes with brow-and-socket depth, modest everyday kid clothing (if kimono/yukata appears, strictly wrap wearer's left over right forming a lowercase y; strictly NO adult/fanservice styling), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+  },
+  anime_cel: {
+    id: "anime_cel",
+    label: "Adventure Cel Anime",
+    anchorStyleClause: "Wholesome all-ages 2D Japanese TV cel-animation youth adventure character design with crisp dark sen-ga ink outlines, flat quantized two-tone hard cel shadows (zero muddy airbrushing), natural 5.5-to-6.5-heads-tall youth proportions, grounded expressive anime eyes, and modest practical explorer clothing.",
+    directorCraftNote: "crisp 2D Japanese cel-animation key visual with dark sen-ga ink outlines, flat two-tone hard cel shadows, bright rim lighting, and dynamic camera angles",
+    pageStyleLock:
+      "Crisp all-ages 2D Japanese cel-animation adventure key visual with clean dark sen-ga ink outlines, quantized flat two-tone hard cel shading (zero plastic 3D airbrushing), bright golden rim lighting, dynamic wide and low-angle camera framing, wholesome youth protagonist in modest everyday adventure gear (strictly NO fanservice or mature styling), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+  },
+  anime_kodomo: {
+    id: "anime_kodomo",
+    label: "Cozy Kodomo Chibi",
+    anchorStyleClause: "Wholesome Japanese kodomo children's picture-book anime character design using authentic 2.5-heads-tall rounded chibi child proportions, soft thick rounded warm-brown outlines, cheerful flat readable colors, and cozy modest kid clothes.",
+    directorCraftNote: "wholesome Japanese kodomo picture-book chibi illustration (2.5 heads tall) with soft rounded warm outlines, bright flat colors, and cozy uncluttered rooms/gardens",
+    pageStyleLock:
+      "Wholesome Japanese kodomo children's picture-book anime illustration with authentic 2.5-heads-tall rounded chibi child proportions, soft slightly thick rounded warm-brown ink outlines, bright flat high-readability colors, simple cozy uncluttered storybook background, joyful friendly expressions, modest kid outfit, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+  },
+  manga_bw: {
+    id: "manga_bw",
+    label: "Classic B&W Ink Manga",
+    anchorStyleClause: "Authentic all-ages black-and-white Japanese manga character illustration in pure crisp #000000 black G-pen ink with 60-line halftone screentone dot shading on pure #FFFFFF white paper, clean child proportions, and modest everyday outfit (strictly monochrome ink, zero color, zero kanji/text).",
+    directorCraftNote: "authentic all-ages black-and-white Japanese manga manuscript craft with expressive G-pen thick-to-thin black ink lines, crisp 60-line halftone screentone dots, solid black beta contrast, and pure #FFFFFF white paper",
+    pageStyleLock:
+      "Authentic all-ages black-and-white Japanese manga panel illustration on pure crisp #FFFFFF white paper: expressive traditional G-pen black ink line-weight variation, fine Maru-pen environmental detail, crisp 60-line black halftone screentone dot shading, clean solid black fills, subtle radial focus lines on peak discoveries, wholesome child proportions in modest clothing (kimono strictly left-over-right y-wrap if worn; strictly NO horror gore and NO fanservice), clean five-fingered hands, pure monochrome black ink on white, ZERO grey watercolor smudge, ZERO text, ZERO letters, ZERO kanji, ZERO sound-effect letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  manga_color: {
+    id: "manga_color",
+    label: "Full-Color Manga",
+    anchorStyleClause: "Wholesome all-ages full-color Japanese manga character illustration with crisp expressive G-pen dark ink linework, vibrant two-tone cel color fills, natural child proportions, and modest everyday adventure clothes.",
+    directorCraftNote: "wholesome all-ages full-color Japanese manga panel art with crisp G-pen ink linework, vibrant cel color blocks, and dynamic manga framing",
+    pageStyleLock:
+      "Wholesome all-ages full-color Japanese manga panel illustration with expressive G-pen dark ink linework, vibrant clean two-tone cel color fills, lively manga camera perspective, modest everyday kid attire (strictly NO fanservice), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO sound-effect letters, ZERO speech bubbles, ZERO watermarks."
   }
 };
 
@@ -2176,19 +2367,22 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const {
     heroName, heroAge, heroGrade, orbName, friendLabel,
     isComic, panelCount, dnaPrompt, anthSrc,
-    storyFormatLabel, storyVibe, storySetting, storyCompanion, storyAbout, fullStoryIdea,
+    storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea,
     artStyle, customSibling, writingStyle
   } = planOpts;
   const styleSpec = resolveIllustrationStyleSpec(artStyle);
-  const useRhyming = (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || "")));
+  const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color");
+  const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo");
+  const useRhyming = !isComic && !isAnimeStyle && ((styleSpec.id === "storybook") || (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || ""))));
 
   const fullCreativeBrief = [
-    `Book Format & Vibe: ${storyFormatLabel} (${storyVibe})`,
+    `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel} (${storyVibe})`,
     `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
-    `Floating Companion Orb: ${orbName} (smooth glowing sky-blue floating helper sphere)`,
-    `Where the Book Happens: ${storySetting}`,
+    `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
+    `Where & Sky Atmosphere: ${storySetting}`,
     `Who Joins ${heroName} & ${orbName}: ${storyCompanion}`,
-    `What the Book Is About: ${storyAbout}`,
+    storyProp ? `Signature Pocket Item / Gear Carried by ${heroName}: ${storyProp}` : "",
+    `Story Spark & Heart: ${storyAbout}`,
     fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
   ].filter(Boolean).join("\n");
 
@@ -2226,7 +2420,8 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
             properties: {
               speakerRole: { type: "STRING" },
               dialogue: { type: "STRING" },
-              storyBeat: { type: "STRING" }
+              storyBeat: { type: "STRING" },
+              manpu: { type: "STRING" }
             },
             required: ["speakerRole", "dialogue", "storyBeat"]
           }
@@ -2234,15 +2429,19 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       },
       required: ["title", "panels"]
     };
+    const mangaAuthorNote = isMangaStyle
+      ? `AUTHENTIC ALL-AGES JAPANESE MANGA PACING: Structure the ${panelCount} panels using classic 4-beat Kishotenketsu flow (Ki setup -> Sho bond -> 1 quiet atmospheric Ma reaction panel starting with "... " -> Ten surprising discovery/twist without forced scary villains -> Ketsu warm payoff). Write natural English dialogue (STRICTLY ZERO cringey/broken romaji like 'kawaii desu' or 'senpai'). Set optional 'manpu' emotion icon to "none" on most panels and use "sparkle" (wonder), "sweat" (awkward uh-oh), or "idea" (aha!) on at most 2 panels total. `
+      : `Build a lively Sunday-comic story arc across all ${panelCount} panels (vivid arrival -> curious discovery or funny complication -> clever teamwork action -> joyful earned payoff). Set 'manpu' to "none". `;
     const comicAuthorJson = await callGeminiJson(
       env,
-      `You are a master children's comic book writer crafting an original, funny, warm, kid-safe ${panelCount}-panel comic adventure for ${heroName} (age ${heroAge}). ` +
+      `You are a master children's ${isMangaStyle ? "manga" : "comic book"} writer crafting an original, warm, kid-safe ${panelCount}-panel adventure for ${heroName} (age ${heroAge}). ` +
       (cleanFriendShort ? `Refer to their companion naturally by name as "${cleanFriendShort}" (never include parenthetical labels in dialogue). ` : "") +
-      `Honor EVERY detail of the child's setting, companions, and story plot below! ` +
-      `Build a real story arc across all ${panelCount} panels (vivid arrival -> curious discovery or funny complication -> clever teamwork action -> joyful earned payoff). ` +
-      `Write natural, punchy, expressive spoken dialogue (10–20 words per panel, never dry labels, and NEVER include 'Speaker:' prefixes inside dialogue). ` +
+      (storyProp ? `Weave ${heroName}'s signature item (${storyProp}) naturally into the action! ` : "") +
+      `Honor EVERY detail of the child's setting, sky mood, companions, gear, and story spark below! ` +
+      mangaAuthorNote +
+      `Write natural, punchy, expressive spoken dialogue (8–18 words per panel, never dry labels, and NEVER include 'Speaker:' prefixes inside dialogue). ` +
       `Assign speakerRole strictly from "hero" | "friend" | "orbie". ` +
-      `Return JSON: { "title": "Exciting Comic Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence description of what happens visually in this panel" } ] }`,
+      `Return JSON: { "title": "Exciting Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence visual action description", "manpu": "none" } ] }`,
       [{ text: fullCreativeBrief }],
       0.62,
       comicSchema
@@ -2262,19 +2461,34 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       },
       required: ["title", "pages"]
     };
-    const storyStyleCraftRule = useRhyming
-      ? `2. RHYMING BOOK MODE REQUESTED: Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${cleanFriendShort ? ", " + cleanFriendShort : ""}) inside the middle of lines rather than forcing awkward end-rhymes!\n`
-      : `2. NORMAL STORY PROSE MODE (DEFAULT — STRICTLY NO RHYMING): Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \\n\\n (approx 55–85 words per page, natural expressive sentences and dialogue — strictly DO NOT write rhyming couplets or poems!).\n`;
+    let arcRule = `1. Write exactly 5 rich illustrated story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n`;
+    let storyStyleCraftRule = "";
+    if (useRhyming) {
+      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${cleanFriendShort ? ", " + cleanFriendShort : ""}) strictly inside the MIDDLE of lines rather than forcing awkward end-rhymes!\n`;
+    } else if (styleSpec.id === "anime_storybook") {
+      arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki - Introduction): Gentle sensory arrival in the world; Page 2 (Sho - Bond): Deepening friendship and noticing small wonders with ${storyProp || "their gear"}; Page 3 (Ma - Quiet Breathing Page): One calm, atmospheric sensory pause (rain tapping leaves, wind across grass, lantern glow, a quiet moment before discovery—keep Page 3 to 25–42 peaceful sensory words); Page 4 (Ten - Unexpected Discovery/Perspective Shift): A wondrous surprise or realization (relying on contrast and curiosity rather than an angry bad guy); Page 5 (Ketsu - Harmony): Warm reconciliation and comfort.\n`;
+      storyStyleCraftRule = `2. NATURAL ENGLISH ANIME STORYBOOK PROSE: Write warm, evocative English prose (2 short paragraphs per page separated by \\n\\n; STRICTLY NO rhyming couplets and STRICTLY ZERO gratuitous/broken Japanese romaji like 'kawaii' or 'senpai').\n`;
+    } else if (styleSpec.id === "anime_cel") {
+      arcRule = `1. AUTHENTIC 5-SCENE ANIME EPISODE ARC: Page 1: Cinematic episode opening & goal; Page 2: Energetic exploration using ${storyProp || "their gear"}; Page 3: Brief atmospheric Ma hush/suspense beat right before the turning point; Page 4: Dynamic teamwork breakthrough (Ten twist); Page 5: Earned victory & warm closing horizon beat hinting at future adventures.\n`;
+      storyStyleCraftRule = `2. CRISP ANIME EPISODE PROSE: Write 2 vivid, energetic prose paragraphs per page (50–75 words per page, natural English dialogue, STRICTLY NO rhyming and ZERO broken romaji).\n`;
+    } else if (styleSpec.id === "anime_kodomo") {
+      storyStyleCraftRule = `2. EARLY-READER KODOMO MODE (AGES 3–7): Write 2 short, cheerful, crystal-clear paragraphs per page (30–48 simple read-aloud words per page, gentle repetition, playful English sound words, STRICTLY NO rhyming couplets and ZERO romaji).\n`;
+    } else if (styleSpec.id === "colored_pencil") {
+      storyStyleCraftRule = `2. COZY SENSORY PROSE MODE: Write 2 gentle, tactile, sensory picture-book paragraphs per page separated by \\n\\n (approx 50–75 words per page, STRICTLY NO rhyming).\n`;
+    } else {
+      storyStyleCraftRule = `2. PICTURE-BOOK STORY PROSE MODE (STRICTLY NO RHYMING): Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \\n\\n (approx 55–85 words per page, natural expressive sentences and dialogue — strictly DO NOT write rhyming couplets or poems!).\n`;
+    }
     const storyAuthorJson = await callGeminiJson(
       env,
-      `You are a beloved master children's picture-book author writing a 5-page hardcover storybook for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
+      `You are a beloved master children's author writing a 5-spread illustrated book in ${styleSpec.label} style for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
       (cleanFriendShort ? `Refer to their companion naturally as "${cleanFriendShort}" (never print parenthetical form labels like "Boy —" inside the story text). ` : "") +
-      `Honor 100% of the child's chosen setting, companions, and what the book is about! ` +
+      (storyProp ? `Include ${heroName}'s signature pocket item (${storyProp}) meaningfully in the story! ` : "") +
+      `Honor 100% of the child's chosen setting, sky atmosphere, companions, gear, and story spark! ` +
       `LITERARY CRAFT RULES:\n` +
-      `1. Write exactly 5 rich hardcover story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n` +
+      arcRule +
       storyStyleCraftRule +
-      `3. Never lecture or sound preachy; weave any lesson naturally through joyful action, sensory details, and humor.\n` +
-      `Return JSON: { "title": "Memorable Storybook Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
+      `3. Never lecture or sound preachy; weave heart naturally through action, wonder, and warmth. Never include plant/soil diagnostic lectures.\n` +
+      `Return JSON: { "title": "Memorable Book Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
       [{ text: fullCreativeBrief }],
       0.62,
       storySchema
@@ -2347,7 +2561,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, colors, and features of "${storyCompanion}" so they look 100% identical in every scene where they appear.` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
     `2. WORLD PALETTE LOCK: Create ONE 20–35 word 'worldVisualPalette' locking the architectural/botanical look and color harmony of "${storySetting}".\n` +
     `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, and NEVER use the phrase 'character sheet').\n` +
-    `4. RICH ENVIRONMENTAL STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props and details matching that exact story beat.\n` +
+    `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
     (isComic ? `5. COMIC HEADROOM & MOUTH ANCHOR: Keep characters in the lower 72% of each 1:1 square frame so the top 25% has clean open sky/ceiling headroom for vector speech bubbles, and output mouthAnchor {"x": 0.25..0.75, "y": 0.52..0.78} for the speaking character.\n` : "") +
     `Return JSON: { "companionVisualBlueprint": "...", "worldVisualPalette": "...", "scenes": [ { "cameraAngle": "...", "heroActionPose": "...", "companionPresent": boolean, "companionActionPose": "...", "expression": "...", "sceneStaging": "...", "settingLighting": "...", "orbiePresent": boolean${isComic ? ', "mouthAnchor": {"x": 0.38, "y": 0.64}' : ""} } ] }`;
 
@@ -2369,6 +2583,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         dialogue: pan.dialogue || "",
         speakerRole: pan.speakerRole || "hero",
         storyBeat: pan.storyBeat || "",
+        manpu: pan.manpu || "none",
         mouthAnchor: (dirScenes[i] && dirScenes[i].mouthAnchor) || { x: pan.speakerRole === "orbie" ? 0.50 : (pan.speakerRole === "friend" ? 0.66 : 0.36), y: pan.speakerRole === "orbie" ? 0.42 : 0.64 }
       }))
     : pages.map((pg, i) => Object.assign({}, dirScenes[i] || {}, { text: pg }));
@@ -2525,6 +2740,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
         beatIdx: idx % 4,
         dialogue: sc.dialogue || "",
         speakerRole: sc.speakerRole || "hero",
+        manpu: sc.manpu || "none",
         mouthAnchor: sc.mouthAnchor || { x: 0.42, y: 0.64 },
         scenePromptUsed: scenePrompt,
         colorUrl: "",
@@ -2569,6 +2785,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
       beatIdx: idx % 4,
       dialogue: sc.dialogue || "",
       speakerRole: sc.speakerRole || "hero",
+      manpu: sc.manpu || "none",
       mouthAnchor: sc.mouthAnchor || { x: 0.42, y: 0.64 },
       scenePromptUsed: scenePrompt,
       colorUrl,
@@ -2597,7 +2814,7 @@ function assembleFinishedPaidBookRecord(jobId, stateObj) {
   } = stateObj;
   const bookId = `kd-paid-${jobId}`;
   const finalPages = isComic ? builtItems.map(p => (p && p.dialogue) || "") : pages;
-  const pageArtSpecs = isComic ? [{ kind: "comic", panels: builtItems }] : builtItems;
+  const pageArtSpecs = isComic ? [{ kind: "comic", artStyle: resolveIllustrationStyleSpec(stateObj.artStyle).id, panels: builtItems }] : builtItems;
 
   return {
     id: bookId,
@@ -2922,10 +3139,11 @@ async function handlePaidBookJob(request, env, ctx) {
   // Full un-truncated 4-question Orbie Story Interview inputs (ZERO 220-char cutoff!)
   const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
   const artStyle = styleSpec.id;
-  const storyFormatLabel = String(body.storyFormatLabel || (isComic ? `${panelCount}-Panel Comic Book` : "Hardcover Storybook")).slice(0, 80);
+  const storyFormatLabel = String(body.storyFormatLabel || (isComic ? `${panelCount}-Panel Comic Book` : "5-Spread Illustrated Storybook")).slice(0, 80);
   const storyVibe = String(body.storyVibe || "warm imaginative adventure").slice(0, 100);
   const storySetting = String(body.storySetting || "Jungle Treehouse").slice(0, 240);
   const storyCompanion = String(body.storyCompanion || friendName || `Just ${heroName} & ${orbName}`).slice(0, 240);
+  const storyProp = String(body.storyProp || "").slice(0, 160);
   const storyAbout = String(body.storyAbout || "").slice(0, 420);
   const fullStoryIdea = String(body.storyIdea || "").slice(0, 1200);
 
@@ -3022,8 +3240,8 @@ async function handlePaidBookJob(request, env, ctx) {
     const plan = await authorAndDirectPaidBookPlan(env, {
       heroName, heroAge, heroGrade, orbName, friendLabel: customSibling ? customSibling.name : friendName,
       isComic, panelCount, dnaPrompt: cleanHeroDnaPrompt, anthSrc,
-      storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyAbout, fullStoryIdea,
-      artStyle, customSibling, writingStyle: body.writingStyle === "rhyming" ? "rhyming" : "prose"
+            storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea,
+      artStyle, customSibling, writingStyle: String(body.writingStyle || "prose").slice(0, 36)
     });
 
     const waveState = {
@@ -3938,7 +4156,10 @@ async function handleKidsSpeechToText(request, env) {
         required: ["transcript"]
       }
     );
-    const tx = String((j && j.transcript) || "").replace(/[*#_`~]/g, "").trim();
+    let tx = String((j && j.transcript) || "").replace(/[*#_`~]/g, "").trim();
+    if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(tx)) {
+      tx = "";
+    }
     if (j) {
       return jsonResponse({ ok: true, transcript: tx, alternatives: tx ? [tx] : [] });
     }
@@ -4111,7 +4332,7 @@ function normalizeServerCustomVoiceEntry(raw) {
   let elId = String(raw.elVoiceId || raw.voiceId || raw.voice_id || raw.id || "").trim();
   if (elId.startsWith("custom_el_")) elId = elId.slice("custom_el_".length);
   elId = elId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
-  if (!elId || elId === "el_orbie" || elId === ORBIE_ELEVENLABS_VOICE_ID) return null;
+  if (!elId || elId === "cf_luna" || elId === "el_orbie" || elId === ORBIE_ELEVENLABS_VOICE_ID) return null;
   const labelRaw = String(raw.label || raw.name || "Family Voice").replace(/\s+/g, " ").trim().slice(0, 28) || "Family Voice";
   if (hasServerKidSafeViolation(labelRaw)) return null;
   const compRaw = String(raw.companionName != null ? raw.companionName : labelRaw).replace(/\s+/g, " ").trim().slice(0, 18);
@@ -4503,7 +4724,7 @@ async function handleAuthRoutes(request, env, pathname) {
     const pw = String(body.password || "");
     if (!email || pw.length < 6) return jsonResponse({ ok: false, error: "Enter a valid email and 6+ character password." }, 400);
     const pwHash = await sha256Hex(`kd_salt_v1:${email}:${pw}`);
-    const isCreator = email === MASTER_CREATOR_EMAIL;
+    const isCreator = isMasterCreatorEmail(email);
     const token = "kdtok_" + (await sha256Hex(`${email}:${Date.now()}:${Math.random()}`)).slice(0, 40);
     const defaultProfile = {
       minutesBalance: isCreator ? 500 : 30,
@@ -4579,7 +4800,7 @@ async function handleAuthRoutes(request, env, pathname) {
       }
     }
 
-    // Try upstream alongwithyou.app so existing withYou accounts sign in seamlessly!
+    // Try upstream alongwithyou.app so existing withYou accounts sign in seamlessly AND cache session locally!
     try {
       const upRes = await fetch("https://alongwithyou.app/api/auth/signin", {
         method: "POST",
@@ -4588,7 +4809,35 @@ async function handleAuthRoutes(request, env, pathname) {
       });
       if (upRes.ok) {
         const upData = await upRes.json();
-        if (upData && upData.token) return jsonResponse(upData);
+        if (upData && upData.token) {
+          const uObj = Object.assign({ email, name: "Parent" }, upData.user || {});
+          const uEm = String(uObj.email || email).trim().toLowerCase();
+          const uProf = (upData.profile || upData.serverProfile || { minutesBalance: 30, voiceCredits: 30 });
+          const uAdmin = isMasterCreatorEmail(uEm) || Boolean(uObj.isAdmin);
+          uObj.email = uEm;
+          uObj.isAdmin = uAdmin;
+          if (kv) {
+            await kv.put(`session:${upData.token}`, JSON.stringify({ email: uEm, user: uObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
+          }
+          if (db) {
+            await db.prepare(
+              `INSERT OR REPLACE INTO kidsdesk_accounts (email, name, password_hash, token, is_admin, is_vip, is_military, profile_json, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ).bind(
+              uEm,
+              String(uObj.name || "Parent"),
+              pwHash,
+              String(upData.token),
+              uAdmin ? 1 : 0,
+              (uAdmin || uObj.isVip) ? 1 : 0,
+              uObj.isMilitary ? 1 : 0,
+              JSON.stringify(uProf),
+              Date.now(),
+              Date.now()
+            ).run().catch(() => {});
+          }
+          return jsonResponse(Object.assign({}, upData, { user: uObj, profile: uProf }));
+        }
       }
     } catch (_e) {}
 
@@ -4801,6 +5050,21 @@ async function handleAuthRoutes(request, env, pathname) {
           });
         }
       }
+    }
+    if (!(env && env.DISABLE_UPSTREAM_AUTH_FETCH)) {
+      try {
+        const upRes = await fetch("https://alongwithyou.app/api/account/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearer}` },
+          body: JSON.stringify(body || { clientSyncedAt: Date.now() })
+        });
+        if (upRes && upRes.ok) {
+          const upData = await upRes.json().catch(() => null);
+          if (upData && upData.ok !== false) {
+            return jsonResponse(upData);
+          }
+        }
+      } catch (_e) {}
     }
     return jsonResponse({ ok: false, error: "Local session not found" }, 401);
   }
@@ -5101,10 +5365,59 @@ export default {
       });
     }
     if (url.pathname === "/sw.js" && request.method === "GET") {
-      const swCode = "// === KIDSDESK v44 TRUE OFFLINE APP SHELL SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v51-live\";\nconst APP_SHELL = [\n  \"/\",\n  \"/index.html\",\n  \"/assets-vault.js?v=51\",\n  \"/assets-vault.js\",\n  \"/manifest.json\",\n  \"/icon-192.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.all(\n        APP_SHELL.map((u) =>\n          fetch(u, { cache: \"no-cache\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(u, res) : undefined))\n            .catch(() => {})\n        )\n      )\n    )\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nasync function matchOfflineCache(req, url) {\n  const exact = await caches.match(req);\n  if (exact) return exact;\n  const noQuery = await caches.match(url.pathname, { ignoreSearch: true });\n  if (noQuery) return noQuery;\n  if (req.mode === \"navigate\" || url.pathname === \"/\" || url.pathname === \"/index.html\") {\n    const shell = (await caches.match(\"/index.html\", { ignoreSearch: true })) || (await caches.match(\"/\", { ignoreSearch: true }));\n    if (shell) return shell;\n  }\n  return new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const url = new URL(req.url);\n  if (url.origin !== self.location.origin) return;\n  const isCacheableMediaApi = url.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (url.pathname.startsWith(\"/api/\") && !isCacheableMediaApi) return;\n\n  event.respondWith((async () => {\n    if (typeof navigator !== \"undefined\" && navigator.onLine === false) {\n      return matchOfflineCache(req, url);\n    }\n    try {\n      const ctrl = new AbortController();\n      const timer = setTimeout(() => ctrl.abort(), 3800);\n      const netRes = await fetch(req, {\n        cache: isCacheableMediaApi ? \"default\" : \"no-cache\",\n        credentials: \"same-origin\",\n        signal: ctrl.signal\n      });\n      clearTimeout(timer);\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(req, clone).catch(() => {});\n          if (url.pathname === \"/assets-vault.js\") {\n            cache.put(\"/assets-vault.js\", netRes.clone()).catch(() => {});\n          } else if (url.pathname === \"/\" || url.pathname === \"/index.html\") {\n            cache.put(\"/index.html\", netRes.clone()).catch(() => {});\n          }\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      return matchOfflineCache(req, url);\n    }\n  })());\n});\n";
+      const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
+const CACHE_NAME = "kidsdesk-pwa-v60-live";
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve())))
+    )
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/kids/r2-media/")) return;
+
+  event.respondWith((async () => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
+      const netRes = await fetch(req, {
+        cache: url.pathname.startsWith("/api/kids/r2-media/") ? "default" : "no-store",
+        credentials: "same-origin",
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (netRes && netRes.status === 200) {
+        const clone = netRes.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone).catch(() => {})).catch(() => {});
+      }
+      return netRes;
+    } catch (_err) {
+      const cached = (await caches.match(req)) || (await caches.match(url.pathname, { ignoreSearch: true }));
+      if (cached) return cached;
+      return new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+  })());
+});
+`;
       return new Response(swCode, {
         status: 200,
-        headers: corsHeaders({ "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store" })
+        headers: corsHeaders({ "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store, max-age=0" })
       });
     }
     if (url.pathname === "/api/config" && request.method === "GET") {
@@ -5182,6 +5495,9 @@ export default {
     if (url.pathname === "/api/kids/option-c-turn" && request.method === "POST") {
       return handleOptionCTurn(request, env);
     }
+    if (url.pathname === "/api/kids/story-coauthor-turn" && request.method === "POST") {
+      return handleStoryCoauthorTurn(request, env);
+    }
     if (url.pathname === "/api/kids/admin/seed-free-vault" && request.method === "POST") {
       return handleAdminSeedFreeVault(request, env);
     }
@@ -5228,12 +5544,47 @@ export default {
       return handleOrbieBrain(request, env);
     }
 
+    // v66b Self-Healing Network-First Service Worker & Manifest served directly by Worker so iPhone Home Screen icons never stick on stale sw.js!
+    if (url.pathname === "/sw.js") {
+      const swInline = "// === KIDSDESK v66b NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66b-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66b\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      return new Response(swInline, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      });
+    }
+    if (url.pathname === "/manifest.json") {
+      const mfInline = JSON.stringify({
+        name: "withYou \u2014 kidsDesk",
+        short_name: "kidsDesk",
+        start_url: "/",
+        scope: "/",
+        display: "fullscreen",
+        orientation: "any",
+        background_color: "#a58059",
+        theme_color: "#234d33",
+        icons: [
+          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+      });
+      return new Response(mfInline, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/manifest+json; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      });
+    }
+
     // Static Cloudflare Pages Assets (/index.html, /books/*.json, /packs/*.json, /book-art/*.jpg, JS, CSS)
     if (env && env.ASSETS) {
       const assetRes = await env.ASSETS.fetch(request);
       if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/assets-vault.js") {
         const hdrs = new Headers(assetRes.headers);
-        hdrs.set("Cache-Control", "no-cache, must-revalidate");
+        hdrs.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         return new Response(assetRes.body, { status: assetRes.status, headers: hdrs });
       }
       return assetRes;
@@ -5315,4 +5666,38 @@ async function handleOrbieSketchStrokes(request, env) {
     }
   }
   return jsonResponse({ ok: false, fallbackOffline: true }, 200);
+}
+
+
+async function handleStoryCoauthorTurn(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const kidName = String(body.kidName || "Explorer").trim().slice(0, 26) || "Explorer";
+  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
+  const slotKind = String(body.slotKind || "story_twist").slice(0, 32);
+  let rawIdea = String(body.kidIdea || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  if (!rawIdea || hasServerKidSafeViolation(rawIdea)) {
+    return jsonResponse({
+      ok: true,
+      cleanSlot: "",
+      orbieLine: `Let's pick a friendly, kid-safe adventure idea for ${kidName}'s book!`
+    });
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "story_coauthor_turn", 30, "daily");
+  const fallbackReply = `Ooh, ${rawIdea} is going to look amazing in ${kidName}'s ${styleSpec.label} book!`;
+  if (!cap.allowed || !getGeminiKey(env)) {
+    return jsonResponse({ ok: true, cleanSlot: rawIdea, orbieLine: fallbackReply });
+  }
+  const j = await callGeminiJson(
+    env,
+    `You are ${orbName} helping ${kidName} fill ONE bounded story slot (${slotKind}) for an all-ages ${styleSpec.label} children's book. ` +
+    `STRICT RAILS: 1) Never allow copyrighted/trademarked characters (Marvel, Pokemon, Disney, Mario, etc.), weapons/violence, or extra non-custom human people (cousins, teachers, friends)—if mentioned, cheerfully translate them into a safe original storybook object, clue, or critter in 'cleanSlot' without scolding! ` +
+    `2) Reply in 'orbieLine' with ONE warm, excited sentence under 22 words (never say 'Yay!'). ` +
+    `Return JSON: { "cleanSlot": "concise 3-12 word paintable slot value", "orbieLine": "..." }`,
+    [{ text: `Slot: ${slotKind}\nChild said: "${rawIdea}"` }],
+    0.45
+  );
+  const cleanSlot = String((j && j.cleanSlot) || rawIdea).replace(/\s+/g, " ").trim().slice(0, 140) || rawIdea;
+  const orbieLine = String((j && j.orbieLine) || fallbackReply).replace(/\byay!?\b/gi, "Awesome!").trim().slice(0, 180) || fallbackReply;
+  return jsonResponse({ ok: true, cleanSlot, orbieLine });
 }

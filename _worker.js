@@ -1,6 +1,6 @@
 // === KIDSDESK | v15-COMPLETE-CONNECTED-AUDITED | DEC 16, 2026 ===
 const KD_DR_DIRT_11_IDS = ["sleepy-strawberries", "standstill-squash", "drowning-taro-patch", "star-shaped-sickness", "brittle-bamboo", "stubborn-seed", "rainy-day-rust", "holiday-pine-patch", "blue-acre-blight", "twisting-twin-stalks", "leaf-rolling-thrips"];
-const KD_EVERYTHING_CATALOG_IDS = ["the-last-gardener", "bird-of-paradise", "potato-and-tomato", "nosy-rooster", "sleepy-strawberries", "standstill-squash", "drowning-taro-patch", "star-shaped-sickness", "brittle-bamboo", "stubborn-seed", "rainy-day-rust", "holiday-pine-patch", "blue-acre-blight", "twisting-twin-stalks", "leaf-rolling-thrips", "living-soil-seed", "great-tiller-tussle", "great-sprayer-showdown", "pd-peter-rabbit", "pd-velveteen-rabbit", "pd-winnie-the-pooh", "pd-benjamin-bunny", "pd-jemima-puddle-duck", "pd-mrs-tiggy-winkle", "pd-aesops-fables", "pd-mother-goose", "pd-secret-garden", "pd-wizard-of-oz", "pd-alice-wonderland", "pd-peter-pan", "pd-wind-in-the-willows", "pd-anne-green-gables", "pd-little-princess", "pd-jungle-book", "pd-just-so-stories", "pd-black-beauty", "pd-christmas-carol", "pd-treasure-island", "pd-tom-sawyer", "pd-little-women", "pd-call-of-the-wild", "pd-pride-and-prejudice", "borrowed-cheer", "pd-the-raven", "pd-annabel-lee", "pd-invictus", "pd-o-captain", "pd-jabberwocky", "pd-owl-pussycat", "pd-daffodils", "pd-ozymandias", "when-winter-had-teeth"];
+const KD_EVERYTHING_CATALOG_IDS = ["bird-of-paradise", "nosy-rooster", "potato-and-tomato", "twisting-twin-stalks", "holiday-pine-patch", "rainy-day-rust", "sleepy-strawberries", "standstill-squash", "drowning-taro-patch", "star-shaped-sickness", "brittle-bamboo", "stubborn-seed", "blue-acre-blight", "leaf-rolling-thrips", "living-soil-seed", "great-tiller-tussle", "great-sprayer-showdown", "the-last-gardener"];
 function applyKidsDeskGiftOrBundleToProfile(profile, rawBid, qty = 1) {
   if (!profile || !rawBid) return;
   const q = Math.max(1, Number(qty || 1));
@@ -87,18 +87,40 @@ const FREE_AI_SPEAKERS = new Set([
 
 const ORBIE_ELEVENLABS_VOICE_ID = "KCQ1wApH6YWfIiTbVTjf";
 const MASTER_CREATOR_EMAIL = "joshtheworstdad@gmail.com";
+const MASTER_CREATOR_ALT_EMAIL = "joshthebestdad@gmail.com";
+function isMasterCreatorEmail(em) {
+  const clean = String(em || "").trim().toLowerCase();
+  return clean === MASTER_CREATOR_EMAIL || clean === MASTER_CREATOR_ALT_EMAIL;
+}
 
 // Flexible Binding Resolvers (works out-of-the-box across kidsDesk & withYou bindings)
 function getD1(env) { return (env && (env.KIDSDESK_DB || env.WITHYOU_DB || env.DB)) || null; }
 function getR2(env) { return (env && (env.KIDSDESK_R2 || env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) || null; }
 function getKV(env) { return (env && (env.KIDSDESK_KV || env.WITHYOU_KV || env.KV)) || null; }
-function getGeminiKey(env) { return (env && (env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY)) || ""; }
+function getGeminiKey(env) {
+  if (!env || typeof env !== "object") return "";
+  const direct = env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY || env.GOOGLE_API_KEY || env.GEMINI_KEY || env.API_KEY;
+  if (typeof direct === "string" && direct.trim()) return direct.trim();
+  for (const k of Object.keys(env)) {
+    const norm = String(k || "").trim().toUpperCase();
+    const val = env[k];
+    if (typeof val !== "string" || !val.trim()) continue;
+    const cleanVal = val.trim();
+    if (norm === "GEMINI_API_KEY" || norm === "GOOGLE_AI_API_KEY" || norm === "GOOGLE_API_KEY" || norm === "GEMINI_KEY" || norm === "API_KEY") {
+      return cleanVal;
+    }
+    if (/^AIza[0-9A-Za-z_-]{28,}$/.test(cleanVal)) {
+      return cleanVal;
+    }
+  }
+  return "";
+}
 
 function corsHeaders(extra = {}) {
   return Object.assign({
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization"
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email"
   }, extra);
 }
 
@@ -130,6 +152,72 @@ function base64ToUint8Array(b64) {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+// Zero-Plaintext Server-Side FNV-1a Kid-Safe Word Shield (matches kid-safe.js)
+const KD_BAD_EXACT_H = new Set([35318560,114200763,114692382,120938107,127071247,259887262,336914794,393612970,477198310,565441057,601369519,629832879,846393306,905967144,931162246,935924835,1006861250,1037949861,1087657408,1110234139,1418208120,1524301857,1555842200,1666915128,1674552575,1698156692,1716878860,1764242560,1825958011,1827790677,1905087418,1931933751,1943570852,2063483987,2090526271,2113294878,2123226675,2150367198,2170560880,2200002029,2233071915,2275427973,2279733433,2281838293,2283036957,2285825857,2302528950,2307522440,2326647249,2350429947,2444789715,2447652168,2450813147,2460286864,2491417249,2505785029,2562532229,2602054512,2718368501,2758825305,2761596009,2773387833,2786418730,2824268595,2885938328,2907961273,2985822365,3017570559,3070944574,3104482549,3114006918,3130294067,3148373210,3166622297,3184963045,3302188873,3478407156,3510611045,3525777895,3567499394,3610473989,3634523446,3646700319,3656079069,3666295138,3685727517,3691556361,3758695880,3789793402,3866578250,3907494234,3931047319,3981844376,4137990222,4156838336,4173567898,4249104160,4250961641]);
+const KD_ALLOW_H = new Set([9443301,57379021,64338276,75267428,249334498,278263110,291241145,300022785,303365353,326262884,356750488,362552098,443061475,572251184,600925081,620831206,714777353,798201864,967958004,1006037481,1042847193,1135768689,1149270866,1151164318,1183260654,1185602526,1210346835,1228841522,1245529025,1335831723,1337982687,1355602398,1359129774,1362933657,1391910105,1406973818,1427937943,1451114930,1482556819,1496872435,1508461632,1509931909,1538658136,1544569995,1566496302,1598624517,1610597623,1611098822,1615333603,1646046990,1648153180,1692522924,1766400707,1882039975,1905371212,1936877844,1951870143,1952023000,1968423677,2002176353,2015621088,2054000395,2066133050,2071622424,2279887479,2330123144,2340004237,2367874380,2390360794,2460798565,2464784077,2480491554,2481757990,2518895572,2556802313,2560431594,2562746230,2628574755,2652484074,2724300331,2731070344,2753264687,2777748945,2813576878,2830650686,2863084168,2872970239,2893541840,2975855089,2993663101,3041399728,3102473181,3126319221,3156543011,3210751535,3270784407,3395096245,3414482721,3437532244,3484767074,3501173708,3564168618,3589913811,3620438587,3624707248,3664073176,3719282755,3736060374,3749132497,3772712288,3823258362,3877744695,3897642455,3922446924,3943087151,3958886743,3995703702,4007438884,4031722721,4033682508,4060326187,4068581324,4130218563,4148286707,4238790658,1389654550,667699257,3293280143,3121485268,915004943,484989664,3210541578,2226353104]);
+const KD_BAD_SUB_SETS = {
+  4: new Set([2090526271,2824268595,3866578250]),
+  5: new Set([2233071915,2444789715,3656079069]),
+  6: new Set([2505785029,2758825305]),
+  7: new Set([2460286864]),
+  8: new Set([3403705867])
+};
+
+function kdFnv32(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+function isServerDirtyToken(rawToken) {
+  if (!rawToken) return false;
+  const trimmed = String(rawToken).trim();
+  if (/^[a-z]\*{2,}[a-z]?$/i.test(trimmed)) return true;
+  let t = trimmed.toLowerCase();
+  if (typeof t.normalize === "function") t = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (/^[\d.,+\-*/=:%$]+$/.test(t) || /^\$?\d+(?:[.,]\d+)?[a-z]?$/i.test(t)) return false;
+  if (/[a-z]/i.test(t) && /[0134578@$!*]/.test(t)) {
+    t = t.replace(/0/g, "o").replace(/[1!]/g, "i").replace(/3/g, "e")
+         .replace(/[4@]/g, "a").replace(/[5$]/g, "s").replace(/7/g, "t").replace(/8/g, "b");
+  }
+  const clean = t.replace(/[^a-z]/g, "");
+  if (!clean) return false;
+  const ch = kdFnv32(clean);
+  if (KD_ALLOW_H.has(ch)) return false;
+  const variants = [clean, clean.replace(/(.)\1{2,}/g, "$1"), clean.replace(/(.)\1{2,}/g, "$1$1")];
+  for (const v of variants) {
+    if (!v) continue;
+    const vh = kdFnv32(v);
+    if (KD_ALLOW_H.has(vh)) continue;
+    if (KD_BAD_EXACT_H.has(vh)) return true;
+    for (const L of [4, 5, 6, 7, 8]) {
+      if (v.length < L) continue;
+      const sSet = KD_BAD_SUB_SETS[L];
+      for (let start = 0; start <= v.length - L; start++) {
+        if (sSet.has(kdFnv32(v.slice(start, start + L)))) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function hasServerKidSafeViolation(text) {
+  if (!text || typeof text !== "string") return false;
+  const baseText = text
+    .replace(/\b(?:blue|great|coal|crested|long-tailed|marsh|willow|bearded)\s+tits\b/gi, "songbirds")
+    .replace(/\bprick(?:s|ed|ing)?\s+(?:every|a|an|my|your|his|her|their|the)\s+(?:thumb|thumbs|finger|fingers|hand|hands|skin|ear|ears)\b/gi, "poke")
+    .replace(/\bears\s+prick(?:ed)?\s+up\b/gi, "ears perked up");
+  const collapsed = baseText.replace(/\b(?:[a-zA-Z][\s._\-]+){2,}[a-zA-Z]\b/g, (m) => m.replace(/[\s._\-]+/g, ""));
+  const tokens = (baseText + " " + collapsed).split(/[\s,.;:!?()"'\/\\\u2013\u2014]+/).filter(Boolean);
+  for (const tok of tokens) {
+    if (isServerDirtyToken(tok)) return true;
+  }
+  return false;
 }
 
 // Universal TTS Normalizer: "Orbie" -> "Or-bee", "Orbie's" -> "Or-bee's"
@@ -254,6 +342,12 @@ async function ensureD1Schema(env) {
         status TEXT NOT NULL DEFAULT 'pending',
         payment_method TEXT DEFAULT '',
         created_at INTEGER NOT NULL
+      )`),
+      db.prepare(`CREATE TABLE IF NOT EXISTS kidsdesk_kv_store (
+        kv_key TEXT PRIMARY KEY,
+        kv_val TEXT NOT NULL,
+        expires_at INTEGER NOT NULL DEFAULT 0,
+        updated_at INTEGER NOT NULL
       )`)
     ]);
     d1Bootstrapped = true;
@@ -275,20 +369,122 @@ const DEFAULT_KD_DOORS_CONFIG = {
   updatedAt: 0
 };
 
+// Zero-Fail-Open EdgeKV: Bound KV -> Bound D1 (kidsdesk_kv_store) -> Cloudflare caches.default + Isolate RAM Map
+const MEM_KV_FALLBACK = new Map();
+
+function getEdgeCacheObj() {
+  try {
+    return (typeof caches !== "undefined" && caches && caches.default) ? caches.default : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function getEdgeKV(env) {
+  const nativeKv = getKV(env);
+  if (nativeKv) return nativeKv;
+
+  return {
+    async get(key, type = "text") {
+      const k = String(key || "");
+      const now = Date.now();
+      const db = await ensureD1Schema(env);
+      if (db) {
+        try {
+          const row = await db.prepare("SELECT kv_val, expires_at FROM kidsdesk_kv_store WHERE kv_key = ?").bind(k).first();
+          if (row) {
+            if (Number(row.expires_at || 0) > 0 && Number(row.expires_at) < now) {
+              await db.prepare("DELETE FROM kidsdesk_kv_store WHERE kv_key = ?").bind(k).run().catch(() => {});
+              return null;
+            }
+            return type === "json" ? JSON.parse(row.kv_val) : String(row.kv_val);
+          }
+        } catch (_) {}
+      }
+      const memHit = MEM_KV_FALLBACK.get(k);
+      if (memHit) {
+        if (memHit.exp > 0 && memHit.exp < now) {
+          MEM_KV_FALLBACK.delete(k);
+        } else {
+          return type === "json" ? JSON.parse(memHit.val) : memHit.val;
+        }
+      }
+      const edgeCache = getEdgeCacheObj();
+      if (edgeCache) {
+        try {
+          const cReq = new Request("https://edge-kv.kidsdesk.internal/" + encodeURIComponent(k), { method: "GET" });
+          const cHit = await edgeCache.match(cReq);
+          if (cHit && cHit.ok) {
+            const raw = await cHit.text();
+            MEM_KV_FALLBACK.set(k, { val: raw, exp: now + 300000 });
+            return type === "json" ? JSON.parse(raw) : raw;
+          }
+        } catch (_) {}
+      }
+      return null;
+    },
+    async put(key, value, opts = {}) {
+      const k = String(key || "");
+      const raw = typeof value === "string" ? value : JSON.stringify(value);
+      const ttlSec = Math.max(0, Number((opts && opts.expirationTtl) || 0));
+      const now = Date.now();
+      const expAt = ttlSec > 0 ? (now + ttlSec * 1000) : 0;
+      MEM_KV_FALLBACK.set(k, { val: raw, exp: expAt });
+      if (MEM_KV_FALLBACK.size > 4000) {
+        const firstKey = MEM_KV_FALLBACK.keys().next().value;
+        if (firstKey !== undefined) MEM_KV_FALLBACK.delete(firstKey);
+      }
+      const db = await ensureD1Schema(env);
+      if (db) {
+        try {
+          await db.prepare(
+            "INSERT OR REPLACE INTO kidsdesk_kv_store (kv_key, kv_val, expires_at, updated_at) VALUES (?, ?, ?, ?)"
+          ).bind(k, raw, expAt, now).run();
+        } catch (_) {}
+      }
+      const edgeCache = getEdgeCacheObj();
+      if (edgeCache) {
+        try {
+          const cReq = new Request("https://edge-kv.kidsdesk.internal/" + encodeURIComponent(k), { method: "GET" });
+          const maxAge = ttlSec > 0 ? ttlSec : 2592000;
+          await edgeCache.put(cReq, new Response(raw, {
+            status: 200,
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": `public, max-age=${maxAge}` }
+          }));
+        } catch (_) {}
+      }
+    },
+    async delete(key) {
+      const k = String(key || "");
+      MEM_KV_FALLBACK.delete(k);
+      const db = await ensureD1Schema(env);
+      if (db) {
+        await db.prepare("DELETE FROM kidsdesk_kv_store WHERE kv_key = ?").bind(k).run().catch(() => {});
+      }
+      const edgeCache = getEdgeCacheObj();
+      if (edgeCache) {
+        const cReq = new Request("https://edge-kv.kidsdesk.internal/" + encodeURIComponent(k), { method: "GET" });
+        await edgeCache.delete(cReq).catch(() => {});
+      }
+    }
+  };
+}
+
 async function bumpKidsDeskHqMetrics(env, delta = {}) {
-  const kv = getKV(env);
-  if (!kv) return;
+  const kv = getEdgeKV(env);
   try {
     const dayKey = `hq:metrics:${new Date().toISOString().slice(0, 10)}`;
     const monKey = `hq:metrics:${new Date().toISOString().slice(0, 7)}`;
     for (const k of [dayKey, monKey]) {
       const cur = (await kv.get(k, "json").catch(() => null)) || {
-        revenue: 0, adSpend: 0, elevenLabsChars: 0, geminiCalls: 0, hereCalls: 0,
+        revenue: 0, adSpend: 0, elevenLabsChars: 0, geminiCalls: 0, geminiTextCalls: 0, geminiImageCalls: 0, hereCalls: 0,
         guestVisits: 0, cachedPlays: 0, livePaidPlays: 0, tabs: {}, refs: {}
       };
       if (delta.revenue) cur.revenue = Number((Number(cur.revenue || 0) + Number(delta.revenue)).toFixed(2));
       if (delta.elevenLabsChars) cur.elevenLabsChars = Number(cur.elevenLabsChars || 0) + Number(delta.elevenLabsChars);
       if (delta.geminiCalls) cur.geminiCalls = Number(cur.geminiCalls || 0) + Number(delta.geminiCalls);
+      if (delta.geminiTextCalls) cur.geminiTextCalls = Number(cur.geminiTextCalls || 0) + Number(delta.geminiTextCalls);
+      if (delta.geminiImageCalls) cur.geminiImageCalls = Number(cur.geminiImageCalls || 0) + Number(delta.geminiImageCalls);
       if (delta.guestVisits) cur.guestVisits = Number(cur.guestVisits || 0) + Number(delta.guestVisits);
       if (delta.cachedPlays) cur.cachedPlays = Number(cur.cachedPlays || 0) + Number(delta.cachedPlays);
       if (delta.livePaidPlays) cur.livePaidPlays = Number(cur.livePaidPlays || 0) + Number(delta.livePaidPlays);
@@ -301,14 +497,13 @@ async function bumpKidsDeskHqMetrics(env, delta = {}) {
         const slug = String(delta.ref).toLowerCase().replace(/[^a-z0-9\-_]/g, "").slice(0, 40);
         if (slug) cur.refs[slug] = Number(cur.refs[slug] || 0) + 1;
       }
-      await kv.put(k, JSON.stringify(cur));
+      await kv.put(k, JSON.stringify(cur), { expirationTtl: 86400 * 40 });
     }
   } catch (_) {}
 }
 
 async function isKidsDeskWalletGuardTripped(env) {
-  const kv = getKV(env);
-  if (!kv) return false;
+  const kv = getEdgeKV(env);
   try {
     const wg = (await kv.get("global:hq_wallet_guard", "json").catch(() => null)) || {};
     if (wg.manualTrip) return true;
@@ -316,7 +511,13 @@ async function isKidsDeskWalletGuardTripped(env) {
     const capUsd = Number(wg.dailyCapUsd != null ? wg.dailyCapUsd : 8.0);
     const dayKey = `hq:metrics:${new Date().toISOString().slice(0, 10)}`;
     const m = (await kv.get(dayKey, "json").catch(() => null)) || {};
-    const estUsd = (Number(m.elevenLabsChars || 0) * 0.00004) + (Number(m.geminiCalls || 0) * 0.00012) + (Math.max(0, Number(m.hereCalls || 0) - 8000) * 0.0005);
+    const imgCalls = Number(m.geminiImageCalls || 0);
+    const txtCalls = Number(m.geminiTextCalls != null ? m.geminiTextCalls : Math.max(0, Number(m.geminiCalls || 0) - imgCalls));
+    const estUsd =
+      (Number(m.elevenLabsChars || 0) * 0.00004) +
+      (imgCalls * 0.040) +
+      (txtCalls * 0.0012) +
+      (Math.max(0, Number(m.hereCalls || 0) - 8000) * 0.0005);
     return estUsd >= capUsd;
   } catch (_) {
     return false;
@@ -544,93 +745,683 @@ async function logUnfulfilledKidWishToHqAndD1(env, { kidName, wishText, sourceSt
 // ============================================================================
 // 2. CREATOR BYPASS & HARD "1-CENT" SERVER-SIDE RATE CAPS
 // ============================================================================
-async function resolveVerifiedEmail(request, body, env) {
+const PROMO_V42_SHA256 = "bef318761087750edd3e4d6fc028b515ef623e3d816cc34fbceb38f1f9001388";
+const LIGHT_CLASSROOM_ACTIONS = new Set([
+  "kids_stt", "pack_eval", "check_comprehension", "book_quiz", "book_qa",
+  "spelling_sentence", "orbie_brain", "find_catalog_story", "kid_wish_log"
+]);
+
+async function fetchUpstreamWithYouProfile(tok, env) {
+  if (!tok || (env && env.DISABLE_UPSTREAM_AUTH_FETCH)) return null;
+  const ctrl = new AbortController();
+  const tId = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 8000);
+  try {
+    const upRes = await fetch("https://alongwithyou.app/api/account/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tok}` },
+      body: JSON.stringify({ clientSyncedAt: Date.now() }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tId);
+    if (!upRes || !upRes.ok) return null;
+    const upData = await upRes.json().catch(() => null);
+    if (!upData || upData.ok === false) return null;
+    const upUser = (upData && upData.user && typeof upData.user === "object") ? upData.user : {};
+    const upFlags = (upData && upData.userFlags && typeof upData.userFlags === "object") ? upData.userFlags : {};
+    const upProf = (upData && (upData.serverProfile || upData.profile) && typeof (upData.serverProfile || upData.profile) === "object")
+      ? (upData.serverProfile || upData.profile)
+      : null;
+    if (!upProf && !upUser.email) return null;
+    const prof = upProf || {};
+    const bal = typeof prof.minutesBalance === "number"
+      ? Math.max(0, Math.floor(prof.minutesBalance))
+      : (typeof prof.voiceCredits === "number" ? Math.max(0, Math.floor(prof.voiceCredits)) : null);
+    const kde = (prof.kidsDeskEntitlements && typeof prof.kidsDeskEntitlements === "object") ? prof.kidsDeskEntitlements : {};
+    const passesT1 = Math.max(0, Math.floor(Number(prof.kidsBookPasses != null ? prof.kidsBookPasses : (kde.prepaidBookPassesT1 || 0))));
+    const passesT2 = Math.max(0, Math.floor(Number(prof.kidsTwinColoringPasses != null ? prof.kidsTwinColoringPasses : (kde.prepaidBookPassesT2 || 0))));
+    return {
+      upData,
+      upUser,
+      upFlags,
+      upProf: prof,
+      balance: bal,
+      passesT1,
+      passesT2
+    };
+  } catch (_) {
+    clearTimeout(tId);
+    return null;
+  }
+}
+
+async function pushUpstreamWithYouProfilePatch(tok, patchObj, env) {
+  if (!tok || !patchObj || (env && env.DISABLE_UPSTREAM_AUTH_FETCH)) return false;
+  const ctrl = new AbortController();
+  const tId = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 5000);
+  try {
+    const res = await fetch("https://alongwithyou.app/api/account/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${tok}` },
+      body: JSON.stringify({ clientSyncedAt: Date.now(), profile: patchObj }),
+      signal: ctrl.signal
+    });
+    clearTimeout(tId);
+    return Boolean(res && res.ok);
+  } catch (_) {
+    clearTimeout(tId);
+    return false;
+  }
+}
+
+async function resolveVerifiedAccount(request, body, env) {
+  const simulateCustomer = Boolean(body && body.simulateCustomerView);
   const tok = String((body && body.token) || (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "")).trim();
-  const kv = getKV(env);
-  if (tok && kv) {
-    try {
-      const sessRaw = await kv.get(`session:${tok}`) || await kv.get(`auth_token:${tok}`);
-      if (sessRaw) {
-        const sess = JSON.parse(sessRaw);
-        if (sess && sess.email) return String(sess.email).trim().toLowerCase();
-      }
-    } catch (_) {}
+  const rawHintEmail = String(
+    (body && (body.email || (body.user && body.user.email))) ||
+    request.headers.get("X-KidsDesk-Email") ||
+    ""
+  ).trim().toLowerCase();
+  const hintEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawHintEmail) ? rawHintEmail : "";
+
+  if (body && body.adminPassword && env && env.ADMIN_PASSWORD && String(env.ADMIN_PASSWORD).trim() && body.adminPassword === env.ADMIN_PASSWORD) {
+    return { email: MASTER_CREATOR_EMAIL, isCreator: !simulateCustomer, isRawAdmin: true, source: "admin_pw" };
   }
-  if (body && body.adminPassword && env && env.ADMIN_PASSWORD && body.adminPassword === env.ADMIN_PASSWORD) {
-    return MASTER_CREATOR_EMAIL;
-  }
-  if (body && typeof body.userEmail === "string" && body.userEmail.toLowerCase().trim() === MASTER_CREATOR_EMAIL && (!env || !env.STRICT_PROD_TOKEN_ONLY)) {
-    return MASTER_CREATOR_EMAIL;
-  }
-  if (tok) {
-    const db = await ensureD1Schema(env);
-    if (db) {
-      const row = await db.prepare("SELECT email FROM kidsdesk_accounts WHERE token = ?").bind(tok).first().catch(() => null);
-      if (row && row.email) return String(row.email).trim().toLowerCase();
+  if (!tok) return { email: "", isCreator: false, source: "none" };
+
+  const kv = getEdgeKV(env);
+  const db = await ensureD1Schema(env);
+
+  if (db) {
+    const row = await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE token = ?").bind(tok).first().catch(() => null);
+    if (row && row.email) {
+      const em = String(row.email).trim().toLowerCase();
+      const rawAdmin = isMasterCreatorEmail(em) || Boolean(row.is_admin);
+      return { email: em, isCreator: !simulateCustomer && rawAdmin, isRawAdmin: rawAdmin, source: "d1", d1Row: row, token: tok };
     }
   }
-  return "";
+
+  try {
+    const sessRaw = (await kv.get(`session:${tok}`)) || (await kv.get(`auth_token:${tok}`));
+    if (sessRaw) {
+      const sess = typeof sessRaw === "string" ? JSON.parse(sessRaw) : sessRaw;
+      if (sess && sess.email) {
+        const em = String(sess.email).trim().toLowerCase();
+        const rawAdmin = isMasterCreatorEmail(em) || Boolean(sess.user && sess.user.isAdmin);
+        const d1ByEmail = db ? await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(em).first().catch(() => null) : null;
+        return { email: em, isCreator: !simulateCustomer && rawAdmin, isRawAdmin: rawAdmin, source: "kv_session", d1Row: d1ByEmail, token: tok };
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const cachedUp = await kv.get(`wy_sess_cache:${tok}`, "json").catch(() => null);
+    if (cachedUp && cachedUp.email) {
+      const em = (cachedUp.email === "member@alongwithyou.app" && hintEmail) ? hintEmail : String(cachedUp.email).trim().toLowerCase();
+      const rawAdmin = isMasterCreatorEmail(em) || Boolean(cachedUp.isAdmin);
+      const d1ByEmail = db ? await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(em).first().catch(() => null) : null;
+      return {
+        email: em,
+        isCreator: !simulateCustomer && rawAdmin,
+        isRawAdmin: rawAdmin,
+        source: "upstream_cached",
+        upstreamBalance: cachedUp.upstreamBalance,
+        upstreamPassesT1: cachedUp.upstreamPassesT1,
+        upstreamPassesT2: cachedUp.upstreamPassesT2,
+        d1Row: d1ByEmail,
+        token: tok
+      };
+    }
+  } catch (_) {}
+
+  const upLive = await fetchUpstreamWithYouProfile(tok, env);
+  if (upLive) {
+    const em = String(
+      upLive.upUser.email ||
+      upLive.upProf.email ||
+      (upLive.upProf.user && upLive.upProf.user.email) ||
+      hintEmail ||
+      "member@alongwithyou.app"
+    ).trim().toLowerCase();
+    const rawAdmin = isMasterCreatorEmail(em) || Boolean(upLive.upUser.isAdmin || upLive.upFlags.isAdmin);
+    await kv.put(`wy_sess_cache:${tok}`, JSON.stringify({
+      email: em,
+      isAdmin: rawAdmin,
+      upstreamBalance: upLive.balance,
+      upstreamPassesT1: upLive.passesT1,
+      upstreamPassesT2: upLive.passesT2
+    }), { expirationTtl: 300 }).catch(() => {});
+    if (em && em !== "member@alongwithyou.app") {
+      await kv.put(`session:${tok}`, JSON.stringify({
+        email: em,
+        user: { email: em, name: upLive.upUser.name || upLive.upProf.name || "Parent", isAdmin: rawAdmin, isVip: Boolean(rawAdmin || upLive.upFlags.isVip) }
+      }), { expirationTtl: 60 * 60 * 24 * 30 }).catch(() => {});
+    }
+    const d1ByEmail = (db && em) ? await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(em).first().catch(() => null) : null;
+    return {
+      email: em,
+      isCreator: !simulateCustomer && rawAdmin,
+      isRawAdmin: rawAdmin,
+      source: "upstream_live",
+      upstreamBalance: upLive.balance,
+      upstreamPassesT1: upLive.passesT1,
+      upstreamPassesT2: upLive.passesT2,
+      upstreamProfile: upLive.upProf,
+      d1Row: d1ByEmail,
+      token: tok
+    };
+  }
+
+  return { email: "", isCreator: false, source: "unverified" };
+}
+
+async function resolveVerifiedEmail(request, body, env) {
+  const acc = await resolveVerifiedAccount(request, body, env);
+  return acc.email || "";
 }
 
 function getClientIp(request) {
   return request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "local-ip";
 }
 
-function hasWonderfulPromoCode(body) {
-  const raw = String((body && (body.promoCode || body.freeCode)) || "").trim().toLowerCase().replace(/[^a-z]/g, "");
-  return raw === "wonderful";
+async function isPromoCodeValid(rawCode, env) {
+  const clean = String(rawCode || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!clean) return false;
+  if (env && env.PROMO_CODE_WORD) {
+    const envClean = String(env.PROMO_CODE_WORD).trim().toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (envClean && clean === envClean) return true;
+  }
+  const digest = await sha256Hex(`kd_promo_v42:${clean}`);
+  return digest === PROMO_V42_SHA256;
+}
+
+function getSpendTokenSecret(env) {
+  const s = (env && (env.SPEND_TOKEN_SECRET || env.ADMIN_PASSWORD || getGeminiKey(env))) || "";
+  return `kd_spend_hmac_v42:${s || "local_edge_secret_v42"}`;
+}
+
+function toBase64UrlStr(str) {
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function fromBase64UrlStr(b64u) {
+  let s = String(b64u || "").replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return decodeURIComponent(escape(atob(s)));
+}
+
+async function hmacSha256Hex(secretStr, messageStr) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw",
+    enc.encode(secretStr),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(messageStr));
+  return Array.from(new Uint8Array(sig)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function mintSpendPassToken(env, claims) {
+  const rand = new Uint8Array(10);
+  crypto.getRandomValues(rand);
+  const jti = "sp_" + Date.now().toString(36) + "_" + Array.from(rand).map(b => b.toString(16).padStart(2, "0")).join("");
+  const payloadObj = Object.assign({
+    v: 42,
+    jti,
+    iat: Date.now(),
+    exp: Date.now() + 86400 * 1000
+  }, claims || {});
+  const pB64 = toBase64UrlStr(JSON.stringify(payloadObj));
+  const sigHex = await hmacSha256Hex(getSpendTokenSecret(env), pB64);
+  return `kdsp1.${pB64}.${sigHex}`;
+}
+
+async function verifySpendPassToken(env, rawToken, expectedKinds = null) {
+  const tok = String(rawToken || "").trim();
+  if (!tok.startsWith("kdsp1.")) return { valid: false, error: "Payment authorization required." };
+  const parts = tok.split(".");
+  if (parts.length !== 3) return { valid: false, error: "Invalid spend pass token." };
+  const expectedSig = await hmacSha256Hex(getSpendTokenSecret(env), parts[1]);
+  if (expectedSig !== parts[2]) return { valid: false, error: "Invalid or forged spend authorization." };
+  let claims = null;
+  try {
+    claims = JSON.parse(fromBase64UrlStr(parts[1]));
+  } catch (_) {
+    return { valid: false, error: "Malformed spend token." };
+  }
+  if (!claims || !claims.jti || Number(claims.exp || 0) < Date.now()) {
+    return { valid: false, error: "Spend authorization expired — please reopen Book Maker." };
+  }
+  if (Array.isArray(expectedKinds) && expectedKinds.indexOf(claims.kind) === -1) {
+    return { valid: false, error: "Spend token kind mismatch." };
+  }
+  const kv = getEdgeKV(env);
+  const revoked = await kv.get(`kd_sp_revoked:${claims.jti}`).catch(() => null);
+  if (revoked) {
+    return { valid: false, error: "This spend pass was already refunded or cancelled." };
+  }
+  return { valid: true, claims };
 }
 
 async function checkAndIncrementRateCap(env, request, body, actionName, maxAllowed, windowScope = "daily") {
-  const email = await resolveVerifiedEmail(request, body, env);
-  if (email === MASTER_CREATOR_EMAIL || hasWonderfulPromoCode(body)) {
-    return { allowed: true, bypass: true, promo: hasWonderfulPromoCode(body) ? "wonderful" : "", email: email || "promo_wonderful" };
-  }
-  if (body && body.paidWithVoiceCredits === true && /^(hero_anchor|extract_character_dna|paid_book_job|paid_page_redraw)/.test(actionName)) {
-    maxAllowed = Math.max(Number(maxAllowed || 1), 16);
+  const acc = await resolveVerifiedAccount(request, body, env);
+  const email = acc.email;
+  if (acc.isCreator) {
+    return { allowed: true, bypass: true, email: MASTER_CREATOR_EMAIL };
   }
 
   const ip = getClientIp(request);
   const actor = email || `ip_${ip}`;
-  const dayKey = windowScope === "lifetime_trial" ? "trial_all" : new Date().toISOString().slice(0, 10);
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const dayKey = windowScope === "lifetime_trial" ? "trial_all" : todayStr;
   const bucketKey = `rl:${actionName}:${actor}:${dayKey}`;
-  const globalKey = `rl:global_24h:${actor}:${new Date().toISOString().slice(0, 10)}`;
+  const globalKey = `rl:global_24h:${actor}:${todayStr}`;
+  const countTowardHeavyGlobal = !LIGHT_CLASSROOM_ACTIONS.has(actionName);
 
   const db = await ensureD1Schema(env);
-  const kv = getKV(env);
-
   if (db) {
     try {
-      const gRow = await db.prepare("SELECT count FROM kidsdesk_rate_limits WHERE bucket_key = ?").bind(globalKey).first();
-      if (gRow && Number(gRow.count) >= 140) {
-        return { allowed: false, reason: "Daily 24-hour safety circuit breaker reached. Please try again tomorrow.", email };
+      if (countTowardHeavyGlobal) {
+        const gRow = await db.prepare("SELECT count FROM kidsdesk_rate_limits WHERE bucket_key = ?").bind(globalKey).first();
+        if (gRow && Number(gRow.count) >= 140) {
+          return { allowed: false, reason: "Daily 24-hour safety circuit breaker reached. Please try again tomorrow.", email };
+        }
       }
       const row = await db.prepare("SELECT count FROM kidsdesk_rate_limits WHERE bucket_key = ?").bind(bucketKey).first();
       const cur = row ? Number(row.count) : 0;
       if (cur >= maxAllowed) {
-        return { allowed: false, count: cur, maxAllowed, reason: `Limit of ${maxAllowed} ${actionName} reached.`, email };
+        return { allowed: false, count: cur, maxAllowed, reason: `Daily limit of ${maxAllowed} reached for ${actionName}.`, email };
       }
       const now = Date.now();
-      await db.batch([
+      const stmts = [
         db.prepare(`INSERT INTO kidsdesk_rate_limits (bucket_key, count, window_date, updated_at) VALUES (?, 1, ?, ?)
-          ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`).bind(bucketKey, dayKey, now),
-        db.prepare(`INSERT INTO kidsdesk_rate_limits (bucket_key, count, window_date, updated_at) VALUES (?, 1, ?, ?)
-          ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`).bind(globalKey, dayKey, now)
-      ]);
+          ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`).bind(bucketKey, dayKey, now)
+      ];
+      if (countTowardHeavyGlobal) {
+        stmts.push(
+          db.prepare(`INSERT INTO kidsdesk_rate_limits (bucket_key, count, window_date, updated_at) VALUES (?, 1, ?, ?)
+            ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1, updated_at = excluded.updated_at`).bind(globalKey, todayStr, now)
+        );
+      }
+      await db.batch(stmts);
       return { allowed: true, count: cur + 1, email };
     } catch (_) {}
   }
 
-  if (kv) {
-    try {
-      const cur = Number((await kv.get(bucketKey)) || "0");
-      if (cur >= maxAllowed) return { allowed: false, count: cur, maxAllowed, reason: `Limit of ${maxAllowed} reached.`, email };
-      await kv.put(bucketKey, String(cur + 1), { expirationTtl: windowScope === "lifetime_trial" ? 2592000 : 86400 });
-      return { allowed: true, count: cur + 1, email };
-    } catch (_) {}
+  // Guaranteed EdgeKV fallback (bound KV -> D1 kv_store -> caches.default + MEM_KV_FALLBACK): NEVER fails open!
+  const kv = getEdgeKV(env);
+  if (countTowardHeavyGlobal) {
+    const gCur = Number((await kv.get(globalKey)) || "0");
+    if (gCur >= 140) {
+      return { allowed: false, reason: "Daily 24-hour safety circuit breaker reached. Please try again tomorrow.", email };
+    }
+    await kv.put(globalKey, String(gCur + 1), { expirationTtl: 86400 });
+  }
+  const cur = Number((await kv.get(bucketKey)) || "0");
+  if (cur >= maxAllowed) {
+    return { allowed: false, count: cur, maxAllowed, reason: `Daily limit of ${maxAllowed} reached.`, email };
+  }
+  await kv.put(bucketKey, String(cur + 1), { expirationTtl: windowScope === "lifetime_trial" ? 2592000 : 86400 });
+  return { allowed: true, count: cur + 1, email };
+}
+
+async function handleAuthorizeSpend(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const action = String(body.action || "book_unlock").trim();
+  let method = String(body.method || "voice_credits").trim();
+  const explicitSpendMethod = Boolean(body.explicitSpendMethod);
+  const tier = body.tier === "tier2_699" ? "tier2_699" : "tier1_499";
+  const acc = await resolveVerifiedAccount(request, body, env);
+  const kv = getEdgeKV(env);
+  const db = await ensureD1Schema(env);
+
+  if (method === "creator_bypass" && !acc.isCreator && body.fallbackMethod) {
+    method = String(body.fallbackMethod).trim();
   }
 
-  return { allowed: true, count: 1, email };
+  // 1. Creator bypass (only when Creator requested bypass or didn't explicitly ask to test a Pass / Voice Credits!)
+  if (acc.isCreator && action !== "promo_verify" && (method === "creator_bypass" || !explicitSpendMethod)) {
+    const kind = action === "char_change" ? "char_change" : (action === "page_redraw" ? "page_redraw" : (action === "sibling_create" ? "sibling_create" : (action === "sibling_reuse" ? "sibling_reuse" : "book_session")));
+    const spendPassToken = await mintSpendPassToken(env, {
+      kind,
+      tier,
+      method: "creator_bypass",
+      email: acc.email || MASTER_CREATOR_EMAIL,
+      creditsCharged: 0
+    });
+    return jsonResponse({ ok: true, spendPassToken, chargedCredits: 0, serverDeducted: false });
+  }
+
+  // 2. Promo verification / promo spend (SHA-256 verified, daily rate-capped, NEVER plaintext!)
+  if (action === "promo_verify" || method === "promo_code") {
+    let promoOk = false;
+    let promoPassToken = String(body.promoPassToken || "").trim();
+    if (promoPassToken) {
+      const vPromo = await verifySpendPassToken(env, promoPassToken, ["promo_pass", "book_session"]);
+      if (vPromo.valid && vPromo.claims && vPromo.claims.method === "promo_code") {
+        promoOk = true;
+      }
+    }
+    if (!promoOk && body.promoCode) {
+      promoOk = await isPromoCodeValid(body.promoCode, env);
+      if (promoOk) {
+        promoPassToken = await mintSpendPassToken(env, {
+          kind: "promo_pass",
+          method: "promo_code",
+          creditsCharged: 0,
+          exp: Date.now() + 7 * 86400 * 1000
+        });
+      }
+    }
+    if (!promoOk) {
+      return jsonResponse({ ok: false, error: "Code not recognized — check spelling or unlock with your Book Pass or Voice Credits." }, 403);
+    }
+    if (action === "promo_verify") {
+      return jsonResponse({ ok: true, promoValid: true, promoPassToken });
+    }
+
+    const promoBucket = action === "book_unlock" ? "promo_book_unlock_daily" : "promo_art_adjust_daily";
+    const promoMax = action === "book_unlock" ? 25 : 50;
+    const pCap = await checkAndIncrementRateCap(env, request, body, promoBucket, promoMax, "daily");
+    if (!pCap.allowed) {
+      return jsonResponse({ ok: false, error: `Daily Free Pass safety limit (${promoMax}/day) reached. Please try again tomorrow!` }, 429);
+    }
+    const kind = action === "char_change" ? "char_change" : (action === "page_redraw" ? "page_redraw" : (action === "sibling_create" ? "sibling_create" : (action === "sibling_reuse" ? "sibling_reuse" : "book_session")));
+    const spendPassToken = await mintSpendPassToken(env, {
+      kind,
+      tier,
+      method: "promo_code",
+      email: acc.email || "promo_guest",
+      creditsCharged: 0,
+      maxUnits: tier === "tier2_699" ? 20 : 12,
+      exp: Date.now() + (kind === "book_session" ? 86400 * 1000 : 3600 * 1000)
+    });
+    return jsonResponse({ ok: true, spendPassToken, promoPassToken, chargedCredits: 0, serverDeducted: false });
+  }
+
+  // 3. Prepaid Square / Gift Book Pass unlock
+  if (action === "book_unlock" && method === "prepaid_pass") {
+    const passCap = await checkAndIncrementRateCap(env, request, body, "prepaid_pass_book_daily", 24, "daily");
+    if (!passCap.allowed) return jsonResponse({ ok: false, error: passCap.reason }, 429);
+
+    let serverPassDeducted = false;
+    let nextPassesT1 = undefined;
+    let nextPassesT2 = undefined;
+    if (acc.email) {
+      if (db && acc.d1Row) {
+        const prof = acc.d1Row.profile_json ? JSON.parse(acc.d1Row.profile_json) : {};
+        const t2 = Math.max(0, Number(prof.kidsTwinColoringPasses || (prof.kidsDeskEntitlements && prof.kidsDeskEntitlements.prepaidBookPassesT2) || 0));
+        const t1 = Math.max(0, Number(prof.kidsBookPasses || (prof.kidsDeskEntitlements && prof.kidsDeskEntitlements.prepaidBookPassesT1) || 0));
+        if (tier === "tier2_699" && t2 > 0) {
+          nextPassesT2 = t2 - 1;
+          nextPassesT1 = t1;
+          prof.kidsTwinColoringPasses = nextPassesT2;
+          if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = nextPassesT2;
+          serverPassDeducted = true;
+        } else if (tier !== "tier2_699" && (t1 > 0 || t2 > 0)) {
+          if (t1 > 0) {
+            nextPassesT1 = t1 - 1;
+            nextPassesT2 = t2;
+            prof.kidsBookPasses = nextPassesT1;
+            if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT1 = nextPassesT1;
+          } else {
+            nextPassesT1 = t1;
+            nextPassesT2 = t2 - 1;
+            prof.kidsTwinColoringPasses = nextPassesT2;
+            if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = nextPassesT2;
+          }
+          serverPassDeducted = true;
+        }
+        if (serverPassDeducted) {
+          await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+            .bind(JSON.stringify(prof), Date.now(), acc.email).run().catch(() => {});
+        }
+      }
+      const uRec = await kv.get(`user:${acc.email}`, "json").catch(() => null);
+      if (uRec && uRec.profile) {
+        const t2 = Math.max(0, Number(uRec.profile.kidsTwinColoringPasses || 0));
+        const t1 = Math.max(0, Number(uRec.profile.kidsBookPasses || 0));
+        if (tier === "tier2_699" && t2 > 0) {
+          uRec.profile.kidsTwinColoringPasses = t2 - 1;
+          nextPassesT2 = t2 - 1;
+          serverPassDeducted = true;
+        } else if (tier !== "tier2_699" && (t1 > 0 || t2 > 0)) {
+          if (t1 > 0) { uRec.profile.kidsBookPasses = t1 - 1; nextPassesT1 = t1 - 1; }
+          else { uRec.profile.kidsTwinColoringPasses = t2 - 1; nextPassesT2 = t2 - 1; }
+          serverPassDeducted = true;
+        }
+        if (serverPassDeducted) {
+          uRec.updatedAt = Date.now();
+          await kv.put(`user:${acc.email}`, JSON.stringify(uRec));
+        }
+      }
+      if (!serverPassDeducted && acc.token && !acc.token.startsWith("kdtok_")) {
+        const upLive = acc.upstreamProfile ? { passesT1: acc.upstreamPassesT1 || 0, passesT2: acc.upstreamPassesT2 || 0 } : await fetchUpstreamWithYouProfile(acc.token, env);
+        if (upLive) {
+          const t1 = Math.max(0, Number(upLive.passesT1 || 0));
+          const t2 = Math.max(0, Number(upLive.passesT2 || 0));
+          const patch = {};
+          if (tier === "tier2_699" && t2 > 0) {
+            patch.kidsTwinColoringPasses = t2 - 1;
+            nextPassesT2 = t2 - 1;
+            serverPassDeducted = true;
+          } else if (tier !== "tier2_699" && (t1 > 0 || t2 > 0)) {
+            if (t1 > 0) { patch.kidsBookPasses = t1 - 1; nextPassesT1 = t1 - 1; }
+            else { patch.kidsTwinColoringPasses = t2 - 1; nextPassesT2 = t2 - 1; }
+            serverPassDeducted = true;
+          }
+          if (serverPassDeducted) {
+            await pushUpstreamWithYouProfilePatch(acc.token, patch, env);
+            await kv.delete(`wy_sess_cache:${acc.token}`).catch(() => {});
+          }
+        }
+      }
+    }
+
+    const spendPassToken = await mintSpendPassToken(env, {
+      kind: "book_session",
+      tier,
+      method: "prepaid_pass",
+      email: acc.email || "guest_pass_holder",
+      creditsCharged: 0,
+      maxUnits: tier === "tier2_699" ? 20 : 12,
+      exp: Date.now() + 86400 * 1000
+    });
+    return jsonResponse({
+      ok: true,
+      spendPassToken,
+      chargedCredits: 0,
+      serverPassDeducted,
+      remainingPassesT1: nextPassesT1,
+      remainingPassesT2: nextPassesT2
+    });
+  }
+
+  // 4. Paid Voice Credits (book_unlock: 350 / 480 / 130 upgrade; char_change: 35; page_redraw: 60)
+  if (!acc.email) {
+    return jsonResponse({
+      ok: false,
+      needsSignIn: true,
+      error: "Please sign in to your parent account to spend Voice Credits."
+    }, 401);
+  }
+
+  let requiredCredits = action === "char_change" ? 35 : (action === "sibling_create" ? 105 : (action === "sibling_reuse" ? 35 : (action === "page_redraw" ? 60 : (tier === "tier2_699" ? 480 : 350))));
+  if (action === "book_unlock" && body.previousSpendPassToken && tier === "tier2_699") {
+    const prevV = await verifySpendPassToken(env, body.previousSpendPassToken, ["book_session"]);
+    if (prevV.valid && prevV.claims && prevV.claims.tier === "tier1_499") {
+      requiredCredits = 130;
+    }
+  }
+
+  const paidCap = await checkAndIncrementRateCap(env, request, body, `paid_spend_${action}`, 30, "daily");
+  if (!paidCap.allowed) return jsonResponse({ ok: false, error: paidCap.reason }, 429);
+
+  let serverDeducted = false;
+  let remainingCredits = undefined;
+
+  // Refresh live upstream balance if user is signed in with an alongwithyou.app token so newly purchased credits are always available
+  let liveUpstreamBal = typeof acc.upstreamBalance === "number" ? acc.upstreamBalance : null;
+  if (acc.token && !acc.token.startsWith("kdtok_") && (liveUpstreamBal === null || liveUpstreamBal < requiredCredits)) {
+    const freshUp = await fetchUpstreamWithYouProfile(acc.token, env);
+    if (freshUp && typeof freshUp.balance === "number") {
+      liveUpstreamBal = freshUp.balance;
+    }
+  }
+
+  if (db && acc.d1Row) {
+    const prof = acc.d1Row.profile_json ? JSON.parse(acc.d1Row.profile_json) : { minutesBalance: 0, voiceCredits: 0 };
+    let curBal = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+    if (typeof liveUpstreamBal === "number" && liveUpstreamBal > curBal) {
+      curBal = liveUpstreamBal;
+    }
+    if (curBal < requiredCredits) {
+      return jsonResponse({
+        ok: false,
+        needsCredits: true,
+        available: curBal,
+        required: requiredCredits,
+        error: `Need ${requiredCredits} Voice Credits (${curBal} available).`
+      }, 402);
+    }
+    remainingCredits = curBal - requiredCredits;
+    prof.voiceCredits = remainingCredits;
+    prof.minutesBalance = remainingCredits;
+    await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+      .bind(JSON.stringify(prof), Date.now(), acc.email).run();
+    serverDeducted = true;
+  }
+
+  const kvUser = await kv.get(`user:${acc.email}`, "json").catch(() => null);
+  if (kvUser && kvUser.profile) {
+    let curKvBal = Math.max(0, Math.floor(Number(kvUser.profile.minutesBalance != null ? kvUser.profile.minutesBalance : (kvUser.profile.voiceCredits || 0))));
+    if (typeof liveUpstreamBal === "number" && liveUpstreamBal > curKvBal) {
+      curKvBal = liveUpstreamBal;
+    }
+    if (!serverDeducted && curKvBal < requiredCredits) {
+      return jsonResponse({
+        ok: false,
+        needsCredits: true,
+        available: curKvBal,
+        required: requiredCredits,
+        error: `Need ${requiredCredits} Voice Credits (${curKvBal} available).`
+      }, 402);
+    }
+    const nextKvBal = serverDeducted ? remainingCredits : (curKvBal - requiredCredits);
+    kvUser.profile.minutesBalance = nextKvBal;
+    kvUser.profile.voiceCredits = nextKvBal;
+    kvUser.updatedAt = Date.now();
+    await kv.put(`user:${acc.email}`, JSON.stringify(kvUser));
+    remainingCredits = nextKvBal;
+    serverDeducted = true;
+  }
+
+  if (!serverDeducted && typeof liveUpstreamBal === "number") {
+    if (liveUpstreamBal < requiredCredits) {
+      return jsonResponse({
+        ok: false,
+        needsCredits: true,
+        available: liveUpstreamBal,
+        required: requiredCredits,
+        error: `Need ${requiredCredits} Voice Credits (${liveUpstreamBal} available).`
+      }, 402);
+    }
+    remainingCredits = liveUpstreamBal - requiredCredits;
+    serverDeducted = true;
+  }
+
+  if (acc.token && !acc.token.startsWith("kdtok_") && typeof remainingCredits === "number") {
+    await pushUpstreamWithYouProfilePatch(acc.token, {
+      minutesBalance: remainingCredits,
+      voiceCredits: remainingCredits
+    }, env);
+    await kv.delete(`wy_sess_cache:${acc.token}`).catch(() => {});
+  }
+
+  const kind = action === "char_change" ? "char_change" : (action === "page_redraw" ? "page_redraw" : (action === "sibling_create" ? "sibling_create" : (action === "sibling_reuse" ? "sibling_reuse" : "book_session")));
+  const spendPassToken = await mintSpendPassToken(env, {
+    kind,
+    tier,
+    method: "voice_credits",
+    email: acc.email,
+    bookId: String(body.bookId || "").slice(0, 80),
+    creditsCharged: requiredCredits,
+    maxUnits: tier === "tier2_699" ? 20 : 12,
+    exp: Date.now() + ((kind === "book_session" || kind === "sibling_create" || kind === "sibling_reuse") ? 86400 * 1000 : 3600 * 1000)
+  });
+
+  return jsonResponse({
+    ok: true,
+    spendPassToken,
+    chargedCredits: requiredCredits,
+    serverDeducted,
+    remainingCredits
+  });
+}
+
+async function handleRefundSpend(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const rawTok = String(body.spendPassToken || "").trim();
+  const v = await verifySpendPassToken(env, rawTok, ["char_change", "page_redraw", "book_session", "sibling_create", "sibling_reuse"]);
+  if (!v.valid || !v.claims) {
+    return jsonResponse({ ok: false, error: v.error || "Invalid spend token." }, 400);
+  }
+  const kv = getEdgeKV(env);
+  const db = await ensureD1Schema(env);
+  const jti = v.claims.jti;
+
+  // Prevent double refunds and immediately revoke the spend token
+  const alreadyRefunded = await kv.get(`kd_sp_refunded:${jti}`).catch(() => null);
+  if (alreadyRefunded) {
+    return jsonResponse({ ok: false, alreadyRefunded: true, error: "Already refunded." }, 409);
+  }
+  const completedPaint = await kv.get(`kd_sp_completed:${jti}`).catch(() => null);
+  if (completedPaint) {
+    return jsonResponse({ ok: false, error: "Artwork already completed for this token." }, 409);
+  }
+
+  await kv.put(`kd_sp_refunded:${jti}`, "1", { expirationTtl: 86400 * 7 });
+  await kv.put(`kd_sp_revoked:${jti}`, "1", { expirationTtl: 86400 * 7 });
+
+  const refundAmt = Math.max(0, Math.floor(Number(v.claims.creditsCharged || 0)));
+  let serverRefunded = false;
+  let remainingCredits = undefined;
+  const ownerEmail = String(v.claims.email || "").trim().toLowerCase();
+
+  if (refundAmt > 0 && ownerEmail) {
+    if (db) {
+      const row = await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(ownerEmail).first().catch(() => null);
+      if (row) {
+        const prof = row.profile_json ? JSON.parse(row.profile_json) : {};
+        const cur = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+        remainingCredits = cur + refundAmt;
+        prof.voiceCredits = remainingCredits;
+        prof.minutesBalance = remainingCredits;
+        await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+          .bind(JSON.stringify(prof), Date.now(), ownerEmail).run().catch(() => {});
+        serverRefunded = true;
+      }
+    }
+    const kvUser = await kv.get(`user:${ownerEmail}`, "json").catch(() => null);
+    if (kvUser && kvUser.profile) {
+      const cur = Math.max(0, Math.floor(Number(kvUser.profile.minutesBalance != null ? kvUser.profile.minutesBalance : (kvUser.profile.voiceCredits || 0))));
+      const nextBal = serverRefunded ? remainingCredits : (cur + refundAmt);
+      kvUser.profile.minutesBalance = nextBal;
+      kvUser.profile.voiceCredits = nextBal;
+      kvUser.updatedAt = Date.now();
+      await kv.put(`user:${ownerEmail}`, JSON.stringify(kvUser));
+      remainingCredits = nextBal;
+      serverRefunded = true;
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    refundedCredits: refundAmt,
+    serverRefunded,
+    remainingCredits
+  });
 }
 
 // ============================================================================
@@ -653,8 +1444,8 @@ async function handleFreeTTS(request, env, ctx) {
   const text = cleanSpeechInput(body.text);
   if (!text) return jsonResponse({ error: "Missing text." }, 400);
 
-  const rawSpeaker = String(body.speaker || body.voiceId || "asteria").trim().toLowerCase().replace(/^cf_/, "");
-  const speaker = FREE_AI_SPEAKERS.has(rawSpeaker) ? rawSpeaker : "asteria";
+  const rawSpeaker = String(body.speaker || body.voiceId || "luna").trim().toLowerCase().replace(/^cf_/, "");
+  const speaker = FREE_AI_SPEAKERS.has(rawSpeaker) ? rawSpeaker : "luna";
 
   const cache = caches.default;
   const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
@@ -671,6 +1462,7 @@ async function handleFreeTTS(request, env, ctx) {
     const h = new Headers(edgeHit.headers);
     h.set("Access-Control-Allow-Origin", "*");
     h.set("X-WithYou-Cache", "HIT-EDGE");
+    h.set("X-WithYou-Minutes-Charged", "0");
     return new Response(edgeHit.body, { status: 200, headers: h });
   }
 
@@ -686,7 +1478,8 @@ async function handleFreeTTS(request, env, ctx) {
             "Content-Type": "audio/mpeg",
             "Cache-Control": "public, max-age=31536000, immutable",
             "X-WithYou-Cache": "HIT-R2",
-            "X-WithYou-Speaker": speaker
+            "X-WithYou-Speaker": speaker,
+            "X-WithYou-Minutes-Charged": "0"
           })
         });
         if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheReq, resp.clone()).catch(() => {}));
@@ -721,7 +1514,8 @@ async function handleFreeTTS(request, env, ctx) {
         "Content-Type": "audio/mpeg",
         "Cache-Control": "public, max-age=31536000, immutable",
         "X-WithYou-Cache": "MISS-SAVED-R2",
-        "X-WithYou-Speaker": speaker
+        "X-WithYou-Speaker": speaker,
+        "X-WithYou-Minutes-Charged": "0"
       })
     });
     if (ctx && ctx.waitUntil) ctx.waitUntil(cache.put(cacheReq, resp.clone()).catch(() => {}));
@@ -736,11 +1530,36 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
   const text = cleanSpeechInput(body.text);
   if (!text) return jsonResponse({ error: "Missing text." }, 400);
 
-  const requestedVoice = String(body.voiceId || ORBIE_ELEVENLABS_VOICE_ID).trim() || ORBIE_ELEVENLABS_VOICE_ID;
+  const rawRequested = String(body.voiceId || "").trim();
+  // Default Orbie always uses Original Free Voice ("luna" via Deepgram Aura-2) at $0.00 ElevenLabs cost!
+  if (!rawRequested || rawRequested === "cf_luna" || rawRequested === "luna" || rawRequested === "el_orbie" || rawRequested === ORBIE_ELEVENLABS_VOICE_ID) {
+    const freeProxyReq = new Request(request.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, speaker: "luna", voiceId: "cf_luna" })
+    });
+    return handleFreeTTS(freeProxyReq, env, ctx);
+  }
+  const requestedVoice = rawRequested.replace(/^custom_el_/, "");
   const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
   const hash = await sha256Hex(`v4-book-hd|el|${requestedVoice}|${normText}`);
   const r2AudioKey = `tts/v4-book-hd/el/${requestedVoice}/${hash}.mp3`;
   const r2WordsKey = `tts/v4-book-hd/el/${requestedVoice}/${hash}.words.json`;
+
+  const edgeCache = getEdgeCacheObj();
+  const cacheUrl = new URL(request.url);
+  cacheUrl.pathname = `/tts-cache/v4/el/${encodeURIComponent(requestedVoice)}/${hash}`;
+  const cacheReq = new Request(cacheUrl.toString(), { method: "GET" });
+
+  if (edgeCache) {
+    const edgeHit = await edgeCache.match(cacheReq).catch(() => null);
+    if (edgeHit && edgeHit.ok) {
+      const h = new Headers(edgeHit.headers);
+      h.set("Access-Control-Allow-Origin", "*");
+      h.set("X-WithYou-Cache", "HIT-EDGE");
+      return new Response(edgeHit.body, { status: 200, headers: h });
+    }
+  }
 
   const r2 = getR2(env);
   if (r2) {
@@ -750,7 +1569,7 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
         const buf = await new Response(hit.body).arrayBuffer();
         const mTask = bumpKidsDeskHqMetrics(env, { cachedPlays: 1 });
         if (ctx && ctx.waitUntil) ctx.waitUntil(mTask);
-        return new Response(buf, {
+        const resp = new Response(buf, {
           status: 200,
           headers: corsHeaders({
             "Content-Type": "audio/mpeg",
@@ -759,8 +1578,15 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
             "X-WithYou-Minutes-Charged": "0"
           })
         });
+        if (edgeCache && ctx && ctx.waitUntil) ctx.waitUntil(edgeCache.put(cacheReq, resp.clone()).catch(() => {}));
+        return resp;
       }
     } catch (_) {}
+  }
+
+  const ttsCap = await checkAndIncrementRateCap(env, request, body, "uncached_tts_daily", 180, "daily");
+  if (!ttsCap.allowed) {
+    return jsonResponse({ error: ttsCap.reason || "Daily voice synthesis limit reached.", fallback: true }, 429);
   }
 
   const wgTripped = await isKidsDeskWalletGuardTripped(env);
@@ -792,28 +1618,27 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
           }
           const billTask = bumpKidsDeskHqMetrics(env, { elevenLabsChars: text.length, livePaidPlays: 1 });
           if (ctx && ctx.waitUntil) ctx.waitUntil(billTask);
-          return new Response(audioBuf, {
+          const savedResp = new Response(audioBuf, {
             status: 200,
             headers: corsHeaders({
               "Content-Type": "audio/mpeg",
               "Cache-Control": "public, max-age=31536000, immutable",
-              "X-WithYou-Cache": "MISS-SAVED-R2"
+              "X-WithYou-Cache": r2 ? "MISS-SAVED-R2" : "MISS-SAVED-EDGE"
             })
           });
+          if (edgeCache && ctx && ctx.waitUntil) ctx.waitUntil(edgeCache.put(cacheReq, savedResp.clone()).catch(() => {}));
+          return savedResp;
         }
       }
     } catch (_) {}
   }
 
-  // Seamless fallback to R2-cached Deepgram Aura-2 (`amalthea` expressive story voice) when ElevenLabs key is absent!
-  if (env && env.AI) {
-    const proxyReq = new Request(request.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, speaker: "amalthea" })
-    });
-    return handleFreeTTS(proxyReq, env, ctx);
+  // Never masquerade generic Aura-2 as a parent's custom cloned voiceId — let client try alongwithyou.app/api/tts or decay cleanly to Orbie!
+  if (requestedVoice !== ORBIE_ELEVENLABS_VOICE_ID) {
+    return jsonResponse({ error: "Custom family voice temporarily unavailable.", fallback: true }, 503);
   }
+
+  // Strict Orbie ElevenLabs-only policy: NEVER masquerade Deepgram Aura-2 (`amalthea`) as Orbie on `/api/tts`!
 
   return jsonResponse({ error: "TTS service unconfigured.", fallback: true }, 503);
 }
@@ -821,38 +1646,141 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
 // ============================================================================
 // 4. GEMINI HELPER CALLS (TEXT, VISION & MULTIMODAL `gemini-2.5-flash-image`)
 // ============================================================================
-async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4) {
+let _lastGeminiImageDiag = { code: "unknown", status: 0, detail: "" };
+
+function escapeRawNewlinesInJsonStrings(src) {
+  let out = "";
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (esc) {
+      out += ch;
+      esc = false;
+      continue;
+    }
+    if (ch === "\\") {
+      out += ch;
+      esc = true;
+      continue;
+    }
+    if (ch === '"') {
+      inStr = !inStr;
+      out += ch;
+      continue;
+    }
+    if (inStr && ch === "\n") {
+      out += "\\n";
+      continue;
+    }
+    if (inStr && ch === "\r") {
+      continue;
+    }
+    if (inStr && ch === "\t") {
+      out += " ";
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function parseLooseJsonObject(rawTxt) {
+  if (!rawTxt || typeof rawTxt !== "string") return null;
+  let cleaned = rawTxt.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const candidates = [cleaned];
+  const firstBrace = cleaned.indexOf("{");
+  const lastBrace = cleaned.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+  }
+  for (const cand of candidates) {
+    try {
+      return JSON.parse(cand);
+    } catch (_) {
+      try {
+        return JSON.parse(escapeRawNewlinesInJsonStrings(cand));
+      } catch (_2) {}
+    }
+  }
+  return null;
+}
+
+async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null) {
   const apiKey = getGeminiKey(env);
   if (!apiKey) return null;
-  bumpKidsDeskHqMetrics(env, { geminiCalls: 1 }).catch(() => {});
-  const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: "user", parts: userParts }],
-      generationConfig: {
-        temperature,
-        responseMimeType: "application/json"
-      }
-    })
-  });
-  if (!resp.ok) return null;
-  const data = await resp.json().catch(() => null);
-  const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  if (!txt) return null;
-  try {
-    return JSON.parse(txt);
-  } catch (_) {
-    const m = txt.match(/\{[\s\S]*\}/);
-    return m ? JSON.parse(m[0]) : null;
+  if (await isKidsDeskWalletGuardTripped(env)) return null;
+  bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
+  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+
+  for (const modelId of textModels) {
+    const is25 = modelId.startsWith("gemini-2.5");
+    const genCfg = {
+      temperature,
+      maxOutputTokens: 4096,
+      responseMimeType: "application/json"
+    };
+    if (responseSchema) genCfg.responseSchema = responseSchema;
+    if (is25) genCfg.thinkingConfig = { thinkingBudget: 0 };
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    let resp = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: "user", parts: userParts }],
+        generationConfig: genCfg
+      })
+    }).catch(() => null);
+
+    // Fallback without thinkingConfig/responseSchema if an endpoint rejects optional config fields
+    if (resp && resp.status === 400 && (is25 || responseSchema)) {
+      resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: userParts }],
+          generationConfig: { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" }
+        })
+      }).catch(() => null);
+    }
+
+    if (!resp || !resp.ok) continue;
+    const data = await resp.json().catch(() => null);
+    const allParts = data?.candidates?.[0]?.content?.parts || [];
+    // CRITICAL: Skip Gemini 2.5 `thought: true` parts so thinking prose in parts[0] never hides the real JSON in parts[1]!
+    const nonThoughtText = allParts
+      .filter((p) => p && !p.thought && typeof p.text === "string")
+      .map((p) => p.text)
+      .join("\n")
+      .trim();
+
+    const parsedPrimary = parseLooseJsonObject(nonThoughtText);
+    if (parsedPrimary) return parsedPrimary;
+
+    // Secondary scan across individual parts from last to first
+    for (let i = allParts.length - 1; i >= 0; i--) {
+      const pTxt = allParts[i] && typeof allParts[i].text === "string" ? allParts[i].text : "";
+      const parsedPart = parseLooseJsonObject(pTxt);
+      if (parsedPart) return parsedPart;
+    }
   }
+  return null;
 }
 
 async function callGeminiMultimodalImage(env, promptText, referenceImages = [], aspectRatio = "") {
   const apiKey = getGeminiKey(env);
-  if (!apiKey) return null;
-  bumpKidsDeskHqMetrics(env, { geminiCalls: 1 }).catch(() => {});
+  if (!apiKey) {
+    _lastGeminiImageDiag = { code: "missing_key", status: 503, detail: "Our storybook illustrator is resting right now — please try again shortly." };
+    return null;
+  }
+  if (await isKidsDeskWalletGuardTripped(env)) {
+    _lastGeminiImageDiag = { code: "wallet_guard", status: 429, detail: "Daily AI safety spend cap reached — try again tomorrow." };
+    return null;
+  }
+  bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
 
   const parts = [];
   for (const ref of referenceImages) {
@@ -867,42 +1795,95 @@ async function callGeminiMultimodalImage(env, promptText, referenceImages = [], 
   }
   parts.push({ text: promptText });
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const configsToTry = aspectRatio
-    ? [
-        { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } },
-        { responseModalities: ["IMAGE", "TEXT"] }
-      ]
-    : [{ responseModalities: ["TEXT", "IMAGE"] }];
+  const imageModels = [
+    "gemini-2.5-flash-image",
+    "gemini-2.0-flash-preview-image-generation"
+  ];
+  let sawQuota429 = false;
+  let sawInvalidKey = false;
+  let lastErrSnippet = "";
 
-  for (let attempt = 0; attempt < configsToTry.length; attempt++) {
-    const attemptParts = attempt === 0
-      ? parts
-      : parts.map(p => p.text ? { text: "Generate a full painted children's book illustration image now (output an IMAGE, no chat reply): " + p.text } : p);
+  for (const modelId of imageModels) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const cfg = aspectRatio
+      ? { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } }
+      : { responseModalities: ["TEXT", "IMAGE"] };
+
     const resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        contents: [{ role: "user", parts: attemptParts }],
-        generationConfig: configsToTry[attempt]
+        contents: [{ role: "user", parts }],
+        generationConfig: cfg
       })
     }).catch(() => null);
+
     if (!resp) continue;
     if (!resp.ok) {
-      if (attempt < configsToTry.length - 1) continue;
-      return null;
+      const errJson = await resp.json().catch(() => null);
+      const errMsg = String(errJson?.error?.message || "");
+      lastErrSnippet = `${modelId} (${resp.status}): ${errMsg.slice(0, 120)}`;
+      if (resp.status === 429 || /RESOURCE_EXHAUSTED|quota|billing/i.test(errMsg)) {
+        sawQuota429 = true;
+        break;
+      } else if ((resp.status === 400 || resp.status === 403) && /API_KEY_INVALID|API key not valid/i.test(errMsg)) {
+        sawInvalidKey = true;
+        break;
+      }
+      // Retry without imageConfig on 400 invalid argument before moving to next model
+      if (resp.status === 400 && aspectRatio) {
+        const resp2 = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts }],
+            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+          })
+        }).catch(() => null);
+        if (resp2 && resp2.ok) {
+          const d2 = await resp2.json().catch(() => null);
+          for (const p of (d2?.candidates?.[0]?.content?.parts || [])) {
+            if (p.inlineData && p.inlineData.data) {
+              _lastGeminiImageDiag = { code: "ok", status: 200, detail: modelId };
+              return { base64: p.inlineData.data, mimeType: p.inlineData.mimeType || "image/png" };
+            }
+          }
+        }
+      }
+      continue;
     }
+
     const data = await resp.json().catch(() => null);
     const cParts = data?.candidates?.[0]?.content?.parts || [];
     for (const p of cParts) {
       if (p.inlineData && p.inlineData.data) {
+        _lastGeminiImageDiag = { code: "ok", status: 200, detail: modelId };
         return {
           base64: p.inlineData.data,
           mimeType: p.inlineData.mimeType || "image/png"
         };
       }
     }
-    // If model returned text without inlineData on attempt 0, automatically retry next config!
+  }
+
+  if (sawInvalidKey) {
+    _lastGeminiImageDiag = {
+      code: "invalid_key",
+      status: 403,
+      detail: "Our storybook illustrator is temporarily offline — showing instant Storybook Art."
+    };
+  } else if (sawQuota429) {
+    _lastGeminiImageDiag = {
+      code: "quota_or_billing",
+      status: 429,
+      detail: "Our storybook illustrator is busy right now — showing instant Storybook Art."
+    };
+  } else {
+    _lastGeminiImageDiag = {
+      code: "image_unavailable",
+      status: 503,
+      detail: lastErrSnippet || "AI painter busy — using instant Storybook Art preview."
+    };
   }
   return null;
 }
@@ -950,6 +1931,21 @@ async function ensureIsolatedOrbieAnchorRef(env) {
   const existing = await loadR2ImageAsBase64Ref(env, r2Key);
   if (existing) { _memOrbieAnchorRef = existing; return existing; }
 
+  const edgeCache = getEdgeCacheObj();
+  const edgeReq = new Request("https://edge-r2.kidsdesk.internal/orbie_isolated_clean_v1", { method: "GET" });
+  if (edgeCache) {
+    try {
+      const hit = await edgeCache.match(edgeReq);
+      if (hit && hit.ok) {
+        const j = await hit.json();
+        if (j && j.base64) {
+          _memOrbieAnchorRef = j;
+          return j;
+        }
+      }
+    } catch (_) {}
+  }
+
   const orbiePrompt =
     "Isolated clean character cutout on a plain solid cream-ivory backdrop (#F5F2EB) with zero scenery, zero wooden walls, and zero text: " +
     "Orbie is a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy pink cheeks, a tiny cute nose dot, and a happy open black-ink smile and cheerful eyes. " +
@@ -958,6 +1954,12 @@ async function ensureIsolatedOrbieAnchorRef(env) {
   if (gen) {
     _memOrbieAnchorRef = gen;
     await storeImageInR2OrDataUrl(env, r2Key, gen);
+    if (edgeCache) {
+      await edgeCache.put(edgeReq, new Response(JSON.stringify(gen), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=2592000" }
+      })).catch(() => {});
+    }
     return gen;
   }
   return null;
@@ -1008,10 +2010,20 @@ async function handleFindCatalogStory(request, env) {
 // ============================================================================
 async function handleExtractCharacterDNA(request, env) {
   let body = await request.json().catch(() => ({}));
-  const cap = await checkAndIncrementRateCap(env, request, body, "photo_to_dna_scan", 2, "daily");
+  const acc = await resolveVerifiedAccount(request, body, env);
+  if (!acc.isCreator) {
+    const sp = await verifySpendPassToken(env, body.spendPassToken, ["book_session", "sibling_create", "char_change"]);
+    if (!sp.valid) {
+      body.photos = [];
+      body = null;
+      return jsonResponse({ ok: false, error: sp.error || "Please unlock your Custom Book or Custom Sibling session first." }, 402);
+    }
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "photo_to_dna_scan", 8, "daily");
   if (!cap.allowed) {
+    body.photos = [];
     body = null;
-    return jsonResponse({ ok: false, error: "Maximum 2 photo scans used today. Try the Character Walkthrough anytime!" }, 429);
+    return jsonResponse({ ok: false, error: "Maximum photo scans used today. Try the Character Walkthrough anytime!" }, 429);
   }
 
   const rawPhotos = Array.isArray(body.photos) ? body.photos.slice(0, 3) : [];
@@ -1088,10 +2100,131 @@ async function handleExtractCharacterDNA(request, env) {
 // ============================================================================
 // 7. CLEAN BACKDROP HEROANCHOR.PNG & 4-STEP MULTIMODAL PAID BOOK PIPELINE
 // ============================================================================
+const ILLUSTRATION_STYLE_SPECS = {
+  watercolor: {
+    id: "watercolor",
+    label: "Soft Watercolor",
+    anchorStyleClause: "Warm hand-inked pen-and-ink linework with soft layered translucent watercolor and gouache washes on textured cold-press cotton rag paper.",
+    directorCraftNote: "warm hand-inked pen-and-ink linework with layered soft watercolor washes on cold-press rag paper",
+    pageStyleLock:
+      "Heirloom children's hardcover picture-book illustration in warm hand-inked pen-and-ink linework with layered soft watercolor and gouache washes on textured cold-press cotton rag paper, rich foreground/midground/background environmental depth, warm atmospheric lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  storybook: {
+    id: "storybook",
+    label: "Classic Storybook",
+    anchorStyleClause: "Classic Golden-Age hardcover picture-book painterly gouache and rich warm brushstroke illustration style with luminous storybook warmth.",
+    directorCraftNote: "classic Golden-Age hardcover picture-book painterly gouache with rich warm brushstrokes and luminous lighting",
+    pageStyleLock:
+      "Classic Golden-Age children's hardcover picture-book illustration in rich opaque painterly gouache and warm velvety brushwork, lush cinematic foreground/midground/background depth, golden storybook lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  colored_pencil: {
+    id: "colored_pencil",
+    label: "Colored Pencil & Pastel",
+    anchorStyleClause: "Hand-drawn textured colored-pencil and soft chalk-pastel children's book illustration on warm toothy cream paper with visible artistic pencil grain.",
+    directorCraftNote: "hand-drawn textured colored-pencil and soft chalk-pastel strokes on toothy cream paper",
+    pageStyleLock:
+      "Artisanal children's picture-book illustration hand-drawn in richly layered colored pencil and soft chalk pastel on toothy cream paper, visible fine pencil grain, gentle cozy lighting, rich foreground/midground/background depth, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  comic_ink: {
+    id: "comic_ink",
+    label: "Bold Comic Ink",
+    anchorStyleClause: "Crisp expressive black-ink cartoon linework with vibrant cel-shaded Sunday comic adventure colors and clean highlights.",
+    directorCraftNote: "crisp expressive black-ink adventure cartoon linework with vibrant cel-shaded comic book colors",
+    pageStyleLock:
+      "Vibrant children's graphic-novel and Sunday adventure illustration with crisp expressive black-ink linework, bold cel-shaded color palettes, lively foreground/midground/background depth, dynamic lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  clay_3d: {
+    id: "clay_3d",
+    label: "3D Clay & Felt",
+    anchorStyleClause: "Handcrafted stop-motion sculpted polymer clay and cozy felted-wool storybook character style with tactile miniature studio lighting.",
+    directorCraftNote: "handcrafted stop-motion sculpted polymer clay and cozy felted-wool miniature diorama textures",
+    pageStyleLock:
+      "Charming handcrafted stop-motion children's storybook diorama made of sculpted matte polymer clay and cozy stitched wool-felt textures, warm tilt-shift miniature studio lighting, rich foreground/midground/background depth, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  anime_storybook: {
+    id: "anime_storybook",
+    label: "Storybook Gouache Anime",
+    anchorStyleClause: "Wholesome all-ages Japanese storybook animation character design with fine organic warm-sepia ink lineart, soft gouache and watercolor shading, authentic skull-and-socket anime eye construction (natural 4.5-to-5.5-heads-tall child proportions), and modest everyday children's adventure attire (if wearing traditional kimono/yukata, strictly wrap left collar over right forming a lowercase y).",
+    directorCraftNote: "wholesome all-ages Japanese pastoral storybook animation with lush hand-painted gouache and watercolor bijutsu backgrounds, warm sepia ink linework, and dappled natural light",
+    pageStyleLock:
+      "Wholesome all-ages Japanese pastoral storybook animation key visual with lush hand-painted gouache and watercolor background art (sunlit clouds, timber, botanical depth), fine organic warm-sepia ink linework, authentic natural child proportions and grounded expressive anime eyes with brow-and-socket depth, modest everyday kid clothing (if kimono/yukata appears, strictly wrap wearer's left over right forming a lowercase y; strictly NO adult/fanservice styling), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+  },
+  anime_cel: {
+    id: "anime_cel",
+    label: "Adventure Cel Anime",
+    anchorStyleClause: "Wholesome all-ages 2D Japanese TV cel-animation youth adventure character design with crisp dark sen-ga ink outlines, flat quantized two-tone hard cel shadows (zero muddy airbrushing), natural 5.5-to-6.5-heads-tall youth proportions, grounded expressive anime eyes, and modest practical explorer clothing.",
+    directorCraftNote: "crisp 2D Japanese cel-animation key visual with dark sen-ga ink outlines, flat two-tone hard cel shadows, bright rim lighting, and dynamic camera angles",
+    pageStyleLock:
+      "Crisp all-ages 2D Japanese cel-animation adventure key visual with clean dark sen-ga ink outlines, quantized flat two-tone hard cel shading (zero plastic 3D airbrushing), bright golden rim lighting, dynamic wide and low-angle camera framing, wholesome youth protagonist in modest everyday adventure gear (strictly NO fanservice or mature styling), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+  },
+  anime_kodomo: {
+    id: "anime_kodomo",
+    label: "Cozy Kodomo Chibi",
+    anchorStyleClause: "Wholesome Japanese kodomo children's picture-book anime character design using authentic 2.5-heads-tall rounded chibi child proportions, soft thick rounded warm-brown outlines, cheerful flat readable colors, and cozy modest kid clothes.",
+    directorCraftNote: "wholesome Japanese kodomo picture-book chibi illustration (2.5 heads tall) with soft rounded warm outlines, bright flat colors, and cozy uncluttered rooms/gardens",
+    pageStyleLock:
+      "Wholesome Japanese kodomo children's picture-book anime illustration with authentic 2.5-heads-tall rounded chibi child proportions, soft slightly thick rounded warm-brown ink outlines, bright flat high-readability colors, simple cozy uncluttered storybook background, joyful friendly expressions, modest kid outfit, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+  },
+  manga_bw: {
+    id: "manga_bw",
+    label: "Classic B&W Ink Manga",
+    anchorStyleClause: "Authentic all-ages black-and-white Japanese manga character illustration in pure crisp #000000 black G-pen ink with 60-line halftone screentone dot shading on pure #FFFFFF white paper, clean child proportions, and modest everyday outfit (strictly monochrome ink, zero color, zero kanji/text).",
+    directorCraftNote: "authentic all-ages black-and-white Japanese manga manuscript craft with expressive G-pen thick-to-thin black ink lines, crisp 60-line halftone screentone dots, solid black beta contrast, and pure #FFFFFF white paper",
+    pageStyleLock:
+      "Authentic all-ages black-and-white Japanese manga panel illustration on pure crisp #FFFFFF white paper: expressive traditional G-pen black ink line-weight variation, fine Maru-pen environmental detail, crisp 60-line black halftone screentone dot shading, clean solid black fills, subtle radial focus lines on peak discoveries, wholesome child proportions in modest clothing (kimono strictly left-over-right y-wrap if worn; strictly NO horror gore and NO fanservice), clean five-fingered hands, pure monochrome black ink on white, ZERO grey watercolor smudge, ZERO text, ZERO letters, ZERO kanji, ZERO sound-effect letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  manga_color: {
+    id: "manga_color",
+    label: "Full-Color Manga",
+    anchorStyleClause: "Wholesome all-ages full-color Japanese manga character illustration with crisp expressive G-pen dark ink linework, vibrant two-tone cel color fills, natural child proportions, and modest everyday adventure clothes.",
+    directorCraftNote: "wholesome all-ages full-color Japanese manga panel art with crisp G-pen ink linework, vibrant cel color blocks, and dynamic manga framing",
+    pageStyleLock:
+      "Wholesome all-ages full-color Japanese manga panel illustration with expressive G-pen dark ink linework, vibrant clean two-tone cel color fills, lively manga camera perspective, modest everyday kid attire (strictly NO fanservice), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO sound-effect letters, ZERO speech bubbles, ZERO watermarks."
+  }
+};
+
+function resolveIllustrationStyleSpec(rawStyle) {
+  const key = String(rawStyle || "watercolor").trim().toLowerCase();
+  return ILLUSTRATION_STYLE_SPECS[key] || ILLUSTRATION_STYLE_SPECS.watercolor;
+}
+
+const HEIRLOOM_STORYBOOK_STYLE_LOCK = ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock;
+
 async function handleGenerateHeroAnchor(request, env) {
   const body = await request.json().catch(() => ({}));
   const isReroll = Boolean(body.isReroll);
-  const cap = await checkAndIncrementRateCap(env, request, body, isReroll ? "hero_anchor_reroll" : "hero_anchor_init", isReroll ? 6 : 8, "daily");
+  const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
+  const acc = await resolveVerifiedAccount(request, body, env);
+  const kv = getEdgeKV(env);
+  let activeJti = "";
+  let activeClaimKind = "book_session";
+  if (!acc.isCreator) {
+    const allowedKinds = isReroll ? ["char_change"] : ["book_session", "char_change", "sibling_create", "sibling_reuse"];
+    const sp = await verifySpendPassToken(env, body.spendPassToken, allowedKinds);
+    if (!sp.valid || !sp.claims) {
+      return jsonResponse({
+        ok: false,
+        error: isReroll
+          ? "Character repaints require an authorized 35-Credit ($0.49) Character Change pass."
+          : (sp.error || "Please unlock your Custom Book session first.")
+      }, 402);
+    }
+    activeJti = sp.claims.jti;
+    activeClaimKind = String(sp.claims.kind || "book_session");
+    if (activeClaimKind === "char_change") {
+      const done = await kv.get(`kd_sp_completed:${activeJti}`).catch(() => null);
+      if (done) return jsonResponse({ ok: false, error: "This character change pass was already used." }, 402);
+    } else {
+      const initBucketKey = (activeClaimKind === "sibling_create" || activeClaimKind === "sibling_reuse")
+        ? `kd_sp_sib_anchor:${activeJti}`
+        : `kd_sp_init_anchor:${activeJti}`;
+      const usedInit = Number((await kv.get(initBucketKey)) || "0");
+      if (usedInit >= 1) {
+        return jsonResponse({ ok: false, error: "Included initial character portrait already generated — use Apply Changes (35 Voice Credits / $0.49) to repaint." }, 402);
+      }
+    }
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, isReroll ? "hero_anchor_reroll" : "hero_anchor_init", isReroll ? 16 : 16, "daily");
   if (!cap.allowed) {
     return jsonResponse({ ok: false, error: cap.reason || "Character preview limit reached for today." }, 429);
   }
@@ -1099,8 +2232,13 @@ async function handleGenerateHeroAnchor(request, env) {
   const dna = Object.assign({}, body.characterDNA || {});
   let dnaPrompt = String(dna.anatomicalPrompt || dna.promptBlock || "").trim();
   if (!dnaPrompt) return jsonResponse({ ok: false, error: "Missing CharacterDNA blueprint." }, 400);
+  // Strip any legacy watercolor-only craftsmanship tail so the chosen artStyle leads cleanly
+  dnaPrompt = dnaPrompt.replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "").trim();
 
   const adjustmentNotes = String(body.adjustmentNotes || "").replace(/\s+/g, " ").trim().slice(0, 320);
+  if (adjustmentNotes && hasServerKidSafeViolation(adjustmentNotes)) {
+    return jsonResponse({ ok: false, error: "Let's use friendly, kid-safe storybook words for character details!" }, 400);
+  }
   const previousAnchorUrl = String(body.previousAnchorUrl || "").trim();
 
   if (adjustmentNotes) {
@@ -1120,22 +2258,48 @@ async function handleGenerateHeroAnchor(request, env) {
     : null;
 
   const anchorPrompt = prevRef
-    ? ("Update the attached children's picture-book character portrait while keeping the exact same child's core identity and warm hand-inked watercolor-and-gouache storybook art style on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) (ONE single standing full-body child figure, ZERO scenery, ZERO props, ZERO text/letters). " +
+    ? ("Update the attached children's picture-book character portrait while keeping the exact same child's core identity on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) (ONE single standing full-body child figure, ZERO scenery, ZERO props, ZERO text/letters). " +
+       "Visual Art Medium: " + styleSpec.anchorStyleClause + " " +
        "APPLY THESE EXACT ADJUSTMENTS CLEARLY: " + adjustmentNotes + ". Updated character blueprint: " + dnaPrompt)
     : ("Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) " +
        "on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with ZERO scenery, ZERO background props, ZERO furniture, and ZERO text/letters anywhere. " +
-       "Warm hand-inked watercolor-and-gouache storybook illustration style. " + dnaPrompt);
+       "Visual Art Medium: " + styleSpec.anchorStyleClause + " " + dnaPrompt);
 
   const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1");
-  if (!img) return jsonResponse({ ok: false, error: "Attach GEMINI_API_KEY in Cloudflare Settings to paint your character preview." }, 503);
+  if (!img) {
+    const hasKey = Boolean(getGeminiKey(env));
+    const code = hasKey ? (_lastGeminiImageDiag.code || "image_unavailable") : "missing_key";
+    const msg = !hasKey
+      ? "Our storybook illustrator is resting right now — showing instant Storybook Portrait."
+      : (_lastGeminiImageDiag.detail || "Our storybook illustrator is busy — showing instant Storybook Portrait.");
+    return jsonResponse({
+      ok: false,
+      hasGeminiKey: hasKey,
+      errorCode: code,
+      error: msg,
+      artStyle: styleSpec.id,
+      updatedCharacterDNA: dna
+    }, code === "quota_or_billing" ? 429 : 503);
+  }
 
-  const h = await sha256Hex(`${dnaPrompt}|${Date.now()}`);
-  const r2Url = await storeImageInR2OrDataUrl(env, `anchors/hero_${h.slice(0, 20)}.png`, img);
-  return jsonResponse({ ok: true, heroAnchorUrl: r2Url, updatedCharacterDNA: dna });
+  if (activeJti) {
+    if (isReroll || activeClaimKind === "char_change") {
+      await kv.put(`kd_sp_completed:${activeJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
+    } else {
+      const initBucketKey = (activeClaimKind === "sibling_create" || activeClaimKind === "sibling_reuse")
+        ? `kd_sp_sib_anchor:${activeJti}`
+        : `kd_sp_init_anchor:${activeJti}`;
+      const prevInit = Number((await kv.get(initBucketKey)) || "0");
+      await kv.put(initBucketKey, String(prevInit + 1), { expirationTtl: 86400 * 2 }).catch(() => {});
+    }
+  }
+  const h = await sha256Hex(`${styleSpec.id}|${dnaPrompt}|${Date.now()}`);
+  const prefix = body.isSibling ? "sibling" : "hero";
+  const r2Url = await storeImageInR2OrDataUrl(env, `anchors/${prefix}_${styleSpec.id}_${h.slice(0, 18)}.png`, img);
+  return jsonResponse({ ok: true, heroAnchorUrl: r2Url, artStyle: styleSpec.id, updatedCharacterDNA: dna });
 }
 
-const HEIRLOOM_STORYBOOK_STYLE_LOCK =
-  "Heirloom children's hardcover picture-book illustration in warm hand-inked pen-and-ink linework with layered watercolor and gouache washes on textured cold-press cotton rag paper, rich foreground/midground/background environmental depth, warm atmospheric lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks.";
+const MEM_JOB_CACHE = new Map();
 
 async function readPaidJobState(db, kv, jobId) {
   if (db) {
@@ -1145,6 +2309,9 @@ async function readPaidJobState(db, kv, jobId) {
   if (kv) {
     const kvObj = await kv.get(`kd_book_job:${jobId}`, "json").catch(() => null);
     if (kvObj) return { source: "kv", row: kvObj };
+  }
+  if (MEM_JOB_CACHE.has(jobId)) {
+    return { source: "mem", row: MEM_JOB_CACHE.get(jobId) };
   }
   return null;
 }
@@ -1179,26 +2346,61 @@ async function savePaidJobState(db, kv, jobId, ownerEmail, fields) {
       updated_at: now
     }), { expirationTtl: 86400 }).catch(() => {});
   }
+  if (MEM_JOB_CACHE.size > 36) {
+    const oldestKey = MEM_JOB_CACHE.keys().next().value;
+    if (oldestKey) MEM_JOB_CACHE.delete(oldestKey);
+  }
+  MEM_JOB_CACHE.set(jobId, {
+    job_id: jobId,
+    owner_email: ownerEmail || "guest",
+    status,
+    progress_pct: pct,
+    step_label: label,
+    book_id: bookId,
+    result_json: resultJsonStr,
+    error_msg: errMsg,
+    updated_at: now
+  });
 }
 
 async function authorAndDirectPaidBookPlan(env, planOpts) {
   const {
     heroName, heroAge, heroGrade, orbName, friendLabel,
     isComic, panelCount, dnaPrompt, anthSrc,
-    storyFormatLabel, storyVibe, storySetting, storyCompanion, storyAbout, fullStoryIdea
+    storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea,
+    artStyle, customSibling, writingStyle
   } = planOpts;
+  const styleSpec = resolveIllustrationStyleSpec(artStyle);
+  const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color");
+  const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo");
+  const useRhyming = !isComic && !isAnimeStyle && ((styleSpec.id === "storybook") || (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || ""))));
 
   const fullCreativeBrief = [
-    `Book Format & Vibe: ${storyFormatLabel} (${storyVibe})`,
+    `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel} (${storyVibe})`,
     `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
-    `Floating Companion Orb: ${orbName} (smooth glowing sky-blue floating helper sphere)`,
-    `Where the Book Happens: ${storySetting}`,
+    `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
+    `Where & Sky Atmosphere: ${storySetting}`,
     `Who Joins ${heroName} & ${orbName}: ${storyCompanion}`,
-    `What the Book Is About: ${storyAbout}`,
+    storyProp ? `Signature Pocket Item / Gear Carried by ${heroName}: ${storyProp}` : "",
+    `Story Spark & Heart: ${storyAbout}`,
     fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
   ].filter(Boolean).join("\n");
 
-  let bookTitle = `${heroName}'s Adventure`;
+  function extractCleanCompanionShortName(rawComp) {
+    const s = String(rawComp || "").trim();
+    if (!s || /^just\s+/i.test(s)) return "";
+    // e.g. "A Friend (Boy — Miles)" -> "Miles", "A Pet Puppy (Biscuit)" -> "Biscuit"
+    const parenDash = s.match(/\((?:[^)]*[—\-:]\s*)([A-Za-z][A-Za-z0-9'\s-]{0,20})\)/);
+    if (parenDash && parenDash[1]) return parenDash[1].trim();
+    const parenSimple = s.match(/\(([A-Za-z][A-Za-z0-9'\s-]{0,18})\)/);
+    if (parenSimple && parenSimple[1] && !/^(boy|girl|kid|dog|cat|pet)$/i.test(parenSimple[1].trim())) {
+      return parenSimple[1].trim();
+    }
+    return s.replace(/^a\s+friend\s*/i, "").replace(/[()]/g, "").trim().slice(0, 22) || "their friend";
+  }
+
+  const cleanFriendShort = extractCleanCompanionShortName(storyCompanion);
+  let bookTitle = `${heroName}'s ${storySetting} Adventure`;
   let pages = [];
   let rawPanels = [];
 
@@ -1207,43 +2409,139 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     bookTitle = `${heroName} in ${anthSrc.title}`;
     pages = anthSrc.pages.slice(0, 6);
   } else if (isComic) {
+    const comicSchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        panels: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              speakerRole: { type: "STRING" },
+              dialogue: { type: "STRING" },
+              storyBeat: { type: "STRING" },
+              manpu: { type: "STRING" }
+            },
+            required: ["speakerRole", "dialogue", "storyBeat"]
+          }
+        }
+      },
+      required: ["title", "panels"]
+    };
+    const mangaAuthorNote = isMangaStyle
+      ? `AUTHENTIC ALL-AGES JAPANESE MANGA PACING: Structure the ${panelCount} panels using classic 4-beat Kishotenketsu flow (Ki setup -> Sho bond -> 1 quiet atmospheric Ma reaction panel starting with "... " -> Ten surprising discovery/twist without forced scary villains -> Ketsu warm payoff). Write natural English dialogue (STRICTLY ZERO cringey/broken romaji like 'kawaii desu' or 'senpai'). Set optional 'manpu' emotion icon to "none" on most panels and use "sparkle" (wonder), "sweat" (awkward uh-oh), or "idea" (aha!) on at most 2 panels total. `
+      : `Build a lively Sunday-comic story arc across all ${panelCount} panels (vivid arrival -> curious discovery or funny complication -> clever teamwork action -> joyful earned payoff). Set 'manpu' to "none". `;
     const comicAuthorJson = await callGeminiJson(
       env,
-      `You are a master children's comic book writer crafting an original, funny, warm, kid-safe ${panelCount}-panel comic adventure for ${heroName} (age ${heroAge}). ` +
-      `Honor EVERY detail of the child's setting, companions, and story plot below! ` +
-      `Build a real story arc across all ${panelCount} panels (vivid arrival -> curious discovery or funny complication -> clever teamwork action -> joyful earned payoff). ` +
-      `Write natural, punchy, expressive spoken dialogue (10–20 words per panel, never dry labels, and NEVER include 'Speaker:' prefixes inside dialogue). ` +
+      `You are a master children's ${isMangaStyle ? "manga" : "comic book"} writer crafting an original, warm, kid-safe ${panelCount}-panel adventure for ${heroName} (age ${heroAge}). ` +
+      (cleanFriendShort ? `Refer to their companion naturally by name as "${cleanFriendShort}" (never include parenthetical labels in dialogue). ` : "") +
+      (storyProp ? `Weave ${heroName}'s signature item (${storyProp}) naturally into the action! ` : "") +
+      `Honor EVERY detail of the child's setting, sky mood, companions, gear, and story spark below! ` +
+      mangaAuthorNote +
+      `Write natural, punchy, expressive spoken dialogue (8–18 words per panel, never dry labels, and NEVER include 'Speaker:' prefixes inside dialogue). ` +
       `Assign speakerRole strictly from "hero" | "friend" | "orbie". ` +
-      `Return JSON: { "title": "Exciting Comic Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence description of what happens visually in this panel" } ] }`,
+      `Return JSON: { "title": "Exciting Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence visual action description", "manpu": "none" } ] }`,
       [{ text: fullCreativeBrief }],
-      0.62
+      0.62,
+      comicSchema
     );
-    bookTitle = String((comicAuthorJson && comicAuthorJson.title) || `${heroName} & the ${storySetting} Adventure`).trim();
-    rawPanels = (comicAuthorJson && Array.isArray(comicAuthorJson.panels)) ? comicAuthorJson.panels.slice(0, panelCount) : [];
+    bookTitle = String((comicAuthorJson && (comicAuthorJson.title || comicAuthorJson.bookTitle)) || `${heroName} & the ${storySetting} Adventure`).trim();
+    const candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
+    rawPanels = Array.isArray(candPanels) ? candPanels.slice(0, panelCount) : [];
   } else {
+    const storySchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        pages: {
+          type: "ARRAY",
+          items: { type: "STRING" }
+        }
+      },
+      required: ["title", "pages"]
+    };
+    let arcRule = `1. Write exactly 5 rich illustrated story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n`;
+    let storyStyleCraftRule = "";
+    if (useRhyming) {
+      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${cleanFriendShort ? ", " + cleanFriendShort : ""}) strictly inside the MIDDLE of lines rather than forcing awkward end-rhymes!\n`;
+    } else if (styleSpec.id === "anime_storybook") {
+      arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki - Introduction): Gentle sensory arrival in the world; Page 2 (Sho - Bond): Deepening friendship and noticing small wonders with ${storyProp || "their gear"}; Page 3 (Ma - Quiet Breathing Page): One calm, atmospheric sensory pause (rain tapping leaves, wind across grass, lantern glow, a quiet moment before discovery—keep Page 3 to 25–42 peaceful sensory words); Page 4 (Ten - Unexpected Discovery/Perspective Shift): A wondrous surprise or realization (relying on contrast and curiosity rather than an angry bad guy); Page 5 (Ketsu - Harmony): Warm reconciliation and comfort.\n`;
+      storyStyleCraftRule = `2. NATURAL ENGLISH ANIME STORYBOOK PROSE: Write warm, evocative English prose (2 short paragraphs per page separated by \\n\\n; STRICTLY NO rhyming couplets and STRICTLY ZERO gratuitous/broken Japanese romaji like 'kawaii' or 'senpai').\n`;
+    } else if (styleSpec.id === "anime_cel") {
+      arcRule = `1. AUTHENTIC 5-SCENE ANIME EPISODE ARC: Page 1: Cinematic episode opening & goal; Page 2: Energetic exploration using ${storyProp || "their gear"}; Page 3: Brief atmospheric Ma hush/suspense beat right before the turning point; Page 4: Dynamic teamwork breakthrough (Ten twist); Page 5: Earned victory & warm closing horizon beat hinting at future adventures.\n`;
+      storyStyleCraftRule = `2. CRISP ANIME EPISODE PROSE: Write 2 vivid, energetic prose paragraphs per page (50–75 words per page, natural English dialogue, STRICTLY NO rhyming and ZERO broken romaji).\n`;
+    } else if (styleSpec.id === "anime_kodomo") {
+      storyStyleCraftRule = `2. EARLY-READER KODOMO MODE (AGES 3–7): Write 2 short, cheerful, crystal-clear paragraphs per page (30–48 simple read-aloud words per page, gentle repetition, playful English sound words, STRICTLY NO rhyming couplets and ZERO romaji).\n`;
+    } else if (styleSpec.id === "colored_pencil") {
+      storyStyleCraftRule = `2. COZY SENSORY PROSE MODE: Write 2 gentle, tactile, sensory picture-book paragraphs per page separated by \\n\\n (approx 50–75 words per page, STRICTLY NO rhyming).\n`;
+    } else {
+      storyStyleCraftRule = `2. PICTURE-BOOK STORY PROSE MODE (STRICTLY NO RHYMING): Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \\n\\n (approx 55–85 words per page, natural expressive sentences and dialogue — strictly DO NOT write rhyming couplets or poems!).\n`;
+    }
     const storyAuthorJson = await callGeminiJson(
       env,
-      `You are a beloved master children's picture-book author (in the warm, bouncy, imaginative tradition of Dr. Dirt's 'Stubborn Seed' & classic heirloom storybooks) writing a 5-page hardcover storybook for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
-      `Honor 100% of the child's chosen setting, companions, and what the book is about! ` +
+      `You are a beloved master children's author writing a 5-spread illustrated book in ${styleSpec.label} style for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
+      (cleanFriendShort ? `Refer to their companion naturally as "${cleanFriendShort}" (never print parenthetical form labels like "Boy —" inside the story text). ` : "") +
+      (storyProp ? `Include ${heroName}'s signature pocket item (${storyProp}) meaningfully in the story! ` : "") +
+      `Honor 100% of the child's chosen setting, sky atmosphere, companions, gear, and story spark! ` +
       `LITERARY CRAFT RULES:\n` +
-      `1. Write exactly 5 rich hardcover story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n` +
-      `2. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by a blank line \n\n). Place character names (${heroName}, ${orbName}) inside the middle of lines rather than forcing awkward end-rhymes so every stanza reads aloud like a real published book!\n` +
-      `3. Never lecture or sound preachy; weave any lesson naturally through joyful action, sensory details, and humor.\n` +
-      `Return JSON: { "title": "Memorable Storybook Title", "pages": ["Page 1 two 4-line stanzas", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
+      arcRule +
+      storyStyleCraftRule +
+      `3. Never lecture or sound preachy; weave heart naturally through action, wonder, and warmth. Never include plant/soil diagnostic lectures.\n` +
+      `Return JSON: { "title": "Memorable Book Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
       [{ text: fullCreativeBrief }],
-      0.62
+      0.62,
+      storySchema
     );
-    bookTitle = String((storyAuthorJson && storyAuthorJson.title) || `${heroName} and the Secret of ${storySetting}`).trim();
-    pages = (storyAuthorJson && Array.isArray(storyAuthorJson.pages))
-      ? storyAuthorJson.pages.map(p => String(typeof p === "string" ? p : (p && p.text) || "").trim()).filter(Boolean).slice(0, 5)
-      : [];
+    bookTitle = String((storyAuthorJson && (storyAuthorJson.title || storyAuthorJson.bookTitle)) || `${heroName}'s ${storySetting} Surprise`).trim();
+    const rawArr = (storyAuthorJson && (storyAuthorJson.pages || storyAuthorJson.storyPages || storyAuthorJson.spreads || storyAuthorJson.chapters)) || [];
+    if (Array.isArray(rawArr)) {
+      pages = rawArr.map((p) => {
+        if (typeof p === "string") return p.trim();
+        if (!p || typeof p !== "object") return "";
+        if (Array.isArray(p.stanzas)) return p.stanzas.map((s) => String(s || "").trim()).filter(Boolean).join("\n\n");
+        if (Array.isArray(p.lines)) return p.lines.map((s) => String(s || "").trim()).filter(Boolean).join("\n");
+        return String(p.text || p.content || p.poem || p.verse || "").trim();
+      }).filter(Boolean).slice(0, 5);
+    }
   }
 
+  // Zero-failure bespoke Story/Comic Author fallback if Gemini text API hits a transient 429/503 burst!
   if (!isComic && !pages.length) {
-    throw new Error("Story author could not draft pages right now — please tap Create to try again.");
+    const pal = cleanFriendShort || orbName;
+    const place = storySetting || "the sunny shore";
+    const plotLow = String(storyAbout || "a clever new invention").trim().replace(/\.$/, "");
+    bookTitle = `${heroName} and the Great ${place} Surprise`;
+    pages = useRhyming ? [
+      `Out at ${place} where the bright morning shone,\nYoung ${heroName} had big plans they couldn't tackle alone.\nBeside them ${pal} carried gear in a stack,\nWhile ${orbName} floated cheering right over their back!\n\nThey laid out their sketches for ${plotLow.toLowerCase()},\nWith gizmos and widgets arranged on display.\nEvery bolt had a purpose, every wheel had a spin,\nAnd ${heroName} grinned wide as the fun could begin!`,
+      `Then whoosh came a rumble nobody had planned,\nA sudden commotion swept right cross the land!\nThe crowd looked around with a gasp and a shout,\nWondering how they would ever get out.\n\n"Hold steady!" called ${heroName}, taking aim with a smile,\nWhile ${pal} tightened gears in miraculous style.\nBright ${orbName} lit up like a lantern of blue,\n"Our wacky creation knows just what to do!"`,
+      `First ${heroName} flipped switches that wiggled and whirred,\nThe silliest clatter that anyone heard!\nSprings bounced like kangaroos, pulleys went ping,\nAs ${pal} held the lever and steadied the wing.\n\nAt first it rolled sideways and puffed out a bubble,\nWhich looked for a second like double the trouble!\nYet ${heroName} spotted why one little gear slipped,\nAnd anchored the latch right before the frame tipped.`,
+      `With one final click the contraption took flight,\nTurning chaos around into pure, cheering delight!\nThe silly design that had looked like a joke\nSaved everything smoothly in one clever stroke!\n\nHigh-fives echoed loudly as ${pal} gave a cheer,\nAnd ${orbName} spun loops in the warm, breezy air.\nEveryone gathered to marvel and see\nHow bold imagination had set the day free!`,
+      `As golden light settled all over ${place},\nA proud, happy grin shone on ${heroName}'s bright face.\nWith ${pal} right beside them and ${orbName} aglow,\nThey packed up their toolkit and got set to go.\n\nFor even the goofiest, wildest idea\nCan rescue the moment when teammates stay near.\nAnd ${heroName} headed homeward already inspired\nFor tomorrow's next project whenever required!`
+    ] : [
+      `Bright morning sunlight sparkled across ${place} as ${heroName} arrived with an armful of colorful plans for ${plotLow.toLowerCase()}. Right beside them, ${pal} helped carry the gear while ${orbName} floated overhead in a warm sky-blue glow.\n\nTogether they spread their sketches out and checked every detail with care. ${heroName} grinned excitedly—everything was ready for their big adventure to begin!`,
+      `Suddenly a surprising rumble echoed across ${place}! An unexpected challenge blocked the path ahead, and everyone nearby paused and wondered how to get past it.\n\n"Stay calm, team—we can solve this together!" ${heroName} called out cheerfully. ${pal} stepped right in to help while ${orbName} shone like a bright little lantern to light up the clue.`,
+      `At first, ${heroName}'s bold idea wobbled sideways in a funny twist, sending a harmless puff of sparkles into the air! For a moment it looked like things might tip right over.\n\nInstead of giving up, ${heroName} knelt down and spotted the exact latch that had slipped loose. With ${pal} holding the frame steady, they clicked the final piece cleanly into place.`,
+      `On the very next try, everything worked wonderfully! Their clever teamwork solved the problem in one smooth motion and opened the path across ${place} again.\n\nHappy cheers rang out as ${pal} celebrated and ${orbName} spun joyful loops through the warm breeze. Everyone gathered around to see how patience and imagination had saved the day.`,
+      `As golden afternoon light settled over ${place}, ${heroName} and ${pal} packed up their gear with proud, happy smiles.\n\nWith ${orbName} humming softly beside them on the walk home, ${heroName} was already dreaming up an even bigger adventure for tomorrow!`
+    ];
   }
   if (isComic && !rawPanels.length) {
-    throw new Error("Comic author could not draft panels right now — please tap Create to try again.");
+    const pal = cleanFriendShort || orbName;
+    const place = storySetting || "Adventure Bay";
+    const plotLow = String(storyAbout || "our wild new invention").trim().replace(/\.$/, "");
+    bookTitle = `${heroName}'s Big ${place} Invention!`;
+    const baseComic = [
+      { speakerRole: "hero", dialogue: `Alright ${pal}, ${place} is the coolest testing spot ever for ${plotLow.toLowerCase()}!`, storyBeat: `${heroName}, ${pal}, and ${orbName} arrive at ${place} carrying colorful parts and tools.` },
+      { speakerRole: cleanFriendShort ? "friend" : "orbie", dialogue: `Check out these spinning gears, ${heroName}—one press of this button and watch it go!`, storyBeat: `${pal} attaches a wacky oversized gadget while ${orbName} hovers excitedly.` },
+      { speakerRole: "orbie", dialogue: `Uh-oh! Heads up team, a giant runaway wave of trouble is heading right this way!`, storyBeat: `A sudden surprise problem appears across ${place} as everyone gasps.` },
+      { speakerRole: "hero", dialogue: `Quick, help me aim the main launcher—our silly gizmo might actually stop it!`, storyBeat: `${heroName} and ${pal} work together aiming their colorful contraption.` },
+      { speakerRole: cleanFriendShort ? "friend" : "hero", dialogue: `It's working! The spring-loaded catcher bounced everything right back into place!`, storyBeat: `The wacky invention activates in spectacular slapstick fashion and saves ${place}.` },
+      { speakerRole: "hero", dialogue: `Best team ever! Who knew our silliest idea would end up saving the whole day!`, storyBeat: `${heroName}, ${pal}, and ${orbName} celebrate together at ${place} under golden skies.` },
+      { speakerRole: "orbie", dialogue: `Everyone at ${place} is cheering—that deserves triple gold stars for teamwork!`, storyBeat: `Bystanders cheer while ${orbName} glows brightly above ${heroName} and ${pal}.` },
+      { speakerRole: "hero", dialogue: `Come on ${pal}, I already have an even funnier blueprint for tomorrow!`, storyBeat: `${heroName} and ${pal} high-five happily with their trusty invention.` }
+    ];
+    rawPanels = baseComic.slice(0, panelCount);
   }
 
   // PASS 2: DEDICATED MASTER PICTURE-BOOK ART DIRECTOR & SCENE COMPOSER
@@ -1253,14 +2551,17 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     ? rawPanels.map((p, idx) => `Panel ${idx + 1} (${p.speakerRole} speaks: "${p.dialogue}"): ${p.storyBeat || ""}`).join("\n\n")
     : pages.map((p, idx) => `Page ${idx + 1}:\n${p}`).join("\n\n");
 
-  const hasCompanion = Boolean(storyCompanion && !/^just\s+/i.test(storyCompanion.trim()));
+  const hasCompanion = Boolean((customSibling && customSibling.name) || (storyCompanion && !/^just\s+/i.test(storyCompanion.trim())));
+  const customSibDesc = (customSibling && customSibling.name)
+    ? `${heroName}'s custom ${customSibling.role || "sibling"} named "${customSibling.name}" (DISTINCT child character with their own dedicated Reference Image 2 blueprint: ${String(customSibling.dnaPrompt || "").slice(0, 260)})`
+    : "";
   const directorSys =
-    `You are a master children's picture-book Art Director staging cohesive watercolor-and-ink illustrations across ${isComic ? panelCount + " square comic panels" : pages.length + " hardcover spreads"}.\n` +
+    `You are a master children's picture-book Art Director staging cohesive ${styleSpec.label} illustrations (${styleSpec.directorCraftNote}) across ${isComic ? panelCount + " square comic panels" : pages.length + " hardcover spreads"}.\n` +
     `MANDATORY ART-DIRECTION RULES:\n` +
-    `1. COMPANION CONSISTENCY LOCK: ${hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact species/breed/colors/outfit/features of "${storyCompanion}" so they look 100% identical in every scene where they appear.` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`}\n` +
+    `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, colors, and features of "${storyCompanion}" so they look 100% identical in every scene where they appear.` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
     `2. WORLD PALETTE LOCK: Create ONE 20–35 word 'worldVisualPalette' locking the architectural/botanical look and color harmony of "${storySetting}".\n` +
     `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, and NEVER use the phrase 'character sheet').\n` +
-    `4. RICH ENVIRONMENTAL STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props and details matching that exact story beat.\n` +
+    `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
     (isComic ? `5. COMIC HEADROOM & MOUTH ANCHOR: Keep characters in the lower 72% of each 1:1 square frame so the top 25% has clean open sky/ceiling headroom for vector speech bubbles, and output mouthAnchor {"x": 0.25..0.75, "y": 0.52..0.78} for the speaking character.\n` : "") +
     `Return JSON: { "companionVisualBlueprint": "...", "worldVisualPalette": "...", "scenes": [ { "cameraAngle": "...", "heroActionPose": "...", "companionPresent": boolean, "companionActionPose": "...", "expression": "...", "sceneStaging": "...", "settingLighting": "...", "orbiePresent": boolean${isComic ? ', "mouthAnchor": {"x": 0.38, "y": 0.64}' : ""} } ] }`;
 
@@ -1282,44 +2583,74 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         dialogue: pan.dialogue || "",
         speakerRole: pan.speakerRole || "hero",
         storyBeat: pan.storyBeat || "",
+        manpu: pan.manpu || "none",
         mouthAnchor: (dirScenes[i] && dirScenes[i].mouthAnchor) || { x: pan.speakerRole === "orbie" ? 0.50 : (pan.speakerRole === "friend" ? 0.66 : 0.36), y: pan.speakerRole === "orbie" ? 0.42 : 0.64 }
       }))
     : pages.map((pg, i) => Object.assign({}, dirScenes[i] || {}, { text: pg }));
 
-  return { bookTitle, pages, sceneCards, companionVisualBlueprint, worldVisualPalette };
+  return { bookTitle, pages, sceneCards, companionVisualBlueprint, worldVisualPalette, writingStyle: useRhyming ? "rhyming" : "prose" };
 }
 
 function buildRichPageIllustrationPrompt(opts) {
   const {
     isComic, sc, pageText, heroName, orbName, dna, dnaPrompt,
-    companionVisualBlueprint, worldVisualPalette
+    companionVisualBlueprint, worldVisualPalette, artStyle, customSibling,
+    heroRefIdx, siblingRefIdx, orbieRefIdx
   } = opts;
+
+  const styleSpec = resolveIllustrationStyleSpec(artStyle);
 
   const conciseHeroReminder = String(dnaPrompt || "")
     .replace(/CHARACTER DNA ANATOMICAL BLUEPRINT[^:]*:/i, "")
     .replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "")
     .replace(/character sheet/gi, "storybook hero")
     .trim()
-    .slice(0, 480);
+    .slice(0, 440);
 
   const longHairReminder = dna && dna.hasLongHairLock
-    ? ` MANDATORY LONG-HAIR LOCK: Keep ${heroName}'s hair consistently LONG, extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT chin-length, NOT cropped.`
+    ? ` MANDATORY LONG-HAIR LOCK FOR ${heroName.toUpperCase()}: Keep ${heroName}'s hair consistently LONG, extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT chin-length, NOT cropped.`
     : "";
 
+  const heroRefPhrase = heroRefIdx
+    ? `matching Reference Image ${heroRefIdx} (${heroName}'s character portrait) 100% faithfully`
+    : `matching ${heroName}'s character blueprint 100% faithfully`;
+
+  let companionClause = "";
+  if (customSibling && customSibling.name && sc.companionPresent !== false) {
+    const sibName = String(customSibling.name).trim();
+    const sibRole = String(customSibling.role || "sibling").trim();
+    const sibDnaObj = customSibling.dna || {};
+    const conciseSibReminder = String(customSibling.dnaPrompt || (sibDnaObj && sibDnaObj.anatomicalPrompt) || companionVisualBlueprint || "")
+      .replace(/CHARACTER DNA ANATOMICAL BLUEPRINT[^:]*:/i, "")
+      .replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "")
+      .replace(/character sheet/gi, "storybook sibling")
+      .trim()
+      .slice(0, 420);
+    const sibLongHair = sibDnaObj && sibDnaObj.hasLongHairLock
+      ? ` Keep ${sibName}'s hair consistently LONG past the shoulders onto the upper chest.`
+      : "";
+    const sibRefPhrase = siblingRefIdx
+      ? `matching Reference Image ${siblingRefIdx} (${sibName}'s separate character portrait) 100% faithfully`
+      : `matching ${sibName}'s distinct character blueprint 100% faithfully`;
+    companionClause =
+      ` Second Child in Scene — ${heroName}'s custom ${sibRole} ${sibName}, ${sibRefPhrase} (${conciseSibReminder})${sc.companionActionPose ? `, ${sc.companionActionPose}` : ""}.` +
+      sibLongHair +
+      ` CRITICAL TWO-CHILD ANTI-CLONE LOCK: ${heroName}${heroRefIdx ? ` (Reference Image ${heroRefIdx})` : ""} and ${sibName}${siblingRefIdx ? ` (Reference Image ${siblingRefIdx})` : ""} are TWO DISTINCT INDIVIDUAL CHILDREN with DIFFERENT faces, hairstyles, outfits, and features — strictly NEVER draw twins or duplicate clones of ${heroName}; keep ${heroName}'s look locked to Reference Image ${heroRefIdx || 1} and ${sibName}'s look locked to Reference Image ${siblingRefIdx || 2}!`;
+  } else if (companionVisualBlueprint && sc.companionPresent !== false) {
+    companionClause = ` Non-human Pet/Creature Sidekick in scene (keep 100% consistent, strictly NO extra human children): ${companionVisualBlueprint}${sc.companionActionPose ? `, ${sc.companionActionPose}` : ""}.`;
+  }
+
+  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : "smooth sky-blue helper orb";
   const orbieShapeLock = sc.orbiePresent !== false
-    ? ` Floating nearby is ${orbName} (matching the second reference image): a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`
-    : "";
-
-  const companionClause = (companionVisualBlueprint && sc.companionPresent !== false)
-    ? ` Companion in scene (keep 100% consistent): ${companionVisualBlueprint}${sc.companionActionPose ? `, ${sc.companionActionPose}` : ""}.`
+    ? ` Floating nearby is ${orbName} (${orbieRefLabel}): a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`
     : "";
 
   const storyBeatExcerpt = String(pageText || sc.storyBeat || sc.dialogue || "").replace(/\s+/g, " ").trim().slice(0, 260);
 
   if (isComic) {
     return (
-      `${HEIRLOOM_STORYBOOK_STYLE_LOCK} ` +
-      `1:1 square comic panel illustration starring ${heroName}, matching the attached HeroAnchor character reference image 100% faithfully (${conciseHeroReminder}).` +
+      `${styleSpec.pageStyleLock} ` +
+      `1:1 square comic panel illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
       longHairReminder +
       companionClause +
       orbieShapeLock +
@@ -1333,8 +2664,8 @@ function buildRichPageIllustrationPrompt(opts) {
   }
 
   return (
-    `${HEIRLOOM_STORYBOOK_STYLE_LOCK} ` +
-    `Full-bleed 3:4 vertical hardcover storybook page illustration starring ${heroName}, matching the attached HeroAnchor character reference image 100% faithfully (${conciseHeroReminder}).` +
+    `${styleSpec.pageStyleLock} ` +
+    `Full-bleed 3:4 vertical hardcover storybook page illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
     longHairReminder +
     companionClause +
     orbieShapeLock +
@@ -1343,7 +2674,7 @@ function buildRichPageIllustrationPrompt(opts) {
     ` Story Moment: "${storyBeatExcerpt}".` +
     ` Camera Angle: ${sc.cameraAngle || "warm wide picture-book composition"}.` +
     ` ${heroName}'s Action Pose & Expression: ${sc.heroActionPose || "interacting naturally with the scene"} with ${sc.expression || "warm expressive emotion"}.` +
-    ` Lighting & Atmosphere: ${sc.settingLighting || "dappled golden watercolor light"}.` +
+    ` Lighting & Atmosphere: ${sc.settingLighting || "warm storybook light"}.` +
     ` Paint ZERO text, ZERO letters, ZERO page numbers, and ZERO borders inside the illustration.`
   );
 }
@@ -1351,13 +2682,24 @@ function buildRichPageIllustrationPrompt(opts) {
 async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   const {
     isComic, includeColoring, heroName, orbName, dna, dnaPrompt,
-    heroAnchorUrl, companionVisualBlueprint, worldVisualPalette, pages, sceneCards
+    heroAnchorUrl, companionVisualBlueprint, worldVisualPalette, pages, sceneCards,
+    artStyle, customSibling
   } = stateObj;
 
-  const heroRef = await loadR2ImageAsBase64Ref(env, heroAnchorUrl);
   const sc = sceneCards[idx] || {};
-  const orbieRef = sc.orbiePresent !== false ? await ensureIsolatedOrbieAnchorRef(env) : null;
-  const refs = [heroRef, orbieRef].filter(Boolean);
+  const heroRef = await loadR2ImageAsBase64Ref(env, heroAnchorUrl);
+  const siblingRef = (customSibling && customSibling.siblingAnchorUrl && sc.companionPresent !== false)
+    ? await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl)
+    : null;
+  const orbieRef = (sc.orbiePresent !== false && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
+
+  const refs = [];
+  let heroRefIdx = 0;
+  let siblingRefIdx = 0;
+  let orbieRefIdx = 0;
+  if (heroRef) { refs.push(heroRef); heroRefIdx = refs.length; }
+  if (siblingRef) { refs.push(siblingRef); siblingRefIdx = refs.length; }
+  if (orbieRef) { refs.push(orbieRef); orbieRefIdx = refs.length; }
   const aspectRatio = isComic ? "1:1" : "3:4";
 
   const scenePrompt = buildRichPageIllustrationPrompt({
@@ -1369,15 +2711,57 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
     dna,
     dnaPrompt,
     companionVisualBlueprint,
-    worldVisualPalette
+    worldVisualPalette,
+    artStyle,
+    customSibling,
+    heroRefIdx,
+    siblingRefIdx,
+    orbieRefIdx
   });
 
   let colorImg = await callGeminiMultimodalImage(env, scenePrompt, refs, aspectRatio);
-  if (!colorImg) {
-    colorImg = await callGeminiMultimodalImage(env, scenePrompt, heroRef ? [heroRef] : [], "");
+  if (!colorImg && refs.length > 0) {
+    colorImg = await callGeminiMultimodalImage(env, scenePrompt, [], "");
   }
   if (!colorImg) {
-    throw new Error(`Illustrator was busy on page ${idx + 1} — tap Create Our Book once more to finish painting.`);
+    // Graceful Storybook Canvas Fallback when AI Studio key is on Free-Tier text-only quota (never crash the child's book!)
+    const fallbackSpec = {
+      heroName,
+      orbName,
+      pageIdx: idx,
+      isComic,
+      storyBeat: sc.storyBeat || sc.actionPose || pages[idx] || "",
+      worldPalette: worldVisualPalette || "",
+      companion: companionVisualBlueprint || "",
+      dna
+    };
+    if (isComic) {
+      return {
+        beatIdx: idx % 4,
+        dialogue: sc.dialogue || "",
+        speakerRole: sc.speakerRole || "hero",
+        manpu: sc.manpu || "none",
+        mouthAnchor: sc.mouthAnchor || { x: 0.42, y: 0.64 },
+        scenePromptUsed: scenePrompt,
+        colorUrl: "",
+        imageUrl: "",
+        lineArtUrl: "",
+        kidPaintedUrl: "",
+        fallbackSceneSpec: fallbackSpec,
+        activeArtView: "color"
+      };
+    }
+    return {
+      kind: "storybook",
+      scenePromptUsed: scenePrompt,
+      colorUrl: "",
+      paidImageUrl: "",
+      lineArtUrl: "",
+      lineOverlayUrl: "",
+      kidPaintedUrl: "",
+      fallbackSceneSpec: fallbackSpec,
+      activeArtView: "color"
+    };
   }
   const r2ColorPath = isComic ? `books/${jobId}/panel_${idx + 1}_color.png` : `books/${jobId}/page_${idx + 1}_color.png`;
   const colorUrl = await storeImageInR2OrDataUrl(env, r2ColorPath, colorImg);
@@ -1401,6 +2785,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
       beatIdx: idx % 4,
       dialogue: sc.dialogue || "",
       speakerRole: sc.speakerRole || "hero",
+      manpu: sc.manpu || "none",
       mouthAnchor: sc.mouthAnchor || { x: 0.42, y: 0.64 },
       scenePromptUsed: scenePrompt,
       colorUrl,
@@ -1429,18 +2814,19 @@ function assembleFinishedPaidBookRecord(jobId, stateObj) {
   } = stateObj;
   const bookId = `kd-paid-${jobId}`;
   const finalPages = isComic ? builtItems.map(p => (p && p.dialogue) || "") : pages;
-  const pageArtSpecs = isComic ? [{ kind: "comic", panels: builtItems }] : builtItems;
+  const pageArtSpecs = isComic ? [{ kind: "comic", artStyle: resolveIllustrationStyleSpec(stateObj.artStyle).id, panels: builtItems }] : builtItems;
 
   return {
     id: bookId,
     title: bookTitle,
     author: heroName,
-    desc: includeColoring ? "Full-Color + 1:1 Matching Coloring Edition ($6.99)" : "Full-Color Illustrated Book ($4.99)",
+    desc: includeColoring ? "Full-Color + Matching Coloring Edition" : "Full-Color Illustrated Book",
     category: "mybooks",
     shelf: "mybooks",
     isCreatedByKid: true,
     isComicBook: isComic,
-    isVerse: Boolean(anthSrc || !isComic),
+    isVerse: Boolean(anthSrc ? (anthSrc.isVerse !== false) : (!isComic && stateObj.writingStyle === "rhyming")),
+    writingStyle: stateObj.writingStyle || "prose",
     isInteractiveBook: Boolean(anthSrc && anthSrc.isInteractiveBook),
     startNode: (anthSrc && anthSrc.startNode) || null,
     nodes: (anthSrc && anthSrc.nodes) || null,
@@ -1453,8 +2839,16 @@ function assembleFinishedPaidBookRecord(jobId, stateObj) {
     whyLesson: (anthSrc && anthSrc.whyLesson) || "",
     paidTier: includeColoring ? "tier2_699" : "tier1_499",
     hasColoringEdition: includeColoring,
+    artStyle: resolveIllustrationStyleSpec(stateObj.artStyle).id,
+    artStyleLabel: resolveIllustrationStyleSpec(stateObj.artStyle).label,
     heroAnchorUrl,
     characterDNA: dna,
+    customSibling: stateObj.customSibling ? {
+      id: stateObj.customSibling.id || "",
+      name: stateObj.customSibling.name || "",
+      role: stateObj.customSibling.role || "sibling",
+      siblingAnchorUrl: stateObj.customSibling.siblingAnchorUrl || ""
+    } : null,
     redrawsUsed: 0,
     coverImageUrl: isComic
       ? ((pageArtSpecs[0]?.panels?.[0]?.colorUrl) || heroAnchorUrl)
@@ -1471,8 +2865,10 @@ async function persistCompletedPaidBookAndReceipt(db, kv, jobId, stateObj, finis
   const ts = Date.now();
   const ownerEmail = stateObj.ownerEmail || "guest";
   const includeColoring = Boolean(stateObj.includeColoring);
-  const amt = includeColoring ? 6.99 : 4.99;
-  const net = includeColoring ? 5.60 : 3.97;
+  const payM = String(stateObj.paymentMethod || "approved");
+  const isFreeComp = /^(promo_|creator_bypass|hq_admin_comp)/.test(payM);
+  const amt = isFreeComp ? 0.00 : (includeColoring ? 6.99 : 4.99);
+  const net = isFreeComp ? 0.00 : (includeColoring ? 5.60 : 3.97);
   const bookJson = JSON.stringify(finishedBook);
 
   if (db) {
@@ -1506,7 +2902,7 @@ async function persistCompletedPaidBookAndReceipt(db, kv, jobId, stateObj, finis
 
 async function handlePaidBookJob(request, env, ctx) {
   const db = await ensureD1Schema(env);
-  const kv = getKV(env);
+  const kv = getEdgeKV(env);
   const url = new URL(request.url);
 
   // GET: Poll & advance 1 wave per request (1–2 pages, ~6–9s) so Cloudflare NEVER hits the 30s waitUntil wall!
@@ -1638,19 +3034,95 @@ async function handlePaidBookJob(request, env, ctx) {
     });
   }
 
-  // POST: Start Paid Book Job (Wave 0: Rate Cap + HeroAnchor/OrbieAnchor + Pass 1 Author + Pass 2 Scene Director)
+  // POST: Start Paid Book Job OR Paint a Single Unit (O(1) ~35KB request — zero cumulative base64 bloat!)
   const body = await request.json().catch(() => ({}));
-  const cap = await checkAndIncrementRateCap(env, request, body, "paid_book_script_draft", 3, "daily");
+  const acc = await resolveVerifiedAccount(request, body, env);
+  let verifiedBookClaims = null;
+  if (!acc.isCreator) {
+    const sp = await verifySpendPassToken(env, body.spendPassToken, ["book_session"]);
+    if (!sp.valid || !sp.claims) {
+      return jsonResponse({ ok: false, error: sp.error || "Payment authorization required for Custom Illustrated Books." }, 402);
+    }
+    verifiedBookClaims = sp.claims;
+  }
+
+  if (body && body.action === "paint_single_unit" && body.jobId && body.wavePlan && Array.isArray(body.wavePlan.sceneCards)) {
+    const uJobId = String(body.jobId).slice(0, 48);
+    const uIdx = Number(body.unitIdx || 0);
+    const planObj = body.wavePlan;
+    if (uIdx < 0 || uIdx >= planObj.sceneCards.length || planObj.sceneCards.length > 12) {
+      return jsonResponse({ ok: false, error: "Invalid unitIdx" }, 400);
+    }
+    if (!acc.isCreator && verifiedBookClaims) {
+      if (verifiedBookClaims.tier !== "tier2_699" && planObj.includeColoring) {
+        planObj.includeColoring = false;
+      }
+      const unitCapKey = `kd_sp_units:${verifiedBookClaims.jti}`;
+      const paintedSoFar = Number((await kv.get(unitCapKey)) || "0");
+      if (paintedSoFar >= 24) {
+        return jsonResponse({ ok: false, error: "Maximum illustrations reached for this book pass." }, 429);
+      }
+      await kv.put(unitCapKey, String(paintedSoFar + 1), { expirationTtl: 86400 * 2 });
+    }
+    const unitRate = await checkAndIncrementRateCap(env, request, body, "paid_book_paint_unit", 96, "daily");
+    if (!unitRate.allowed) {
+      return jsonResponse({ ok: false, error: unitRate.reason }, 429);
+    }
+    try {
+      const paintedItem = await paintSingleWaveItem(env, uJobId, uIdx, planObj);
+      return jsonResponse({
+        ok: true,
+        jobId: uJobId,
+        status: "unit_painted",
+        unitIdx: uIdx,
+        totalUnits: planObj.sceneCards.length,
+        item: paintedItem
+      });
+    } catch (uErr) {
+      return jsonResponse({
+        ok: false,
+        jobId: uJobId,
+        unitIdx: uIdx,
+        error: String((uErr && uErr.message) || "Unit paint error").slice(0, 200)
+      }, 500);
+    }
+  }
+  if (body && body.action === "step_wave" && body.jobId && body.waveState && body.waveState.__waveState) {
+    const sJobId = String(body.jobId).slice(0, 48);
+    await savePaidJobState(db, kv, sJobId, body.waveState.ownerEmail || "guest", {
+      status: "processing",
+      progressPct: 40,
+      stepLabel: "Painting...",
+      resultObj: body.waveState
+    });
+    const getUrl = new URL(request.url);
+    getUrl.searchParams.set("jobId", sJobId);
+    const res = await handlePaidBookJob(new Request(getUrl.toString(), { method: "GET", headers: request.headers }), env, ctx);
+    const resData = await res.json().catch(() => null);
+    if (resData && resData.status === "processing" && !(db || kv)) {
+      const latest = MEM_JOB_CACHE.get(sJobId);
+      if (latest && latest.result_json) {
+        try { resData.waveState = JSON.parse(latest.result_json); } catch (_) {}
+      }
+      return jsonResponse(resData);
+    }
+    return jsonResponse(resData || { ok: false, error: "Wave step failed" }, res.status);
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "paid_book_script_draft", 12, "daily");
   if (!cap.allowed) return jsonResponse({ ok: false, error: cap.reason }, 429);
 
   if (!getGeminiKey(env)) {
-    return jsonResponse({ ok: false, error: "GEMINI_API_KEY not attached on Worker.", fallbackPreview: true }, 503);
+    return jsonResponse({ ok: false, error: "Our custom storybook illustrator is temporarily offline — no extra credits were charged.", fallbackPreview: true }, 503);
   }
 
   const jobId = String(body.jobId || ("bjob_" + Date.now().toString(36))).slice(0, 48);
   const ownerEmail = cap.email || "guest";
   const heroName = String(body.heroName || "Leo").slice(0, 24);
-  const friendName = String(body.friendName || "Maya").slice(0, 40);
+  const friendName = String(body.friendName || "").slice(0, 40);
+  const combinedBookInputs = [heroName, friendName, body.storySetting, body.storyCompanion, body.storyAbout, body.storyIdea].map(x => String(x || "")).join(" ");
+  if (hasServerKidSafeViolation(combinedBookInputs)) {
+    return jsonResponse({ ok: false, error: "Let's keep all character names and story ideas friendly and kid-safe!" }, 400);
+  }
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
   const heroAge = String(body.heroAge || "8").slice(0, 4);
   const heroGrade = String(body.heroGrade || "3").slice(0, 4);
@@ -1665,12 +3137,55 @@ async function handlePaidBookJob(request, env, ctx) {
   const dnaPrompt = String(dna.anatomicalPrompt || `Expressive ${heroAge}-year-old storybook hero ${heroName}`).replace(/character sheet/gi, "storybook protagonist");
 
   // Full un-truncated 4-question Orbie Story Interview inputs (ZERO 220-char cutoff!)
-  const storyFormatLabel = String(body.storyFormatLabel || (isComic ? `${panelCount}-Panel Comic Book` : "Hardcover Storybook")).slice(0, 80);
+  const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
+  const artStyle = styleSpec.id;
+  const storyFormatLabel = String(body.storyFormatLabel || (isComic ? `${panelCount}-Panel Comic Book` : "5-Spread Illustrated Storybook")).slice(0, 80);
   const storyVibe = String(body.storyVibe || "warm imaginative adventure").slice(0, 100);
   const storySetting = String(body.storySetting || "Jungle Treehouse").slice(0, 240);
   const storyCompanion = String(body.storyCompanion || friendName || `Just ${heroName} & ${orbName}`).slice(0, 240);
+  const storyProp = String(body.storyProp || "").slice(0, 160);
   const storyAbout = String(body.storyAbout || "").slice(0, 420);
   const fullStoryIdea = String(body.storyIdea || "").slice(0, 1200);
+
+  // Verify Custom Paid Brother / Sister add-on OR enforce Zero-Non-Custom-Person rule!
+  let customSibling = null;
+  if (body.customSibling && typeof body.customSibling === "object" && String(body.customSibling.name || "").trim()) {
+    const sibNameClean = String(body.customSibling.name || "").trim().slice(0, 24);
+    const sibRoleClean = String(body.customSibling.role || "brother").toLowerCase() === "sister" ? "sister" : "brother";
+    if (hasServerKidSafeViolation(sibNameClean)) {
+      return jsonResponse({ ok: false, error: "Let's choose a friendly, kid-safe sibling name!" }, 400);
+    }
+    if (!acc.isCreator) {
+      const sibSp = await verifySpendPassToken(env, body.siblingSpendPassToken, ["sibling_create", "sibling_reuse"]);
+      if (!sibSp.valid || !sibSp.claims) {
+        return jsonResponse({ ok: false, error: "Parent PIN payment authorization is required to include a Custom Brother or Sister." }, 402);
+      }
+    }
+    const rawSibDna = body.customSibling.characterDNA || body.customSibling.dna || {};
+    const sibDnaPrompt = String(rawSibDna.anatomicalPrompt || body.customSibling.dnaPrompt || `Expressive storybook ${sibRoleClean} named ${sibNameClean}`)
+      .replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "")
+      .replace(/character sheet/gi, "storybook sibling")
+      .trim();
+    customSibling = {
+      id: String(body.customSibling.id || "").slice(0, 64),
+      name: sibNameClean,
+      role: sibRoleClean,
+      dna: rawSibDna,
+      dnaPrompt: sibDnaPrompt,
+      siblingAnchorUrl: String(body.customSibling.siblingAnchorUrl || body.customSibling.anchorUrl || "")
+    };
+  } else if (!anthSrc) {
+    const compRoleLow = String(body.companionRoleId || "").trim().toLowerCase();
+    const unauthorizedHumanRole = ["boy_friend", "girl_friend", "brother", "sister", "family", "human", "person"].includes(compRoleLow);
+    const nonSoloComp = !/^just\s+/i.test(storyCompanion.trim());
+    const unauthorizedHumanText = nonSoloComp && /\b(brother|sister|boy\s*friend|girl\s*friend|mom|mother|dad|father|grandpa|grandma|cousin)\b/i.test(storyCompanion);
+    if (unauthorizedHumanRole || unauthorizedHumanText) {
+      return jsonResponse({
+        ok: false,
+        error: "Adding a brother, sister, or person is a paid custom service — unlock Custom Brother or Custom Sister with your Parent PIN, or choose a pet or creature!"
+      }, 402);
+    }
+  }
 
   // Idempotency guard: never double-run or double-charge an already submitted bookJobId!
   const existing = await readPaidJobState(db, kv, jobId);
@@ -1685,42 +3200,65 @@ async function handlePaidBookJob(request, env, ctx) {
   }
 
   try {
-    // Ensure clean #F5F2EB HeroAnchor.png + isolated ringless OrbieAnchor.png
+    // Ensure clean #F5F2EB HeroAnchor.png (in chosen artStyle) + optional SiblingAnchor.png + isolated ringless OrbieAnchor.png
+    const cleanHeroDnaPrompt = dnaPrompt.replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "").trim();
     let heroAnchorUrl = String(body.heroAnchorUrl || "");
     let heroRef = await loadR2ImageAsBase64Ref(env, heroAnchorUrl);
     if (!heroRef) {
       const ancGen = await callGeminiMultimodalImage(
         env,
-        "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Warm hand-inked watercolor and gouache storybook craftsmanship. " + dnaPrompt,
+        "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + cleanHeroDnaPrompt,
         [],
         "1:1"
       );
       if (ancGen) {
         heroRef = ancGen;
-        heroAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/hero_anchor.png`, ancGen);
+        heroAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/hero_anchor_${artStyle}.png`, ancGen);
       }
     }
-    await ensureIsolatedOrbieAnchorRef(env);
+    if (customSibling) {
+      let sibRef = await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl);
+      if (!sibRef) {
+        const sibGen = await callGeminiMultimodalImage(
+          env,
+          "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + customSibling.dnaPrompt,
+          [],
+          "1:1"
+        );
+        if (sibGen) {
+          sibRef = sibGen;
+          customSibling.siblingAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/sibling_anchor_${artStyle}.png`, sibGen);
+        }
+      }
+    }
+    if (getR2(env)) await ensureIsolatedOrbieAnchorRef(env);
 
     // Run Pass 1 (Master Storybook/Comic Author) + Pass 2 (Dedicated Art Director & Companion Lock)
+    const effectiveCompanionLabel = customSibling
+      ? `${heroName}'s ${customSibling.role} (${customSibling.name})`
+      : storyCompanion;
     const plan = await authorAndDirectPaidBookPlan(env, {
-      heroName, heroAge, heroGrade, orbName, friendLabel: friendName,
-      isComic, panelCount, dnaPrompt, anthSrc,
-      storyFormatLabel, storyVibe, storySetting, storyCompanion, storyAbout, fullStoryIdea
+      heroName, heroAge, heroGrade, orbName, friendLabel: customSibling ? customSibling.name : friendName,
+      isComic, panelCount, dnaPrompt: cleanHeroDnaPrompt, anthSrc,
+            storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea,
+      artStyle, customSibling, writingStyle: String(body.writingStyle || "prose").slice(0, 36)
     });
 
     const waveState = {
       __waveState: true,
       ownerEmail,
       paymentMethod: String((body.approvalMeta && body.approvalMeta.method) || "approved"),
+      artStyle,
       heroName,
       orbName,
       includeColoring,
       isComic,
+      writingStyle: plan.writingStyle || "prose",
       anthSrc,
       dna,
-      dnaPrompt,
+      dnaPrompt: cleanHeroDnaPrompt,
       heroAnchorUrl,
+      customSibling,
       bookTitle: plan.bookTitle,
       pages: plan.pages,
       sceneCards: plan.sceneCards,
@@ -1731,34 +3269,43 @@ async function handlePaidBookJob(request, env, ctx) {
       waveBusyAt: 0
     };
 
-    // When D1 or KV is bound, persist Wave 0 and let each 2.2s poll step 1 wave cleanly with live progress captions!
-    if (db || kv) {
-      const unitWord = isComic ? "Comic Square" : "Story Spread";
-      const firstStepLabel = `Wrote "${plan.bookTitle}" — painting ${unitWord} 1 of ${plan.sceneCards.length}...`;
-      await savePaidJobState(db, kv, jobId, ownerEmail, {
-        status: "processing",
-        progressPct: 32,
-        stepLabel: firstStepLabel,
-        resultObj: waveState
-      });
-      return jsonResponse({
-        ok: true,
-        jobId,
-        status: "processing",
-        progressPct: 32,
-        stepLabel: firstStepLabel,
-        heroAnchorUrl
-      });
-    }
-
-    // Stateless fallback (only when neither D1 nor KV is bound on a local preview worker)
-    for (let i = 0; i < waveState.sceneCards.length; i += 2) {
-      const pair = [i, i + 1].filter(idx => idx < waveState.sceneCards.length);
-      const painted = await Promise.all(pair.map(idx => paintSingleWaveItem(env, jobId, idx, waveState)));
-      pair.forEach((idx, pos) => { waveState.builtItems[idx] = painted[pos]; });
-    }
-    const finishedBook = assembleFinishedPaidBookRecord(jobId, waveState);
-    return jsonResponse({ ok: true, jobId, status: "completed", heroAnchorUrl, book: finishedBook });
+    const unitWord = isComic ? "Comic Square" : "Story Spread";
+    const firstStepLabel = `Wrote "${plan.bookTitle}" (${styleSpec.label}) — painting ${unitWord} 1 of ${plan.sceneCards.length}...`;
+    await savePaidJobState(db, kv, jobId, ownerEmail, {
+      status: "processing",
+      progressPct: 32,
+      stepLabel: firstStepLabel,
+      resultObj: waveState
+    });
+    const slimWavePlan = {
+      artStyle,
+      heroName,
+      orbName,
+      includeColoring,
+      isComic,
+      writingStyle: plan.writingStyle || "prose",
+      anthSrc,
+      dna,
+      dnaPrompt: cleanHeroDnaPrompt,
+      heroAnchorUrl,
+      customSibling,
+      bookTitle: plan.bookTitle,
+      pages: plan.pages,
+      sceneCards: plan.sceneCards,
+      companionVisualBlueprint: plan.companionVisualBlueprint,
+      worldVisualPalette: plan.worldVisualPalette
+    };
+    return jsonResponse({
+      ok: true,
+      jobId,
+      status: "processing",
+      progressPct: 32,
+      stepLabel: firstStepLabel,
+      artStyle,
+      heroAnchorUrl,
+      siblingAnchorUrl: (customSibling && customSibling.siblingAnchorUrl) || "",
+      wavePlan: slimWavePlan
+    });
   } catch (err) {
     const errMsg = String((err && err.message) || "Book illustration pipeline error").slice(0, 220);
     await savePaidJobState(db, kv, jobId, ownerEmail, {
@@ -1863,8 +3410,8 @@ async function handleParentUnlockRequest(request, env) {
     if (!reqId) return jsonResponse({ ok: false, error: "Missing requestId." }, 400);
 
     let kvRow = null;
-    if (env.WITHYOU_KV) {
-      kvRow = await env.WITHYOU_KV.get(`kd_parent_req:${reqId}`, "json").catch(() => null);
+    if (true) {
+      kvRow = await getEdgeKV(env).get(`kd_parent_req:${reqId}`, "json").catch(() => null);
     }
     let dbRow = null;
     if (db) {
@@ -1873,10 +3420,10 @@ async function handleParentUnlockRequest(request, env) {
     if (!kvRow && !dbRow) return jsonResponse({ ok: false, error: "Request not found." }, 404);
 
     if (declineNow) {
-      if (kvRow && env.WITHYOU_KV) {
+      if (kvRow) {
         kvRow.status = "declined";
         kvRow.updatedAt = Date.now();
-        await env.WITHYOU_KV.put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
+        await getEdgeKV(env).put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
       }
       if (db) {
         await db.prepare("UPDATE kidsdesk_parent_requests SET status = 'declined' WHERE request_id = ?").bind(reqId).run().catch(() => {});
@@ -1903,8 +3450,8 @@ async function handleParentUnlockRequest(request, env) {
       let remT2 = undefined;
       const parentEmail = String((kvRow && kvRow.parent_email) || (await resolveVerifiedEmail(request, {}, env)) || "").trim().toLowerCase();
 
-      if (parentEmail && env.WITHYOU_KV) {
-        const uRec = await env.WITHYOU_KV.get(`user:${parentEmail}`, "json").catch(() => null);
+      if (parentEmail) {
+        const uRec = await getEdgeKV(env).get(`user:${parentEmail}`, "json").catch(() => null);
         if (uRec) {
           uRec.profile = uRec.profile || {};
           const isVipOrAdm = Boolean(uRec.isAdmin || uRec.isVip || parentEmail === MASTER_CREATOR_EMAIL);
@@ -1958,18 +3505,18 @@ async function handleParentUnlockRequest(request, env) {
             uRec.profile.kidsDeskEntitlements = kde;
           }
           uRec.updatedAt = Date.now();
-          await env.WITHYOU_KV.put(`user:${parentEmail}`, JSON.stringify(uRec));
+          await getEdgeKV(env).put(`user:${parentEmail}`, JSON.stringify(uRec));
         }
       }
 
-      if (kvRow && env.WITHYOU_KV) {
+      if (kvRow) {
         kvRow.status = "approved";
         kvRow.payment_method = payMethod;
         kvRow.remaining_credits = remCredits;
         kvRow.remaining_t1 = remT1;
         kvRow.remaining_t2 = remT2;
         kvRow.updatedAt = Date.now();
-        await env.WITHYOU_KV.put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
+        await getEdgeKV(env).put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
       }
       if (db) {
         await db.prepare("UPDATE kidsdesk_parent_requests SET status = 'approved', payment_method = ? WHERE request_id = ?").bind(payMethod, reqId).run().catch(() => {});
@@ -2037,11 +3584,11 @@ async function handleParentUnlockRequest(request, env) {
   };
 
   let notifiedWithYouApp = false;
-  if (env.WITHYOU_KV) {
-    await env.WITHYOU_KV.put(`kd_parent_req:${reqId}`, JSON.stringify(reqRecord), { expirationTtl: 60 * 60 * 24 * 7 });
+  if (true) {
+    await getEdgeKV(env).put(`kd_parent_req:${reqId}`, JSON.stringify(reqRecord), { expirationTtl: 60 * 60 * 24 * 7 });
     if (parentEmail) {
       try {
-        const uRec = await env.WITHYOU_KV.get(`user:${parentEmail}`, "json").catch(() => null);
+        const uRec = await getEdgeKV(env).get(`user:${parentEmail}`, "json").catch(() => null);
         if (uRec) {
           if (!Array.isArray(uRec.hqMessages)) uRec.hqMessages = [];
           uRec.hqMessages.unshift({
@@ -2058,13 +3605,13 @@ async function handleParentUnlockRequest(request, env) {
             unread: true
           });
           uRec.hqMessages = uRec.hqMessages.slice(0, 80);
-          await env.WITHYOU_KV.put(`user:${parentEmail}`, JSON.stringify(uRec));
+          await getEdgeKV(env).put(`user:${parentEmail}`, JSON.stringify(uRec));
           notifiedWithYouApp = true;
         }
       } catch (_) {}
     }
     try {
-      const inbox = (await env.WITHYOU_KV.get("global:hq_inbox", "json")) || [];
+      const inbox = (await getEdgeKV(env).get("global:hq_inbox", "json")) || [];
       const list = Array.isArray(inbox) ? inbox : [];
       list.unshift({
         id: "kdreq-" + Date.now().toString(36),
@@ -2081,7 +3628,7 @@ async function handleParentUnlockRequest(request, env) {
         createdAt: Date.now(),
         replies: []
       });
-      await env.WITHYOU_KV.put("global:hq_inbox", JSON.stringify(list.slice(0, 300)));
+      await getEdgeKV(env).put("global:hq_inbox", JSON.stringify(list.slice(0, 300)));
     } catch (_) {}
   }
 
@@ -2122,14 +3669,14 @@ async function handleCheckoutBookSquare(request, env) {
   if ((itemType === "paid_custom_book" || itemId === "tier1_499" || itemId === "tier2_699") && !getGeminiKey(env)) {
     return jsonResponse({
       ok: false,
-      error: "Live AI Illustrator isn't connected on this server yet — add GEMINI_API_KEY in Cloudflare Settings before charging cards for custom illustrated books."
+      error: "Custom illustrated book checkout is temporarily offline right now — your card was not charged. Please try again shortly!"
     }, 503);
   }
 
   // Enforce strict server-side pricing & hard minimum profit floors!
   let planMult = 1.0;
-  if (email && env.WITHYOU_KV) {
-    const uRec = await env.WITHYOU_KV.get(`user:${email}`, "json").catch(() => null);
+  if (email) {
+    const uRec = await getEdgeKV(env).get(`user:${email}`, "json").catch(() => null);
     const ap = String(uRec?.profile?.activePlan || "").toLowerCase();
     if (uRec?.isVip || ap.includes("family") || ap.includes("pro")) planMult = 0.80;
     else if (ap && ap !== "free") planMult = 0.90;
@@ -2160,7 +3707,7 @@ async function handleCheckoutBookSquare(request, env) {
   if (env.SQUARE_ACCESS_TOKEN) {
     const locId = await resolveKidsDeskSquareLocationId(env);
     if (!locId) {
-      return jsonResponse({ ok: false, error: "Square Location ID could not be loaded — check SQUARE_ACCESS_TOKEN in Cloudflare Settings." }, 503);
+      return jsonResponse({ ok: false, error: "Card checkout is temporarily unavailable right now — please unlock using Voice Credits or a Gift Pass." }, 503);
     }
     const sqBase = env.SQUARE_SANDBOX === "true" ? "https://connect.squareupsandbox.com" : "https://connect.squareup.com";
     try {
@@ -2204,8 +3751,8 @@ async function handleCheckoutBookSquare(request, env) {
           fulfilled: false,
           createdAt: Date.now()
         };
-        if (env.WITHYOU_KV) {
-          await env.WITHYOU_KV.put(`checkout:${orderToken}`, JSON.stringify(orderRecord), { expirationTtl: 60 * 60 * 24 * 7 });
+        if (true) {
+          await getEdgeKV(env).put(`checkout:${orderToken}`, JSON.stringify(orderRecord), { expirationTtl: 60 * 60 * 24 * 7 });
         }
         return jsonResponse({ ok: true, requiresSquarePayment: true, checkoutUrl: linkUrl, orderToken, totalUsd: unitUsd });
       }
@@ -2217,17 +3764,17 @@ async function handleCheckoutBookSquare(request, env) {
 
   return jsonResponse({
     ok: false,
-    error: "Square card checkout isn't connected on this server yet — add SQUARE_ACCESS_TOKEN in Cloudflare Pages Settings, or unlock using Voice Credits / a Prepaid Book Pass."
+    error: "Direct card checkout is temporarily unavailable right now — please unlock using Voice Credits or a Gift Pass."
   }, 503);
 }
 
 async function handleCheckoutVerifySquare(request, env) {
   const body = await request.json().catch(() => ({}));
   const orderToken = String(body.orderToken || "").trim();
-  if (!orderToken || !env.WITHYOU_KV) {
+  if (!orderToken) {
     return jsonResponse({ ok: false, verified: false, error: "No pending Square order found." }, 404);
   }
-  const record = await env.WITHYOU_KV.get(`checkout:${orderToken}`, "json").catch(() => null);
+  const record = await getEdgeKV(env).get(`checkout:${orderToken}`, "json").catch(() => null);
   if (!record) {
     return jsonResponse({ ok: false, verified: false, error: "Order token expired or not found." }, 404);
   }
@@ -2244,7 +3791,7 @@ async function handleCheckoutVerifySquare(request, env) {
     });
   }
   if (!record.squareOrderId || !env.SQUARE_ACCESS_TOKEN) {
-    return jsonResponse({ ok: false, verified: false, error: "Square order verification requires SQUARE_ACCESS_TOKEN." }, 402);
+    return jsonResponse({ ok: false, verified: false, error: "Card verification is temporarily unavailable right now — please try again shortly." }, 402);
   }
 
   const sqBase = env.SQUARE_SANDBOX === "true" ? "https://connect.squareupsandbox.com" : "https://connect.squareup.com";
@@ -2271,13 +3818,13 @@ async function handleCheckoutVerifySquare(request, env) {
   record.fulfilled = true;
   record.fulfilledAt = Date.now();
   record.receiptId = rcptId;
-  await env.WITHYOU_KV.put(`checkout:${orderToken}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 30 });
+  await getEdgeKV(env).put(`checkout:${orderToken}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 30 });
 
   try {
-    const sLog = (await env.WITHYOU_KV.get("hq:sales_log", "json")) || [];
+    const sLog = (await getEdgeKV(env).get("hq:sales_log", "json")) || [];
     if (!sLog.some(x => x && x.orderToken === orderToken)) {
       sLog.unshift({ ...record, paid: true });
-      await env.WITHYOU_KV.put("hq:sales_log", JSON.stringify(sLog.slice(0, 500)));
+      await getEdgeKV(env).put("hq:sales_log", JSON.stringify(sLog.slice(0, 500)));
     }
     await bumpKidsDeskHqMetrics(env, { revenue: Number(record.totalUsd || 0) });
   } catch (_) {}
@@ -2285,8 +3832,8 @@ async function handleCheckoutVerifySquare(request, env) {
   // Glitch 1 Fix: Persist verified Square purchase straight onto user:<email> in WITHYOU_KV so cloud sync never overwrites it!
   try {
     const buyerEmail = String(record.email || (await resolveVerifiedEmail(request, body, env)) || "").trim().toLowerCase();
-    if (buyerEmail && env.WITHYOU_KV) {
-      const uRec = await env.WITHYOU_KV.get(`user:${buyerEmail}`, "json").catch(() => null);
+    if (buyerEmail) {
+      const uRec = await getEdgeKV(env).get(`user:${buyerEmail}`, "json").catch(() => null);
       if (uRec) {
         uRec.profile = uRec.profile || {};
         const pBooks = new Set(Array.isArray(uRec.profile.purchasedBooks) ? uRec.profile.purchasedBooks : []);
@@ -2310,14 +3857,14 @@ async function handleCheckoutVerifySquare(request, env) {
         uRec.profile.purchasedBooks = Array.from(pBooks);
         uRec.profile.kidsDeskEntitlements = kde;
         uRec.updatedAt = Date.now();
-        await env.WITHYOU_KV.put(`user:${buyerEmail}`, JSON.stringify(uRec));
+        await getEdgeKV(env).put(`user:${buyerEmail}`, JSON.stringify(uRec));
         record._appliedToAccount = true;
       }
     }
   } catch (_) {}
 
   let orderClaimTicket = "";
-  if (!record._appliedToAccount && env.WITHYOU_KV) {
+  if (!record._appliedToAccount) {
     try {
       const randBytes = new Uint8Array(12);
       crypto.getRandomValues(randBytes);
@@ -2329,7 +3876,7 @@ async function handleCheckoutVerifySquare(request, env) {
       else if (record.itemType === "dr_dirt_book" && record.itemId) kidsDrDirtBookId = String(record.itemId);
       else if (record.itemId === "tier2_699") mappedItems.push({ id: "kids-twin-coloring-pass", qty: 1 });
       else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") mappedItems.push({ id: "kids-book-pass", qty: 1 });
-      await env.WITHYOU_KV.put(`guest_order:${orderClaimTicket}`, JSON.stringify({
+      await getEdgeKV(env).put(`guest_order:${orderClaimTicket}`, JSON.stringify({
         orderToken,
         items: mappedItems,
         kidsLinearStoryId,
@@ -2338,7 +3885,7 @@ async function handleCheckoutVerifySquare(request, env) {
         createdAt: Date.now()
       }), { expirationTtl: 60 * 60 * 24 * 90 });
       record.pendingGuestClaimTicket = orderClaimTicket;
-      await env.WITHYOU_KV.put(`checkout:${orderToken}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 30 });
+      await getEdgeKV(env).put(`checkout:${orderToken}`, JSON.stringify(record), { expirationTtl: 60 * 60 * 24 * 30 });
     } catch (_) {}
   }
 
@@ -2376,6 +3923,9 @@ async function handleFreeStoryScript(request, env) {
   const k1 = String(body.kid1Name || "Leo").slice(0, 18);
   const k2 = String(body.kid2Name || "").slice(0, 18);
   const sk = String(body.sidekickName || "").slice(0, 22);
+  if (hasServerKidSafeViolation(`${k1} ${k2} ${sk} ${body.worldName || ""}`)) {
+    return jsonResponse({ ok: false, error: "Let's keep character names friendly and kid-safe!" }, 400);
+  }
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
   const world = String(body.worldName || "Jungle Treehouse").slice(0, 110);
   const fmt = String(body.format || "storybook");
@@ -2390,13 +3940,17 @@ async function handleFreeStoryScript(request, env) {
     );
     if (j && Array.isArray(j.panels) && j.panels.length >= n) return jsonResponse({ ok: true, title: j.title, panels: j.panels.slice(0, n) });
   } else {
+    const wantFreeRhyme = (body.writingStyle === "rhyming");
+    const freeSys = wantFreeRhyme
+      ? `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter separated by \n\n, placing character names mid-line so rhymes ring clean and natural) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`
+      : `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \n\n (approx 45–70 words per page, natural expressive sentences — strictly NO rhyming couplets or verse!) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`;
     const j = await callGeminiJson(
       env,
-      `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter separated by \n\n, placing character names mid-line so rhymes ring clean and natural) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`,
-      [{ text: `Create a 4-page rhyming storybook in ${world}.` }],
+      freeSys,
+      [{ text: `Create a 4-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook in ${world}.` }],
       0.62
     );
-    if (j && Array.isArray(j.pages) && j.pages.length >= 4) return jsonResponse({ ok: true, title: j.title, pages: j.pages.slice(0, 4) });
+    if (j && Array.isArray(j.pages) && j.pages.length >= 4) return jsonResponse({ ok: true, title: j.title, isVerse: wantFreeRhyme, pages: j.pages.slice(0, 4) });
   }
   return jsonResponse({ ok: true, cappedFallback: true });
 }
@@ -2557,10 +4111,82 @@ async function handleR2MediaGet(request, env) {
   });
 }
 
+
+async function handleKidsSpeechToText(request, env) {
+  const body = await request.json().catch(() => ({}));
+  let audioB64 = String(body.audioBase64 || "").trim();
+  const commaIdx = audioB64.indexOf(",");
+  if (commaIdx !== -1 && audioB64.slice(0, commaIdx).includes("base64")) {
+    audioB64 = audioB64.slice(commaIdx + 1).trim();
+  }
+  if (!audioB64 || audioB64.length < 32) {
+    return jsonResponse({ ok: false, transcript: "", error: "Empty audio clip." }, 400);
+  }
+  if (audioB64.length > 3_600_000) {
+    return jsonResponse({ ok: false, transcript: "", error: "Audio clip too long." }, 413);
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "kids_stt", 400, "daily");
+  if (!cap.allowed) {
+    return jsonResponse({ ok: false, transcript: "", error: cap.reason || "Daily voice limit reached." }, 429);
+  }
+
+  let rawMime = String(body.mimeType || "audio/mp4").split(";")[0].trim().toLowerCase();
+  if (!/^audio\/(mp4|m4a|mpeg|mp3|webm|wav|ogg|aac|x-m4a)$/.test(rawMime)) {
+    rawMime = "audio/mp4";
+  }
+  if (rawMime === "audio/x-m4a" || rawMime === "audio/m4a") rawMime = "audio/mp4";
+
+  const hint = String(body.hint || "").replace(/\s+/g, " ").trim().slice(0, 220);
+  const hintClause = hint ? ` Helpful context words if spoken: ${hint}.` : "";
+
+  if (getGeminiKey(env)) {
+    const j = await callGeminiJson(
+      env,
+      `You are an accurate speech-to-text transcriber for a child and family educational app.${hintClause} Transcribe ONLY the exact English words spoken in the audio clip. Do not invent or answer anything; if the clip is only silence, breathing, or background noise, return an empty string. Return JSON: { "transcript": "..." }`,
+      [
+        { text: "Transcribe the spoken words in this audio clip." },
+        { inlineData: { mimeType: rawMime, data: audioB64 } }
+      ],
+      0.1,
+      {
+        type: "OBJECT",
+        properties: {
+          transcript: { type: "STRING" }
+        },
+        required: ["transcript"]
+      }
+    );
+    let tx = String((j && j.transcript) || "").replace(/[*#_`~]/g, "").trim();
+    if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(tx)) {
+      tx = "";
+    }
+    if (j) {
+      return jsonResponse({ ok: true, transcript: tx, alternatives: tx ? [tx] : [] });
+    }
+  }
+
+  // Secondary fallback: Cloudflare Workers AI Whisper if bound
+  if (env && env.AI && typeof env.AI.run === "function") {
+    try {
+      const binStr = atob(audioB64);
+      const bytes = new Uint8Array(binStr.length);
+      for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+      const wRes = await env.AI.run("@cf/openai/whisper", { audio: Array.from(bytes) });
+      const wTx = String((wRes && wRes.text) || "").trim();
+      return jsonResponse({ ok: true, transcript: wTx, alternatives: wTx ? [wTx] : [] });
+    } catch (_wErr) {}
+  }
+
+  return jsonResponse({ ok: false, transcript: "", error: "Speech transcription unavailable." }, 503);
+}
+
 async function handleOrbieBrain(request, env) {
   const body = await request.json().catch(() => ({}));
   const q = String(body.query || body.question || body.message || "").trim().slice(0, 380);
   if (!q) return jsonResponse({ ok: false, error: "Missing question" }, 400);
+  if (hasServerKidSafeViolation(q)) {
+    return jsonResponse({ ok: true, answer: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, math, or stories!", reply: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, math, or stories!" });
+  }
   const cap = await checkAndIncrementRateCap(env, request, body, "orbie_brain", 60, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false, fallback: true }, 503);
   const age = String(body.age || "8").slice(0, 4);
@@ -2591,13 +4217,30 @@ async function handleRedrawSinglePage(request, env) {
   const body = await request.json().catch(() => ({}));
   const bookId = String(body.bookId || "").trim();
   const pageIndex = Math.max(0, Number(body.pageIndex || 0));
+  const changeNotes = String(body.changeNotes || "").replace(/\s+/g, " ").trim().slice(0, 320);
+  if (changeNotes && hasServerKidSafeViolation(changeNotes)) {
+    return jsonResponse({ ok: false, error: "Let's keep illustration change notes friendly and kid-safe!" }, 400);
+  }
   if (!bookId) return jsonResponse({ ok: false, error: "Missing bookId." }, 400);
-  if (!getGeminiKey(env)) return jsonResponse({ ok: false, error: "Attach GEMINI_API_KEY on Worker." }, 503);
+  if (!getGeminiKey(env)) return jsonResponse({ ok: false, error: "Our page illustrator is resting right now — your credits will be refunded automatically." }, 503);
 
-  // Enforce max 1 free single-page redraw fix per paid book credit (with full bypass for Joshtheworstdad@gmail.com)
-  const cap = await checkAndIncrementRateCap(env, request, body, `paid_page_redraw_${bookId}`, 1, "lifetime_trial");
+  const acc = await resolveVerifiedAccount(request, body, env);
+  const kv = getEdgeKV(env);
+  let redrawJti = "";
+  if (!acc.isCreator) {
+    const sp = await verifySpendPassToken(env, body.spendPassToken, ["page_redraw"]);
+    if (!sp.valid || !sp.claims) {
+      return jsonResponse({ ok: false, error: sp.error || "Page redraws require 60 Voice Credits." }, 402);
+    }
+    redrawJti = sp.claims.jti;
+    const alreadyDone = await kv.get(`kd_sp_completed:${redrawJti}`).catch(() => null);
+    if (alreadyDone) {
+      return jsonResponse({ ok: false, error: "This page redraw pass was already used." }, 402);
+    }
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, `paid_page_redraw_${bookId}`, 20, "daily");
   if (!cap.allowed) {
-    return jsonResponse({ ok: false, error: "Your 1 free single-page redraw fix for this book credit has already been used." }, 429);
+    return jsonResponse({ ok: false, error: cap.reason || "Daily page redraw safety cap reached." }, 429);
   }
 
   const db = await ensureD1Schema(env);
@@ -2619,12 +4262,16 @@ async function handleRedrawSinglePage(request, env) {
   const longHairReminder = dna.hasLongHairLock
     ? " MANDATORY LONG-HAIR CHECK: Keep the hero's hair extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT cropped."
     : "";
-  const basePrompt = spec.scenePromptUsed ||
-    (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Fresh camera framing and lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder);
+  const changeDirective = changeNotes ? ` APPLY THESE REQUESTED ILLUSTRATION CHANGES CLEARLY: ${changeNotes}.` : " Fresh, improved camera framing and lively storybook staging.";
+  const basePrompt = (spec.scenePromptUsed ||
+    (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
 
   const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
   const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with crisp facial expression and natural hands.", refs, redrawAspect);
   if (!colorImg) return jsonResponse({ ok: false, error: "Could not redraw page right now." }, 503);
+  if (redrawJti) {
+    await kv.put(`kd_sp_completed:${redrawJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
+  }
 
   const stamp = Date.now().toString(36);
   const colorUrl = await storeImageInR2OrDataUrl(env, `books/${bookId}/page_${pageIndex + 1}_color_${stamp}.png`, colorImg);
@@ -2678,9 +4325,380 @@ async function handleAdminUploadTransparentCutout(request, env) {
 }
 
 // Native Auth & Profile Sync (D1 + KV + Master Creator Joshtheworstdad@gmail.com + alongwithyou.app upstream bridge)
+const CLONE_VOICE_CREDIT_COST = 5;
+
+function normalizeServerCustomVoiceEntry(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  let elId = String(raw.elVoiceId || raw.voiceId || raw.voice_id || raw.id || "").trim();
+  if (elId.startsWith("custom_el_")) elId = elId.slice("custom_el_".length);
+  elId = elId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (!elId || elId === "cf_luna" || elId === "el_orbie" || elId === ORBIE_ELEVENLABS_VOICE_ID) return null;
+  const labelRaw = String(raw.label || raw.name || "Family Voice").replace(/\s+/g, " ").trim().slice(0, 28) || "Family Voice";
+  if (hasServerKidSafeViolation(labelRaw)) return null;
+  const compRaw = String(raw.companionName != null ? raw.companionName : labelRaw).replace(/\s+/g, " ").trim().slice(0, 18);
+  if (compRaw && hasServerKidSafeViolation(compRaw)) return null;
+  return {
+    id: "custom_el_" + elId,
+    elVoiceId: elId,
+    voiceId: elId,
+    label: labelRaw,
+    name: labelRaw,
+    companionName: compRaw,
+    createdAt: Number(raw.createdAt || Date.now())
+  };
+}
+
+function mergeServerCustomVoiceLists(prevCustom, prevCloned, incCustom, incCloned, deletedIdsArr) {
+  const delSet = new Set(
+    (Array.isArray(deletedIdsArr) ? deletedIdsArr : [])
+      .map((x) => String(x || "").trim().replace(/^custom_el_/, ""))
+      .filter(Boolean)
+  );
+  const byElId = new Map();
+  const sources = [
+    ...(Array.isArray(prevCloned) ? prevCloned : []),
+    ...(Array.isArray(prevCustom) ? prevCustom : []),
+    ...(Array.isArray(incCloned) ? incCloned : []),
+    ...(Array.isArray(incCustom) ? incCustom : [])
+  ];
+  for (const item of sources) {
+    const norm = normalizeServerCustomVoiceEntry(item);
+    if (!norm || delSet.has(norm.elVoiceId)) continue;
+    const prev = byElId.get(norm.elVoiceId);
+    if (!prev || norm.createdAt >= prev.createdAt) {
+      byElId.set(norm.elVoiceId, norm);
+    }
+  }
+  return Array.from(byElId.values())
+    .sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0))
+    .slice(0, 24);
+}
+
+async function handleCloneVoice(request, env, ctx) {
+  const acc = await resolveVerifiedAccount(request, {}, env);
+  if (!acc.email && !acc.isCreator) {
+    return jsonResponse({ ok: false, error: "Please sign in to your parent account before creating a Family Voice Clone." }, 401);
+  }
+
+  const kv = getEdgeKV(env);
+  const db = await ensureD1Schema(env);
+  let d1Prof = null;
+  let kvUser = null;
+  let availableCredits = acc.isCreator ? 999999 : 0;
+  let foundAccountStore = acc.isCreator;
+
+  if (!acc.isCreator && acc.email) {
+    if (db) {
+      const d1Row = acc.d1Row || (await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(acc.email).first().catch(() => null));
+      if (d1Row) {
+        d1Prof = d1Row.profile_json ? JSON.parse(d1Row.profile_json) : { minutesBalance: 0, voiceCredits: 0 };
+        availableCredits = Math.max(0, Math.floor(Number(d1Prof.voiceCredits != null ? d1Prof.voiceCredits : (d1Prof.minutesBalance || 0))));
+        foundAccountStore = true;
+      }
+    }
+    kvUser = await kv.get(`user:${acc.email}`, "json").catch(() => null);
+    if (kvUser && kvUser.profile) {
+      const kvBal = Math.max(0, Math.floor(Number(kvUser.profile.minutesBalance != null ? kvUser.profile.minutesBalance : (kvUser.profile.voiceCredits || 0))));
+      if (!foundAccountStore) availableCredits = kvBal;
+      foundAccountStore = true;
+    }
+    if (!foundAccountStore && typeof acc.upstreamBalance === "number") {
+      availableCredits = Math.max(0, Math.floor(acc.upstreamBalance));
+      foundAccountStore = true;
+    }
+  }
+
+  if (!acc.isCreator && availableCredits < CLONE_VOICE_CREDIT_COST) {
+    return jsonResponse({
+      ok: false,
+      needsCredits: true,
+      available: availableCredits,
+      required: CLONE_VOICE_CREDIT_COST,
+      error: `Need ${CLONE_VOICE_CREDIT_COST} Voice Credits to create a Family Voice Clone (${availableCredits} available).`
+    }, 402);
+  }
+
+  let formData = null;
+  try {
+    formData = await request.formData();
+  } catch (_fe) {
+    return jsonResponse({ ok: false, error: "Please attach or record a clear 15–30 second voice sample." }, 400);
+  }
+
+  const rawName = String(formData.get("name") || "Family Voice").replace(/\s+/g, " ").trim().slice(0, 44) || "Family Voice";
+  const cleanLabel = rawName.replace(/^kidsDesk\s*-\s*/i, "").trim().slice(0, 28) || "Family Voice";
+  if (hasServerKidSafeViolation(rawName) || hasServerKidSafeViolation(cleanLabel)) {
+    return jsonResponse({ ok: false, error: "Please choose a friendly, family-safe name for this voice." }, 400);
+  }
+
+  const audioFile = formData.get("audio") || formData.get("files") || formData.get("file");
+  if (!audioFile || typeof audioFile.arrayBuffer !== "function") {
+    return jsonResponse({ ok: false, error: "Voice audio recording was missing — please record 15–30 seconds or upload an audio file." }, 400);
+  }
+  const audioBytes = await audioFile.arrayBuffer();
+  if (!audioBytes || audioBytes.byteLength < 1000) {
+    return jsonResponse({ ok: false, error: "Voice sample is too short — please record at least 15 seconds in a quiet room." }, 400);
+  }
+  if (audioBytes.byteLength > 14 * 1024 * 1024) {
+    return jsonResponse({ ok: false, error: "Audio file is too large (max 14 MB) — a short 20–30 second clip works best!" }, 413);
+  }
+
+  const cap = await checkAndIncrementRateCap(env, request, { email: acc.email }, "voice_clone_daily", 5, "daily");
+  if (!cap.allowed && !acc.isCreator) {
+    return jsonResponse({ ok: false, error: cap.reason || "Daily Family Voice Clone limit reached — please try again tomorrow." }, 429);
+  }
+
+  const wgTripped = await isKidsDeskWalletGuardTripped(env);
+  if (wgTripped && !acc.isCreator) {
+    return jsonResponse({ ok: false, error: "Our voice studio is resting for today — please try again shortly." }, 503);
+  }
+
+  const mimeType = String(audioFile.type || "audio/webm");
+  const fileName = String(audioFile.name || (mimeType.includes("mp4") ? "family-sample.mp4" : "family-sample.webm"));
+
+  // 1. Primary path: Direct ElevenLabs Instant Voice Cloning when ELEVENLABS_API_KEY is bound
+  if (env && env.ELEVENLABS_API_KEY) {
+    try {
+      const elForm = new FormData();
+      elForm.append("name", `withYou Family - ${cleanLabel}`);
+      elForm.append("description", "Family reading & desk voice clone created in kidsDesk");
+      elForm.append("files", new Blob([audioBytes], { type: mimeType }), fileName);
+
+      const elRes = await fetch("https://api.elevenlabs.io/v1/voices/add", {
+        method: "POST",
+        headers: { "xi-api-key": env.ELEVENLABS_API_KEY },
+        body: elForm
+      });
+      const elData = await elRes.json().catch(() => ({}));
+      if (elRes.ok && elData && elData.voice_id) {
+        const clonedVoiceId = String(elData.voice_id).trim();
+        let remainingCredits = undefined;
+        if (!acc.isCreator && acc.email) {
+          remainingCredits = Math.max(0, availableCredits - CLONE_VOICE_CREDIT_COST);
+          if (db && d1Prof) {
+            d1Prof.voiceCredits = remainingCredits;
+            d1Prof.minutesBalance = remainingCredits;
+            await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+              .bind(JSON.stringify(d1Prof), Date.now(), acc.email).run().catch(() => {});
+          }
+          if (kvUser && kvUser.profile) {
+            kvUser.profile.minutesBalance = remainingCredits;
+            kvUser.profile.voiceCredits = remainingCredits;
+            kvUser.updatedAt = Date.now();
+            await kv.put(`user:${acc.email}`, JSON.stringify(kvUser)).catch(() => {});
+          }
+        }
+        const billTask = bumpKidsDeskHqMetrics(env, { elevenLabsChars: 450, livePaidPlays: 1 });
+        if (ctx && ctx.waitUntil) ctx.waitUntil(billTask);
+        return jsonResponse({ ok: true, voiceId: clonedVoiceId, label: cleanLabel, remainingCredits });
+      }
+      return jsonResponse({
+        ok: false,
+        error: "Our voice studio could not build a clear clone from that sample — try recording 20 seconds in a quiet room (0 credits charged)."
+      }, 502);
+    } catch (_elErr) {
+      return jsonResponse({
+        ok: false,
+        error: "Our voice cloning studio is taking a quick rest — 0 credits were charged. Please try again shortly!"
+      }, 503);
+    }
+  }
+
+  // 2. Upstream bridge: Forward cleanly to alongwithyou.app/api/clone-voice when key lives on main withYou Worker
+  if (!(env && env.DISABLE_UPSTREAM_AUTH_FETCH)) {
+    try {
+      const upForm = new FormData();
+      upForm.append("name", `kidsDesk - ${cleanLabel}`);
+      upForm.append("audio", new Blob([audioBytes], { type: mimeType }), fileName);
+      const authHdr = request.headers.get("Authorization") || "";
+      const upHeaders = authHdr ? { Authorization: authHdr } : {};
+      const upRes = await fetch("https://alongwithyou.app/api/clone-voice", {
+        method: "POST",
+        headers: upHeaders,
+        body: upForm
+      });
+      const upData = await upRes.json().catch(() => ({}));
+      if (upRes.ok && upData && (upData.voiceId || upData.voice_id)) {
+        return jsonResponse({
+          ok: true,
+          voiceId: String(upData.voiceId || upData.voice_id).trim(),
+          label: cleanLabel
+        });
+      }
+    } catch (_upErr) {}
+  }
+
+  return jsonResponse({
+    ok: false,
+    error: "Family Voice Cloning is temporarily resting right now — 0 Voice Credits were charged."
+  }, 503);
+}
+
+function sanitizeAndMergeServerSavedHeroes(prevList, incList) {
+  const byId = new Map();
+  const ingest = (arr) => {
+    if (!Array.isArray(arr)) return;
+    for (const raw of arr) {
+      if (!raw || typeof raw !== "object") continue;
+      const id = String(raw.id || "").trim().slice(0, 64);
+      const name = String(raw.name || "").trim().slice(0, 28);
+      if (!id || !name) continue;
+      const role = raw.role === "brother" ? "brother" : (raw.role === "sister" ? "sister" : "hero");
+      const prev = byId.get(id);
+      const updatedAt = Math.max(0, Number(raw.updatedAt || 0));
+      const cleanUrl = (u) => {
+        const s = String(u || "").trim();
+        if (!s || s.startsWith("data:image/")) return "";
+        return s.slice(0, 360);
+      };
+      const mergedAnchors = Object.assign({}, (prev && prev.styleAnchors) || {});
+      if (raw.styleAnchors && typeof raw.styleAnchors === "object") {
+        for (const k of Object.keys(raw.styleAnchors)) {
+          if (ILLUSTRATION_STYLE_SPECS[k]) {
+            const cu = cleanUrl(raw.styleAnchors[k]);
+            if (cu) mergedAnchors[k] = cu;
+          }
+        }
+      }
+      if (!prev || updatedAt >= Number(prev.updatedAt || 0)) {
+        const dnaIn = (raw.characterDNA && typeof raw.characterDNA === "object") ? raw.characterDNA : ((prev && prev.characterDNA) || {});
+        const safeDna = {
+          sourceMethod: String(dnaIn.sourceMethod || "saved_vault").slice(0, 48),
+          heroName: String(dnaIn.heroName || name).slice(0, 28),
+          hasLongHairLock: Boolean(dnaIn.hasLongHairLock),
+          isBoyPresentation: Boolean(dnaIn.isBoyPresentation),
+          selectedOptionIds: Array.isArray(dnaIn.selectedOptionIds) ? dnaIn.selectedOptionIds.slice(0, 28).map(x => String(x || "").slice(0, 32)) : undefined,
+          selectedLabels: Array.isArray(dnaIn.selectedLabels) ? dnaIn.selectedLabels.slice(0, 28).map(x => String(x || "").slice(0, 48)) : undefined,
+          lastAdjustmentNotes: dnaIn.lastAdjustmentNotes ? String(dnaIn.lastAdjustmentNotes).slice(0, 240) : undefined,
+          anatomicalPrompt: String(dnaIn.anatomicalPrompt || "").slice(0, 2400),
+          createdAt: Number(dnaIn.createdAt || updatedAt || Date.now())
+        };
+        byId.set(id, {
+          id,
+          name,
+          role,
+          characterDNA: safeDna,
+          primaryAnchorUrl: cleanUrl(raw.primaryAnchorUrl) || (prev && prev.primaryAnchorUrl) || "",
+          lastArtStyle: ILLUSTRATION_STYLE_SPECS[raw.lastArtStyle] ? raw.lastArtStyle : ((prev && prev.lastArtStyle) || "watercolor"),
+          styleAnchors: mergedAnchors,
+          updatedAt: updatedAt || Date.now()
+        });
+      } else if (prev) {
+        prev.styleAnchors = mergedAnchors;
+      }
+    }
+  };
+  ingest(prevList);
+  ingest(incList);
+  return Array.from(byId.values()).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0)).slice(0, 24);
+}
+
+function sanitizeAndClampIncomingProfile(existingProf, incomingProf, isCreatorAcct) {
+  const prev = Object.assign({ minutesBalance: 0, voiceCredits: 0 }, existingProf || {});
+  const inc = (incomingProf && typeof incomingProf === "object") ? incomingProf : {};
+  const next = Object.assign({}, prev);
+
+  if (Array.isArray(inc.unlockedKidsPacks)) {
+    next.unlockedKidsPacks = Array.from(new Set([...(prev.unlockedKidsPacks || []), ...inc.unlockedKidsPacks])).slice(0, 120);
+  }
+  if (Array.isArray(inc.purchasedBooks)) {
+    next.purchasedBooks = Array.from(new Set([...(prev.purchasedBooks || []), ...inc.purchasedBooks])).slice(0, 300);
+  }
+  if (Array.isArray(inc.customSpellingWords)) {
+    next.customSpellingWords = inc.customSpellingWords.slice(0, 500);
+  }
+  if (Array.isArray(inc.savedHeroes)) {
+    next.savedHeroes = sanitizeAndMergeServerSavedHeroes(prev.savedHeroes, inc.savedHeroes);
+  }
+  if (inc.kidsParentUploaderUnlocked) next.kidsParentUploaderUnlocked = true;
+
+  if (Array.isArray(inc.customVoices) || Array.isArray(inc.clonedVoices) || Array.isArray(inc.deletedVoiceIds)) {
+    const mergedDelVoices = Array.from(new Set([
+      ...(Array.isArray(prev.deletedVoiceIds) ? prev.deletedVoiceIds : []),
+      ...(Array.isArray(inc.deletedVoiceIds) ? inc.deletedVoiceIds : [])
+    ].map((x) => String(x || "").trim().replace(/^custom_el_/, "")).filter(Boolean))).slice(-120);
+    const mergedVoices = mergeServerCustomVoiceLists(prev.customVoices, prev.clonedVoices, inc.customVoices, inc.clonedVoices, mergedDelVoices);
+    next.deletedVoiceIds = mergedDelVoices;
+    next.customVoices = mergedVoices;
+    next.clonedVoices = mergedVoices;
+  }
+
+  // Clamp all monetary credit & pass balances so non-admin clients can ONLY decrease (spend) balances via sync, NEVER mint free credits!
+  const prevBal = Math.max(0, Math.floor(Number(prev.voiceCredits != null ? prev.voiceCredits : (prev.minutesBalance || 0))));
+  if (typeof inc.voiceCredits === "number" && isFinite(inc.voiceCredits)) {
+    const reqV = Math.max(0, Math.floor(inc.voiceCredits));
+    next.voiceCredits = isCreatorAcct ? reqV : Math.min(prevBal, reqV);
+    next.minutesBalance = next.voiceCredits;
+  } else if (typeof inc.minutesBalance === "number" && isFinite(inc.minutesBalance)) {
+    const reqM = Math.max(0, Math.floor(inc.minutesBalance));
+    next.minutesBalance = isCreatorAcct ? reqM : Math.min(prevBal, reqM);
+    next.voiceCredits = next.minutesBalance;
+  }
+
+  const curVoiceAfter = Math.max(0, Math.floor(Number(next.voiceCredits != null ? next.voiceCredits : prevBal)));
+  const creditsSpentDelta = Math.max(0, prevBal - curVoiceAfter);
+  for (const counterKey of ["kidsBookPasses", "kidsTwinColoringPasses", "bonusKidsImageCredits", "prepaidSpellingSlots"]) {
+    if (typeof inc[counterKey] === "number" && isFinite(inc[counterKey])) {
+      const reqVal = Math.max(0, Math.floor(inc[counterKey]));
+      const curVal = Math.max(0, Math.floor(Number(prev[counterKey] || 0)));
+      const maxAllowed = counterKey === "prepaidSpellingSlots" ? (curVal + creditsSpentDelta * 2) : curVal;
+      next[counterKey] = isCreatorAcct ? reqVal : Math.min(maxAllowed, reqVal);
+    }
+  }
+
+  if (inc.kidsDeskEntitlements && typeof inc.kidsDeskEntitlements === "object") {
+    const prevKde = prev.kidsDeskEntitlements || {};
+    const incKde = inc.kidsDeskEntitlements;
+    const prevT1 = Math.max(0, Math.floor(Number(prevKde.prepaidBookPassesT1 != null ? prevKde.prepaidBookPassesT1 : (prev.kidsBookPasses || 0))));
+    const prevT2 = Math.max(0, Math.floor(Number(prevKde.prepaidBookPassesT2 != null ? prevKde.prepaidBookPassesT2 : (prev.kidsTwinColoringPasses || 0))));
+    next.kidsDeskEntitlements = {
+      parentPin: /^\d{4}$/.test(String(incKde.parentPin || "")) ? String(incKde.parentPin) : String(prevKde.parentPin || ""),
+      parentPinConfigured: Boolean(prevKde.parentPinConfigured || incKde.parentPinConfigured),
+      freeLinearPicks: Array.from(new Set([...(prevKde.freeLinearPicks || []), ...(incKde.freeLinearPicks || [])])).slice(0, 3),
+      freeDrDirtPicks: Array.from(new Set([...(prevKde.freeDrDirtPicks || []), ...(incKde.freeDrDirtPicks || [])])).slice(0, 2),
+      unlockedLinearIds: Array.from(new Set([...(prevKde.unlockedLinearIds || []), ...(incKde.unlockedLinearIds || [])])).slice(0, 200),
+      unlockedDrDirtIds: Array.from(new Set([...(prevKde.unlockedDrDirtIds || []), ...(incKde.unlockedDrDirtIds || [])])).slice(0, 40),
+      prepaidBookPassesT1: typeof incKde.prepaidBookPassesT1 === "number"
+        ? (isCreatorAcct ? Math.max(0, Math.floor(incKde.prepaidBookPassesT1)) : Math.min(prevT1, Math.max(0, Math.floor(incKde.prepaidBookPassesT1))))
+        : prevT1,
+      prepaidBookPassesT2: typeof incKde.prepaidBookPassesT2 === "number"
+        ? (isCreatorAcct ? Math.max(0, Math.floor(incKde.prepaidBookPassesT2)) : Math.min(prevT2, Math.max(0, Math.floor(incKde.prepaidBookPassesT2))))
+        : prevT2
+    };
+  }
+
+  if (Object.prototype.hasOwnProperty.call(inc, "activeKidsBookSession")) {
+    if (inc.activeKidsBookSession === null) {
+      next.activeKidsBookSession = null;
+    } else if (inc.activeKidsBookSession && typeof inc.activeKidsBookSession === "object") {
+      const sJson = JSON.stringify(inc.activeKidsBookSession);
+      if (sJson.length <= 4096) next.activeKidsBookSession = inc.activeKidsBookSession;
+    }
+  }
+
+  if (Array.isArray(inc.deletedBookIds) || Array.isArray(inc.personalBooks)) {
+    const tombs = Array.from(new Set([...(prev.deletedBookIds || []), ...(inc.deletedBookIds || [])].map(x => String(x || "").trim()).filter(Boolean))).slice(-300);
+    next.deletedBookIds = tombs;
+    const delSet = new Set(tombs);
+    if (Array.isArray(inc.personalBooks)) {
+      const bMap = new Map();
+      for (const b of [...(Array.isArray(prev.personalBooks) ? prev.personalBooks : []), ...inc.personalBooks]) {
+        if (!b || !b.id) continue;
+        const bid = String(b.id).trim();
+        if (!bid || delSet.has(bid)) continue;
+        const oldB = bMap.get(bid);
+        if (!oldB || Number(b.updatedAt || 0) >= Number(oldB.updatedAt || 0)) bMap.set(bid, b);
+      }
+      next.personalBooks = Array.from(bMap.values()).slice(0, 60);
+    }
+  }
+
+  return next;
+}
+
 async function handleAuthRoutes(request, env, pathname) {
   const db = await ensureD1Schema(env);
-  const kv = getKV(env);
+  const kv = getEdgeKV(env);
   const body = await request.json().catch(() => ({}));
   const authHdr = request.headers.get("Authorization") || "";
   const bearer = authHdr.startsWith("Bearer ") ? authHdr.slice(7).trim() : "";
@@ -2706,7 +4724,7 @@ async function handleAuthRoutes(request, env, pathname) {
     const pw = String(body.password || "");
     if (!email || pw.length < 6) return jsonResponse({ ok: false, error: "Enter a valid email and 6+ character password." }, 400);
     const pwHash = await sha256Hex(`kd_salt_v1:${email}:${pw}`);
-    const isCreator = email === MASTER_CREATOR_EMAIL;
+    const isCreator = isMasterCreatorEmail(email);
     const token = "kdtok_" + (await sha256Hex(`${email}:${Date.now()}:${Math.random()}`)).slice(0, 40);
     const defaultProfile = {
       minutesBalance: isCreator ? 500 : 30,
@@ -2726,9 +4744,24 @@ async function handleAuthRoutes(request, env, pathname) {
          VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`
       ).bind(email, name, pwHash, token, isCreator ? 1 : 0, isCreator ? 1 : 0, JSON.stringify(defaultProfile), Date.now(), Date.now()).run();
     }
-    if (kv) {
-      await kv.put(`session:${token}`, JSON.stringify({ email, user: userObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
+    if (!db) {
+      const existingKv = await kv.get(`user:${email}`, "json").catch(() => null);
+      if (existingKv && !isCreator) {
+        return jsonResponse({ ok: false, error: "An account with this email already exists. Please Sign In." }, 409);
+      }
+      await kv.put(`user:${email}`, JSON.stringify({
+        email,
+        name,
+        passwordHash: pwHash,
+        isAdmin: isCreator,
+        isVip: isCreator,
+        isMilitary: false,
+        profile: defaultProfile,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      })).catch(() => {});
     }
+    await kv.put(`session:${token}`, JSON.stringify({ email, user: userObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
     return jsonResponse({ ok: true, token, user: userObj, profile: defaultProfile });
   }
 
@@ -2748,14 +4781,26 @@ async function handleAuthRoutes(request, env, pathname) {
           await db.prepare("UPDATE kidsdesk_accounts SET token = ?, updated_at = ? WHERE email = ?").bind(token, Date.now(), email).run();
           const prof = row.profile_json ? JSON.parse(row.profile_json) : { minutesBalance: isCreator ? 500 : 30, voiceCredits: isCreator ? 500 : 30 };
           const userObj = { name: row.name || (isCreator ? "Josh (Creator)" : "Parent"), email, isAdmin: Boolean(isCreator || row.is_admin), isVip: Boolean(isCreator || row.is_vip), isMilitary: Boolean(row.is_military) };
-          if (kv) await kv.put(`session:${token}`, JSON.stringify({ email, user: userObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
+          await kv.put(`session:${token}`, JSON.stringify({ email, user: userObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
           return jsonResponse({ ok: true, token, user: userObj, profile: prof });
+        }
+        if (!isCreator) return jsonResponse({ ok: false, error: "Incorrect password." }, 401);
+      }
+    } else {
+      const kvAcct = await kv.get(`user:${email}`, "json").catch(() => null);
+      if (kvAcct && kvAcct.passwordHash) {
+        const adminPwMatch = isCreator && env && env.ADMIN_PASSWORD && pw === env.ADMIN_PASSWORD;
+        if (kvAcct.passwordHash === pwHash || adminPwMatch) {
+          const token = "kdtok_" + (await sha256Hex(`${email}:${Date.now()}:${Math.random()}`)).slice(0, 40);
+          const userObj = { name: kvAcct.name || "Parent", email, isAdmin: Boolean(isCreator || kvAcct.isAdmin), isVip: Boolean(isCreator || kvAcct.isVip), isMilitary: Boolean(kvAcct.isMilitary) };
+          await kv.put(`session:${token}`, JSON.stringify({ email, user: userObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
+          return jsonResponse({ ok: true, token, user: userObj, profile: kvAcct.profile || { minutesBalance: 30, voiceCredits: 30 } });
         }
         if (!isCreator) return jsonResponse({ ok: false, error: "Incorrect password." }, 401);
       }
     }
 
-    // Try upstream alongwithyou.app so existing withYou accounts sign in seamlessly!
+    // Try upstream alongwithyou.app so existing withYou accounts sign in seamlessly AND cache session locally!
     try {
       const upRes = await fetch("https://alongwithyou.app/api/auth/signin", {
         method: "POST",
@@ -2764,7 +4809,35 @@ async function handleAuthRoutes(request, env, pathname) {
       });
       if (upRes.ok) {
         const upData = await upRes.json();
-        if (upData && upData.token) return jsonResponse(upData);
+        if (upData && upData.token) {
+          const uObj = Object.assign({ email, name: "Parent" }, upData.user || {});
+          const uEm = String(uObj.email || email).trim().toLowerCase();
+          const uProf = (upData.profile || upData.serverProfile || { minutesBalance: 30, voiceCredits: 30 });
+          const uAdmin = isMasterCreatorEmail(uEm) || Boolean(uObj.isAdmin);
+          uObj.email = uEm;
+          uObj.isAdmin = uAdmin;
+          if (kv) {
+            await kv.put(`session:${upData.token}`, JSON.stringify({ email: uEm, user: uObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
+          }
+          if (db) {
+            await db.prepare(
+              `INSERT OR REPLACE INTO kidsdesk_accounts (email, name, password_hash, token, is_admin, is_vip, is_military, profile_json, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            ).bind(
+              uEm,
+              String(uObj.name || "Parent"),
+              pwHash,
+              String(upData.token),
+              uAdmin ? 1 : 0,
+              (uAdmin || uObj.isVip) ? 1 : 0,
+              uObj.isMilitary ? 1 : 0,
+              JSON.stringify(uProf),
+              Date.now(),
+              Date.now()
+            ).run().catch(() => {});
+          }
+          return jsonResponse(Object.assign({}, upData, { user: uObj, profile: uProf }));
+        }
       }
     } catch (_e) {}
 
@@ -2794,14 +4867,14 @@ async function handleAuthRoutes(request, env, pathname) {
     if (db) {
       const row = await db.prepare("SELECT * FROM kidsdesk_accounts WHERE token = ?").bind(bearer).first().catch(() => null);
       if (row) {
+        const isCreator = row.email === MASTER_CREATOR_EMAIL || Boolean(row.is_admin);
         let prof = row.profile_json ? JSON.parse(row.profile_json) : { minutesBalance: 30, voiceCredits: 30 };
         if (body && body.profile && typeof body.profile === "object") {
-          prof = Object.assign({}, prof, body.profile);
+          prof = sanitizeAndClampIncomingProfile(prof, body.profile, isCreator);
           await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
             .bind(JSON.stringify(prof), Date.now(), row.email).run().catch(() => {});
         }
-        const isCreator = row.email === MASTER_CREATOR_EMAIL;
-        const userObj = { name: row.name || "Parent", email: row.email, isAdmin: Boolean(isCreator || row.is_admin), isVip: Boolean(isCreator || row.is_vip), isMilitary: Boolean(row.is_military) };
+        const userObj = { name: row.name || "Parent", email: row.email, isAdmin: isCreator, isVip: Boolean(isCreator || row.is_vip), isMilitary: Boolean(row.is_military) };
         return jsonResponse({ ok: true, user: userObj, profile: prof });
       }
     }
@@ -2845,13 +4918,46 @@ async function handleAuthRoutes(request, env, pathname) {
             if (Array.isArray(incoming.customSpellingWords)) {
               uRec.profile.customSpellingWords = incoming.customSpellingWords.slice(0, 500);
             }
-            if (typeof incoming.prepaidSpellingSlots === "number") {
-              uRec.profile.prepaidSpellingSlots = incoming.prepaidSpellingSlots;
+            if (Array.isArray(incoming.savedHeroes)) {
+              uRec.profile.savedHeroes = sanitizeAndMergeServerSavedHeroes(uRec.profile.savedHeroes, incoming.savedHeroes);
+            }
+            if (Array.isArray(incoming.customVoices) || Array.isArray(incoming.clonedVoices) || Array.isArray(incoming.deletedVoiceIds)) {
+              const mergedDelVoicesKv = Array.from(new Set([
+                ...(Array.isArray(uRec.profile.deletedVoiceIds) ? uRec.profile.deletedVoiceIds : []),
+                ...(Array.isArray(incoming.deletedVoiceIds) ? incoming.deletedVoiceIds : [])
+              ].map((x) => String(x || "").trim().replace(/^custom_el_/, "")).filter(Boolean))).slice(-120);
+              const mergedVoicesKv = mergeServerCustomVoiceLists(
+                uRec.profile.customVoices,
+                uRec.profile.clonedVoices,
+                incoming.customVoices,
+                incoming.clonedVoices,
+                mergedDelVoicesKv
+              );
+              uRec.profile.deletedVoiceIds = mergedDelVoicesKv;
+              uRec.profile.customVoices = mergedVoicesKv;
+              uRec.profile.clonedVoices = mergedVoicesKv;
             }
             const isCreatorAcct = uEmail === MASTER_CREATOR_EMAIL || Boolean(uRec.isAdmin);
+            const curKvCredits = Math.max(0, Math.floor(Number(uRec.profile.minutesBalance != null ? uRec.profile.minutesBalance : (uRec.profile.voiceCredits || 0))));
             if (typeof incoming.minutesBalance === "number" && isFinite(incoming.minutesBalance)) {
               const reqM = Math.max(0, Math.floor(incoming.minutesBalance));
-              uRec.profile.minutesBalance = isCreatorAcct ? reqM : Math.min(Number(uRec.profile.minutesBalance || 0), reqM);
+              uRec.profile.minutesBalance = isCreatorAcct ? reqM : Math.min(curKvCredits, reqM);
+              uRec.profile.voiceCredits = uRec.profile.minutesBalance;
+            } else if (typeof incoming.voiceCredits === "number" && isFinite(incoming.voiceCredits)) {
+              const reqV = Math.max(0, Math.floor(incoming.voiceCredits));
+              uRec.profile.voiceCredits = isCreatorAcct ? reqV : Math.min(curKvCredits, reqV);
+              uRec.profile.minutesBalance = uRec.profile.voiceCredits;
+            }
+            const nextKvCredits = Math.max(0, Math.floor(Number(uRec.profile.voiceCredits != null ? uRec.profile.voiceCredits : curKvCredits)));
+            const kvCreditsSpentDelta = Math.max(0, curKvCredits - nextKvCredits);
+            if (typeof incoming.prepaidSpellingSlots === "number" && isFinite(incoming.prepaidSpellingSlots)) {
+              const reqSp = Math.max(0, Math.floor(incoming.prepaidSpellingSlots));
+              const curSp = Math.max(0, Math.floor(Number(uRec.profile.prepaidSpellingSlots || 0)));
+              uRec.profile.prepaidSpellingSlots = isCreatorAcct ? reqSp : Math.min(curSp + kvCreditsSpentDelta * 2, reqSp);
+            }
+            if (typeof incoming.bonusKidsImageCredits === "number" && isFinite(incoming.bonusKidsImageCredits)) {
+              const reqBi = Math.max(0, Math.floor(incoming.bonusKidsImageCredits));
+              uRec.profile.bonusKidsImageCredits = isCreatorAcct ? reqBi : Math.min(Number(uRec.profile.bonusKidsImageCredits || 0), reqBi);
             }
             if (typeof incoming.kidsBookPasses === "number" && isFinite(incoming.kidsBookPasses)) {
               const reqT1 = Math.max(0, Math.floor(incoming.kidsBookPasses));
@@ -2860,6 +4966,12 @@ async function handleAuthRoutes(request, env, pathname) {
             if (typeof incoming.kidsTwinColoringPasses === "number" && isFinite(incoming.kidsTwinColoringPasses)) {
               const reqT2 = Math.max(0, Math.floor(incoming.kidsTwinColoringPasses));
               uRec.profile.kidsTwinColoringPasses = isCreatorAcct ? reqT2 : Math.min(Number(uRec.profile.kidsTwinColoringPasses || 0), reqT2);
+            }
+            if (Object.prototype.hasOwnProperty.call(incoming, "activeKidsBookSession")) {
+              if (incoming.activeKidsBookSession === null) uRec.profile.activeKidsBookSession = null;
+              else if (incoming.activeKidsBookSession && typeof incoming.activeKidsBookSession === "object" && JSON.stringify(incoming.activeKidsBookSession).length <= 4096) {
+                uRec.profile.activeKidsBookSession = incoming.activeKidsBookSession;
+              }
             }
             if (incoming.kidsDeskEntitlements && typeof incoming.kidsDeskEntitlements === "object") {
               const prevKde = uRec.profile.kidsDeskEntitlements || {};
@@ -2938,6 +5050,21 @@ async function handleAuthRoutes(request, env, pathname) {
           });
         }
       }
+    }
+    if (!(env && env.DISABLE_UPSTREAM_AUTH_FETCH)) {
+      try {
+        const upRes = await fetch("https://alongwithyou.app/api/account/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${bearer}` },
+          body: JSON.stringify(body || { clientSyncedAt: Date.now() })
+        });
+        if (upRes && upRes.ok) {
+          const upData = await upRes.json().catch(() => null);
+          if (upData && upData.ok !== false) {
+            return jsonResponse(upData);
+          }
+        }
+      } catch (_e) {}
     }
     return jsonResponse({ ok: false, error: "Local session not found" }, 401);
   }
@@ -3126,8 +5253,36 @@ async function handleCustomDeck(request, env) {
     return jsonResponse({ ok: true, deck: JSON.parse(row.deck_json) });
   }
   const body = await request.json().catch(() => ({}));
-  const code = String(body.code || ("COOP-" + Math.random().toString(36).slice(2, 7))).trim().toUpperCase();
-  const deckObj = { title: String(body.title || "Co-op Custom Deck").slice(0, 80), questions: Array.isArray(body.questions) ? body.questions.slice(0, 150) : [] };
+  const deckCap = await checkAndIncrementRateCap(env, request, body, "custom_deck_publish", 25, "daily");
+  if (!deckCap.allowed) return jsonResponse({ ok: false, error: deckCap.reason }, 429);
+  const rawTitle = String(body.title || "Co-op Custom Deck").slice(0, 80);
+  const rawQuestions = Array.isArray(body.questions) ? body.questions.slice(0, 150) : [];
+  if (hasServerKidSafeViolation(rawTitle)) {
+    return jsonResponse({ ok: false, error: "Please keep custom deck titles friendly and kid-safe." }, 400);
+  }
+  const cleanQuestions = [];
+  for (const qItem of rawQuestions) {
+    if (!qItem || typeof qItem !== "object") continue;
+    const qStr = String(qItem.q || "").slice(0, 260).trim();
+    const accArr = (Array.isArray(qItem.accept) ? qItem.accept : []).map(a => String(a || "").slice(0, 140).trim()).filter(Boolean);
+    if (!qStr || !accArr.length) continue;
+    if (hasServerKidSafeViolation(qStr + " " + accArr.join(" "))) {
+      return jsonResponse({ ok: false, error: "Please keep all custom questions and answers friendly and kid-safe." }, 400);
+    }
+    cleanQuestions.push({
+      tier: Math.max(1, Math.min(3, Number(qItem.tier || 2))),
+      mode: qItem.mode === "exact" ? "exact" : "explain",
+      q: qStr,
+      accept: accArr.slice(0, 12),
+      echoComplete: String(qItem.echoComplete || `That's right! ${accArr[0]}!`).slice(0, 180),
+      hint: String(qItem.hint || "").slice(0, 160)
+    });
+  }
+  if (!cleanQuestions.length) {
+    return jsonResponse({ ok: false, error: "Add at least 1 kid-safe question before sharing a Co-op Deck." }, 400);
+  }
+  const code = String(body.code || ("COOP-" + Math.random().toString(36).slice(2, 7))).trim().toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 12);
+  const deckObj = { title: rawTitle, questions: cleanQuestions };
   if (db) {
     await db.prepare("INSERT OR REPLACE INTO kidsdesk_custom_decks (share_code, title, deck_json, updated_at) VALUES (?, ?, ?, ?)")
       .bind(code, deckObj.title, JSON.stringify(deckObj), Date.now()).run().catch(() => {});
@@ -3141,7 +5296,9 @@ async function handleCustomDeck(request, env) {
 async function handleSpellingCustomWord(request, env) {
   const body = await request.json().catch(() => ({}));
   const word = String(body.word || "").trim().slice(0, 32);
-  if (!word) return jsonResponse({ ok: false }, 400);
+  if (!word || hasServerKidSafeViolation(word)) {
+    return jsonResponse({ ok: false, error: "Please choose a friendly, kid-safe spelling word." }, 400);
+  }
   const cap = await checkAndIncrementRateCap(env, request, body, "spelling_sentence", 40, "daily");
   if (!cap.allowed || !getGeminiKey(env)) {
     return jsonResponse({ ok: true, sentence: `Let's practice spelling the word ${word} together today.` });
@@ -3176,6 +5333,93 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
 
+    if (url.pathname === "/api/health" && request.method === "GET") {
+      const k = getGeminiKey(env);
+      return jsonResponse({
+        ok: true,
+        version: "v51",
+        workerActive: true,
+        hasGeminiKey: Boolean(k),
+        keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
+        hasD1: Boolean(getD1(env)),
+        hasKV: Boolean(getKV(env)),
+        hasR2: Boolean(getR2(env)),
+        hasAI: Boolean(env && env.AI),
+        edgeStorageActive: true,
+        spendTokensActive: true
+      });
+    }
+    if (url.pathname === "/manifest.json" && request.method === "GET") {
+      return new Response("{\"name\": \"withYou \\u2014 kidsDesk\", \"short_name\": \"kidsDesk\", \"start_url\": \"/\", \"scope\": \"/\", \"display\": \"fullscreen\", \"orientation\": \"any\", \"background_color\": \"#1b3b28\", \"theme_color\": \"#234d33\", \"icons\": [{\"src\": \"/icon-192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}, {\"src\": \"/icon-512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}]}", {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=3600" })
+      });
+    }
+    if ((url.pathname === "/icon-192.png" || url.pathname === "/icon-512.png" || url.pathname === "/favicon.ico") && request.method === "GET") {
+      const bin = atob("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");
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Response(bytes, {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" })
+      });
+    }
+    if (url.pathname === "/sw.js" && request.method === "GET") {
+      const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
+const CACHE_NAME = "kidsdesk-pwa-v60-live";
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve())))
+    )
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/kids/r2-media/")) return;
+
+  event.respondWith((async () => {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 25000);
+      const netRes = await fetch(req, {
+        cache: url.pathname.startsWith("/api/kids/r2-media/") ? "default" : "no-store",
+        credentials: "same-origin",
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (netRes && netRes.status === 200) {
+        const clone = netRes.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone).catch(() => {})).catch(() => {});
+      }
+      return netRes;
+    } catch (_err) {
+      const cached = (await caches.match(req)) || (await caches.match(url.pathname, { ignoreSearch: true }));
+      if (cached) return cached;
+      return new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+    }
+  })());
+});
+`;
+      return new Response(swCode, {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store, max-age=0" })
+      });
+    }
     if (url.pathname === "/api/config" && request.method === "GET") {
       return jsonResponse({ ok: true, doorsConfig: await loadKidsDeskDoorsConfig(env) });
     }
@@ -3196,6 +5440,9 @@ export default {
     if (url.pathname === "/api/tts" && request.method === "POST") {
       return handleElevenLabsOrCachedTTS(request, env, ctx);
     }
+    if ((url.pathname === "/api/clone-voice" || url.pathname === "/api/voice-clone") && request.method === "POST") {
+      return handleCloneVoice(request, env, ctx);
+    }
 
     // R2 Media Delivery
     if (url.pathname.startsWith("/api/kids/r2-media/") && request.method === "GET") {
@@ -3205,6 +5452,14 @@ export default {
     // Checkpoint 2: Strict Closed-Catalog Orbie Finder
     if (url.pathname === "/api/kids/find-catalog-story" && request.method === "POST") {
       return handleFindCatalogStory(request, env);
+    }
+
+    // Step 1 (v42) Pay-Scale Spend Authorization & Crash-Safe Refunds
+    if (url.pathname === "/api/kids/authorize-spend" && request.method === "POST") {
+      return handleAuthorizeSpend(request, env);
+    }
+    if (url.pathname === "/api/kids/refund-spend" && request.method === "POST") {
+      return handleRefundSpend(request, env);
     }
 
     // Checkpoint 3: Character DNA, HeroAnchor, Paid Multimodal Job Queue, Art Switcher & Parent Gate
@@ -3240,6 +5495,9 @@ export default {
     if (url.pathname === "/api/kids/option-c-turn" && request.method === "POST") {
       return handleOptionCTurn(request, env);
     }
+    if (url.pathname === "/api/kids/story-coauthor-turn" && request.method === "POST") {
+      return handleStoryCoauthorTurn(request, env);
+    }
     if (url.pathname === "/api/kids/admin/seed-free-vault" && request.method === "POST") {
       return handleAdminSeedFreeVault(request, env);
     }
@@ -3271,15 +5529,175 @@ export default {
     if (url.pathname === "/api/spelling-custom-word" && request.method === "POST") return handleSpellingCustomWord(request, env);
     if (url.pathname === "/api/kids/generate-illustration" && request.method === "POST") return handleLegacyGenerateIllustration(request, env);
 
+    // Kid-Safe iOS / PWA Speech-to-Text Fallback
+    if (url.pathname === "/api/kids/stt" && request.method === "POST") {
+      return handleKidsSpeechToText(request, env);
+    }
+
+    // v51 Open-Ended Orbie Vector Sketch Tracer
+    if (url.pathname === "/api/kids/orbie-sketch-strokes" && request.method === "POST") {
+      return handleOrbieSketchStrokes(request, env);
+    }
+
     // Orbie AI Brain
     if ((url.pathname === "/api/kids/orbie-brain" || url.pathname === "/api/orbie-chat") && request.method === "POST") {
       return handleOrbieBrain(request, env);
     }
 
+    // v66b Self-Healing Network-First Service Worker & Manifest served directly by Worker so iPhone Home Screen icons never stick on stale sw.js!
+    if (url.pathname === "/sw.js") {
+      const swInline = "// === KIDSDESK v66b NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66b-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66b\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      return new Response(swInline, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      });
+    }
+    if (url.pathname === "/manifest.json") {
+      const mfInline = JSON.stringify({
+        name: "withYou \u2014 kidsDesk",
+        short_name: "kidsDesk",
+        start_url: "/",
+        scope: "/",
+        display: "fullscreen",
+        orientation: "any",
+        background_color: "#a58059",
+        theme_color: "#234d33",
+        icons: [
+          { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
+        ]
+      });
+      return new Response(mfInline, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/manifest+json; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"
+        }
+      });
+    }
+
     // Static Cloudflare Pages Assets (/index.html, /books/*.json, /packs/*.json, /book-art/*.jpg, JS, CSS)
     if (env && env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/assets-vault.js") {
+        const hdrs = new Headers(assetRes.headers);
+        hdrs.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        return new Response(assetRes.body, { status: assetRes.status, headers: hdrs });
+      }
+      return assetRes;
     }
     return new Response("Not Found", { status: 404, headers: corsHeaders() });
   }
 };
+
+
+// ============================================================================
+// v51 OPEN-ENDED ORBIE VECTOR LINE-TRACER (/api/kids/orbie-sketch-strokes)
+// ============================================================================
+async function handleOrbieSketchStrokes(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const subject = String(body.subject || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  if (!subject) return jsonResponse({ ok: false, error: "Tell Orbie what to draw!" }, 400);
+  if (hasServerKidSafeViolation(subject)) {
+    return jsonResponse({ ok: false, error: "Let's pick something friendly and kid-safe to draw!" }, 400);
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "orbie_sketch_strokes_daily", 35, "daily");
+  if (!cap.allowed) {
+    return jsonResponse({ ok: false, error: "Orbie sketched lots of custom pictures today — pick from 160+ instant drawings anytime!" }, 429);
+  }
+
+  const sketchSchema = {
+    type: "OBJECT",
+    properties: {
+      label: { type: "STRING" },
+      strokes: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            closed: { type: "BOOLEAN" },
+            pts: {
+              type: "ARRAY",
+              items: {
+                type: "ARRAY",
+                items: { type: "NUMBER" }
+              }
+            }
+          },
+          required: ["closed", "pts"]
+        }
+      }
+    },
+    required: ["label", "strokes"]
+  };
+
+  const parsed = await callGeminiJson(
+    env,
+    "You are Orbie drawing a cute, recognizable, kid-friendly coloring-book vector illustration on a 200x200 coordinate canvas (x: 12..188, y: 12..188, top-left is [0,0]). " +
+    "Create 10 to 24 clean polylines forming closed, Paint-Bucket-fillable regions (main body, head, eyes, cheerful smile, limbs/wheels/wings, and signature details) for the requested subject. " +
+    "Use smooth rounded shapes (8–18 [x,y] points per curved shape) centered nicely around [100,100]. Keep 100% G-rated and joyful. " +
+    "Return JSON: { \"label\": \"friendly short name\", \"strokes\": [ { \"closed\": true, \"pts\": [[x,y], ...] } ] }",
+    [{ text: `Draw kid-friendly coloring-book vector polylines for: "${subject}"` }],
+    0.35,
+    sketchSchema
+  );
+
+  if (parsed && Array.isArray(parsed.strokes) && parsed.strokes.length >= 2) {
+    const cleanStrokes = parsed.strokes
+      .map((st) => ({
+        closed: Boolean(st && st.closed),
+        pts: (Array.isArray(st && st.pts) ? st.pts : [])
+          .filter((p) => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1]))
+          .slice(0, 48)
+          .map((p) => [Math.round(Math.max(4, Math.min(196, Number(p[0])))), Math.round(Math.max(4, Math.min(196, Number(p[1]))))])
+      }))
+      .filter((st) => st.pts.length >= 2)
+      .slice(0, 36);
+
+    if (cleanStrokes.length >= 2) {
+      return jsonResponse({
+        ok: true,
+        label: String(parsed.label || subject).slice(0, 50),
+        strokes: cleanStrokes
+      });
+    }
+  }
+  return jsonResponse({ ok: false, fallbackOffline: true }, 200);
+}
+
+
+async function handleStoryCoauthorTurn(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const kidName = String(body.kidName || "Explorer").trim().slice(0, 26) || "Explorer";
+  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
+  const slotKind = String(body.slotKind || "story_twist").slice(0, 32);
+  let rawIdea = String(body.kidIdea || "").replace(/\s+/g, " ").trim().slice(0, 160);
+  if (!rawIdea || hasServerKidSafeViolation(rawIdea)) {
+    return jsonResponse({
+      ok: true,
+      cleanSlot: "",
+      orbieLine: `Let's pick a friendly, kid-safe adventure idea for ${kidName}'s book!`
+    });
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "story_coauthor_turn", 30, "daily");
+  const fallbackReply = `Ooh, ${rawIdea} is going to look amazing in ${kidName}'s ${styleSpec.label} book!`;
+  if (!cap.allowed || !getGeminiKey(env)) {
+    return jsonResponse({ ok: true, cleanSlot: rawIdea, orbieLine: fallbackReply });
+  }
+  const j = await callGeminiJson(
+    env,
+    `You are ${orbName} helping ${kidName} fill ONE bounded story slot (${slotKind}) for an all-ages ${styleSpec.label} children's book. ` +
+    `STRICT RAILS: 1) Never allow copyrighted/trademarked characters (Marvel, Pokemon, Disney, Mario, etc.), weapons/violence, or extra non-custom human people (cousins, teachers, friends)—if mentioned, cheerfully translate them into a safe original storybook object, clue, or critter in 'cleanSlot' without scolding! ` +
+    `2) Reply in 'orbieLine' with ONE warm, excited sentence under 22 words (never say 'Yay!'). ` +
+    `Return JSON: { "cleanSlot": "concise 3-12 word paintable slot value", "orbieLine": "..." }`,
+    [{ text: `Slot: ${slotKind}\nChild said: "${rawIdea}"` }],
+    0.45
+  );
+  const cleanSlot = String((j && j.cleanSlot) || rawIdea).replace(/\s+/g, " ").trim().slice(0, 140) || rawIdea;
+  const orbieLine = String((j && j.orbieLine) || fallbackReply).replace(/\byay!?\b/gi, "Awesome!").trim().slice(0, 180) || fallbackReply;
+  return jsonResponse({ ok: true, cleanSlot, orbieLine });
+}
