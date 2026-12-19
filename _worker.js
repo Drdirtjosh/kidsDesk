@@ -1146,6 +1146,7 @@ async function handleAuthorizeSpend(request, env) {
     if (!passCap.allowed) return jsonResponse({ ok: false, error: passCap.reason }, 429);
 
     let serverPassDeducted = false;
+    let deductedPassTier = "";
     let nextPassesT1 = undefined;
     let nextPassesT2 = undefined;
     if (acc.email) {
@@ -1219,10 +1220,14 @@ async function handleAuthorizeSpend(request, env) {
       }
     }
 
+    if (serverPassDeducted && !deductedPassTier) {
+      deductedPassTier = (tier === "tier2_699") ? "tier2_699" : ((typeof nextPassesT1 === "number") ? "tier1_499" : "tier2_699");
+    }
     const spendPassToken = await mintSpendPassToken(env, {
       kind: "book_session",
       tier,
       method: "prepaid_pass",
+      passDeductedTier: serverPassDeducted ? deductedPassTier : "",
       email: acc.email || "guest_pass_holder",
       creditsCharged: 0,
       maxUnits: tier === "tier2_699" ? 20 : 12,
@@ -1416,9 +1421,52 @@ async function handleRefundSpend(request, env) {
     }
   }
 
+  let refundedPassTier = "";
+  let remainingPassesT1 = undefined;
+  let remainingPassesT2 = undefined;
+  if (v.claims.method === "prepaid_pass" && v.claims.passDeductedTier && ownerEmail && ownerEmail !== "guest_pass_holder") {
+    refundedPassTier = v.claims.passDeductedTier === "tier2_699" ? "tier2_699" : "tier1_499";
+    if (db) {
+      const row = await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(ownerEmail).first().catch(() => null);
+      if (row) {
+        const prof = row.profile_json ? JSON.parse(row.profile_json) : {};
+        if (refundedPassTier === "tier2_699") {
+          remainingPassesT2 = Math.max(0, Number(prof.kidsTwinColoringPasses || 0)) + 1;
+          prof.kidsTwinColoringPasses = remainingPassesT2;
+          if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT2 = remainingPassesT2;
+        } else {
+          remainingPassesT1 = Math.max(0, Number(prof.kidsBookPasses || 0)) + 1;
+          prof.kidsBookPasses = remainingPassesT1;
+          if (prof.kidsDeskEntitlements) prof.kidsDeskEntitlements.prepaidBookPassesT1 = remainingPassesT1;
+        }
+        await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+          .bind(JSON.stringify(prof), Date.now(), ownerEmail).run().catch(() => {});
+        serverRefunded = true;
+      }
+    }
+    const kvUser = await kv.get(`user:${ownerEmail}`, "json").catch(() => null);
+    if (kvUser && kvUser.profile) {
+      if (refundedPassTier === "tier2_699") {
+        const nextT2 = typeof remainingPassesT2 === "number" ? remainingPassesT2 : (Math.max(0, Number(kvUser.profile.kidsTwinColoringPasses || 0)) + 1);
+        kvUser.profile.kidsTwinColoringPasses = nextT2;
+        remainingPassesT2 = nextT2;
+      } else {
+        const nextT1 = typeof remainingPassesT1 === "number" ? remainingPassesT1 : (Math.max(0, Number(kvUser.profile.kidsBookPasses || 0)) + 1);
+        kvUser.profile.kidsBookPasses = nextT1;
+        remainingPassesT1 = nextT1;
+      }
+      kvUser.updatedAt = Date.now();
+      await kv.put(`user:${ownerEmail}`, JSON.stringify(kvUser));
+      serverRefunded = true;
+    }
+  }
+
   return jsonResponse({
     ok: true,
     refundedCredits: refundAmt,
+    refundedPassTier,
+    remainingPassesT1,
+    remainingPassesT2,
     serverRefunded,
     remainingCredits
   });
@@ -2510,8 +2558,11 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   // Zero-failure bespoke Story/Comic Author fallback if Gemini text API hits a transient 429/503 burst!
   if (!isComic && !pages.length) {
     const pal = cleanFriendShort || orbName;
-    const place = storySetting || "the sunny shore";
-    const plotLow = String(storyAbout || "a clever new invention").trim().replace(/\.$/, "");
+    const place = String(storySetting || "the sunny shore").replace(/\s*\([^)]*\)/g, "").trim() || "the sunny shore";
+    const plotLow = String(storyAbout || "a clever new invention")
+      .replace(/\s*[\u2014\u2013\-]+\s*tone:\s*[A-Za-z0-9,\s'\-]+$/i, "")
+      .trim()
+      .replace(/[.!?]+$/, "");
     bookTitle = `${heroName} and the Great ${place} Surprise`;
     pages = useRhyming ? [
       `Out at ${place} where the bright morning shone,\nYoung ${heroName} had big plans they couldn't tackle alone.\nBeside them ${pal} carried gear in a stack,\nWhile ${orbName} floated cheering right over their back!\n\nThey laid out their sketches for ${plotLow.toLowerCase()},\nWith gizmos and widgets arranged on display.\nEvery bolt had a purpose, every wheel had a spin,\nAnd ${heroName} grinned wide as the fun could begin!`,
@@ -2529,9 +2580,12 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   }
   if (isComic && !rawPanels.length) {
     const pal = cleanFriendShort || orbName;
-    const place = storySetting || "Adventure Bay";
-    const plotLow = String(storyAbout || "our wild new invention").trim().replace(/\.$/, "");
-    bookTitle = `${heroName}'s Big ${place} Invention!`;
+    const place = String(storySetting || "Adventure Bay").replace(/\s*\([^)]*\)/g, "").trim() || "Adventure Bay";
+    const plotLow = String(storyAbout || "our wild new invention")
+      .replace(/\s*[\u2014\u2013\-]+\s*tone:\s*[A-Za-z0-9,\s'\-]+$/i, "")
+      .trim()
+      .replace(/[.!?]+$/, "");
+    bookTitle = `${heroName}'s Big ${place} Adventure!`;
     const baseComic = [
       { speakerRole: "hero", dialogue: `Alright ${pal}, ${place} is the coolest testing spot ever for ${plotLow.toLowerCase()}!`, storyBeat: `${heroName}, ${pal}, and ${orbName} arrive at ${place} carrying colorful parts and tools.` },
       { speakerRole: cleanFriendShort ? "friend" : "orbie", dialogue: `Check out these spinning gears, ${heroName}—one press of this button and watch it go!`, storyBeat: `${pal} attaches a wacky oversized gadget while ${orbName} hovers excitedly.` },
@@ -2660,7 +2714,7 @@ function buildRichPageIllustrationPrompt(opts) {
       ` Camera Angle: ${sc.cameraAngle || "dynamic medium storybook angle"}.` +
       ` ${heroName}'s Action Pose & Expression: ${sc.heroActionPose || "exploring actively"} with ${sc.expression || "bright expressive wonder"}.` +
       ` Lighting: ${sc.settingLighting || "warm golden storybook light"}.` +
-      ` CRITICAL COMIC HEADROOM LOCK: Compose characters and action in the lower 72% of the square frame, leaving clean uncluttered open sky/ceiling headroom across the TOP 25% for vector speech bubbles, and paint ZERO text, ZERO letters, and ZERO speech bubbles inside the artwork.`
+      ` CRITICAL COMIC PANEL FRAMING LOCK: Use a medium-wide anime/manga camera shot showing full faces, expressive eyes, hair, and upper-to-full bodies clearly centered in the middle-to-lower 80% of the 1:1 frame with generous sky/environment margin above the top of their hair (NEVER crop off foreheads or chins), and paint ZERO text, ZERO letters, and ZERO speech bubbles inside the artwork.`
     );
   }
 
@@ -3399,37 +3453,694 @@ async function resolveKidsDeskSquareLocationId(env) {
   }
 }
 
+function escapeHtmlServer(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function maskParentEmailForCouch(em) {
+  const s = String(em || "").trim();
+  const at = s.indexOf("@");
+  if (at <= 1) return s;
+  return s.slice(0, 2) + "***" + s.slice(at);
+}
+
+function renderParentMobileCouchPageHtml(kvRow, originUrl, linkedAccountInfo) {
+  const reqId = String(kvRow.request_id || "");
+  const code = String(kvRow.approval_code || reqId.slice(-6));
+  const kidName = String(kvRow.kid_name || "Your Child");
+  const title = String(kvRow.title || "kidsDesk Unlock");
+  const priceSummary = String(kvRow.price_summary || "$0.99");
+  const cardDisp = String(kvRow.card_price_display || "$0.99");
+  const cardAmt = Number(kvRow.card_amount_usd || 0.99);
+  const vcCost = Math.max(0, Number(kvRow.voice_credit_cost || 0));
+  const itemType = String(kvRow.item_type || "book");
+  const itemId = String(kvRow.item_id || "");
+  const passTier = String(kvRow.pass_tier || "");
+  const st = String(kvRow.status || "pending");
+
+  if (st === "approved") {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/><title>kidsDesk Approved</title></head>
+<body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#4a3520;color:#1b4332;padding:18px;display:flex;justify-content:center;align-items:center;min-height:92vh;">
+  <div style="background:#fbf5e6;border:3px solid #d4a13e;border-radius:20px;max-width:430px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.4);">
+    <div style="font-size:48px;line-height:1;">&#9989;</div>
+    <h1 style="margin:10px 0 8px;font-size:1.35rem;color:#173a26;">Unlocked on ${escapeHtmlServer(kidName)}&rsquo;s Screen!</h1>
+    <p style="margin:0 0 12px;color:#4a3520;font-size:0.96rem;line-height:1.45;"><strong>${escapeHtmlServer(title)}</strong> is approved and opening automatically on ${escapeHtmlServer(kidName)}&rsquo;s kidsDesk right now.</p>
+    <div style="background:#e9f7ee;border:1.5px solid #277947;border-radius:12px;padding:10px 14px;font-size:0.86rem;color:#153d24;font-weight:700;">Approval #${escapeHtmlServer(code)} Complete &bull; You can close this tab</div>
+  </div>
+</body></html>`;
+  }
+
+  if (st === "declined") {
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/><title>kidsDesk Declined</title></head>
+<body style="margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#4a3520;color:#1b4332;padding:18px;display:flex;justify-content:center;align-items:center;min-height:92vh;">
+  <div style="background:#fbf5e6;border:3px solid #b08968;border-radius:20px;max-width:430px;width:100%;padding:26px 22px;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,0.4);">
+    <h1 style="margin:0 0 8px;font-size:1.28rem;color:#5a3e28;">Not Right Now</h1>
+    <p style="margin:0;color:#4a3520;font-size:0.95rem;">We let ${escapeHtmlServer(kidName)}&rsquo;s screen know &mdash; nothing was charged.</p>
+  </div>
+</body></html>`;
+  }
+
+  const acct = linkedAccountInfo || null;
+  const canOneTapLinked = Boolean(acct && acct.canApproveNow);
+  const oneTapLabel = acct ? acct.buttonLabel : "";
+  const linkedNote = acct
+    ? `Linked account <strong>${escapeHtmlServer(maskParentEmailForCouch(acct.email))}</strong> (${acct.credits} Voice Credits${acct.passesLabel ? " &bull; " + escapeHtmlServer(acct.passesLabel) : ""})`
+    : "";
+
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>kidsDesk Parent Approval #${escapeHtmlServer(code)}</title>
+<style>
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:linear-gradient(180deg,#3d2916 0%,#26180c 100%);color:#2a1b0e;padding:14px;min-height:100vh;display:flex;justify-content:center;align-items:flex-start;}
+  .card{background:#fbf5e6;border:3px solid #d4a13e;border-radius:20px;max-width:440px;width:100%;padding:18px 16px 20px;box-shadow:0 18px 44px rgba(0,0,0,0.48);margin-top:6px;}
+  .hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+  .brand{font-weight:900;color:#173a26;font-size:1.05rem;}
+  .code{background:#173a26;color:#fde68a;font-weight:800;font-size:0.78rem;padding:4px 10px;border-radius:999px;}
+  .ask-box{background:#efe4ca;border:1.5px solid #c5a87a;border-radius:14px;padding:12px 13px;margin-bottom:13px;}
+  .ask-kid{font-size:0.84rem;font-weight:800;color:#6b4423;text-transform:uppercase;letter-spacing:0.03em;}
+  .ask-title{font-size:1.12rem;font-weight:900;color:#173a26;margin:3px 0 4px;}
+  .ask-price{font-size:0.88rem;font-weight:800;color:#3e2a14;}
+  .btn{width:100%;border:none;border-radius:13px;padding:13px 15px;font-size:0.98rem;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:9px;transition:opacity 0.15s;}
+  .btn:disabled{opacity:0.6;cursor:default;}
+  .btn-green{background:linear-gradient(180deg,#235d3a 0%,#173f27 100%);color:#fff9eb;box-shadow:0 4px 12px rgba(23,63,39,0.3);}
+  .btn-gold{background:linear-gradient(180deg,#f59e0b 0%,#d97706 100%);color:#1f1305;box-shadow:0 4px 12px rgba(217,119,6,0.28);}
+  .btn-wood{background:#e7d7b8;color:#3e2a14;border:1.5px solid #bfa57a;font-size:0.88rem;padding:10px 14px;}
+  .sec{background:rgba(120,83,41,0.08);border:1.5px solid #d5c19d;border-radius:13px;padding:11px 12px;margin-top:10px;}
+  .sec-title{font-size:0.84rem;font-weight:900;color:#1e3f2b;margin-bottom:7px;}
+  .inp{width:100%;padding:10px 11px;border-radius:9px;border:1.5px solid #bfa57a;background:#fffdf8;font-size:0.94rem;margin-bottom:7px;font-weight:600;}
+  .row{display:flex;gap:7px;}
+  .msg{font-size:0.84rem;font-weight:800;margin:6px 0 8px;min-height:18px;color:#166534;}
+  .msg.err{color:#b91c1c;}
+</style></head><body>
+<div class="card">
+  <div class="hdr">
+    <span class="brand">&#127793; kidsDesk Parent Approval</span>
+    <span class="code">Code #${escapeHtmlServer(code)}</span>
+  </div>
+  <div class="ask-box">
+    <div class="ask-kid">${escapeHtmlServer(kidName)} asked to unlock:</div>
+    <div class="ask-title">${escapeHtmlServer(title)}</div>
+    <div class="ask-price">${escapeHtmlServer(priceSummary)}</div>
+  </div>
+  <div id="stMsg" class="msg"></div>
+
+  ${canOneTapLinked ? `
+  <div style="font-size:0.81rem;color:#3e2a14;margin-bottom:6px;">${linkedNote}</div>
+  <button type="button" id="oneTapApproveBtn" class="btn btn-green">&#9989; ${escapeHtmlServer(oneTapLabel)}</button>
+  ` : (acct ? `<div style="font-size:0.81rem;color:#78350f;margin-bottom:8px;">${linkedNote} &mdash; pay directly by Card below or top up Voice Credits.</div>` : ``)}
+
+  <button type="button" id="payCardPhoneBtn" class="btn ${canOneTapLinked ? 'btn-gold' : 'btn-green'}">&#128179; Pay ${escapeHtmlServer(cardDisp)} on This Phone (Card / Apple Pay)</button>
+
+  <div class="sec">
+    <div class="sec-title">&#128273; Have a withYou Account? Use Voice Credits or Book Pass</div>
+    <div style="font-size:0.77rem;color:#5a4024;margin-bottom:7px;">Sign in right on your own phone (your password is never entered on ${escapeHtmlServer(kidName)}&rsquo;s device):</div>
+    <input type="email" id="wyEmInp" class="inp" autocomplete="username" placeholder="Parent email address" value="${acct ? escapeHtmlServer(acct.email) : ''}" />
+    <input type="password" id="wyPwInp" class="inp" autocomplete="current-password" placeholder="withYou password" />
+    <button type="button" id="signInApproveBtn" class="btn btn-wood" style="margin-bottom:0;">&#127897;&#65039; Sign In &amp; Approve (${vcCost ? (vcCost + ' Voice Credits / Pass') : 'Book Pass'})</button>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">&#127873; Have a Gift Pass Code? (KID- / CLR- / FAM-)</div>
+    <div class="row">
+      <input type="text" id="giftInp" class="inp" placeholder="KID-XXXXXX" style="margin-bottom:0;text-transform:uppercase;flex:1;" />
+      <button type="button" id="giftBtn" class="btn btn-wood" style="width:auto;margin-bottom:0;white-space:nowrap;">Redeem</button>
+    </div>
+  </div>
+
+  <button type="button" id="declineBtn" class="btn btn-wood" style="margin-top:12px;margin-bottom:0;background:transparent;">Not Right Now (Decline)</button>
+</div>
+<script>
+(function(){
+  var reqId = ${JSON.stringify(reqId)};
+  var itemType = ${JSON.stringify(itemType)};
+  var itemId = ${JSON.stringify(itemId)};
+  var title = ${JSON.stringify(title)};
+  var cardAmt = ${JSON.stringify(cardAmt)};
+  var passTier = ${JSON.stringify(passTier)};
+  var stEl = document.getElementById("stMsg");
+  function setMsg(t, isErr){ stEl.textContent = t || ""; stEl.className = isErr ? "msg err" : "msg"; }
+
+  var oneTap = document.getElementById("oneTapApproveBtn");
+  if (oneTap) {
+    oneTap.onclick = function(){
+      oneTap.disabled = true; setMsg("Approving on " + ${JSON.stringify(kidName)} + "'s screen...", false);
+      fetch("/api/kids/parent-unlock-request?requestId=" + encodeURIComponent(reqId) + "&approve=1&format=json")
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if (d && d.ok && d.status === "approved") { window.location.reload(); return; }
+          oneTap.disabled = false; setMsg((d && (d.message || d.error)) || "Could not approve with current balance.", true);
+        }).catch(function(){ oneTap.disabled = false; setMsg("Network hiccup — try again.", true); });
+    };
+  }
+
+  var cardBtn = document.getElementById("payCardPhoneBtn");
+  if (cardBtn) {
+    cardBtn.onclick = function(){
+      cardBtn.disabled = true; setMsg("Opening secure Square checkout...", false);
+      fetch("/api/kids/checkout-book", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ parentRequestId: reqId, itemType: itemType, itemId: itemId, title: title, amountUsd: cardAmt })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.ok && d.checkoutUrl) { window.location.href = d.checkoutUrl; return; }
+        cardBtn.disabled = false; setMsg((d && d.error) || "Card checkout unavailable right now.", true);
+      }).catch(function(){ cardBtn.disabled = false; setMsg("Could not reach Square checkout.", true); });
+    };
+  }
+
+  var siBtn = document.getElementById("signInApproveBtn");
+  if (siBtn) {
+    siBtn.onclick = function(){
+      var em = (document.getElementById("wyEmInp").value || "").trim();
+      var pw = document.getElementById("wyPwInp").value || "";
+      if (!em || !pw) { setMsg("Enter your withYou email and password first.", true); return; }
+      siBtn.disabled = true; setMsg("Signing in & checking Voice Credits / Passes...", false);
+      fetch("/api/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em, password: pw })
+      }).then(function(r){ return r.json(); }).then(function(au){
+        if (!au || !au.ok || !au.token) {
+          siBtn.disabled = false; setMsg((au && au.error) || "Incorrect email or password.", true); return;
+        }
+        return fetch("/api/kids/parent-unlock-request?requestId=" + encodeURIComponent(reqId) + "&approve=1&format=json", {
+          headers: { "Authorization": "Bearer " + au.token }
+        }).then(function(r2){ return r2.json(); }).then(function(ap){
+          if (ap && ap.ok && ap.status === "approved") { window.location.reload(); return; }
+          siBtn.disabled = false; setMsg((ap && (ap.message || ap.error)) || "Not enough Voice Credits on this account — pay with Card above or top up!", true);
+        });
+      }).catch(function(){ siBtn.disabled = false; setMsg("Sign-in network error — try again.", true); });
+    };
+  }
+
+  var gBtn = document.getElementById("giftBtn");
+  if (gBtn) {
+    gBtn.onclick = function(){
+      var code = (document.getElementById("giftInp").value || "").trim().toUpperCase();
+      if (!code) { setMsg("Enter your KID-, CLR-, or FAM- gift code first.", true); return; }
+      gBtn.disabled = true; setMsg("Checking Gift Pass...", false);
+      fetch("/api/kids/parent-unlock-request", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "approve_with_gift", requestId: reqId, code: code })
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.ok && d.status === "approved") { window.location.reload(); return; }
+        gBtn.disabled = false; setMsg((d && d.error) || "Gift code not recognized or doesn't match this item.", true);
+      }).catch(function(){ gBtn.disabled = false; setMsg("Could not check gift code.", true); });
+    };
+  }
+
+  var decBtn = document.getElementById("declineBtn");
+  if (decBtn) {
+    decBtn.onclick = function(){
+      decBtn.disabled = true;
+      window.location.href = "/api/kids/parent-unlock-request?requestId=" + encodeURIComponent(reqId) + "&decline=1&mobile=1";
+    };
+  }
+})();
+<\/script></body></html>`.replace("<\\/script>", "</script>");
+}
+
+
+async function handleParentOrbieRemote(request, env) {
+  const url = new URL(request.url);
+  const kv = getEdgeKV(env);
+  const TTL_90D = 60 * 60 * 24 * 90;
+
+  function escHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  if (request.method === "GET") {
+    const pairId = String(url.searchParams.get("pairId") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+    const keyParam = String(url.searchParams.get("k") || "").trim();
+    const wantUi = url.searchParams.get("ui") === "1";
+    if (!pairId) return jsonResponse({ ok: false, error: "Missing pairId." }, 400);
+
+    const rec = await kv.get(`kd_parent_remote:${pairId}`, "json").catch(() => null);
+    if (!rec) {
+      if (wantUi) {
+        return new Response(
+          `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbie Parent Remote</title></head><body style="font-family:system-ui,-apple-system,sans-serif;background:#132a1e;color:#fff9eb;padding:32px;text-align:center;"><h2>Remote Link Expired or Not Found</h2><p>Open <strong>Parent Desk Controls</strong> on your child's kidsDesk and scan the Parent Remote QR code again.</p></body></html>`,
+          { status: 404, headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
+      return jsonResponse({ ok: false, error: "Remote pair not found." }, 404);
+    }
+
+    // Kid's desk polling uses deviceToken; parent's phone uses remoteKey `k`!
+    const devTok = String(url.searchParams.get("d") || "").trim();
+    const isParentAuth = Boolean(keyParam && rec.remoteKey && keyParam === rec.remoteKey);
+    const isDeviceAuth = Boolean(devTok && rec.deviceToken && devTok === rec.deviceToken);
+    if (!isParentAuth && !isDeviceAuth) {
+      if (wantUi) {
+        return new Response(
+          `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Unauthorized</title></head><body style="font-family:system-ui,sans-serif;background:#132a1e;color:#fff9eb;padding:32px;text-align:center;"><h2>Invalid Parent Remote Key</h2><p>Please scan the full Parent Remote QR code inside Parent Desk Controls (4-digit PIN required).</p></body></html>`,
+          { status: 403, headers: { "Content-Type": "text/html; charset=utf-8" } }
+        );
+      }
+      return jsonResponse({ ok: false, error: "Unauthorized remote key." }, 403);
+    }
+
+    if (!wantUi) {
+      return jsonResponse({
+        ok: true,
+        pairId: rec.pairId,
+        kidName: rec.kidName || "Your Child",
+        companionName: rec.companionName || "Orbie",
+        activeCommand: rec.activeCommand || null,
+        schedule: rec.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", offerBedtimeStory: true, fiveMinWarning: true },
+        deskStatus: rec.deskStatus || { state: "awake", detail: "Desk ready", updatedAt: rec.updatedAt || Date.now() },
+        sleepLockedUntil: rec.sleepLockedUntil || 0
+      });
+    }
+
+    const kidName = escHtml(rec.kidName || "Your Child");
+    const orbName = escHtml(rec.companionName || "Orbie");
+    const sch = rec.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", offerBedtimeStory: true, fiveMinWarning: true };
+
+    const mobileHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"/>
+<title>${orbName} Parent Remote — ${kidName}</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,#0f2419 0%,#1d3557 100%);color:#1e293b;min-height:100vh;padding:14px}
+  .wrap{max-width:460px;margin:0 auto;background:#fbf5e6;border:3px solid #d4a13e;border-radius:20px;padding:16px;box-shadow:0 18px 44px rgba(0,0,0,0.45)}
+  .hdr{display:flex;align-items:center;gap:12px;border-bottom:2px solid #e5d5b5;padding-bottom:12px;margin-bottom:12px}
+  .orb-dot{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#9be7ff,#219ebc 62%,#023047 100%);box-shadow:0 0 14px rgba(56,189,248,0.65);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+  .hdr h1{margin:0;font-size:18px;color:#153d24;line-height:1.2}
+  .hdr p{margin:3px 0 0;font-size:12.5px;color:#6b4423;font-weight:700}
+  .status-pill{background:#fffdf8;border:2px solid #277947;border-radius:12px;padding:10px 12px;font-size:13px;color:#153d24;font-weight:800;margin-bottom:14px;line-height:1.35}
+  .sec{background:#f3ead3;border:1.5px solid #d5c19d;border-radius:14px;padding:13px;margin-bottom:13px}
+  .sec h2{margin:0 0 8px;font-size:14.5px;color:#173a26;display:flex;align-items:center;gap:6px}
+  textarea,input[type="text"],input[type="time"]{width:100%;border:1.5px solid #bfa57a;border-radius:10px;padding:10px;font-size:15px;background:#fffdf9;color:#1f2937;font-family:inherit}
+  textarea{resize:vertical;min-height:68px}
+  .btn{width:100%;border:none;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:900;cursor:pointer;margin-top:8px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn-green{background:#1b5e3a;color:#fff9eb;box-shadow:0 4px 10px rgba(27,94,58,0.28)}
+  .btn-night{background:linear-gradient(135deg,#1d2d50,#133b5c);color:#fef08a;border:1.5px solid #fbbf24}
+  .btn-amber{background:#f59e0b;color:#1f1305}
+  .btn-soft{background:#e7d7b8;color:#3e2a14;border:1.5px solid #bfa57a;font-size:13.5px;padding:9px 12px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{border:1.5px solid #bfa57a;background:#fffdf7;color:#3e2a14;border-radius:999px;padding:6px 11px;font-size:12.5px;font-weight:800;cursor:pointer}
+  .chk-row{display:flex;align-items:flex-start;gap:9px;margin-top:9px;font-size:13.5px;color:#2c1e0f;font-weight:700;line-height:1.35}
+  .chk-row input{width:19px;height:19px;margin-top:1px;flex-shrink:0;accent-color:#1b5e3a}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .note{font-size:11.8px;color:#6b4e2e;margin-top:6px;line-height:1.35}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hdr">
+      <div class="orb-dot">&#128302;</div>
+      <div>
+        <h1>Speak Through ${orbName}</h1>
+        <p>${kidName}&rsquo;s Desk Remote &bull; $0 Free Voice (0 Voice Credits)</p>
+      </div>
+    </div>
+
+    <div id="liveStatusBox" class="status-pill">&#128994; Connected to ${kidName}&rsquo;s Desk. Ready to speak!</div>
+
+    <div class="sec">
+      <h2>&#128483;&#65039; Custom Instruction in ${orbName}&rsquo;s Voice</h2>
+      <textarea id="customMsgInp" maxlength="240" placeholder="Type anything for ${orbName} to say out loud... (e.g. &ldquo;${kidName}, put your blocks away and wash your hands for dinner!&rdquo;)"></textarea>
+      <div class="chips">
+        <button type="button" class="chip" data-preset="Time to pause for a moment and go brush your teeth nice and clean!">&#129463; Brush Teeth</button>
+        <button type="button" class="chip" data-preset="Pause right there—wash your hands and come to the table, dinner is ready!">&#127869;&#65039; Dinner Ready</button>
+        <button type="button" class="chip" data-preset="Let's pause your desk and clean up your toys and room!">&#129528; Clean Up</button>
+        <button type="button" class="chip" data-preset="Time to put your shoes on and get ready by the door!">&#128095; Shoes On</button>
+        <button type="button" class="chip" data-preset="Heads up! Five more minutes left, so start wrapping up what you're working on.">&#9203; 5-Min Heads-Up</button>
+      </div>
+      <button type="button" class="btn btn-green" id="sendSpeakBtn">&#128266; Have ${orbName} Say This Now</button>
+    </div>
+
+    <div class="sec" style="background:#eef2ff;border-color:#93c5fd;">
+      <h2 style="color:#1e3a8a;">&#127769; Bedtime Mode &amp; Closing Story</h2>
+      <input type="text" id="bedtimeNoteInp" maxlength="200" placeholder="Optional bedtime instruction (e.g. Brush teeth &amp; pajamas on!)" />
+      <label class="chk-row">
+        <input type="checkbox" id="offerBedtimeStoryChk" ${sch.offerBedtimeStory !== false ? "checked" : ""} />
+        <span>Ask if ${kidName} wants <strong>1 cozy Bedtime Story</strong> to close the night <em>(reading comprehension turned off)</em></span>
+      </label>
+      <button type="button" class="btn btn-night" id="bedtimeNowBtn">&#127769; Tell ${kidName} Time for Bed Now</button>
+      <button type="button" class="btn btn-amber" id="bedtimeFiveMinBtn">&#9203; Give 5-Minute Warning &rarr; Then Bedtime</button>
+      <button type="button" class="btn btn-soft" id="wakeDeskBtn">&#9728;&#65039; Unlock / Wake Up Sleeping Desk</button>
+    </div>
+
+    <div class="sec">
+      <h2>&#9200; Nightly Bedtime Clock (Automatic)</h2>
+      <label class="chk-row" style="margin-top:2px;">
+        <input type="checkbox" id="autoSchedChk" ${sch.enabled ? "checked" : ""} />
+        <span>Turn on automatic nightly bedtime on ${kidName}&rsquo;s desk</span>
+      </label>
+      <div class="grid2">
+        <div>
+          <div class="note" style="font-weight:800;">Bedtime</div>
+          <input type="time" id="bedTimeInp" value="${escHtml(sch.bedtimeHHMM || "20:00")}" />
+        </div>
+        <div>
+          <div class="note" style="font-weight:800;">Morning Wake-Up</div>
+          <input type="time" id="wakeTimeInp" value="${escHtml(sch.wakeHHMM || "06:30")}" />
+        </div>
+      </div>
+      <label class="chk-row">
+        <input type="checkbox" id="schedWarnChk" ${sch.fiveMinWarning !== false ? "checked" : ""} />
+        <span>Give a gentle 5-minute wrap-up warning first</span>
+      </label>
+      <button type="button" class="btn btn-soft" id="saveSchedBtn">&#128190; Save Bedtime Schedule</button>
+      <div class="note">Tip: Tap Share &rarr; <strong>Add to Home Screen</strong> on your phone so ${orbName}&rsquo;s Parent Remote is always 1 tap away!</div>
+    </div>
+  </div>
+
+<script>
+(function(){
+  var pairId = ${JSON.stringify(pairId)};
+  var rKey = ${JSON.stringify(keyParam)};
+  var stBox = document.getElementById("liveStatusBox");
+  var msgInp = document.getElementById("customMsgInp");
+
+  Array.from(document.querySelectorAll("[data-preset]")).forEach(function(b){
+    b.addEventListener("click", function(){
+      msgInp.value = b.getAttribute("data-preset") || "";
+      msgInp.focus();
+    });
+  });
+
+  function postRemote(payload, pendingText) {
+    if (pendingText) stBox.textContent = pendingText;
+    return fetch("/api/kids/parent-remote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ pairId: pairId, remoteKey: rKey }, payload))
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok) {
+        stBox.textContent = "⚠️ " + ((d && d.error) || "Could not send command.");
+        return d;
+      }
+      refreshStatus();
+      return d;
+    }).catch(function(){
+      stBox.textContent = "⚠️ Network hiccup — check connection and try again.";
+    });
+  }
+
+  document.getElementById("sendSpeakBtn").addEventListener("click", function(){
+    var txt = String(msgInp.value || "").trim();
+    if (!txt) { msgInp.focus(); return; }
+    postRemote({ action: "send_instruction", message: txt }, "🔊 Sending message to Orbie...");
+  });
+
+  document.getElementById("bedtimeNowBtn").addEventListener("click", function(){
+    postRemote({
+      action: "trigger_bedtime",
+      delayMinutes: 0,
+      message: String(document.getElementById("bedtimeNoteInp").value || "").trim(),
+      offerBedtimeStory: document.getElementById("offerBedtimeStoryChk").checked
+    }, "🌙 Starting Bedtime Mode on desk...");
+  });
+
+  document.getElementById("bedtimeFiveMinBtn").addEventListener("click", function(){
+    postRemote({
+      action: "trigger_bedtime",
+      delayMinutes: 5,
+      message: String(document.getElementById("bedtimeNoteInp").value || "").trim(),
+      offerBedtimeStory: document.getElementById("offerBedtimeStoryChk").checked
+    }, "⏳ Sending 5-minute bedtime heads-up through Orbie...");
+  });
+
+  document.getElementById("wakeDeskBtn").addEventListener("click", function(){
+    postRemote({ action: "wake_desk" }, "☀️ Waking up desk...");
+  });
+
+  document.getElementById("saveSchedBtn").addEventListener("click", function(){
+    postRemote({
+      action: "update_schedule",
+      enabled: document.getElementById("autoSchedChk").checked,
+      bedtimeHHMM: document.getElementById("bedTimeInp").value || "20:00",
+      wakeHHMM: document.getElementById("wakeTimeInp").value || "06:30",
+      fiveMinWarning: document.getElementById("schedWarnChk").checked,
+      offerBedtimeStory: document.getElementById("offerBedtimeStoryChk").checked
+    }, "💾 Saving nightly bedtime schedule...");
+  });
+
+  function refreshStatus() {
+    fetch("/api/kids/parent-remote?pairId=" + encodeURIComponent(pairId) + "&k=" + encodeURIComponent(rKey))
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d || !d.ok) return;
+        var cmd = d.activeCommand;
+        var ds = d.deskStatus || {};
+        if (cmd && cmd.status === "acknowledged") {
+          stBox.textContent = "✅ " + (d.kidName || "Child") + " heard Orbie & tapped 'Okay, Orbie!' (" + (cmd.ackLabel || "Confirmed") + ")";
+        } else if (cmd && cmd.status === "pending") {
+          stBox.textContent = "🔊 Waiting for desk to speak: \"" + String(cmd.message || cmd.kind || "").slice(0, 68) + "\"...";
+        } else if (ds.detail) {
+          stBox.textContent = ds.detail;
+        }
+      }).catch(function(){});
+  }
+  setInterval(refreshStatus, 2600);
+})();
+</script>
+</body>
+</html>`;
+    return new Response(mobileHtml, {
+      status: 200,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+
+  // POST actions
+  const body = await request.json().catch(() => ({}));
+  const action = String(body.action || "").trim();
+
+  if (action === "pair") {
+    const existingPair = String(body.pairId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+    let rec = existingPair ? (await kv.get(`kd_parent_remote:${existingPair}`, "json").catch(() => null)) : null;
+    const reqDevTok = String(body.deviceToken || "").trim();
+    if (!rec || (rec.deviceToken && reqDevTok !== rec.deviceToken)) {
+      const randBytes = new Uint8Array(12);
+      crypto.getRandomValues(randBytes);
+      const hex = Array.from(randBytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+      const pairId = "rmt_" + hex.slice(0, 12);
+      const remoteKey = "rk_" + hex.slice(12, 24) + Date.now().toString(36).slice(-4);
+      const deviceToken = "dt_" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
+      rec = {
+        pairId,
+        remoteKey,
+        deviceToken,
+        kidName: String(body.kidName || "Leo").trim().slice(0, 40) || "Leo",
+        companionName: String(body.companionName || "Orbie").trim().slice(0, 24) || "Orbie",
+        schedule: body.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", offerBedtimeStory: true, fiveMinWarning: true },
+        activeCommand: null,
+        deskStatus: { state: "awake", detail: "🟢 Connected & ready on desk", updatedAt: Date.now() },
+        sleepLockedUntil: 0,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+    } else {
+      rec.kidName = String(body.kidName || rec.kidName || "Leo").trim().slice(0, 40) || "Leo";
+      rec.companionName = String(body.companionName || rec.companionName || "Orbie").trim().slice(0, 24) || "Orbie";
+      if (body.schedule && typeof body.schedule === "object") {
+        rec.schedule = Object.assign({}, rec.schedule || {}, body.schedule);
+      }
+      rec.updatedAt = Date.now();
+    }
+    await kv.put(`kd_parent_remote:${rec.pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    const remoteUrl = `${url.origin}/r/${encodeURIComponent(rec.pairId)}?k=${encodeURIComponent(rec.remoteKey)}`;
+    return jsonResponse({
+      ok: true,
+      pairId: rec.pairId,
+      remoteKey: rec.remoteKey,
+      deviceToken: rec.deviceToken,
+      remoteUrl,
+      schedule: rec.schedule
+    });
+  }
+
+  const pairId = String(body.pairId || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
+  if (!pairId) return jsonResponse({ ok: false, error: "Missing pairId." }, 400);
+  const rec = await kv.get(`kd_parent_remote:${pairId}`, "json").catch(() => null);
+  if (!rec) return jsonResponse({ ok: false, error: "Parent Remote session not found." }, 404);
+
+  const isParent = Boolean(body.remoteKey && rec.remoteKey && String(body.remoteKey) === rec.remoteKey);
+  const isDevice = Boolean(body.deviceToken && rec.deviceToken && String(body.deviceToken) === rec.deviceToken);
+  if (!isParent && !isDevice) {
+    return jsonResponse({ ok: false, error: "Unauthorized Parent Remote key." }, 403);
+  }
+
+  if (action === "send_instruction") {
+    if (!isParent && !isDevice) return jsonResponse({ ok: false, error: "Unauthorized." }, 403);
+    const msg = String(body.message || "").replace(/\s+/g, " ").trim().slice(0, 240);
+    if (!msg) return jsonResponse({ ok: false, error: "Please enter a message for Orbie to say." }, 400);
+    if (hasServerKidSafeViolation(msg) || /\b(gore|murder|suicide)\b/i.test(msg)) {
+      return jsonResponse({ ok: false, error: "Please keep instructions kid-friendly so Orbie can speak them." }, 400);
+    }
+    const cmdId = "cmd_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    rec.activeCommand = {
+      cmdId,
+      kind: "custom_instruction",
+      message: msg,
+      createdAt: Date.now(),
+      status: "pending"
+    };
+    rec.deskStatus = { state: "speaking", detail: `🔊 Sent to Orbie: "${msg.slice(0, 64)}"`, updatedAt: Date.now() };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, command: rec.activeCommand });
+  }
+
+  if (action === "trigger_bedtime") {
+    const note = String(body.message || "").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (note && (hasServerKidSafeViolation(note) || /\b(gore|murder|suicide)\b/i.test(note))) {
+      return jsonResponse({ ok: false, error: "Please keep bedtime instructions kid-friendly." }, 400);
+    }
+    const delayMin = Math.max(0, Math.min(30, Number(body.delayMinutes || 0) || 0));
+    const offerStory = body.offerBedtimeStory !== false;
+    const cmdId = "cmd_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    rec.activeCommand = {
+      cmdId,
+      kind: delayMin > 0 ? "bedtime_warning" : "bedtime_now",
+      delayMinutes: delayMin,
+      message: note,
+      offerBedtimeStory: offerStory,
+      createdAt: Date.now(),
+      status: "pending"
+    };
+    rec.deskStatus = {
+      state: delayMin > 0 ? "bedtime_warning" : "bedtime",
+      detail: delayMin > 0
+        ? `⏳ Orbie is giving a ${delayMin}-minute bedtime heads-up...`
+        : (offerStory ? "🌙 Orbie is starting Bedtime & offering 1 quiet Bedtime Story (no quiz)..." : "🌙 Orbie is tucking the desk into Bedtime Mode..."),
+      updatedAt: Date.now()
+    };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, command: rec.activeCommand });
+  }
+
+  if (action === "update_schedule") {
+    rec.schedule = {
+      enabled: Boolean(body.enabled),
+      bedtimeHHMM: /^\d{2}:\d{2}$/.test(String(body.bedtimeHHMM || "")) ? String(body.bedtimeHHMM) : "20:00",
+      wakeHHMM: /^\d{2}:\d{2}$/.test(String(body.wakeHHMM || "")) ? String(body.wakeHHMM) : "06:30",
+      fiveMinWarning: body.fiveMinWarning !== false,
+      offerBedtimeStory: body.offerBedtimeStory !== false,
+      updatedAt: Date.now()
+    };
+    rec.deskStatus = {
+      state: rec.deskStatus ? rec.deskStatus.state : "awake",
+      detail: rec.schedule.enabled
+        ? `⏰ Nightly Bedtime saved (${rec.schedule.bedtimeHHMM} – ${rec.schedule.wakeHHMM}${rec.schedule.offerBedtimeStory ? ", with 1 Bedtime Story option" : ""})`
+        : "⏰ Nightly automatic bedtime turned off",
+      updatedAt: Date.now()
+    };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, schedule: rec.schedule });
+  }
+
+  if (action === "wake_desk") {
+    const cmdId = "cmd_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    rec.sleepLockedUntil = 0;
+    rec.activeCommand = {
+      cmdId,
+      kind: "wake_desk",
+      createdAt: Date.now(),
+      status: "pending"
+    };
+    rec.deskStatus = { state: "awake", detail: "☀️ Desk unlocked & woken up by parent!", updatedAt: Date.now() };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, command: rec.activeCommand });
+  }
+
+  if (action === "kid_ack") {
+    const cmdId = String(body.cmdId || "").trim();
+    if (rec.activeCommand && (!cmdId || rec.activeCommand.cmdId === cmdId)) {
+      rec.activeCommand.status = String(body.ackStatus || "acknowledged");
+      rec.activeCommand.ackLabel = String(body.ackLabel || "Heard it!").slice(0, 90);
+      rec.activeCommand.ackedAt = Date.now();
+    }
+    if (body.deskState || body.deskDetail) {
+      rec.deskStatus = {
+        state: String(body.deskState || "awake").slice(0, 32),
+        detail: String(body.deskDetail || "✅ Confirmed on desk").slice(0, 140),
+        updatedAt: Date.now()
+      };
+    }
+    if (typeof body.sleepLockedUntil === "number") {
+      rec.sleepLockedUntil = body.sleepLockedUntil;
+    }
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true });
+  }
+
+  return jsonResponse({ ok: false, error: "Unknown parent-remote action." }, 400);
+}
+
 async function handleParentUnlockRequest(request, env) {
   const db = await ensureD1Schema(env);
+  const kv = getEdgeKV(env);
   const url = new URL(request.url);
 
   if (request.method === "GET") {
     const reqId = String(url.searchParams.get("requestId") || "").trim();
     const approveNow = url.searchParams.get("approve") === "1";
     const declineNow = url.searchParams.get("decline") === "1";
+    const isMobileCard = url.searchParams.get("mobile") === "1";
     const wantJson = url.searchParams.get("format") === "json";
+    const returningSqTok = String(url.searchParams.get("wy_checkout_token") || "").trim();
     if (!reqId) return jsonResponse({ ok: false, error: "Missing requestId." }, 400);
 
-    let kvRow = null;
-    if (true) {
-      kvRow = await getEdgeKV(env).get(`kd_parent_req:${reqId}`, "json").catch(() => null);
-    }
+    let kvRow = await kv.get(`kd_parent_req:${reqId}`, "json").catch(() => null);
     let dbRow = null;
     if (db) {
       dbRow = await db.prepare("SELECT * FROM kidsdesk_parent_requests WHERE request_id = ?").bind(reqId).first().catch(() => null);
     }
     if (!kvRow && !dbRow) return jsonResponse({ ok: false, error: "Request not found." }, 404);
 
+    // Auto-verify any returning or in-flight Square payment linked to this parent unlock request!
+    const sqTokToCheck = returningSqTok || ((kvRow && kvRow.status === "pending" && kvRow.pending_order_token) ? String(kvRow.pending_order_token) : "");
+    if (sqTokToCheck && (!kvRow || kvRow.status !== "approved")) {
+      try {
+        const fakeVerifyReq = new Request(url.origin + "/api/kids/checkout-verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderToken: sqTokToCheck })
+        });
+        await handleCheckoutVerifySquare(fakeVerifyReq, env);
+        kvRow = (await kv.get(`kd_parent_req:${reqId}`, "json").catch(() => null)) || kvRow;
+      } catch (_sqCheckErr) {}
+    }
+
     if (declineNow) {
       if (kvRow) {
         kvRow.status = "declined";
         kvRow.updatedAt = Date.now();
-        await getEdgeKV(env).put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
+        await kv.put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
       }
       if (db) {
         await db.prepare("UPDATE kidsdesk_parent_requests SET status = 'declined' WHERE request_id = ?").bind(reqId).run().catch(() => {});
       }
       if (wantJson) return jsonResponse({ ok: true, status: "declined" });
+      if (isMobileCard && kvRow) {
+        return new Response(renderParentMobileCouchPageHtml(kvRow, url.origin, null), {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      }
       return new Response(
         `<!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;background:#f7f3e8;color:#1b4332;"><h2>Request Declined</h2><p>This unlock request was declined.</p></body></html>`,
         { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
@@ -3438,86 +4149,155 @@ async function handleParentUnlockRequest(request, env) {
 
     if (approveNow) {
       if (kvRow && kvRow.status === "approved") {
-        if (wantJson) return jsonResponse({ ok: true, status: "approved", alreadyApproved: true, paymentMethod: kvRow.payment_method || "remote_phone" });
-        return new Response(
-          `<!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;background:#f7f3e8;color:#1b4332;"><h2>&#9989; Already Unlocked on kidsDesk!</h2><p>Your child's screen is approved and ready.</p></body></html>`,
-          { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
-        );
+        if (wantJson) {
+          return jsonResponse({
+            ok: true,
+            status: "approved",
+            alreadyApproved: true,
+            paymentMethod: kvRow.payment_method || "remote_phone",
+            spendPassToken: kvRow.spend_pass_token || undefined,
+            orderClaimTicket: kvRow.order_claim_ticket || undefined,
+            giftClaimTicket: kvRow.gift_claim_ticket || undefined
+          });
+        }
+        return new Response(renderParentMobileCouchPageHtml(kvRow, url.origin, null), {
+          status: 200,
+          headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+        });
       }
 
-      let payMethod = "remote_local_deduct";
+      const authEmail = String((await resolveVerifiedEmail(request, {}, env)) || "").trim().toLowerCase();
+      const parentEmail = String(authEmail || (kvRow && kvRow.parent_email) || "").trim().toLowerCase();
+
+      // SECURITY LOCK: Never allow unauthenticated &approve=1 to mark a signed-out request approved without payment!
+      if (!parentEmail) {
+        if (wantJson) {
+          return jsonResponse({
+            ok: false,
+            needsSignIn: true,
+            message: "Sign in to your withYou account to spend Voice Credits or a Book Pass, or pay by Card right on this page."
+          }, 401);
+        }
+        return Response.redirect(`${url.origin}/p/${encodeURIComponent(reqId)}`, 302);
+      }
+
+      let uRec = await kv.get(`user:${parentEmail}`, "json").catch(() => null);
+      let d1Row = db ? await db.prepare("SELECT * FROM kidsdesk_accounts WHERE email = ?").bind(parentEmail).first().catch(() => null) : null;
+      if (!uRec && d1Row) {
+        uRec = {
+          email: parentEmail,
+          isAdmin: Boolean(d1Row.is_admin || isMasterCreatorEmail(parentEmail)),
+          isVip: Boolean(d1Row.is_vip),
+          profile: d1Row.profile_json ? JSON.parse(d1Row.profile_json) : {}
+        };
+      }
+      if (!uRec) {
+        if (wantJson) return jsonResponse({ ok: false, needsSignIn: true, message: "Account profile not found." }, 404);
+        return Response.redirect(`${url.origin}/p/${encodeURIComponent(reqId)}`, 302);
+      }
+
+      uRec.profile = uRec.profile || {};
+      const isVipOrAdm = Boolean(uRec.isAdmin || uRec.isVip || parentEmail === MASTER_CREATOR_EMAIL);
+      const pTier = String((kvRow && kvRow.pass_tier) || "");
+      const vcCost = Math.max(0, Number((kvRow && kvRow.voice_credit_cost) || 0));
+      const curT1 = Math.max(0, Number(uRec.profile.kidsBookPasses || 0));
+      const curT2 = Math.max(0, Number(uRec.profile.kidsTwinColoringPasses || 0));
+      const curVc = Math.max(0, Number(uRec.profile.minutesBalance != null ? uRec.profile.minutesBalance : (uRec.profile.voiceCredits || 0)));
+
+      let payMethod = "";
+      let deductedPassTierForToken = "";
+      let chargedCreditsForToken = 0;
       let remCredits = undefined;
       let remT1 = undefined;
       let remT2 = undefined;
-      const parentEmail = String((kvRow && kvRow.parent_email) || (await resolveVerifiedEmail(request, {}, env)) || "").trim().toLowerCase();
 
-      if (parentEmail) {
-        const uRec = await getEdgeKV(env).get(`user:${parentEmail}`, "json").catch(() => null);
-        if (uRec) {
-          uRec.profile = uRec.profile || {};
-          const isVipOrAdm = Boolean(uRec.isAdmin || uRec.isVip || parentEmail === MASTER_CREATOR_EMAIL);
-          const pTier = String((kvRow && kvRow.pass_tier) || "");
-          const vcCost = Math.max(0, Number((kvRow && kvRow.voice_credit_cost) || 0));
-          const curT1 = Math.max(0, Number(uRec.profile.kidsBookPasses || 0));
-          const curT2 = Math.max(0, Number(uRec.profile.kidsTwinColoringPasses || 0));
-          const curVc = Math.max(0, Number(uRec.profile.minutesBalance || 0));
-
-          if (isVipOrAdm) {
-            payMethod = "hq_admin_comp";
-          } else if (pTier === "tier2_699" && curT2 > 0) {
-            uRec.profile.kidsTwinColoringPasses = curT2 - 1;
-            remT2 = uRec.profile.kidsTwinColoringPasses;
-            payMethod = "remote_pass_t2";
-          } else if (pTier === "tier1_499" && curT1 > 0) {
-            uRec.profile.kidsBookPasses = curT1 - 1;
-            remT1 = uRec.profile.kidsBookPasses;
-            payMethod = "remote_pass_t1";
-          } else if (pTier === "tier1_499" && curT2 > 0) {
-            uRec.profile.kidsTwinColoringPasses = curT2 - 1;
-            remT2 = uRec.profile.kidsTwinColoringPasses;
-            payMethod = "remote_pass_t2";
-          } else if (vcCost > 0 && curVc >= vcCost) {
-            uRec.profile.minutesBalance = curVc - vcCost;
-            remCredits = uRec.profile.minutesBalance;
-            payMethod = "remote_credits";
-          } else {
-            const needMsg = `Need ${pTier ? "a Kids Book Pass or " : ""}${vcCost ? (vcCost + " Voice Credits") : "a Book Pass"} (${curVc} credits available). Top up in the withYou Store, then tap Approve again!`;
-            if (wantJson) {
-              return jsonResponse({ ok: false, needsPayment: true, message: needMsg, storeUrl: "https://alongwithyou.app/" }, 402);
-            }
-            return new Response(
-              `<!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;background:#f7f3e8;color:#1b4332;"><h2>Almost Ready!</h2><p>${needMsg}</p><p><a href="https://alongwithyou.app/" style="display:inline-block;padding:12px 22px;background:#1b4332;color:#fff9eb;border-radius:999px;text-decoration:none;font-weight:700;">Open withYou Store</a></p></body></html>`,
-              { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
-            );
-          }
-
-          if (kvRow && (kvRow.item_type === "anthology_story" || kvRow.item_type === "dr_dirt_book") && kvRow.item_id) {
-            const kde = (uRec.profile.kidsDeskEntitlements && typeof uRec.profile.kidsDeskEntitlements === "object")
-              ? uRec.profile.kidsDeskEntitlements
-              : { freeLinearPicks: [], freeDrDirtPicks: [], unlockedLinearIds: [], unlockedDrDirtIds: [] };
-            if (kvRow.item_type === "anthology_story") {
-              kde.unlockedLinearIds = Array.from(new Set([...(kde.unlockedLinearIds || []), kvRow.item_id]));
-            } else {
-              kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), kvRow.item_id]));
-              const pb = new Set(Array.isArray(uRec.profile.purchasedBooks) ? uRec.profile.purchasedBooks : []);
-              pb.add(kvRow.item_id);
-              uRec.profile.purchasedBooks = Array.from(pb);
-            }
-            uRec.profile.kidsDeskEntitlements = kde;
-          }
-          uRec.updatedAt = Date.now();
-          await getEdgeKV(env).put(`user:${parentEmail}`, JSON.stringify(uRec));
+      if (isVipOrAdm) {
+        payMethod = "hq_admin_comp";
+      } else if (pTier === "tier2_699" && curT2 > 0) {
+        uRec.profile.kidsTwinColoringPasses = curT2 - 1;
+        remT2 = uRec.profile.kidsTwinColoringPasses;
+        payMethod = "remote_pass_t2";
+        deductedPassTierForToken = "tier2_699";
+      } else if (pTier === "tier1_499" && curT1 > 0) {
+        uRec.profile.kidsBookPasses = curT1 - 1;
+        remT1 = uRec.profile.kidsBookPasses;
+        payMethod = "remote_pass_t1";
+        deductedPassTierForToken = "tier1_499";
+      } else if (pTier === "tier1_499" && curT2 > 0) {
+        uRec.profile.kidsTwinColoringPasses = curT2 - 1;
+        remT2 = uRec.profile.kidsTwinColoringPasses;
+        payMethod = "remote_pass_t2";
+        deductedPassTierForToken = "tier2_699";
+      } else if (vcCost > 0 && curVc >= vcCost) {
+        const nextVc = curVc - vcCost;
+        uRec.profile.minutesBalance = nextVc;
+        uRec.profile.voiceCredits = nextVc;
+        remCredits = nextVc;
+        payMethod = "remote_credits";
+        chargedCreditsForToken = vcCost;
+      } else {
+        const needMsg = `Need ${pTier ? "a Kids Book Pass or " : ""}${vcCost ? (vcCost + " Voice Credits") : "a Book Pass"} (${curVc} Voice Credits available). Pay directly by Card on this page or top up in withYou!`;
+        if (wantJson) {
+          return jsonResponse({ ok: false, needsPayment: true, message: needMsg, storeUrl: "https://alongwithyou.app/?shop=credits" }, 402);
         }
+        return Response.redirect(`${url.origin}/p/${encodeURIComponent(reqId)}`, 302);
+      }
+
+      if (kvRow && kvRow.item_type === "lesson_pack" && kvRow.item_id) {
+        const pidClean = String(kvRow.item_id).trim().toLowerCase();
+        uRec.profile.unlockedKidsPacks = Array.from(new Set([...(uRec.profile.unlockedKidsPacks || []), pidClean]));
+        uRec.profile.purchasedBooks = Array.from(new Set([...(uRec.profile.purchasedBooks || []), "kd-pack-" + pidClean]));
+      } else if (kvRow && kvRow.item_type === "parent_uploader") {
+        uRec.profile.kidsParentUploaderUnlocked = true;
+        uRec.profile.purchasedBooks = Array.from(new Set([...(uRec.profile.purchasedBooks || []), "kd-parent-book-uploader"]));
+      } else if (kvRow && (kvRow.item_type === "anthology_story" || kvRow.item_type === "dr_dirt_book") && kvRow.item_id) {
+        const kde = (uRec.profile.kidsDeskEntitlements && typeof uRec.profile.kidsDeskEntitlements === "object")
+          ? uRec.profile.kidsDeskEntitlements
+          : { freeLinearPicks: [], freeDrDirtPicks: [], unlockedLinearIds: [], unlockedDrDirtIds: [] };
+        if (kvRow.item_type === "anthology_story") {
+          kde.unlockedLinearIds = Array.from(new Set([...(kde.unlockedLinearIds || []), kvRow.item_id]));
+        } else {
+          kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), kvRow.item_id]));
+          const pb = new Set(Array.isArray(uRec.profile.purchasedBooks) ? uRec.profile.purchasedBooks : []);
+          pb.add(kvRow.item_id);
+          uRec.profile.purchasedBooks = Array.from(pb);
+        }
+        uRec.profile.kidsDeskEntitlements = kde;
+      }
+
+      uRec.updatedAt = Date.now();
+      await kv.put(`user:${parentEmail}`, JSON.stringify(uRec));
+      if (db && d1Row) {
+        await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+          .bind(JSON.stringify(uRec.profile), Date.now(), parentEmail).run().catch(() => {});
+      }
+
+      // Pre-mint spendPassToken when approving a paid_custom_book so the kid's tablet never calls authorize-spend a 2nd time!
+      let mintedSpendToken = "";
+      if (kvRow && (kvRow.item_type === "paid_custom_book" || pTier === "tier1_499" || pTier === "tier2_699")) {
+        const effTier = pTier === "tier2_699" ? "tier2_699" : "tier1_499";
+        mintedSpendToken = await mintSpendPassToken(env, {
+          kind: "book_session",
+          tier: effTier,
+          method: deductedPassTierForToken ? "prepaid_pass" : (payMethod === "hq_admin_comp" ? "creator_bypass" : "voice_credits"),
+          passDeductedTier: deductedPassTierForToken,
+          email: parentEmail,
+          creditsCharged: chargedCreditsForToken,
+          maxUnits: effTier === "tier2_699" ? 20 : 12,
+          exp: Date.now() + 86400 * 1000
+        });
       }
 
       if (kvRow) {
+        kvRow.parent_email = parentEmail;
         kvRow.status = "approved";
         kvRow.payment_method = payMethod;
         kvRow.remaining_credits = remCredits;
         kvRow.remaining_t1 = remT1;
         kvRow.remaining_t2 = remT2;
+        if (mintedSpendToken) kvRow.spend_pass_token = mintedSpendToken;
         kvRow.updatedAt = Date.now();
-        await getEdgeKV(env).put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
+        await kv.put(`kd_parent_req:${reqId}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
       }
       if (db) {
         await db.prepare("UPDATE kidsdesk_parent_requests SET status = 'approved', payment_method = ? WHERE request_id = ?").bind(payMethod, reqId).run().catch(() => {});
@@ -3527,15 +4307,62 @@ async function handleParentUnlockRequest(request, env) {
           ok: true,
           status: "approved",
           paymentMethod: payMethod,
+          spendPassToken: mintedSpendToken || undefined,
           remainingCredits: remCredits,
           remainingPassesT1: remT1,
           remainingPassesT2: remT2
         });
       }
-      return new Response(
-        `<!DOCTYPE html><html><body style="font-family:sans-serif;text-align:center;padding:40px;background:#f7f3e8;color:#1b4332;"><h2>&#9989; Book Unlocked on kidsDesk!</h2><p>Your child's screen has been approved automatically.</p></body></html>`,
-        { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }
-      );
+      return new Response(renderParentMobileCouchPageHtml(kvRow || { request_id: reqId, status: "approved" }, url.origin, null), {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+
+    // Serve interactive Mobile Couch Approval Card when parent scans QR (/p/<reqId> or &mobile=1)!
+    if (isMobileCard && !wantJson && kvRow) {
+      let linkedAcct = null;
+      if (kvRow.parent_email) {
+        const uRec = await kv.get(`user:${kvRow.parent_email}`, "json").catch(() => null);
+        if (uRec) {
+          const prof = uRec.profile || {};
+          const isVipOrAdm = Boolean(uRec.isAdmin || uRec.isVip || kvRow.parent_email === MASTER_CREATOR_EMAIL);
+          const curT1 = Math.max(0, Number(prof.kidsBookPasses || 0));
+          const curT2 = Math.max(0, Number(prof.kidsTwinColoringPasses || 0));
+          const curVc = Math.max(0, Number(prof.minutesBalance != null ? prof.minutesBalance : (prof.voiceCredits || 0)));
+          const pTier = String(kvRow.pass_tier || "");
+          const vcCost = Math.max(0, Number(kvRow.voice_credit_cost || 0));
+          let canApproveNow = false;
+          let buttonLabel = "";
+          if (isVipOrAdm) {
+            canApproveNow = true;
+            buttonLabel = "1-Tap Approve (Creator All-Access)";
+          } else if (pTier === "tier2_699" && curT2 > 0) {
+            canApproveNow = true;
+            buttonLabel = `1-Tap Approve (Use Twin Coloring Pass • ${curT2} avail)`;
+          } else if (pTier === "tier1_499" && (curT1 > 0 || curT2 > 0)) {
+            canApproveNow = true;
+            buttonLabel = curT1 > 0 ? `1-Tap Approve (Use Book Pass • ${curT1} avail)` : `1-Tap Approve (Use Twin Pass • ${curT2} avail)`;
+          } else if (vcCost > 0 && curVc >= vcCost) {
+            canApproveNow = true;
+            buttonLabel = `1-Tap Approve (${vcCost} Voice Credits • ${curVc} avail)`;
+          }
+          const pParts = [];
+          if (curT1 > 0) pParts.push(`${curT1} Book Pass`);
+          if (curT2 > 0) pParts.push(`${curT2} Twin Pass`);
+          linkedAcct = {
+            email: kvRow.parent_email,
+            credits: curVc,
+            passesLabel: pParts.join(", "),
+            canApproveNow,
+            buttonLabel
+          };
+        }
+      }
+      return new Response(renderParentMobileCouchPageHtml(kvRow, url.origin, linkedAcct), {
+        status: 200,
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+      });
     }
 
     const activeStatus = (kvRow && kvRow.status) || (dbRow && dbRow.status) || "pending";
@@ -3544,6 +4371,9 @@ async function handleParentUnlockRequest(request, env) {
       ok: true,
       status: activeStatus,
       paymentMethod: activeMethod,
+      spendPassToken: kvRow ? kvRow.spend_pass_token : undefined,
+      orderClaimTicket: kvRow ? kvRow.order_claim_ticket : undefined,
+      giftClaimTicket: kvRow ? kvRow.gift_claim_ticket : undefined,
       remainingCredits: kvRow ? kvRow.remaining_credits : undefined,
       remainingPassesT1: kvRow ? kvRow.remaining_t1 : undefined,
       remainingPassesT2: kvRow ? kvRow.remaining_t2 : undefined
@@ -3551,19 +4381,83 @@ async function handleParentUnlockRequest(request, env) {
   }
 
   const body = await request.json().catch(() => ({}));
+
+  // Couch Phone Gift Pass Code Approval (`action: "approve_with_gift"`)
+  if (body && body.action === "approve_with_gift") {
+    const reqIdG = String(body.requestId || "").trim();
+    const gCode = String(body.code || "").trim().toUpperCase();
+    if (!reqIdG || !gCode) return jsonResponse({ ok: false, error: "Enter your Gift Pass code first." }, 400);
+    const kvRow = await kv.get(`kd_parent_req:${reqIdG}`, "json").catch(() => null);
+    if (!kvRow) return jsonResponse({ ok: false, error: "Unlock request expired or not found." }, 404);
+    if (kvRow.status === "approved") return jsonResponse({ ok: true, status: "approved" });
+
+    const fakeGiftReq = new Request(url.origin + "/api/redeem-gift", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code: gCode, email: kvRow.parent_email || "" })
+    });
+    const giftRes = await handleKidsRedeemGift(fakeGiftReq, env);
+    const giftData = await giftRes.json().catch(() => null);
+    if (!giftRes.ok || !giftData || giftData.error) {
+      return jsonResponse({ ok: false, error: (giftData && giftData.error) || "Gift Pass code not found or already used." }, giftRes.status || 400);
+    }
+
+    const pTier = String(kvRow.pass_tier || "");
+    let mintedGiftSpendTok = "";
+    if (kvRow.item_type === "paid_custom_book" || pTier === "tier1_499" || pTier === "tier2_699") {
+      const effTier = pTier === "tier2_699" ? "tier2_699" : "tier1_499";
+      // Consume 1 pass from linked profile if handleKidsRedeemGift just added +1/+3 passes to it!
+      if (kvRow.parent_email) {
+        const uRec = await kv.get(`user:${kvRow.parent_email}`, "json").catch(() => null);
+        if (uRec && uRec.profile) {
+          if (effTier === "tier2_699" && Number(uRec.profile.kidsTwinColoringPasses || 0) > 0) {
+            uRec.profile.kidsTwinColoringPasses = Number(uRec.profile.kidsTwinColoringPasses) - 1;
+          } else if (Number(uRec.profile.kidsBookPasses || 0) > 0) {
+            uRec.profile.kidsBookPasses = Number(uRec.profile.kidsBookPasses) - 1;
+          }
+          await kv.put(`user:${kvRow.parent_email}`, JSON.stringify(uRec));
+        }
+      }
+      mintedGiftSpendTok = await mintSpendPassToken(env, {
+        kind: "book_session",
+        tier: effTier,
+        method: "prepaid_pass",
+        email: kvRow.parent_email || "gift_pass_holder",
+        creditsCharged: 0,
+        maxUnits: effTier === "tier2_699" ? 20 : 12,
+        exp: Date.now() + 86400 * 1000
+      });
+    }
+
+    kvRow.status = "approved";
+    kvRow.payment_method = "remote_gift";
+    kvRow.gift_claim_ticket = giftData.claimTicket || "";
+    if (mintedGiftSpendTok) kvRow.spend_pass_token = mintedGiftSpendTok;
+    kvRow.updatedAt = Date.now();
+    await kv.put(`kd_parent_req:${reqIdG}`, JSON.stringify(kvRow), { expirationTtl: 60 * 60 * 24 * 7 });
+    if (db) {
+      await db.prepare("UPDATE kidsdesk_parent_requests SET status = 'approved', payment_method = 'remote_gift' WHERE request_id = ?").bind(reqIdG).run().catch(() => {});
+    }
+    return jsonResponse({ ok: true, status: "approved", paymentMethod: "remote_gift" });
+  }
+
   const reqId = "preq_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
   const code = String(Math.floor(100000 + Math.random() * 900000));
   const kidName = String(body.kidName || "Leo").slice(0, 20);
   const itemType = String(body.itemType || "book").slice(0, 40);
   const itemId = String(body.itemId || "").slice(0, 80);
   const title = String(body.title || "kidsDesk Book").slice(0, 100);
-  const priceSummary = String(body.priceSummary || "$0.50").slice(0, 80);
+  const priceSummary = String(body.priceSummary || "$0.83").slice(0, 80);
   const passTier = String(body.passTier || "").slice(0, 24);
   const voiceCreditCost = Math.max(0, Number(body.voiceCreditCost || 0));
+  const defaultUsd = passTier === "tier2_699" ? 6.99 : (passTier === "tier1_499" ? 4.99 : (itemType === "parent_uploader" ? 1.99 : (itemType === "lesson_pack" ? (itemId === "pack-50" ? 1.99 : 0.99) : 0.83)));
+  const cardAmountUsd = Number(body.cardAmountUsd || defaultUsd);
+  const cardPriceDisplay = String(body.cardPriceDisplay || ("$" + cardAmountUsd.toFixed(2))).slice(0, 24);
   const parentEmail = String((await resolveVerifiedEmail(request, body, env)) || "").trim().toLowerCase();
   const toPhone = String(body.parentPhone || (env && (env.JOSH_PHONE_NUMBER || env.TWILIO_TO_NUMBER)) || "").trim();
-  const approveLink = `${url.origin}/api/kids/parent-unlock-request?requestId=${encodeURIComponent(reqId)}&approve=1`;
-  const declineLink = `${url.origin}/api/kids/parent-unlock-request?requestId=${encodeURIComponent(reqId)}&decline=1`;
+  const shortQrUrl = `${url.origin}/p/${encodeURIComponent(reqId)}`;
+  const approveLink = shortQrUrl;
+  const declineLink = `${url.origin}/api/kids/parent-unlock-request?requestId=${encodeURIComponent(reqId)}&decline=1&mobile=1`;
 
   const reqRecord = {
     request_id: reqId,
@@ -3573,10 +4467,13 @@ async function handleParentUnlockRequest(request, env) {
     item_id: itemId,
     title,
     price_summary: priceSummary,
+    card_amount_usd: cardAmountUsd,
+    card_price_display: cardPriceDisplay,
     pass_tier: passTier,
     voice_credit_cost: voiceCreditCost,
     parent_email: parentEmail,
     parent_phone: toPhone,
+    qrUrl: shortQrUrl,
     approveUrl: approveLink,
     declineUrl: declineLink,
     status: "pending",
@@ -3655,15 +4552,20 @@ async function handleParentUnlockRequest(request, env) {
     smsSent = Boolean(twRes && twRes.ok);
   }
 
-  return jsonResponse({ ok: true, requestId: reqId, approvalCode: code, smsSent, notifiedWithYouApp });
+  return jsonResponse({ ok: true, requestId: reqId, approvalCode: code, qrUrl: shortQrUrl, smsSent, notifiedWithYouApp });
 }
 
 async function handleCheckoutBookSquare(request, env) {
   const body = await request.json().catch(() => ({}));
-  const email = (await resolveVerifiedEmail(request, body, env)) || "";
-  const itemType = String(body.itemType || "anthology_story").trim();
-  const itemId = String(body.itemId || "").trim();
-  const rawTitle = String(body.title || "kidsDesk Book").trim().slice(0, 90);
+  const parentRequestId = String(body.parentRequestId || "").trim();
+  let linkedParentReq = null;
+  if (parentRequestId) {
+    linkedParentReq = await getEdgeKV(env).get(`kd_parent_req:${parentRequestId}`, "json").catch(() => null);
+  }
+  const email = (await resolveVerifiedEmail(request, body, env)) || String((linkedParentReq && linkedParentReq.parent_email) || "").trim().toLowerCase() || "";
+  const itemType = String((linkedParentReq && linkedParentReq.item_type) || body.itemType || "anthology_story").trim();
+  const itemId = String((linkedParentReq && linkedParentReq.item_id) || body.itemId || "").trim();
+  const rawTitle = String((linkedParentReq && linkedParentReq.title) || body.title || "kidsDesk Book").trim().slice(0, 90);
   const isMilitary = Boolean(body.isMilitary);
 
   // Never charge a customer's credit card for a paid AI-illustrated book if GEMINI_API_KEY is not connected on this server!
@@ -3683,6 +4585,9 @@ async function handleCheckoutBookSquare(request, env) {
     else if (ap && ap !== "free") planMult = 0.90;
   }
 
+  if (itemType === "dr_dirt_book") {
+    return jsonResponse({ ok: true, alreadyFree: true, totalUsd: 0, message: "All 18 Dr. Dirt digital books are 100% free on kidsDesk!" });
+  }
   let unitUsd = 0.83;
   let netProfitUsd = 0.50;
   if (itemId === "tier2_699" || (itemType === "paid_custom_book" && Number(body.amountUsd) >= 5.5)) {
@@ -3691,10 +4596,14 @@ async function handleCheckoutBookSquare(request, env) {
   } else if (itemId === "tier1_499" || itemType === "paid_custom_book") {
     unitUsd = Math.max(1.99, Number((4.99 * planMult).toFixed(2)));
     netProfitUsd = Number(Math.max(1.40, unitUsd - 1.02).toFixed(2));
-  } else if (itemType === "dr_dirt_book") {
-    const baseDr = isMilitary ? 1.49 : Number((2.99 * planMult).toFixed(2));
-    unitUsd = Math.max(1.29, baseDr);
-    netProfitUsd = Number(Math.max(0.85, unitUsd - 0.39).toFixed(2));
+  } else if (itemType === "parent_uploader" || itemId === "kd-parent-book-uploader") {
+    unitUsd = Math.max(1.59, Number((1.99 * planMult).toFixed(2)));
+    netProfitUsd = Number(Math.max(1.15, unitUsd - 0.36).toFixed(2));
+  } else if (itemType === "lesson_pack") {
+    const is199Pack = itemId === "pack-50" || Number(body.amountUsd) >= 1.5;
+    const basePk = is199Pack ? 1.99 : 0.99;
+    unitUsd = Math.max(is199Pack ? 1.59 : 0.89, Number((basePk * planMult).toFixed(2)));
+    netProfitUsd = Number(Math.max(is199Pack ? 1.15 : 0.52, unitUsd - 0.34).toFixed(2));
   } else {
     // Single Anthology Life-Lesson Story ($0.50 net + $0.33 card fee = $0.83)
     unitUsd = 0.83;
@@ -3730,7 +4639,9 @@ async function handleCheckoutBookSquare(request, env) {
             }]
           },
           checkout_options: {
-            redirect_url: `${reqOrigin}/?wy_checkout_token=${encodeURIComponent(orderToken)}`
+            redirect_url: parentRequestId
+              ? `${reqOrigin}/p/${encodeURIComponent(parentRequestId)}?wy_checkout_token=${encodeURIComponent(orderToken)}`
+              : `${reqOrigin}/?wy_checkout_token=${encodeURIComponent(orderToken)}`
           }
         })
       });
@@ -3741,6 +4652,7 @@ async function handleCheckoutBookSquare(request, env) {
         const orderRecord = {
           orderToken,
           squareOrderId: sqOrderId,
+          parentRequestId: parentRequestId || "",
           email: email || "guest",
           source: "kidsdesk",
           itemType,
@@ -3752,8 +4664,10 @@ async function handleCheckoutBookSquare(request, env) {
           fulfilled: false,
           createdAt: Date.now()
         };
-        if (true) {
-          await getEdgeKV(env).put(`checkout:${orderToken}`, JSON.stringify(orderRecord), { expirationTtl: 60 * 60 * 24 * 7 });
+        await getEdgeKV(env).put(`checkout:${orderToken}`, JSON.stringify(orderRecord), { expirationTtl: 60 * 60 * 24 * 7 });
+        if (linkedParentReq && parentRequestId) {
+          linkedParentReq.pending_order_token = orderToken;
+          await getEdgeKV(env).put(`kd_parent_req:${parentRequestId}`, JSON.stringify(linkedParentReq), { expirationTtl: 60 * 60 * 24 * 7 });
         }
         return jsonResponse({ ok: true, requiresSquarePayment: true, checkoutUrl: linkUrl, orderToken, totalUsd: unitUsd });
       }
@@ -3846,14 +4760,23 @@ async function handleCheckoutVerifySquare(request, env) {
         } else if (record.itemType === "dr_dirt_book" && record.itemId) {
           pBooks.add(record.itemId);
           kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), record.itemId]));
+        } else if (record.itemType === "lesson_pack" && record.itemId) {
+          const pidClean = String(record.itemId).trim().toLowerCase();
+          pBooks.add("kd-pack-" + pidClean);
+          uRec.profile.unlockedKidsPacks = Array.from(new Set([...(uRec.profile.unlockedKidsPacks || []), pidClean]));
+        } else if (record.itemType === "parent_uploader" || record.itemId === "kd-parent-book-uploader") {
+          pBooks.add("kd-parent-book-uploader");
+          uRec.profile.kidsParentUploaderUnlocked = true;
         } else if (record.itemId === "tier2_699") {
           pBooks.add("kids-twin-coloring-pass");
           uRec.profile.kidsTwinColoringPasses = Number(uRec.profile.kidsTwinColoringPasses || 0) + 1;
           uRec.profile.bonusKidsImageCredits = Number(uRec.profile.bonusKidsImageCredits || 0) + 24;
+          uRec.profile.kidsParentUploaderUnlocked = true;
         } else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") {
           pBooks.add("kids-book-pass");
           uRec.profile.kidsBookPasses = Number(uRec.profile.kidsBookPasses || 0) + 1;
           uRec.profile.bonusKidsImageCredits = Number(uRec.profile.bonusKidsImageCredits || 0) + 12;
+          uRec.profile.kidsParentUploaderUnlocked = true;
         }
         uRec.profile.purchasedBooks = Array.from(pBooks);
         uRec.profile.kidsDeskEntitlements = kde;
@@ -3875,6 +4798,8 @@ async function handleCheckoutVerifySquare(request, env) {
       let kidsDrDirtBookId = "";
       if (record.itemType === "anthology_story" && record.itemId) kidsLinearStoryId = String(record.itemId);
       else if (record.itemType === "dr_dirt_book" && record.itemId) kidsDrDirtBookId = String(record.itemId);
+      else if (record.itemType === "lesson_pack" && record.itemId) mappedItems.push({ id: "kd-pack-" + String(record.itemId).trim().toLowerCase(), qty: 1 });
+      else if (record.itemType === "parent_uploader" || record.itemId === "kd-parent-book-uploader") mappedItems.push({ id: "kd-parent-book-uploader", qty: 1 });
       else if (record.itemId === "tier2_699") mappedItems.push({ id: "kids-twin-coloring-pass", qty: 1 });
       else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") mappedItems.push({ id: "kids-book-pass", qty: 1 });
       await getEdgeKV(env).put(`guest_order:${orderClaimTicket}`, JSON.stringify({
@@ -3896,6 +4821,55 @@ async function handleCheckoutVerifySquare(request, env) {
       `INSERT INTO kidsdesk_receipts (receipt_id, owner_email, item_type, item_id, amount_usd, net_profit_usd, payment_method, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'square_verified', ?)`
     ).bind(rcptId, String(record.email || "guest"), String(record.itemType || "story"), String(record.itemId || ""), Number(record.totalUsd || 0), Number(record.netProfitUsd || 0), Date.now()).run().catch(() => {});
+  }
+
+  // If this Square payment came from Mom or Dad's Couch QR phone scan, mark kd_parent_req:<id> approved immediately!
+  if (record.parentRequestId) {
+    try {
+      const kv = getEdgeKV(env);
+      const pRow = await kv.get(`kd_parent_req:${record.parentRequestId}`, "json").catch(() => null);
+      if (pRow && pRow.status !== "approved") {
+        let mintedSqSpendTok = "";
+        const isCustomBookOrder = record.itemType === "paid_custom_book" || record.itemId === "tier1_499" || record.itemId === "tier2_699";
+        if (isCustomBookOrder) {
+          const effTier = record.itemId === "tier2_699" ? "tier2_699" : "tier1_499";
+          // Deduct the 1 pass just credited above so this book session uses the newly bought pass while keeping any prior banked passes untouched!
+          const bEm = String(record.email || "").trim().toLowerCase();
+          if (bEm && bEm !== "guest") {
+            const uRec = await kv.get(`user:${bEm}`, "json").catch(() => null);
+            if (uRec && uRec.profile) {
+              if (effTier === "tier2_699" && Number(uRec.profile.kidsTwinColoringPasses || 0) > 0) {
+                uRec.profile.kidsTwinColoringPasses = Number(uRec.profile.kidsTwinColoringPasses) - 1;
+              } else if (Number(uRec.profile.kidsBookPasses || 0) > 0) {
+                uRec.profile.kidsBookPasses = Number(uRec.profile.kidsBookPasses) - 1;
+              }
+              await kv.put(`user:${bEm}`, JSON.stringify(uRec));
+            }
+          }
+          mintedSqSpendTok = await mintSpendPassToken(env, {
+            kind: "book_session",
+            tier: effTier,
+            method: "prepaid_pass",
+            passDeductedTier: (bEm && bEm !== "guest") ? effTier : "",
+            email: (bEm && bEm !== "guest") ? bEm : "guest_pass_holder",
+            creditsCharged: 0,
+            maxUnits: effTier === "tier2_699" ? 20 : 12,
+            exp: Date.now() + 86400 * 1000
+          });
+        }
+        pRow.status = "approved";
+        pRow.payment_method = "remote_square_card";
+        pRow.order_claim_ticket = orderClaimTicket || record.pendingGuestClaimTicket || "";
+        pRow.receipt_id = rcptId;
+        if (mintedSqSpendTok) pRow.spend_pass_token = mintedSqSpendTok;
+        pRow.updatedAt = Date.now();
+        await kv.put(`kd_parent_req:${record.parentRequestId}`, JSON.stringify(pRow), { expirationTtl: 60 * 60 * 24 * 7 });
+        if (db) {
+          await db.prepare("UPDATE kidsdesk_parent_requests SET status = 'approved', payment_method = 'remote_square_card' WHERE request_id = ?")
+            .bind(record.parentRequestId).run().catch(() => {});
+        }
+      }
+    } catch (_prErr) {}
   }
 
   return jsonResponse({
@@ -5081,12 +6055,26 @@ async function handleBookQuiz(request, env) {
   const body = await request.json().catch(() => ({}));
   const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 40, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
-  const title = String(body.title || "Storybook").slice(0, 100);
-  const text = String(body.text || "").slice(0, 5500);
+  const rawTitle = String(body.title || "Storybook").replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim().slice(0, 100) || "Storybook";
+  const text = String(body.text || "").slice(0, 5800);
+  const sys = [
+    "You are a warm, natural human reading buddy crafting reading comprehension questions strictly from the provided [Page N] story text.",
+    "Speak naturally like a caring parent or favorite teacher chatting with a child — NEVER repeat the book title in every question, NEVER ask vague 'what happened on page 3?' questions without naming the story moment or character, and NEVER use stiff textbook jargon.",
+    "Output 3 tiers ('sprout' ages 4-6, 'explorer' ages 7-9, 'scholar' ages 10-12) with 3 sequential questions each (beginning -> turning point -> big takeaway).",
+    "For EVERY question include:",
+    "- q: 1 warm, clear, natural spoken question (under 22 words).",
+    "- pageIndex: 0-based page integer matching the [Page N] tag (e.g. [Page 1] -> 0, [Page 3] -> 2).",
+    "- accept: 5-8 kid-friendly keywords and everyday synonyms that capture the right idea.",
+    "- highlightWords: 3-5 exact words appearing on that page.",
+    "- echoComplete: 1-2 warm, complete, natural spoken praise sentences confirming what happened in the story (under 25 words).",
+    "- hint: 1 helpful Socratic clue naming a concrete detail from that page without spoiling the whole answer.",
+    "For 'sprout' questions ONLY, ALSO include choices: [correctPhrase, distractor1, distractor2] and correctIndex: 0, where each choice is a complete, natural 3-to-8-word kid-friendly phrase (NEVER single raw words!).",
+    'Return JSON: { "quiz": { "sprout": [...], "explorer": [...], "scholar": [...] } }'
+  ].join("\n");
   const j = await callGeminiJson(
     env,
-    `Create age-tiered reading comprehension questions grounded strictly in the provided story text. Output 3 tiers ('sprout' ages 4-6, 'explorer' ages 7-9, 'scholar' ages 10-12) with 3 questions each. Return JSON: { "quiz": { "sprout": [{"q":"...","accept":["keyword1","keyword2"],"hint":"..."}], "explorer": [...], "scholar": [...] } }`,
-    [{ text: `Title: ${title}\nStory:\n${text}` }],
+    sys,
+    [{ text: `Title: ${rawTitle}\nStory:\n${text}` }],
     0.35
   );
   return jsonResponse({ ok: Boolean(j && j.quiz), quiz: (j && j.quiz) || null });
@@ -5142,15 +6130,16 @@ async function handleCheckComprehension(request, env) {
   }
 
   const orbName = String(body.orbName || body.companionName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const cleanTitle = bookTitle.replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim() || "the story";
   const sysPrompt = [
-    `You are ${orbName}, a warm, honest reading-comprehension companion for a child (ages 5-11).`,
-    "Grade the child's answer strictly against the ACTUAL provided STORY TEXT and CORE LESSON.",
-    "NEVER rubber-stamp wrong, off-topic, or silly nonsense answers! NEVER echo a wrong transcript as if it happened in the book.",
+    `You are ${orbName}, a warm, perceptive, very human-sounding reading buddy chatting out loud with ${childName || "a young reader"} (age ${childAge}).`,
+    "Grade the child's answer honestly against the ACTUAL provided STORY TEXT and CORE LESSON, while sounding completely natural and conversational (never stiff, robotic, or repetitive; do NOT repeat the full book title every sentence).",
+    "NEVER rubber-stamp off-topic or silly nonsense answers, and NEVER echo a wrong answer as if it happened.",
     "Choose ONE of three honest outcomes:",
-    "1. status = 'correct' (isCorrect = true): The child captured the real gist of the answer or story lesson (broad, simple kid-friendly wording is 100% welcome as long as it is TRUE to the actual story!). Give warm praise referencing a REAL detail from the story.",
-    "2. status = 'partial' (isCorrect = false): Partially right or too vague (e.g. 'it worked out good', 'they learned a lesson', 'he felt better' without saying what happened). Praise the effort and ask ONE short nudge question about what actually happened.",
-    "3. status = 'wrong' (isCorrect = false): Wrong, off-topic, or silly nonsense not in the story (e.g. 'monsters eat pickles', 'monkeys and caterpillars'). NEVER say 'Exactly right!' Respond warmly and playfully noting that wasn't in this story, and invite them to think back, ask for a hint, or tap Show Page.",
-    "Keep feedback to 1-2 short spoken sentences (maximum 26 words, plain English, zero markdown).",
+    "1. status = 'correct' (isCorrect = true): The child captured the real heart or gist of what happened or why it mattered — everyday kid paraphrases (like 'so we don\'t get cavities' for enamel caves, or 'she needed space' for personal boundaries) are 100% CORRECT! Briefly connect what they said to the real story moment warmly.",
+    "2. status = 'partial' (isCorrect = false): Right general direction or too vague ('it went good', 'he learned a lesson'). Warmly affirm what they noticed and ask ONE specific, conversational clue question.",
+    "3. status = 'wrong' (isCorrect = false): Off-topic or not in the story. Respond with warm good humor ('Haha, I don\'t remember a rocket ship in that chapter!') and give one gentle story clue or invite them to tap Show Page.",
+    "Keep feedback to 1-2 short, natural spoken sentences (maximum 26 words, plain everyday English, zero markdown, never print [TEST]).",
     "Return JSON: { \"status\": \"correct\" | \"partial\" | \"wrong\", \"isCorrect\": boolean, \"feedback\": \"...\" }"
   ].join("\n");
 
@@ -5174,7 +6163,7 @@ async function handleCheckComprehension(request, env) {
   const rawStatus = String(j.status || "").toLowerCase();
   const status = rawStatus === "correct" ? "correct" : (rawStatus === "partial" ? "partial" : "wrong");
   const isCorrect = (status === "correct");
-  const feedback = sanitizeGradedFeedback(j.feedback, kidAnswer, isCorrect, bookTitle);
+  const feedback = sanitizeGradedFeedback(j.feedback, kidAnswer, isCorrect, cleanTitle);
 
   return jsonResponse({
     ok: true,
@@ -5368,62 +6357,6 @@ export default {
         headers: corsHeaders({ "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" })
       });
     }
-    if (url.pathname === "/sw.js" && request.method === "GET") {
-      const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v60-live";
-
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve())))
-    )
-  );
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))
-      .then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
-  if (req.method !== "GET") return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") && !url.pathname.startsWith("/api/kids/r2-media/")) return;
-
-  event.respondWith((async () => {
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 25000);
-      const netRes = await fetch(req, {
-        cache: url.pathname.startsWith("/api/kids/r2-media/") ? "default" : "no-store",
-        credentials: "same-origin",
-        signal: ctrl.signal
-      });
-      clearTimeout(timer);
-      if (netRes && netRes.status === 200) {
-        const clone = netRes.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(req, clone).catch(() => {})).catch(() => {});
-      }
-      return netRes;
-    } catch (_err) {
-      const cached = (await caches.match(req)) || (await caches.match(url.pathname, { ignoreSearch: true }));
-      if (cached) return cached;
-      return new Response("Offline", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
-    }
-  })());
-});
-`;
-      return new Response(swCode, {
-        status: 200,
-        headers: corsHeaders({ "Content-Type": "application/javascript; charset=utf-8", "Cache-Control": "no-store, max-age=0" })
-      });
-    }
     if (url.pathname === "/api/config" && request.method === "GET") {
       return jsonResponse({ ok: true, doorsConfig: await loadKidsDeskDoorsConfig(env) });
     }
@@ -5481,6 +6414,29 @@ self.addEventListener("fetch", (event) => {
     }
     if (url.pathname === "/api/kids/save-painted-page" && request.method === "POST") {
       return handleSavePaintedPage(request, env);
+    }
+    if (url.pathname.startsWith("/r/") && request.method === "GET") {
+      const shortPairId = decodeURIComponent(url.pathname.slice(3)).replace(/\/+$/, "").trim();
+      if (shortPairId) {
+        const forwardUrl = new URL(request.url);
+        forwardUrl.pathname = "/api/kids/parent-remote";
+        forwardUrl.searchParams.set("pairId", shortPairId);
+        forwardUrl.searchParams.set("ui", "1");
+        return handleParentOrbieRemote(new Request(forwardUrl.toString(), request), env);
+      }
+    }
+    if (url.pathname === "/api/kids/parent-remote" && (request.method === "GET" || request.method === "POST")) {
+      return handleParentOrbieRemote(request, env);
+    }
+    if (url.pathname.startsWith("/p/") && request.method === "GET") {
+      const shortReqId = decodeURIComponent(url.pathname.slice(3)).replace(/\/+$/, "").trim();
+      if (shortReqId) {
+        const forwardUrl = new URL(request.url);
+        forwardUrl.pathname = "/api/kids/parent-unlock-request";
+        forwardUrl.searchParams.set("requestId", shortReqId);
+        forwardUrl.searchParams.set("mobile", "1");
+        return handleParentUnlockRequest(new Request(forwardUrl.toString(), request), env);
+      }
     }
     if (url.pathname === "/api/kids/parent-unlock-request" && (request.method === "POST" || request.method === "GET")) {
       return handleParentUnlockRequest(request, env);
@@ -5549,8 +6505,17 @@ self.addEventListener("fetch", (event) => {
     }
 
     // v66b Self-Healing Network-First Service Worker & Manifest served directly by Worker so iPhone Home Screen icons never stick on stale sw.js!
+    if (url.pathname === "/assets-vault.js") {
+      return new Response("/* kidsDesk inline art vault ready */\n", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/javascript; charset=utf-8",
+          "Cache-Control": "public, max-age=86400"
+        }
+      });
+    }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v66b NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66c-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66b\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v66h NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66h-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66f\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -5586,12 +6551,30 @@ self.addEventListener("fetch", (event) => {
     // Static Cloudflare Pages Assets (/index.html, /books/*.json, /packs/*.json, /book-art/*.jpg, JS, CSS)
     if (env && env.ASSETS) {
       const assetRes = await env.ASSETS.fetch(request);
-      if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/assets-vault.js") {
-        const hdrs = new Headers(assetRes.headers);
-        hdrs.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
-        return new Response(assetRes.body, { status: assetRes.status, headers: hdrs });
+      if (assetRes && assetRes.status !== 404) {
+        if (url.pathname === "/" || url.pathname === "/index.html") {
+          const hdrs = new Headers(assetRes.headers);
+          hdrs.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+          return new Response(assetRes.body, { status: assetRes.status, headers: hdrs });
+        }
+        return assetRes;
       }
-      return assetRes;
+    }
+    // Resilient Edge Fallback for flat 5-file uploads if /books/*, /packs/*, /catalog.json, or /icon-*.png is missing from ASSETS
+    if (/^\/(books\/[a-z0-9._-]+\.json|packs\/[a-z0-9._-]+\.json|catalog\.json|icon-(?:192|512)\.png|library-room-bg\.jpg)$/i.test(url.pathname)) {
+      try {
+        const ghUrl = "https://raw.githubusercontent.com/Drdirtjosh/kidsDesk/main" + url.pathname;
+        const ghRes = await fetch(ghUrl, { cf: { cacheTtl: 86400, cacheEverything: true } });
+        if (ghRes && ghRes.ok) {
+          const ct = url.pathname.endsWith(".json")
+            ? "application/json; charset=utf-8"
+            : (url.pathname.endsWith(".png") ? "image/png" : "image/jpeg");
+          return new Response(ghRes.body, {
+            status: 200,
+            headers: Object.assign(corsHeaders(), { "Content-Type": ct, "Cache-Control": "public, max-age=86400" })
+          });
+        }
+      } catch (_ghErr) {}
     }
     return new Response("Not Found", { status: 404, headers: corsHeaders() });
   }
@@ -5605,7 +6588,7 @@ async function handleOrbieSketchStrokes(request, env) {
   const body = await request.json().catch(() => ({}));
   const subject = String(body.subject || "").replace(/\s+/g, " ").trim().slice(0, 80);
   if (!subject) return jsonResponse({ ok: false, error: "Tell Orbie what to draw!" }, 400);
-  if (hasServerKidSafeViolation(subject)) {
+  if (hasServerKidSafeViolation(subject) || /\b(?:bloody|gore|gory|handgun|shotgun|rifle|pistol|grenade|machete|chainsaw|suicide|decapitat\w*|tortur\w*)\b/i.test(subject)) {
     return jsonResponse({ ok: false, error: "Let's pick something friendly and kid-safe to draw!" }, 400);
   }
   const cap = await checkAndIncrementRateCap(env, request, body, "orbie_sketch_strokes_daily", 35, "daily");
@@ -5680,7 +6663,7 @@ async function handleStoryCoauthorTurn(request, env) {
   const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
   const slotKind = String(body.slotKind || "story_twist").slice(0, 32);
   let rawIdea = String(body.kidIdea || "").replace(/\s+/g, " ").trim().slice(0, 160);
-  if (!rawIdea || hasServerKidSafeViolation(rawIdea)) {
+  if (!rawIdea || hasServerKidSafeViolation(rawIdea) || /\b(?:bloody|gore|gory|handgun|shotgun|rifle|pistol|grenade|machete|chainsaw|suicide|decapitat\w*|tortur\w*)\b/i.test(rawIdea)) {
     return jsonResponse({
       ok: true,
       cleanSlot: "",
