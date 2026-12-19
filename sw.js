@@ -1,5 +1,5 @@
 // === KIDSDESK v66b NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v66b-netfirst";
+const CACHE_NAME = "kidsdesk-pwa-v66c-netfirst";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -13,7 +13,7 @@ self.addEventListener("activate", (event) => {
       .then(() => self.clients.matchAll({ type: "window" }))
       .then((clients) => {
         clients.forEach((c) => {
-          try { c.postMessage({ type: "KD_SW_HEALED", ver: "66b" }); } catch (_e) {}
+          try { c.postMessage({ type: "KD_SW_HEALED", ver: "66c" }); } catch (_e) {}
         });
       })
   );

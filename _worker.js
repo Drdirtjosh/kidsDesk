@@ -1706,18 +1706,19 @@ function parseLooseJsonObject(rawTxt) {
   return null;
 }
 
-async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null) {
+async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null, fastVoiceOpts = null) {
   const apiKey = getGeminiKey(env);
   if (!apiKey) return null;
   if (await isKidsDeskWalletGuardTripped(env)) return null;
   bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
-  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const isFast = Boolean(fastVoiceOpts && fastVoiceOpts.fast);
+  const textModels = isFast ? ["gemini-2.5-flash-lite", "gemini-2.5-flash"] : ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
   for (const modelId of textModels) {
     const is25 = modelId.startsWith("gemini-2.5");
     const genCfg = {
       temperature,
-      maxOutputTokens: 4096,
+      maxOutputTokens: (fastVoiceOpts && fastVoiceOpts.maxTokens) ? fastVoiceOpts.maxTokens : 4096,
       responseMimeType: "application/json"
     };
     if (responseSchema) genCfg.responseSchema = responseSchema;
@@ -2151,11 +2152,11 @@ const ILLUSTRATION_STYLE_SPECS = {
   },
   anime_cel: {
     id: "anime_cel",
-    label: "Adventure Cel Anime",
-    anchorStyleClause: "Wholesome all-ages 2D Japanese TV cel-animation youth adventure character design with crisp dark sen-ga ink outlines, flat quantized two-tone hard cel shadows (zero muddy airbrushing), natural 5.5-to-6.5-heads-tall youth proportions, grounded expressive anime eyes, and modest practical explorer clothing.",
-    directorCraftNote: "crisp 2D Japanese cel-animation key visual with dark sen-ga ink outlines, flat two-tone hard cel shadows, bright rim lighting, and dynamic camera angles",
+    label: "Shōnen Action Cel Anime",
+    anchorStyleClause: "Authentic 1990s Japanese Shonen action TV cel-animation youth hero design (classic Akira Toriyama / 90s Shonen cel aesthetic): bold crisp black G-pen ink outlines, sculpted spiky/layered anime hair with sharp cel highlight wedges (honoring the child's exact hair color and length), expressive angular Shonen anime eyes and determined brows, quantized 3-tone hard-edged cel shadows (strictly ZERO watercolor wash or plastic 3D airbrushing), and modest practical adventure gear.",
+    directorCraftNote: "classic 1990s Japanese Shonen action cel-animation key visual with bold black G-pen ink outlines, quantized 3-tone hard cel shadows, bright golden rim lighting, dynamic foreshortened action poses, and white anime speed lines",
     pageStyleLock:
-      "Crisp all-ages 2D Japanese cel-animation adventure key visual with clean dark sen-ga ink outlines, quantized flat two-tone hard cel shading (zero plastic 3D airbrushing), bright golden rim lighting, dynamic wide and low-angle camera framing, wholesome youth protagonist in modest everyday adventure gear (strictly NO fanservice or mature styling), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
+      "Authentic all-ages 1990s Japanese Shonen action cel-animation key visual: bold black G-pen ink outlines, sculpted anime hair with crisp cel highlight wedges, expressive classic angular Shonen anime eyes, quantized 3-tone hard-edged cel shading (zero watercolor wash, zero muddy airbrushing), bright golden aura rim lighting, dynamic low-angle and foreshortened action camera framing with crisp anime speed lines on peak beats, wholesome youth hero in modest adventure attire (strictly NO fanservice or gore), clean five-fingered hands, ZERO text, ZERO letters, ZERO kanji, ZERO signage text, ZERO speech bubbles, ZERO watermarks."
   },
   anime_kodomo: {
     id: "anime_kodomo",
@@ -4154,7 +4155,8 @@ async function handleKidsSpeechToText(request, env) {
           transcript: { type: "STRING" }
         },
         required: ["transcript"]
-      }
+      },
+      { fast: true, maxTokens: 140 }
     );
     let tx = String((j && j.transcript) || "").replace(/[*#_`~]/g, "").trim();
     if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(tx)) {
@@ -4201,9 +4203,11 @@ async function handleOrbieBrain(request, env) {
     : "";
   const j = await callGeminiJson(
     env,
-    `You are ${orbIntro}, a warm, age-safe curiosity & learning helper for ${kidName} (age ${age}, grade ${grade}).${histNote} Answer clearly in 2-3 short spoken sentences with zero markdown symbols and zero off-topic plant analogies unless the question is about plants. Return JSON: { "answer": "..." }`,
+    `You are ${orbIntro}, a warm, snappy, age-safe voice companion for ${kidName} (age ${age}, grade ${grade}).${histNote} Answer directly in 1–2 short, lively spoken sentences (under 32 words total) with zero markdown symbols and zero plant analogies unless asked about plants. Return JSON: { "answer": "..." }`,
     [{ text: q }],
-    0.45
+    0.4,
+    null,
+    { fast: true, maxTokens: 200 }
   );
   const ans = String((j && (j.answer || j.reply)) || "").replace(/[*#_`~]/g, "").trim();
   return jsonResponse({ ok: Boolean(ans), answer: ans, reply: ans });
@@ -5546,7 +5550,7 @@ self.addEventListener("fetch", (event) => {
 
     // v66b Self-Healing Network-First Service Worker & Manifest served directly by Worker so iPhone Home Screen icons never stick on stale sw.js!
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v66b NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66b-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66b\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v66b NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66c-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66b\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
