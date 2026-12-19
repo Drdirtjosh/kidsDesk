@@ -15,7 +15,7 @@
   <script>
     (function () {
       try {
-        var TARGET_VER = "61";
+        var TARGET_VER = "62";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -17554,7 +17554,6 @@ body.compact-landscape-vh #appLandscapeRoot #kdParentApprovalModal .kd-pgate-not
 }
 
 /* When Orbie is actively listening anywhere in the app, she visibly grows larger & glows, then shrinks smoothly back to 1.0x when done! */
-body.kd-orbie-listening-active .global-orbie-header-btn,
 body.kd-orbie-spotlight-growing .global-orbie-header-btn {
   transform: scale(1.32) !important;
   box-shadow: 0 0 0 3.5px rgba(253, 224, 71, 0.92), 0 8px 20px rgba(2, 132, 199, 0.52) !important;
@@ -20079,7 +20078,6 @@ body.is-native-portrait #freeDrawModal .studio-topbar #fdOrbieHelperBtn {
 .global-orbie-header-btn:active,
 .global-orbie-header-btn.listening,
 body.kd-orbie-spotlight-growing .global-orbie-header-btn,
-body.kd-orbie-listening-active .global-orbie-header-btn,
 body.kd-orbie-speaking-active .global-orbie-header-btn,
 #kdBmMiniHeaderOrb:active,
 body.kd-orbie-listening-active #kdBmMiniHeaderOrb {
@@ -20287,6 +20285,295 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
 .kd-mc-read-answers-btn:active {
   background: #fde68a;
   border-color: #6b4413;
+}
+
+
+/* ============================================================================
+   v62 PACKAGE ZERO-SCROLL & ZERO-OVERLAP LOCK (PORTRAIT & LANDSCAPE)
+   ============================================================================ */
+/* 1. Clean Non-Overlapping Package Topbar */
+#kdPacksStudioModal .studio-topbar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding: 4px 8px !important;
+  flex-wrap: nowrap !important;
+}
+#kdPacksStudioModal .studio-topbar .topbar-cluster {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  min-width: 0 !important;
+  flex-shrink: 1 !important;
+}
+#kdPacksStudioModal #kdPacksTopCenter {
+  position: static !important;
+  transform: none !important;
+  margin: 0 !important;
+  justify-content: center !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+#kdPacksStudioModal .studio-topbar .global-orbie-header-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  margin-left: 4px !important;
+  flex: 0 0 36px !important;
+}
+#kdPacksStudioModal .studio-topbar .global-orbie-header-btn canvas.global-orbie-mini-cv {
+  width: 36px !important;
+  height: 36px !important;
+}
+
+/* 2. Zero-Scroll Active Lesson Shell (Both Landscape & Portrait!) */
+#kdPacksStudioModal .kd-packs-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 5px 8px !important;
+}
+#kdPacksStudioModal .kd-packs-body:has(.kd-pack-cards-grid) {
+  overflow-y: auto !important;
+}
+#kdPacksStudioModal .kd-fullscreen-lesson-shell,
+#kdPacksStudioModal .kd-full-workspace-stage,
+#kdPacksStudioModal .kd-ws-full-board-mount,
+#kdPacksStudioModal .kd-free-board-shell {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+/* 1-Row Compact Lesson Control Strip */
+#kdPacksStudioModal .kd-workspace-status-bar {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+  padding: 3px 7px !important;
+  border-radius: 10px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+#kdPacksStudioModal .kd-workspace-status-bar::-webkit-scrollbar {
+  display: none !important;
+}
+#kdPacksStudioModal .kd-ws-left-pills,
+#kdPacksStudioModal .kd-ws-right-pills {
+  display: flex !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+}
+#kdPacksStudioModal .kd-workspace-status-bar .studio-action-pill,
+#kdPacksStudioModal .kd-workspace-status-bar .hw-mic-pill,
+#kdPacksStudioModal .kd-workspace-status-bar .kd-lesson-score-pill {
+  min-height: 29px !important;
+  padding: 3px 8px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
+
+/* Compact Question Prompt Bar */
+#kdPacksStudioModal .kd-ws-free-compact-qbar {
+  flex: 0 0 auto !important;
+  padding: 4px 10px !important;
+  border-radius: 10px !important;
+}
+#kdPacksStudioModal .kd-ws-compact-qtext {
+  font-size: clamp(13px, calc(var(--lh, 100dvh) * 0.036), 16.5px) !important;
+  line-height: 1.22 !important;
+}
+
+/* Chalkboard & Zero Counter Label */
+#kdPacksStudioModal .kd-chalkboard-well {
+  flex: 1 1 0 !important;
+  min-height: 58px !important;
+  padding: 6px 10px !important;
+  gap: 4px !important;
+  overflow: hidden !important;
+}
+.kd-zero-dot-lbl {
+  font-family: "Trebuchet MS", sans-serif;
+  font-size: clamp(16px, calc(var(--lh, 100dvh) * 0.044), 22px);
+  font-weight: 900;
+  color: rgba(255, 251, 235, 0.72);
+  padding: 0 4px;
+}
+
+/* Answer Choice Tiles — Always Fit Above Bottom Edge Without Scrolling */
+#kdPacksStudioModal .kd-choice-tiles-grid {
+  flex: 0 0 auto !important;
+  gap: 6px !important;
+}
+#kdPacksStudioModal .kd-big-choice-tile {
+  padding: clamp(5px, calc(var(--lh, 100dvh) * 0.015), 11px) 8px !important;
+  min-height: 36px !important;
+  font-size: clamp(15px, calc(var(--lh, 100dvh) * 0.044), 22px) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+/* Analog Clock — Fits 100% On One Screen in Both Landscape & Portrait */
+#kdPacksStudioModal .kd-clock-board-shell {
+  overflow: hidden !important;
+  gap: 5px !important;
+}
+#kdPacksStudioModal .kd-clock-board-shell .kd-free-board-top {
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  padding: 0 !important;
+}
+#kdPacksStudioModal .kd-clock-board-shell .kd-free-board-top .seg-btn,
+#kdPacksStudioModal .kd-clock-board-shell .kd-free-board-top .studio-action-pill {
+  min-height: 30px !important;
+  padding: 3px 8px !important;
+  font-size: 11.5px !important;
+  white-space: nowrap !important;
+}
+#kdPacksStudioModal .kd-clock-main-split {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(140px, 40%) minmax(0, 1fr) !important;
+  gap: 10px !important;
+  align-items: center !important;
+}
+#kdPacksStudioModal .kd-analog-clock-svg {
+  width: min(100%, calc(var(--lh, 100dvh) * 0.44), 196px) !important;
+  height: min(100%, calc(var(--lh, 100dvh) * 0.44), 196px) !important;
+}
+#kdPacksStudioModal .kd-clk-side-card {
+  padding: 8px 10px !important;
+  gap: 6px !important;
+}
+#kdPacksStudioModal .kd-clk-two-by-two {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+#kdPacksStudioModal .kd-clk-two-by-two .kd-checkbox-choice-row {
+  padding: 7px 9px !important;
+  font-size: 14.5px !important;
+  min-height: 36px !important;
+}
+
+/* Portrait Analog Clock & Choice Grids — Zero Vertical Scroll! */
+body.is-native-portrait #kdPacksStudioModal .kd-clock-main-split {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+body.is-native-portrait #kdPacksStudioModal .kd-clock-face-wrap {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+body.is-native-portrait #kdPacksStudioModal .kd-analog-clock-svg {
+  width: min(50vw, calc(var(--lh, 100dvh) * 0.29), 186px) !important;
+  height: min(50vw, calc(var(--lh, 100dvh) * 0.29), 186px) !important;
+}
+body.is-native-portrait #kdPacksStudioModal .kd-choice-tiles-grid.cols-3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+/* 50 Curriculum Packs Card (.kd-ws-full-qcard) — Zero Scroll Fit */
+#kdPacksStudioModal .kd-ws-full-qcard {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 10px 14px !important;
+  gap: 8px !important;
+  align-content: center !important;
+}
+#kdPacksStudioModal .kd-ws-qbody {
+  gap: 8px !important;
+  min-height: 0 !important;
+}
+#kdPacksStudioModal .kd-lesson-qtext {
+  margin: 0 !important;
+  font-size: clamp(14px, calc(var(--lh, 100dvh) * 0.038), 18.5px) !important;
+  line-height: 1.28 !important;
+}
+#kdPacksStudioModal #kdPackCardChoices {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+#kdPacksStudioModal #kdPackCardChoices .kd-checkbox-choice-row {
+  padding: 7px 10px !important;
+  font-size: clamp(12.5px, calc(var(--lh, 100dvh) * 0.032), 15px) !important;
+  line-height: 1.2 !important;
+}
+body.is-native-portrait #kdPacksStudioModal #kdPackCardChoices {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+#kdPacksStudioModal .kd-pack-visual-slot svg,
+#kdPacksStudioModal .kd-pack-fitted-img {
+  max-height: calc(var(--lh, 100dvh) * 0.24) !important;
+  width: auto !important;
+}
+
+/* Spelling Board & Level Bracket Setup — Compact Fit */
+#kdPacksStudioModal .kd-spell-slots-row {
+  padding: 3px 0 !important;
+  gap: 4px !important;
+}
+#kdPacksStudioModal .kd-spell-sentence-bar {
+  padding: 4px 8px !important;
+  font-size: 12.5px !important;
+}
+#kdPacksStudioModal .kd-spell-key-grid {
+  gap: 4px !important;
+}
+#kdPacksStudioModal .kd-wood-key-tile {
+  padding: 5px 2px !important;
+  min-height: 28px !important;
+  font-size: 13px !important;
+}
+#kdPacksStudioModal .kd-bracket-picker-wrap {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+#kdPacksStudioModal .kd-bracket-intro {
+  padding: 5px 10px !important;
+  font-size: 12px !important;
+}
+#kdPacksStudioModal .kd-bracket-groups-scroll {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: 6px !important;
+  align-content: start !important;
+}
+#kdPacksStudioModal .kd-bracket-year-group {
+  padding: 5px 8px !important;
+}
+#kdPacksStudioModal .kd-bracket-card {
+  padding: 5px 8px !important;
 }
 
 </style>
@@ -26068,6 +26355,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         return id;
       }
     }
+    if (hitTestOpenBook(wx, wy)) return "openBook";
     if (hitTestNameTag(wx, wy)) return "nameTag";
     return null;
   }
@@ -26158,6 +26446,18 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     syncDynamicNameTagMetrics();
     Art.drawCubbyOverhangShadow(targetCtx, metrics);
     Art.drawDesktopSurface(targetCtx, metrics, insideLens);
+    if (litPropId === "openBook" && metrics && metrics.book) {
+      targetCtx.save();
+      const ob = metrics.book;
+      const glow = targetCtx.createRadialGradient(ob.cx, ob.cy, ob.w * 0.12, ob.cx, ob.cy, ob.w * 0.68);
+      glow.addColorStop(0, "rgba(255, 232, 132, 0.55)");
+      glow.addColorStop(1, "rgba(255, 214, 102, 0)");
+      targetCtx.fillStyle = glow;
+      targetCtx.beginPath();
+      targetCtx.ellipse(ob.cx, ob.cy, ob.w * 0.66, ob.h * 0.68, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
     Art.drawOpenStorybook(targetCtx, metrics, state);
     drawPropsInZone(targetCtx, "desk", litPropId, insideLens);
   }
@@ -26350,6 +26650,21 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
 
     if (!state.camera.zoomed && !state.glass.grabbed) {
+      if (hitTestRestingGlass(wpt.x, wpt.y)) {
+        const gPos = propToScreen(state.props.glassRest, metrics);
+        state.glass.grabbed = true;
+        state.glass.x = e.pointerType === "mouse" ? wpt.x : gPos.x;
+        state.glass.y = e.pointerType === "mouse" ? wpt.y : gPos.y - 24;
+        state.drag.active = true;
+        state.drag.kind = "glass";
+        state.drag.propId = "glassRest";
+        state.drag.justGrabbedFromRest = true;
+        state.drag.startX = pt.x;
+        state.drag.startY = pt.y;
+        state.drag.moved = false;
+        try { canvas.setPointerCapture(e.pointerId); } catch (_pcErr) {}
+        return;
+      }
       const hitProp = hitTestAnyProp(wpt.x, wpt.y);
       if (hitProp) {
         const pos = propToScreen(state.props[hitProp], metrics);
@@ -26422,11 +26737,13 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     const wasMoved = state.drag.moved;
     const dragKind = state.drag.kind;
     const draggedProp = state.drag.propId;
+    const justGrabbedFromRest = Boolean(state.drag.justGrabbedFromRest);
     const dxSwipe = pt.x - state.drag.startX;
 
     state.drag.active = false;
     state.drag.kind = null;
     state.drag.propId = null;
+    state.drag.justGrabbedFromRest = false;
 
     if (dragKind === "prop" && wasMoved) {
       if (draggedProp === "glassRest" || glassCollidesWithDeskProps(state.props.glassRest, state.props)) {
@@ -26458,14 +26775,17 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
 
     if (state.glass.grabbed) {
+      // If user simply tapped the resting Magnifying Glass to pick it up, keep it grabbed and ready to move!
+      if (justGrabbedFromRest && !wasMoved) {
+        return;
+      }
+
       const checkX = e.pointerType === "mouse" ? wpt.x : state.glass.x;
       const checkY = e.pointerType === "mouse" ? wpt.y : state.glass.y;
 
-      // When dragged, launch whatever is under the Magnifying Glass lens; when tapped while holding glass, check lens or tapped prop
-      const litDiscovery = getDiscoveryPropUnderPoint(checkX, checkY);
-      const rawDirectTap = wasMoved ? null : hitTestAnyProp(wpt.x, wpt.y);
-      const directProp = rawDirectTap === "glassRest" ? null : rawDirectTap;
-      const chosenProp = litDiscovery || directProp;
+      // STRICT MAGNIFYING GLASS RULE:
+      // Calculator, Book (both Open Book and Kids Library Book), Crayons, and gameBox ONLY open when the Magnifying Glass lens is actually OVER them!
+      const chosenProp = getDiscoveryPropUnderPoint(checkX, checkY);
 
       const releaseCleanly = function () {
         state.glass.grabbed = false;
@@ -26493,18 +26813,18 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         launchStudio("gamebox");
         return;
       }
-      if (chosenProp === "nameTag" || hitTestNameTag(wpt.x, wpt.y) || hitTestNameTag(checkX, checkY)) {
-        releaseCleanly();
-        openNameTagModal();
-        return;
-      }
-      if (hitTestOpenBook(wpt.x, wpt.y) || (e.pointerType === "mouse" && hitTestOpenBook(checkX, checkY))) {
+      if (chosenProp === "openBook") {
         releaseCleanly();
         zoomIntoBook();
         return;
       }
+      if (chosenProp === "nameTag") {
+        releaseCleanly();
+        openNameTagModal();
+        return;
+      }
 
-      state.props.glassRest = sanitizeGlassRestRecord(screenToPropRecord(wpt.x, wpt.y, metrics), state.props);
+      state.props.glassRest = sanitizeGlassRestRecord(screenToPropRecord(checkX, checkY, metrics), state.props);
       state.glass.grabbed = false;
       saveState();
       return;
@@ -26518,26 +26838,15 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       return;
     }
 
-    // ONLY the open book in the middle of the table opens directly on tap; all other desk items require the Magnifying Glass!
-    if (hitTestOpenBook(wpt.x, wpt.y)) {
-      const b = metrics.book;
-      const relX = (wpt.x - b.x) / b.w;
-      const relY = (wpt.y - b.y) / b.h;
-      if (relX < 0.13 && relY > 0.76 && state.bookSpread > 0) {
-        flipBookSpread(-1);
-        return;
-      }
-      if (relX > 0.87 && relY > 0.76 && state.bookSpread < 2) {
-        flipBookSpread(1);
-        return;
-      }
-      zoomIntoBook();
+    // Name Tag Tent can open directly on tap; Calculator, Book, Crayons, and gameBox STRICTLY require the Magnifying Glass!
+    if (hitTestNameTag(wpt.x, wpt.y)) {
+      openNameTagModal();
       return;
     }
 
-    const tappedProp = draggedProp || hitTestAnyProp(wpt.x, wpt.y);
+    const tappedProp = draggedProp || hitTestAnyProp(wpt.x, wpt.y) || (hitTestOpenBook(wpt.x, wpt.y) ? "openBook" : null);
     if (tappedProp && tappedProp !== "glassRest") {
-      state.glass.glintUntil = performance.now() + 900;
+      state.glass.glintUntil = performance.now() + 1050;
     }
   });
 
@@ -27412,7 +27721,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
           var sUrl = (r && r.active && r.active.scriptURL) || (r && r.installing && r.installing.scriptURL) || "";
-          if (sUrl.indexOf("v=60") === -1) {
+          if (sUrl.indexOf("v=62") === -1) {
             try { r.unregister(); } catch (_u) {}
           }
         });
@@ -33086,7 +33395,39 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     micCtrl.active = false;
   }
 
+  
+  function isPhantomSilenceTranscript(rawStr) {
+    const s = String(rawStr || "").trim();
+    if (!s) return true;
+    // Reject non-Latin script hallucinations from Whisper/STT on background noise
+    if (!/[A-Za-z0-9]/.test(s)) return true;
+    const norm = s.toLowerCase().replace(/[^a-z0-9'\s]/g, " ").replace(/\s+/g, " ").trim();
+    if (!norm) return true;
+    const PHANTOM_EXACT = new Set([
+      "you", "thank you", "thanks", "thank you very much", "thanks for watching",
+      "thank you for watching", "thank you so much", "bye", "bye bye", "goodbye",
+      "subtitles", "subtitles by", "amara", "mbc", "cbs", "bbc", "pbs",
+      "blank audio", "silence", "music", "applause", "laughter", "noise",
+      "background noise", "breathing", "sigh", "cough", "uh", "um", "hmm", "hm",
+      "mm", "mmm", "ah", "eh", "oh", "huh", "shh", "the", "a", "an", "so", "and"
+    ]);
+    if (PHANTOM_EXACT.has(norm)) return true;
+    if (/^(?:thank you for watching|thanks for watching|please subscribe|like and subscribe|subtitles by|transcribed by|captions by|copyright|all rights reserved|www\.|http)/i.test(norm)) {
+      return true;
+    }
+    if (/^\[.*\]$|^\(.*\)$|^\*.*\*$/.test(s)) return true;
+    return false;
+  }
+
   function deliverRecognizedAlternatives(alts) {
+    if (Array.isArray(alts)) {
+      alts = alts.map(function (a) { return String(a || "").trim(); }).filter(function (a) { return a && !isPhantomSilenceTranscript(a); });
+      if (!alts.length) {
+        micCtrl.pendingInterimAlts = null;
+        clearTimeout(micCtrl.interimSettleTimer);
+        return;
+      }
+    }
     if (!Array.isArray(alts) || !alts.length) return;
     clearTimeout(micCtrl.interimSettleTimer);
     micCtrl.interimSettleTimer = null;
@@ -33151,6 +33492,21 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     });
   }
 
+  let sharedVadAc = null;
+  function getSharedVadAudioContext() {
+    if (desk && typeof desk.getAudioContext === "function") {
+      const dac = desk.getAudioContext();
+      if (dac && dac.state !== "closed") return dac;
+    }
+    if (!sharedVadAc || sharedVadAc.state === "closed") {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        try { sharedVadAc = new AC(); } catch (_e) { sharedVadAc = null; }
+      }
+    }
+    return sharedVadAc;
+  }
+
   function spawnServerSttTurn() {
     if (micCtrl.active || micCtrl.serverSttActive) return;
     destroyCurrentRecognizer();
@@ -33190,43 +33546,62 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       micCtrl.mediaRecorder = mr;
       const chunks = [];
       let heardSpeech = false;
+      let voiceFrameCount = 0;
+      let peakRms = 0;
+      let noiseFloor = 0.011;
       let lastVoiceAt = performance.now();
       const startedAt = performance.now();
+      let vadSourceNode = null;
+      let vadAnalyser = null;
 
-      // Live RMS voice-activity & silence detector so clips finish 880ms after speech stops!
-      let vadCtx = null;
+      // Strict multi-frame human-voice detector (reuses 1 shared AudioContext, ignores startup click & room hiss!)
       try {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) {
-          vadCtx = new AC();
-          if (vadCtx.state === "suspended") { try { vadCtx.resume(); } catch (_vr) {} }
-          const src = vadCtx.createMediaStreamSource(stream);
-          const analyser = vadCtx.createAnalyser();
-          analyser.fftSize = 512;
-          src.connect(analyser);
-          const buf = new Uint8Array(analyser.fftSize);
+        const vadAc = getSharedVadAudioContext();
+        if (vadAc) {
+          if (vadAc.state === "suspended") { try { vadAc.resume(); } catch (_vr) {} }
+          vadSourceNode = vadAc.createMediaStreamSource(stream);
+          vadAnalyser = vadAc.createAnalyser();
+          vadAnalyser.fftSize = 512;
+          vadSourceNode.connect(vadAnalyser);
+          const buf = new Uint8Array(vadAnalyser.fftSize);
           const pollLevel = function () {
             if (micCtrl.mediaRecorder !== mr || mr.state !== "recording") return;
-            analyser.getByteTimeDomainData(buf);
+            const now = performance.now();
+            const elapsed = now - startedAt;
+            // Ignore first 210ms mic-open pop
+            if (elapsed < 210) {
+              micCtrl.mediaRafId = requestAnimationFrame(pollLevel);
+              return;
+            }
+            vadAnalyser.getByteTimeDomainData(buf);
             let sumSq = 0;
+            let peakAbs = 0;
             for (let i = 0; i < buf.length; i++) {
-              const d = (buf[i] - 128) / 128;
+              const d = Math.abs((buf[i] - 128) / 128);
               sumSq += d * d;
+              if (d > peakAbs) peakAbs = d;
             }
             const rms = Math.sqrt(sumSq / buf.length);
-            const now = performance.now();
-            if (rms > 0.012) {
-              if (!heardSpeech) {
+            if (!heardSpeech && rms < 0.028) {
+              noiseFloor = noiseFloor * 0.90 + rms * 0.10;
+            }
+            const voiceThresh = Math.max(0.036, Math.min(0.085, noiseFloor * 2.85));
+            if (rms > voiceThresh && peakAbs > 0.095) {
+              voiceFrameCount += 1;
+              if (rms > peakRms) peakRms = rms;
+              lastVoiceAt = now;
+              // Require >= 7 frames (~150ms+) of sustained real voice before marking speech!
+              if (!heardSpeech && voiceFrameCount >= 7) {
                 heardSpeech = true;
+                micCtrl.quietServerCycles = 0;
                 emitMicStatus("listening", "\uD83C\uDFA4 Hearing you...");
               }
-              lastVoiceAt = now;
             }
-            if (heardSpeech && (now - lastVoiceAt) > 880 && (now - startedAt) > 700) {
+            if (heardSpeech && (now - lastVoiceAt) > 920 && elapsed > 850) {
               try { if (mr.state === "recording") mr.stop(); } catch (_st) {}
               return;
             }
-            if (!heardSpeech && (now - startedAt) > 3600) {
+            if (!heardSpeech && elapsed > 5600) {
               try { if (mr.state === "recording") mr.stop(); } catch (_st2) {}
               return;
             }
@@ -33235,7 +33610,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           micCtrl.mediaRafId = requestAnimationFrame(pollLevel);
         }
       } catch (_vadErr) {
-        heardSpeech = true;
+        heardSpeech = false;
       }
 
       mr.ondataavailable = function (ev) {
@@ -33243,19 +33618,27 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       };
 
       mr.onstop = async function () {
-        if (vadCtx) { try { vadCtx.close(); } catch (_c) {} vadCtx = null; }
+        if (vadSourceNode) { try { vadSourceNode.disconnect(); } catch (_d1) {} vadSourceNode = null; }
+        if (vadAnalyser) { try { vadAnalyser.disconnect(); } catch (_d2) {} vadAnalyser = null; }
         const recMime = (mr && mr.mimeType) || chosenMime || "audio/mp4";
         teardownServerSttRecorder();
         micCtrl.active = false;
 
         if (micCtrl.mode === "idle" || micCtrl.pausedByButton || puppet.speaking) return;
 
-        if (!chunks.length || !heardSpeech) {
-          if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton) {
-            scheduleFreshTurn(120);
+        // NEVER send silent or room-hiss clips to STT!
+        if (!chunks.length || !heardSpeech || voiceFrameCount < 7 || peakRms < 0.036) {
+          micCtrl.quietServerCycles = (micCtrl.quietServerCycles || 0) + 1;
+          if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton && micCtrl.quietServerCycles < 2) {
+            scheduleFreshTurn(220);
           } else {
-            const wasOnceEmpty = (micCtrl.mode === "once");
-            if (wasOnceEmpty) micCtrl.mode = "idle";
+            // After ~11s of complete silence, rest cleanly at Tap to Talk instead of thrashing iOS audio forever!
+            micCtrl.quietServerCycles = 0;
+            if (micCtrl.persistentStream) {
+              try { micCtrl.persistentStream.getAudioTracks().forEach(function (t) { t.enabled = false; }); } catch (_p0) {}
+            }
+            if (micCtrl.mode === "once") micCtrl.mode = "idle";
+            else micCtrl.pausedByButton = true;
             emitMicStatus("idle", "\uD83C\uDFA4 Tap to Talk");
           }
           return;
@@ -33264,6 +33647,10 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         emitMicStatus("listening", "\uD83C\uDFA4 Understanding...");
         try {
           const blob = new Blob(chunks, { type: recMime });
+          if (blob.size < 900) {
+            emitMicStatus("idle", "\uD83C\uDFA4 Tap to Talk");
+            return;
+          }
           const b64 = await blobToBase64(blob);
           const resp = await fetch("/api/kids/stt", {
             method: "POST",
@@ -33271,22 +33658,23 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
             body: JSON.stringify({
               audioBase64: b64,
               mimeType: recMime,
-              hint: micCtrl.sttHint || ""
+              hint: ""
             })
           });
           const data = resp.ok ? await resp.json().catch(function () { return null; }) : null;
           const tx = String((data && data.transcript) || "").trim();
-          if (tx) {
+          if (tx && !isPhantomSilenceTranscript(tx)) {
+            micCtrl.quietServerCycles = 0;
             deliverRecognizedAlternatives([tx]);
             if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !puppet.speaking) {
-              scheduleFreshTurn(160);
+              scheduleFreshTurn(220);
             }
             return;
           }
         } catch (_sttErr) {}
 
-        if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !puppet.speaking) {
-          scheduleFreshTurn(240);
+        if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !puppet.speaking && (micCtrl.quietServerCycles || 0) < 2) {
+          scheduleFreshTurn(320);
         } else {
           if (micCtrl.mode === "once") micCtrl.mode = "idle";
           emitMicStatus("idle", "\uD83C\uDFA4 Tap to Talk");
@@ -33296,7 +33684,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       mr.start();
       micCtrl.mediaStopTimer = setTimeout(function () {
         try { if (mr.state === "recording") mr.stop(); } catch (_e) {}
-      }, 6500);
+      }, 6800);
     }).catch(function () {
       teardownServerSttRecorder();
       micCtrl.active = false;
@@ -33467,11 +33855,11 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
 
         // iOS Safari post-speech recovery: after `<audio>` playback finishes, iOS CoreAudio can briefly reject gestureless SR.start()
         // with `not-allowed` / `audio-capture` / `service-not-allowed` even when mic permission is ALREADY granted!
-        if ((err === "not-allowed" || err === "audio-capture") && alreadyPermitted && micCtrl.mode === "continuous_turns" && (micCtrl.postSpeechSrRetries || 0) < 1) {
+        if ((err === "not-allowed" || err === "audio-capture") && alreadyPermitted && micCtrl.mode === "continuous_turns" && (micCtrl.postSpeechSrRetries || 0) < 2) {
           micCtrl.postSpeechSrRetries = (micCtrl.postSpeechSrRetries || 0) + 1;
           micCtrl.rec = null;
           prepareMicAudioSession();
-          scheduleFreshTurn(340);
+          scheduleFreshTurn(520);
           return;
         }
 
@@ -33686,6 +34074,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       }
       micCtrl.mutedByUser = false;
       micCtrl.pausedByButton = false;
+    micCtrl.quietServerCycles = 0;
       micCtrl.thinkingHold = false;
       micCtrl.postSpeechSrRetries = 0;
       micCtrl.rapidFailCount = 0;
@@ -33738,6 +34127,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       }
       micCtrl.mutedByUser = false;
       micCtrl.pausedByButton = false;
+    micCtrl.quietServerCycles = 0;
       micCtrl.mode = "once";
       micCtrl.onResultCb = o.onResult || null;
       micCtrl.onInterimCb = o.onInterim || null;
@@ -33770,6 +34160,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     stop: function () {
       micCtrl.mode = "idle";
       micCtrl.pausedByButton = false;
+    micCtrl.quietServerCycles = 0;
       micCtrl.thinkingHold = false;
       micCtrl.keepInitialGreetingRec = false;
       micCtrl.onResultCb = null;
@@ -43720,7 +44111,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         }
 
         if (hwState.activeTab === "calc") {
-          handleSpontaneousOpenQuestion(primarySaid, 1);
+          if (Brain && typeof Brain.looksLikeOpenQuestion === "function" && Brain.looksLikeOpenQuestion(primarySaid)) {
+            handleSpontaneousOpenQuestion(primarySaid, 1);
+          }
           return;
         }
 
@@ -59619,25 +60012,31 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         bmState.paidUnlockErr = "";
         renderOpenBookWizardStage();
 
-        const runAuthFetch = function () {
+        const runAuthFetch = function (overrideMethod) {
+          const activeMethod = overrideMethod || methodToUse;
           return fetch("/api/kids/authorize-spend", {
             method: "POST",
-            headers: buildAuthHeaders(tok),
+            headers: buildAuthHeaders(getAuthBearerToken() || tok),
             body: JSON.stringify({
               action: "book_unlock",
               tier: bmState.paidTier,
-              method: methodToUse,
-              explicitSpendMethod: true,
+              method: activeMethod,
+              explicitSpendMethod: !overrideMethod && activeMethod !== "creator_bypass",
               fallbackMethod: hasMatchingPass ? "prepaid_pass" : (bmState.promoPassActive ? "promo_code" : "voice_credits"),
               simulateCustomerView: isCustomerSimulationOn(),
               email: getSignedInEmail(),
               creditCost: chargeAmount,
               previousSpendPassToken: validExisting ? (bmState.spendPassToken || "") : "",
               promoPassToken: bmState.promoPassToken || "",
-              promoCode: methodToUse === "promo_code" ? (bmState.promoSavedCode || "") : "",
-              token: tok
+              promoCode: activeMethod === "promo_code" ? (bmState.promoSavedCode || "") : "",
+              token: getAuthBearerToken() || tok
             })
-          }).then(function (r) { return r.json().catch(function () { return null; }); });
+          }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (firstRes) {
+            if ((!firstRes || !firstRes.ok) && !overrideMethod && isMaster && activeMethod !== "creator_bypass") {
+              return runAuthFetch("creator_bypass");
+            }
+            return firstRes;
+          });
         };
 
         const syncAndAuthorize = (methodToUse === "voice_credits" && window.KidsDeskAuth && typeof window.KidsDeskAuth.pullSyncNow === "function")
@@ -63946,7 +64345,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       return Boolean(el && !el.classList.contains("hidden"));
     };
     if (checkOpen("orbFaceModal")) return "orbeditor";
-    if (checkOpen("kdPacksModal")) return "packs";
+    if (checkOpen("kdPacksStudioModal") || checkOpen("kdPacksModal")) return "packs";
     if (checkOpen("freeDrawModal")) return "freedraw";
     if (checkOpen("bookshelfModal")) return "bookshelf";
     if (checkOpen("bookMakerModal")) return "bookmaker";
@@ -64560,7 +64959,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           alts = sh.cleanAlts;
         }
         const top = String((alts && alts[0]) || "").trim();
-        if (!top) {
+        const topClean = top.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+        if (!top || !topClean || /^(uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|thank you|thanks|bye|you)$/.test(topClean)) {
           armSpotlightFollowupIdleTimer(18000);
           return;
         }
@@ -71386,7 +71786,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       containerEl.innerHTML =
         '<div class="kd-free-board-shell">' +
           '<div class="kd-free-board-top">' +
-            '<span class="kd-map-cue-pill clickable-now">&#127908; Spell Out Loud OR Tap Wooden Letter Tiles!</span>' +
+            '<span class="kd-map-cue-pill">&#127908; Spell or Tap Letters</span>' +
             '<div style="display:flex;gap:5px;">' +
               '<button type="button" id="kdSpHearWordBtn" class="studio-action-pill">&#128266; Word</button>' +
               '<button type="button" id="kdSpHearSentBtn" class="studio-action-pill">&#128214; Sentence</button>' +
@@ -71538,39 +71938,35 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       if (st.exploreClock) {
         rightPaneHtml =
           '<div class="kd-clk-side-card">' +
-            '<strong>&#128269; Free-Spin Clock Explorer</strong>' +
-            '<p>Drag the <span style="color:#b91c1c;font-weight:900;">short red hour hand</span> or <span style="color:#1d4ed8;font-weight:900;">long blue minute hand</span> anywhere around the dial!</p>' +
             '<div id="kdClkExploreReadout" class="kd-clk-live-badge">' + escapeHtml(formatDigitalClock(shownH, shownM) + "  \u2022  " + formatSpokenClockPhrase(shownH, shownM, true)) + '</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-              '<button type="button" id="kdClkSpeakExploreBtn" class="primary-forest-btn">&#128266; ' + escapeHtml((window.kidsDesk && window.kidsDesk.getCompanionName && window.kidsDesk.getCompanionName()) || "Orbie") + ' Tell This Time</button>' +
-              '<button type="button" id="kdClkBackToQuizBtn" class="studio-action-pill gold">&#127908; Back to Game</button>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">' +
+              '<button type="button" id="kdClkSpeakExploreBtn" class="primary-forest-btn" style="padding:7px 12px;font-size:13px;">&#128266; Hear Time</button>' +
+              '<button type="button" id="kdClkBackToQuizBtn" class="studio-action-pill gold">&#127908; Clock Game</button>' +
             '</div>' +
           '</div>';
       } else if (q.clockAction === "set_clock") {
-        var stepLbl = (q.snapStep === 1) ? "1 min" : "5 min";
+        var stepLbl = (q.snapStep === 1) ? "1m" : "5m";
         rightPaneHtml =
           '<div class="kd-clk-side-card">' +
             '<div class="kd-clk-hand-legend">' +
-              '<span class="hr-leg">&#9644; Short Red = <strong>Hour</strong></span>' +
-              '<span class="mn-leg">&#9473;&#9473; Long Blue = <strong>Minutes</strong></span>' +
+              '<span class="hr-leg">&#9644; Red = <strong>Hour</strong></span>' +
+              '<span class="mn-leg">&#9473;&#9473; Blue = <strong>Minutes</strong></span>' +
             '</div>' +
-            '<p class="kd-clk-inst">Drag either hand on the clock face (or tap buttons below) to match what ' + escapeHtml((window.kidsDesk && window.kidsDesk.getCompanionName && window.kidsDesk.getCompanionName()) || "Orbie") + ' asked!</p>' +
             '<div class="kd-clk-steppers-grid">' +
-              '<div class="kd-clk-stepper-box"><span>Red Hour Hand</span><div><button type="button" id="kdClkHrMinus" class="studio-action-pill">&minus;1 Hr</button><button type="button" id="kdClkHrPlus" class="studio-action-pill">+1 Hr</button></div></div>' +
-              '<div class="kd-clk-stepper-box"><span>Blue Minute Hand</span><div><button type="button" id="kdClkMinMinus" class="studio-action-pill">&minus;' + stepLbl + '</button><button type="button" id="kdClkMinPlus" class="studio-action-pill">+' + stepLbl + '</button></div></div>' +
+              '<div class="kd-clk-stepper-box"><span>Red Hour</span><div><button type="button" id="kdClkHrMinus" class="studio-action-pill">&minus;1h</button><button type="button" id="kdClkHrPlus" class="studio-action-pill">+1h</button></div></div>' +
+              '<div class="kd-clk-stepper-box"><span>Blue Min</span><div><button type="button" id="kdClkMinMinus" class="studio-action-pill">&minus;' + stepLbl + '</button><button type="button" id="kdClkMinPlus" class="studio-action-pill">+' + stepLbl + '</button></div></div>' +
             '</div>' +
-            '<button type="button" id="kdClkCheckDialsBtn" class="primary-forest-btn kd-clk-submit-btn">&#10004; Check My Clock (or say "Done")</button>' +
+            '<button type="button" id="kdClkCheckDialsBtn" class="primary-forest-btn kd-clk-submit-btn" style="padding:7px 12px;font-size:13.5px;">&#10004; Check My Clock</button>' +
           '</div>';
       } else {
         var tiles = Array.isArray(q.tiles) ? q.tiles : [];
         rightPaneHtml =
           '<div class="kd-clk-side-card">' +
             '<div class="kd-clk-hand-legend">' +
-              '<span class="hr-leg">&#9644; Short Red = <strong>Hour</strong></span>' +
-              '<span class="mn-leg">&#9473;&#9473; Long Blue = <strong>Minutes</strong></span>' +
+              '<span class="hr-leg">&#9644; Red = <strong>Hour</strong></span>' +
+              '<span class="mn-leg">&#9473;&#9473; Blue = <strong>Minutes</strong></span>' +
             '</div>' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><p class="kd-clk-inst" style="margin:0;">&#127908; <strong>Say the time out loud</strong> — or check the matching box below:</p><button type="button" class="kd-mc-read-answers-btn" data-fpe-read-all="1">&#128266; Read Answers</button></div>' +
-            '<div class="kd-checkbox-choices-grid">' +
+            '<div class="kd-checkbox-choices-grid kd-clk-two-by-two">' +
               tiles.map(function (tVal) {
                 return (
                   '<button type="button" class="kd-checkbox-choice-row" data-choice-val="' + escapeHtml(tVal) + '" role="checkbox" aria-checked="false">' +
@@ -71590,7 +71986,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
               '<button type="button" id="kdClkModeQuizBtn" class="seg-btn' + (!st.exploreClock ? " active" : "") + '">&#127908; Clock Game</button>' +
               '<button type="button" id="kdClkModeExploreBtn" class="seg-btn' + (st.exploreClock ? " active" : "") + '">&#128269; Free-Spin Clock</button>' +
             '</div>' +
-            '<button type="button" id="kdClkToggle5RingBtn" class="studio-action-pill' + (showRing ? " active" : "") + '">' + (showRing ? "\u2714 5-Min Ring On" : "Show 5-Min Helper Ring") + '</button>' +
+            '<button type="button" id="kdClkToggle5RingBtn" class="studio-action-pill' + (showRing ? " active" : "") + '">' + (showRing ? "\u2714 5-Min Ring" : "5-Min Ring") + '</button>' +
           '</div>' +
           '<div class="kd-clock-main-split">' +
             '<div class="kd-clock-face-wrap">' + buildClockFaceSvgHtml(shownH, shownM, isSetMode, showRing) + '</div>' +
@@ -71782,7 +72178,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           var dotsA = "", dotsB = "";
           for (var ia = 0; ia < q.a; ia++) dotsA += '<span class="kd-math-dot col-a"></span>';
           for (var ib = 0; ib < q.b; ib++) dotsB += '<span class="kd-math-dot col-b"></span>';
-          visualHtml = '<div class="kd-chalk-eq">' + escapeHtml(q.equationDisplay) + '</div><div class="kd-dots-group-row"><div class="kd-dot-cluster">' + dotsA + '</div><strong class="kd-op-mid">+</strong><div class="kd-dot-cluster">' + dotsB + '</div></div>';
+          var clusterA = q.a > 0 ? ('<div class="kd-dot-cluster">' + dotsA + '</div>') : '<span class="kd-zero-dot-lbl">0</span>';
+          var clusterB = q.b > 0 ? ('<div class="kd-dot-cluster">' + dotsB + '</div>') : '<span class="kd-zero-dot-lbl">0</span>';
+          visualHtml = '<div class="kd-chalk-eq">' + escapeHtml(q.equationDisplay) + '</div><div class="kd-dots-group-row">' + clusterA + '<strong class="kd-op-mid">+</strong>' + clusterB + '</div>';
         } else if (q.visualKind === "counters_sub" && q.a <= 20) {
           var dotsS = "";
           for (var is = 0; is < q.a; is++) dotsS += '<span class="kd-math-dot col-a' + (is >= (q.a - q.b) ? " is-crossed" : "") + '"></span>';
@@ -71807,15 +72205,10 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       var tiles = Array.isArray(q.tiles) ? q.tiles : [];
       containerEl.innerHTML =
         '<div class="kd-free-board-shell">' +
-          (q.stageKind === "science_board" ? '' : (
-            '<div class="kd-free-board-top">' +
-              (packId === "free-letter-rec"
-                ? '<div class="seg-pill-group"><button type="button" class="seg-btn active">&#127908; Quiz</button><button type="button" id="kdLrToExp" class="seg-btn">&#128269; Explore Aa\u2013Zz</button></div>'
-                : '<span class="kd-map-cue-pill clickable-now">&#128070; Tap Answer Tile OR Speak Out Loud!</span>') +
-            '</div>'
-          )) +
+          (packId === "free-letter-rec"
+            ? '<div class="kd-free-board-top"><div class="seg-pill-group"><button type="button" class="seg-btn active">&#127908; Quiz</button><button type="button" id="kdLrToExp" class="seg-btn">&#128269; Explore Aa\u2013Zz</button></div></div>'
+            : '') +
           '<div class="kd-chalkboard-well' + (q.stageKind === "science_board" ? ' is-science-compact' : '') + '">' + visualHtml + '</div>' +
-          (q.stageKind !== "letter_rec" && tiles.length >= 2 ? '<div class="kd-mc-read-all-row"><button type="button" class="kd-mc-read-answers-btn" data-fpe-read-all="1">&#128266; Read Answers</button></div>' : '') +
           '<div class="kd-choice-tiles-grid cols-' + ((tiles.length >= 5 || (q.stageKind === "science_board" && tiles.length === 3)) ? "3" : "2") + '">' +
             tiles.map(function (tVal) {
               var showSpk = (q.stageKind === "science_board" || String(tVal || "").length >= 4);
@@ -73222,9 +73615,11 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     var rwBtn = document.getElementById("kdPacksRewardsBtn");
     var desk = window.kidsDesk;
     if (pill && desk) {
+      var hideInLesson = (prState.view === "lesson" || prState.view === "quest_done");
+      pill.classList.toggle("hidden", Boolean(hideInLesson));
       var allAcc = desk.isMasterAllAccess && desk.isMasterAllAccess();
       var creds = desk.getVoiceCredits ? desk.getVoiceCredits() : 0;
-      pill.textContent = allAcc ? ("All-Access \u2022 " + creds + " Cr") : (creds + " Credits");
+      pill.textContent = allAcc ? ("All-Access \u2022 " + creds + " Cr") : (creds + " Cr");
     }
     if (rwBtn && window.KidsDeskRewards) {
       rwBtn.innerHTML = "\uD83D\uDCCB \u2B50 " + window.KidsDeskRewards.getPoints();
@@ -73655,7 +74050,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     if (!prState.questGoal || prState.questGoal <= 0) {
       return "\u2714 " + prState.sessionCorrect + " \u2022 \u221E Free Play";
     }
-    return "Quest " + Math.min(prState.questGoal, prState.questAnswered + 1) + " / " + prState.questGoal + "  (\u2714 " + prState.sessionCorrect + ")";
+    return "Q " + Math.min(prState.questGoal, prState.questAnswered + 1) + "/" + prState.questGoal + " (\u2714 " + prState.sessionCorrect + ")";
   }
 
   function showFullOrbOverlay(captionStr) {
@@ -73721,7 +74116,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     if (isFreeLesson) {
       topCenterEl.innerHTML =
         '<button type="button" id="kdSwitchFreeBracketBtn" class="studio-action-pill gold">' +
-          (meta.id === "free-spelling" ? "&#9998; Pick Words A\u2013Z" : "&#127898; Levels &amp; Mode") +
+          (meta.id === "free-spelling" ? "&#9998; Words" : "&#127898; Levels") +
         '</button>' +
         '<div class="popover-anchor">' +
           '<button type="button" id="kdPacksLessonOptsBtn" class="studio-action-pill">&#127919; ' + qGoalLbl + ' &#9662;</button>' +
@@ -73801,13 +74196,13 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         '<div id="kdPackWorkspaceStage" class="kd-full-workspace-stage faded-out">' +
           '<div class="kd-workspace-status-bar">' +
             '<div class="kd-ws-left-pills">' +
-              '<span id="kdPackTierTag" class="bs-quiz-badge">' + escapeHtml(tierBadgeNames[prState.currentTier] || "Ages 7\u20139") + '</span>' +
-              '<span id="kdPackModeTag" class="kd-qmode-tag">Speak or Check</span>' +
+              '<span id="kdPackTierTag" class="bs-quiz-badge hidden">' + escapeHtml(tierBadgeNames[prState.currentTier] || "Ages 7\u20139") + '</span>' +
               '<span class="kd-lesson-score-pill" id="kdPackScoreLbl">' + escapeHtml(formatQuestProgressLabel()) + '</span>' +
             '</div>' +
             '<div class="kd-ws-right-pills">' +
-              '<button type="button" id="kdPackMicBadge" class="hw-mic-pill kd-clickable-mic-btn" title="Tap to Wake or Pause Microphone">&#127908; Listening Ready</button>' +
+              '<button type="button" id="kdPackMicBadge" class="hw-mic-pill kd-clickable-mic-btn" title="Tap to Wake or Pause Microphone">&#127908; Talk</button>' +
               '<button type="button" id="kdPackRepeatBtn" class="studio-action-pill">&#128266; Repeat</button>' +
+              '<button type="button" id="kdPackTopReadChoicesBtn" class="studio-action-pill hidden">&#128266; Answers</button>' +
               '<button type="button" id="kdPackHintBtn" class="studio-action-pill gold">&#128161; Hint</button>' +
               '<button type="button" id="kdPackSkipBtn" class="studio-action-pill">Next &#8594;</button>' +
             '</div>' +
@@ -73890,6 +74285,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       });
     }
 
+    var topReadAnsBtn = document.getElementById("kdPackTopReadChoicesBtn");
+    if (topReadAnsBtn) topReadAnsBtn.addEventListener("click", function () { speakCurrentPackChoicesOnDemand(); });
+    syncCreditsHeaderPill();
     document.getElementById("kdPackRepeatBtn").addEventListener("click", function () {
       if (prState.currentQ) speakWithFullOrbAndFadeToListen(prState.currentQ.q, prState.currentQ.q);
     });
@@ -74064,7 +74462,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     var visEl = document.getElementById("kdPackVisualSlot");
     var tierNames = { 1: "Ages 4\u20136", 2: (isOlderKidsOnlyPack(prState.activePackMeta) ? "Ages 8\u20139" : "Ages 7\u20139"), 3: "Ages 10\u201314" };
     var cardChoices = (!prState.stageCtrl && Array.isArray(q.choices) && q.choices.length) ? q.choices : null;
-    var activeMcList = cardChoices || ((!q.isSpellingQ && Array.isArray(q.tiles) && q.tiles.length >= 2) ? q.tiles : null);
+    var activeMcList = cardChoices || ((!q.isSpellingQ && q.stageKind !== "letter_rec" && Array.isArray(q.tiles) && q.tiles.length >= 2) ? q.tiles : null);
+    var topAnsBtn = document.getElementById("kdPackTopReadChoicesBtn");
+    if (topAnsBtn) topAnsBtn.classList.toggle("hidden", !activeMcList);
     var cleanQuestionOnly = activeMcList ? stripTrailingMcChoicesFromQuestion(q.q, activeMcList) : q.q;
     q._cleanQuestionOnly = cleanQuestionOnly;
 
@@ -74102,7 +74502,6 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       if (cardChoices) {
         choicesEl.classList.remove("hidden");
         choicesEl.innerHTML =
-          '<div class="kd-mc-read-all-row" style="grid-column:1 / -1;"><button type="button" class="kd-mc-read-answers-btn" id="kdPackReadChoicesBtn">&#128266; Read Answers</button></div>' +
           cardChoices.map(function (cText) {
           return (
             '<button type="button" class="kd-checkbox-choice-row" data-card-choice="' + escapeHtml(cText) + '" role="checkbox" aria-checked="false">' +
@@ -74167,7 +74566,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     var desk = window.kidsDesk;
     var micBadge = document.getElementById("kdPackMicBadge");
     if (micBadge) {
-      micBadge.textContent = "\uD83D\uDD0A " + ((desk && desk.getCompanionName && desk.getCompanionName()) || "Orbie") + " Speaking...";
+      micBadge.textContent = "\uD83D\uDD0A Speaking...";
       micBadge.classList.remove("listening");
     }
 
@@ -74301,10 +74700,10 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       return "Let's set the hands together: " + (qObj.echoComplete ? qObj.echoComplete.replace(/^[^.!?]{2,34}[—!]\s*/, "") : ("the target time is " + qObj.correctTile + "."));
     }
     if (attemptNum === 1) {
-      return (clean ? ("Interesting thought with \"" + clean + "\"! ") : "") + qObj.hint;
+      return "Close try! " + qObj.hint;
     }
     var coreTruth = qObj.echoComplete ? qObj.echoComplete.replace(/^[^.!?]{2,34}[—!]\s*/, "") : ("The answer is " + ((qObj.accept && qObj.accept[0]) || "") + ".");
-    return (clean ? ("You tried \"" + clean + "\"—here is how it works: ") : "Here is the key idea: ") + coreTruth;
+    return "Let's check it together: " + coreTruth;
   }
 
   function isLikelyCuriosityQuestionForPack(rawSaid, cleanAlts, qObj) {
@@ -74643,6 +75042,10 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         var cleanAlts = filtered.cleanAlts || [];
         var primary = String(filtered.primary || "").trim();
         if (!primary || !prState.currentQ) return;
+        var normNoise = primary.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+        if (!normNoise || /^(uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|okay|ok|wait|hold on|thank you|thanks|bye|you|the|a|an|so)$/.test(normNoise)) {
+          return;
+        }
 
         var low = primary.toLowerCase();
         if (/\b(back to desk|wooden desk|go home)\b/.test(low)) { closePacksStudio(); return; }
