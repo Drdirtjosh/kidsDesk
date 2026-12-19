@@ -86,6 +86,9 @@ const FREE_AI_SPEAKERS = new Set([
 ]);
 
 const ORBIE_ELEVENLABS_VOICE_ID = "KCQ1wApH6YWfIiTbVTjf";
+const ELEVENLABS_ENGLISH_FLASH_MODEL = "eleven_flash_v2";
+const ELEVENLABS_ENGLISH_TURBO_MODEL = "eleven_turbo_v2";
+const ELEVENLABS_TUNED_VOICE_SETTINGS = { stability: 0.50, similarity_boost: 0.80 };
 const MASTER_CREATOR_EMAIL = "joshtheworstdad@gmail.com";
 const MASTER_CREATOR_ALT_EMAIL = "joshthebestdad@gmail.com";
 function isMasterCreatorEmail(em) {
@@ -514,7 +517,7 @@ async function isKidsDeskWalletGuardTripped(env) {
     const imgCalls = Number(m.geminiImageCalls || 0);
     const txtCalls = Number(m.geminiTextCalls != null ? m.geminiTextCalls : Math.max(0, Number(m.geminiCalls || 0) - imgCalls));
     const estUsd =
-      (Number(m.elevenLabsChars || 0) * 0.00004) +
+      (Number(m.elevenLabsChars || 0) * 0.00002) +
       (imgCalls * 0.040) +
       (txtCalls * 0.0012) +
       (Math.max(0, Number(m.hereCalls || 0) - 8000) * 0.0005);
@@ -1573,122 +1576,349 @@ async function handleFreeTTS(request, env, ctx) {
   }
 }
 
-async function handleElevenLabsOrCachedTTS(request, env, ctx) {
-  const body = await request.json().catch(() => ({}));
-  const text = cleanSpeechInput(body.text);
-  if (!text) return jsonResponse({ error: "Missing text." }, 400);
-
-  const rawRequested = String(body.voiceId || "").trim();
-  // Default Orbie always uses Original Free Voice ("luna" via Deepgram Aura-2) at $0.00 ElevenLabs cost!
-  if (!rawRequested || rawRequested === "cf_luna" || rawRequested === "luna" || rawRequested === "el_orbie" || rawRequested === ORBIE_ELEVENLABS_VOICE_ID) {
-    const freeProxyReq = new Request(request.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, speaker: "luna", voiceId: "cf_luna" })
-    });
-    return handleFreeTTS(freeProxyReq, env, ctx);
+function resolveRequestedElevenLabsVoiceId(rawVoiceId) {
+  const s = String(rawVoiceId || "").trim();
+  if (!s || s === "cf_luna" || s === "luna" || s === "el_orbie" || s === ORBIE_ELEVENLABS_VOICE_ID) {
+    return ORBIE_ELEVENLABS_VOICE_ID;
   }
-  const requestedVoice = rawRequested.replace(/^custom_el_/, "");
+  const stripped = s.replace(/^custom_el_/, "").trim();
+  if (!stripped || stripped === "cf_luna" || stripped === "luna" || stripped === "el_orbie") {
+    return ORBIE_ELEVENLABS_VOICE_ID;
+  }
+  return stripped;
+}
+
+function normalizeDictionaryWordKey(normText) {
+  const cleaned = String(normText || "").toLowerCase().replace(/^[\s"'.,!?;:()\-]+|[\s"'.,!?;:()\-]+$/g, "");
+  if (/^[a-z0-9][a-z0-9'\-]{0,29}$/.test(cleaned) && cleaned.indexOf(" ") === -1) {
+    return cleaned;
+  }
+  return "";
+}
+
+function packBufToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText, rawVoiceId, opts) {
+  const options = opts || {};
+  const text = cleanSpeechInput(rawText);
+  if (!text) return { ok: false, status: 400, error: "Missing text." };
+
+  const requestedVoice = resolveRequestedElevenLabsVoiceId(rawVoiceId);
   const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
-  const hash = await sha256Hex(`v4-book-hd|el|${requestedVoice}|${normText}`);
-  const r2AudioKey = `tts/v4-book-hd/el/${requestedVoice}/${hash}.mp3`;
+  const dictWord = normalizeDictionaryWordKey(normText);
+  const hash = await sha256Hex(`v67-el-flash2|${requestedVoice}|${normText}`);
+  const legacyHash = await sha256Hex(`v4-book-hd|el|${requestedVoice}|${normText}`);
+
+  const r2DictWordKey = dictWord ? `orbie-offline-packs/words/${requestedVoice}/${dictWord}.mp3` : "";
+  const r2PackPhraseKey = `orbie-offline-packs/phrases/${requestedVoice}/${hash}.mp3`;
+  const r2LegacyAudioKey = `tts/v4-book-hd/el/${requestedVoice}/${legacyHash}.mp3`;
   const r2WordsKey = `tts/v4-book-hd/el/${requestedVoice}/${hash}.words.json`;
 
   const edgeCache = getEdgeCacheObj();
-  const cacheUrl = new URL(request.url);
-  cacheUrl.pathname = `/tts-cache/v4/el/${encodeURIComponent(requestedVoice)}/${hash}`;
+  const cacheUrl = new URL(requestOriginUrl || "https://thekidsdesk.cryptobotman.workers.dev/");
+  cacheUrl.pathname = `/tts-cache/v67/el/${encodeURIComponent(requestedVoice)}/${dictWord ? ("w-" + encodeURIComponent(dictWord)) : hash}`;
   const cacheReq = new Request(cacheUrl.toString(), { method: "GET" });
 
-  if (edgeCache) {
+  if (edgeCache && !options.skipEdge) {
     const edgeHit = await edgeCache.match(cacheReq).catch(() => null);
     if (edgeHit && edgeHit.ok) {
-      const h = new Headers(edgeHit.headers);
-      h.set("Access-Control-Allow-Origin", "*");
-      h.set("X-WithYou-Cache", "HIT-EDGE");
-      return new Response(edgeHit.body, { status: 200, headers: h });
+      const buf = await edgeHit.arrayBuffer();
+      if (buf && buf.byteLength > 120) {
+        return { ok: true, buf, cacheState: "HIT-EDGE", cached: true, voiceId: requestedVoice, dictWord, hash };
+      }
     }
   }
 
   const r2 = getR2(env);
   if (r2) {
-    try {
-      const hit = await r2.get(r2AudioKey);
-      if (hit && hit.body) {
-        const buf = await new Response(hit.body).arrayBuffer();
-        const mTask = bumpKidsDeskHqMetrics(env, { cachedPlays: 1 });
-        if (ctx && ctx.waitUntil) ctx.waitUntil(mTask);
-        const resp = new Response(buf, {
-          status: 200,
-          headers: corsHeaders({
-            "Content-Type": "audio/mpeg",
-            "Cache-Control": "public, max-age=31536000, immutable",
-            "X-WithYou-Cache": "HIT-R2",
-            "X-WithYou-Minutes-Charged": "0"
-          })
-        });
-        if (edgeCache && ctx && ctx.waitUntil) ctx.waitUntil(edgeCache.put(cacheReq, resp.clone()).catch(() => {}));
-        return resp;
-      }
-    } catch (_) {}
+    const candidateKeys = [r2DictWordKey, r2PackPhraseKey, r2LegacyAudioKey].filter(Boolean);
+    for (let ki = 0; ki < candidateKeys.length; ki++) {
+      try {
+        const hit = await r2.get(candidateKeys[ki]);
+        if (hit && hit.body) {
+          const buf = await new Response(hit.body).arrayBuffer();
+          if (buf && buf.byteLength > 120) {
+            if (r2DictWordKey && candidateKeys[ki] !== r2DictWordKey) {
+              const copyWord = r2.put(r2DictWordKey, buf, { httpMetadata: { contentType: "audio/mpeg" } }).catch(() => {});
+              if (ctx && ctx.waitUntil) ctx.waitUntil(copyWord);
+            }
+            const mTask = bumpKidsDeskHqMetrics(env, { cachedPlays: 1 });
+            if (ctx && ctx.waitUntil) ctx.waitUntil(mTask);
+            if (edgeCache && !options.skipEdge) {
+              const cacheResp = new Response(buf.slice(0), {
+                status: 200,
+                headers: corsHeaders({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" })
+              });
+              const ep = edgeCache.put(cacheReq, cacheResp).catch(() => {});
+              if (ctx && ctx.waitUntil) ctx.waitUntil(ep);
+            }
+            return { ok: true, buf, cacheState: "HIT-R2", cached: true, voiceId: requestedVoice, dictWord, hash };
+          }
+        }
+      } catch (_) {}
+    }
   }
 
-  const ttsCap = await checkAndIncrementRateCap(env, request, body, "uncached_tts_daily", 180, "daily");
-  if (!ttsCap.allowed) {
-    return jsonResponse({ error: ttsCap.reason || "Daily voice synthesis limit reached.", fallback: true }, 429);
+  if (options.cacheOnly) {
+    return { ok: false, status: 404, error: "Not yet pre-baked in R2.", voiceId: requestedVoice };
+  }
+
+  if (options.requestForRateCap) {
+    const capLimit = Number(options.dailyUncachedCap || 360);
+    const ttsCap = await checkAndIncrementRateCap(env, options.requestForRateCap, options.bodyForRateCap || {}, "uncached_tts_daily", capLimit, "daily");
+    if (!ttsCap.allowed) {
+      return { ok: false, status: 429, error: ttsCap.reason || "Daily voice synthesis limit reached." };
+    }
   }
 
   const wgTripped = await isKidsDeskWalletGuardTripped(env);
   if (env && env.ELEVENLABS_API_KEY && !wgTripped) {
-    try {
-      const elResp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(requestedVoice)}`, {
-        method: "POST",
-        headers: {
-          "xi-api-key": env.ELEVENLABS_API_KEY,
-          "Content-Type": "application/json",
-          "Accept": "audio/mpeg"
-        },
-        body: JSON.stringify({
-          text,
-          model_id: "eleven_turbo_v2_5",
-          voice_settings: { stability: 0.55, similarity_boost: 0.82 }
-        })
-      });
-      if (elResp.ok) {
-        const audioBuf = await elResp.arrayBuffer();
-        if (audioBuf && audioBuf.byteLength > 120) {
-          const wordsTs = buildDeterministicWordTimestamps(text, audioBuf.byteLength);
-          if (r2) {
-            const p = Promise.all([
-              r2.put(r2AudioKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } }),
-              r2.put(r2WordsKey, JSON.stringify({ text, voiceId: requestedVoice, words: wordsTs }), { httpMetadata: { contentType: "application/json" } })
-            ]).catch(() => {});
-            if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+    const requestedModel = (options.modelId === ELEVENLABS_ENGLISH_TURBO_MODEL)
+      ? ELEVENLABS_ENGLISH_TURBO_MODEL
+      : ELEVENLABS_ENGLISH_FLASH_MODEL;
+    const modelsToTry = requestedModel === ELEVENLABS_ENGLISH_FLASH_MODEL
+      ? [ELEVENLABS_ENGLISH_FLASH_MODEL, ELEVENLABS_ENGLISH_TURBO_MODEL]
+      : [ELEVENLABS_ENGLISH_TURBO_MODEL, ELEVENLABS_ENGLISH_FLASH_MODEL];
+
+    for (let mi = 0; mi < modelsToTry.length; mi++) {
+      const modelId = modelsToTry[mi];
+      try {
+        const elResp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(requestedVoice)}?output_format=mp3_44100_64`, {
+          method: "POST",
+          headers: {
+            "xi-api-key": env.ELEVENLABS_API_KEY,
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg"
+          },
+          body: JSON.stringify({
+            text,
+            model_id: modelId,
+            voice_settings: ELEVENLABS_TUNED_VOICE_SETTINGS
+          })
+        });
+        if (elResp.ok) {
+          const audioBuf = await elResp.arrayBuffer();
+          if (audioBuf && audioBuf.byteLength > 120) {
+            const wordsTs = buildDeterministicWordTimestamps(text, audioBuf.byteLength);
+            if (r2) {
+              const puts = [
+                r2.put(r2PackPhraseKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } }),
+                r2.put(r2WordsKey, JSON.stringify({ text, voiceId: requestedVoice, modelId, words: wordsTs }), { httpMetadata: { contentType: "application/json" } })
+              ];
+              if (r2DictWordKey) {
+                puts.push(r2.put(r2DictWordKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } }));
+              }
+              const p = Promise.all(puts).catch(() => {});
+              if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+              else await p;
+            }
+            const billTask = bumpKidsDeskHqMetrics(env, { elevenLabsChars: text.length, livePaidPlays: 1 });
+            if (ctx && ctx.waitUntil) ctx.waitUntil(billTask);
+            if (edgeCache && !options.skipEdge) {
+              const cacheResp = new Response(audioBuf.slice(0), {
+                status: 200,
+                headers: corsHeaders({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" })
+              });
+              const ep = edgeCache.put(cacheReq, cacheResp).catch(() => {});
+              if (ctx && ctx.waitUntil) ctx.waitUntil(ep);
+            }
+            return {
+              ok: true,
+              buf: audioBuf,
+              cacheState: r2 ? "MISS-SAVED-R2" : "MISS-SAVED-EDGE",
+              cached: false,
+              voiceId: requestedVoice,
+              modelId,
+              dictWord,
+              hash
+            };
           }
-          const billTask = bumpKidsDeskHqMetrics(env, { elevenLabsChars: text.length, livePaidPlays: 1 });
-          if (ctx && ctx.waitUntil) ctx.waitUntil(billTask);
-          const savedResp = new Response(audioBuf, {
-            status: 200,
-            headers: corsHeaders({
-              "Content-Type": "audio/mpeg",
-              "Cache-Control": "public, max-age=31536000, immutable",
-              "X-WithYou-Cache": r2 ? "MISS-SAVED-R2" : "MISS-SAVED-EDGE"
-            })
-          });
-          if (edgeCache && ctx && ctx.waitUntil) ctx.waitUntil(edgeCache.put(cacheReq, savedResp.clone()).catch(() => {}));
-          return savedResp;
         }
+      } catch (_) {}
+    }
+  }
+
+  if (requestedVoice !== ORBIE_ELEVENLABS_VOICE_ID) {
+    return { ok: false, status: 503, error: "Custom family voice temporarily unavailable." };
+  }
+  return { ok: false, status: 503, error: "ElevenLabs Orbie TTS service unconfigured." };
+}
+
+async function handleElevenLabsOrCachedTTS(request, env, ctx) {
+  const body = await request.json().catch(() => ({}));
+  const text = cleanSpeechInput(body.text);
+  if (!text) return jsonResponse({ error: "Missing text." }, 400);
+
+  const res = await getOrSynthesizeElevenLabsClip(env, ctx, request.url, text, body.voiceId, {
+    modelId: body.modelId,
+    requestForRateCap: request,
+    bodyForRateCap: body,
+    dailyUncachedCap: 420
+  });
+  if (!res.ok || !res.buf) {
+    return jsonResponse({ error: res.error || "TTS service unavailable.", fallback: false }, res.status || 503);
+  }
+  return new Response(res.buf, {
+    status: 200,
+    headers: corsHeaders({
+      "Content-Type": "audio/mpeg",
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-WithYou-Cache": res.cacheState || "HIT-R2",
+      "X-WithYou-Voice-Id": res.voiceId || ORBIE_ELEVENLABS_VOICE_ID,
+      "X-WithYou-Model-Id": res.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
+      "X-WithYou-Minutes-Charged": res.cached ? "0" : "1"
+    })
+  });
+}
+
+// R2 Global Word Dictionary & Pack Audio Batch Harvester ("Pack My Desk" checkout & CLI pre-baker)
+// Reuses R2 `orbie-offline-packs/words/{voiceId}/{word}.mp3` & `phrases/{voiceId}/{hash}.mp3` at $0.00 repeat cost!
+async function handleBakePackBatch(request, env, ctx) {
+  const body = await request.json().catch(() => ({}));
+  const voiceId = resolveRequestedElevenLabsVoiceId(body.voiceId);
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  const words = Array.isArray(body.words) ? body.words : [];
+  const phrases = Array.isArray(body.phrases) ? body.phrases : [];
+  const merged = [];
+  const seen = new Set();
+  const pushClean = (txt) => {
+    const c = cleanSpeechInput(txt);
+    if (!c) return;
+    const norm = c.toLowerCase().replace(/\s+/g, " ").trim();
+    if (!norm || seen.has(norm)) return;
+    seen.add(norm);
+    merged.push({ text: c, norm });
+  };
+  rawItems.forEach((it) => pushClean(typeof it === "string" ? it : (it && it.text)));
+  words.forEach(pushClean);
+  phrases.forEach(pushClean);
+
+  const batch = merged.slice(0, 36);
+  if (!batch.length) {
+    return jsonResponse({ ok: true, voiceId, clips: [], stats: { total: 0, hits: 0, baked: 0 } });
+  }
+
+  let hits = 0;
+  let baked = 0;
+  const clips = [];
+  // Process in controlled concurrency groups of 6 so R2 hits resolve in milliseconds without bursts
+  for (let i = 0; i < batch.length; i += 6) {
+    const slice = batch.slice(i, i + 6);
+    const results = await Promise.all(slice.map((item) =>
+      getOrSynthesizeElevenLabsClip(env, ctx, request.url, item.text, voiceId, {
+        cacheOnly: Boolean(body.cacheOnly),
+        requestForRateCap: body.cacheOnly ? null : request,
+        bodyForRateCap: body,
+        dailyUncachedCap: 2400
+      })
+    ));
+    for (let j = 0; j < slice.length; j++) {
+      const r = results[j];
+      if (r && r.ok && r.buf && r.buf.byteLength > 120) {
+        if (r.cached) hits++;
+        else baked++;
+        clips.push({
+          norm: slice[j].norm,
+          text: slice[j].text,
+          cached: Boolean(r.cached),
+          bytes: r.buf.byteLength,
+          b64: packBufToBase64(r.buf)
+        });
+      }
+    }
+  }
+  return jsonResponse({
+    ok: true,
+    voiceId,
+    modelId: ELEVENLABS_ENGLISH_FLASH_MODEL,
+    clips,
+    stats: { total: batch.length, returned: clips.length, hits, baked }
+  });
+}
+
+async function handleOfflinePackManifest(request, env, ctx) {
+  const r2 = getR2(env);
+  const url = new URL(request.url);
+  if (request.method === "GET") {
+    const packId = String(url.searchParams.get("packId") || "").trim().replace(/[^a-zA-Z0-9._\-]/g, "");
+    const voiceId = resolveRequestedElevenLabsVoiceId(url.searchParams.get("voiceId") || "");
+    if (!packId) return jsonResponse({ ok: false, error: "Missing packId" }, 400);
+    if (!r2) return jsonResponse({ ok: false, cached: false, error: "R2 not bound" }, 404);
+    const key = `orbie-offline-packs/packs/${voiceId}/${packId}/manifest.json`;
+    try {
+      const hit = await r2.get(key);
+      if (hit && hit.body) {
+        const doc = await new Response(hit.body).json();
+        return jsonResponse({ ok: true, cached: true, packId, voiceId, manifest: doc });
       }
     } catch (_) {}
+    return jsonResponse({ ok: false, cached: false, packId, voiceId }, 404);
   }
 
-  // Never masquerade generic Aura-2 as a parent's custom cloned voiceId — let client try alongwithyou.app/api/tts or decay cleanly to Orbie!
-  if (requestedVoice !== ORBIE_ELEVENLABS_VOICE_ID) {
-    return jsonResponse({ error: "Custom family voice temporarily unavailable.", fallback: true }, 503);
+  // POST: Admin or client contributes/bakes a versioned pack manifest onto R2 so future downloads serve in 1 GET at $0.00!
+  const body = await request.json().catch(() => ({}));
+  const packId = String(body.packId || "").trim().replace(/[^a-zA-Z0-9._\-]/g, "");
+  const voiceId = resolveRequestedElevenLabsVoiceId(body.voiceId);
+  if (!packId) return jsonResponse({ ok: false, error: "Missing packId" }, 400);
+
+  const items = Array.isArray(body.items) ? body.items.slice(0, 120) : [];
+  const bakedClips = [];
+  let hits = 0;
+  let baked = 0;
+  for (let i = 0; i < items.length; i += 6) {
+    const slice = items.slice(i, i + 6);
+    const resList = await Promise.all(slice.map((txt) =>
+      getOrSynthesizeElevenLabsClip(env, ctx, request.url, String(txt || ""), voiceId, {
+        dailyUncachedCap: 5000
+      })
+    ));
+    for (let j = 0; j < slice.length; j++) {
+      const c = cleanSpeechInput(slice[j]);
+      const r = resList[j];
+      if (c && r && r.ok && r.buf) {
+        if (r.cached) hits++;
+        else baked++;
+        bakedClips.push({
+          norm: c.toLowerCase().replace(/\s+/g, " ").trim(),
+          text: c,
+          bytes: r.buf.byteLength,
+          b64: packBufToBase64(r.buf)
+        });
+      }
+    }
   }
-
-  // Strict Orbie ElevenLabs-only policy: NEVER masquerade Deepgram Aura-2 (`amalthea`) as Orbie on `/api/tts`!
-
-  return jsonResponse({ error: "TTS service unconfigured.", fallback: true }, 503);
+  const manifestDoc = {
+    version: "v67.1",
+    packId,
+    voiceId,
+    modelId: ELEVENLABS_ENGLISH_FLASH_MODEL,
+    bakedAt: Date.now(),
+    meta: body.meta || {},
+    clipCount: bakedClips.length,
+    clips: bakedClips
+  };
+  if (r2 && bakedClips.length > 0) {
+    const key = `orbie-offline-packs/packs/${voiceId}/${packId}/manifest.json`;
+    await r2.put(key, JSON.stringify(manifestDoc), {
+      httpMetadata: { contentType: "application/json" }
+    }).catch(() => {});
+  }
+  return jsonResponse({
+    ok: true,
+    packId,
+    voiceId,
+    clipCount: bakedClips.length,
+    stats: { hits, baked },
+    manifest: body.includeClips ? manifestDoc : { version: "v67.1", packId, voiceId, clipCount: bakedClips.length }
+  });
 }
 
 // ============================================================================
@@ -5156,35 +5386,67 @@ async function handleKidsSpeechToText(request, env) {
   return jsonResponse({ ok: false, transcript: "", error: "Speech transcription unavailable." }, 503);
 }
 
+function capKidSpokenAnswer250(rawAns) {
+  let clean = String(rawAns || "").replace(/[*#_`~]/g, "").replace(/\s+/g, " ").trim();
+  if (clean.length <= 250) return clean;
+  const sliced = clean.slice(0, 250);
+  const lastStop = Math.max(sliced.lastIndexOf(". "), sliced.lastIndexOf("! "), sliced.lastIndexOf("? "), sliced.lastIndexOf("."), sliced.lastIndexOf("!"));
+  if (lastStop >= 80) return sliced.slice(0, lastStop + 1).trim();
+  const lastSpace = sliced.lastIndexOf(" ");
+  return (lastSpace > 60 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-]+$/, "").trim() + ".";
+}
+
 async function handleOrbieBrain(request, env) {
   const body = await request.json().catch(() => ({}));
   const q = String(body.query || body.question || body.message || "").trim().slice(0, 380);
   if (!q) return jsonResponse({ ok: false, error: "Missing question" }, 400);
   if (hasServerKidSafeViolation(q)) {
-    return jsonResponse({ ok: true, answer: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, math, or stories!", reply: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, math, or stories!" });
+    return jsonResponse({ ok: true, answer: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, math, or stories." });
   }
+  const depth = Math.max(1, Math.min(3, Number(body.depth || 1) || 1));
+  const grade = String(body.grade || "3").slice(0, 4);
+  const normQuestion = q.toLowerCase().replace(/[^a-z0-9\s']/g, " ").replace(/\s+/g, " ").trim();
+  const r2 = getR2(env);
+  const qaHash = normQuestion ? await sha256Hex(`v67-qa|d${depth}|${normQuestion}`) : "";
+  const qaKey = qaHash ? `orbie-offline-packs/qa-cache/${qaHash}.json` : "";
+
+  if (r2 && qaKey && depth === 1) {
+    try {
+      const hit = await r2.get(qaKey);
+      if (hit && hit.body) {
+        const cachedDoc = await new Response(hit.body).json();
+        if (cachedDoc && cachedDoc.answer) {
+          return jsonResponse({ ok: true, answer: cachedDoc.answer, reply: cachedDoc.answer, cached: true });
+        }
+      }
+    } catch (_) {}
+  }
+
   const cap = await checkAndIncrementRateCap(env, request, body, "orbie_brain", 60, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false, fallback: true }, 503);
   const age = String(body.age || "8").slice(0, 4);
-  const grade = String(body.grade || "3").slice(0, 4);
   const kidName = String(body.kidName || "friend").slice(0, 20);
   const orbName = String(body.orbName || body.sidekickName || "Orbie").trim().slice(0, 24) || "Orbie";
   const orbIntro = /^orbie$/i.test(orbName) ? "Orbie (pronounced Or-bee)" : orbName;
-  const depth = Math.max(1, Math.min(3, Number(body.depth || 1) || 1));
   const histArr = Array.isArray(body.history) ? body.history.slice(-3) : [];
   const histNote = (depth > 1 && histArr.length)
-    ? (" Prior layers already covered: " + histArr.map(h => String((h && (h.a || h.text)) || "")).filter(Boolean).join(" ").slice(0, 360) + ". Share fresh concrete facts and real-world examples at Layer " + depth + " without repeating basic intros.")
+    ? (" Prior layers already covered: " + histArr.map(h => String((h && (h.a || h.text)) || "")).filter(Boolean).join(" ").slice(0, 320) + ". Go one fun layer deeper without repeating those facts!")
     : "";
   const j = await callGeminiJson(
     env,
-    `You are ${orbIntro}, a warm, snappy, age-safe voice companion for ${kidName} (age ${age}, grade ${grade}).${histNote} Answer directly in 1–2 short, lively spoken sentences (under 32 words total) with zero markdown symbols and zero plant analogies unless asked about plants. Return JSON: { "answer": "..." }`,
+    `You are ${orbIntro}, a warm, snappy, age-safe voice companion for ${kidName} (age ${age}, grade ${grade}).${histNote} Answer in at most 2 crisp, kid-friendly spoken sentences (strict maximum 240 characters, plain speech, zero markdown, zero plant analogies unless asked about plants, and do not repeat the child's name so answers share cleanly across R2 cache). Return JSON: {"answer":"..."}`,
     [{ text: q }],
-    0.4,
+    0.35,
     null,
-    { fast: true, maxTokens: 200 }
+    { fast: true, maxTokens: 150 }
   );
-  const ans = String((j && (j.answer || j.reply)) || "").replace(/[*#_`~]/g, "").trim();
-  return jsonResponse({ ok: Boolean(ans), answer: ans, reply: ans });
+  const ans = capKidSpokenAnswer250((j && (j.answer || j.reply)) || "");
+  if (ans && r2 && qaKey && depth === 1) {
+    await r2.put(qaKey, JSON.stringify({ q: normQuestion, answer: ans, t: Date.now() }), {
+      httpMetadata: { contentType: "application/json" }
+    }).catch(() => {});
+  }
+  return jsonResponse({ ok: Boolean(ans), answer: ans, reply: ans, cached: false });
 }
 
 // ============================================================================
@@ -5310,7 +5572,7 @@ function normalizeServerCustomVoiceEntry(raw) {
   let elId = String(raw.elVoiceId || raw.voiceId || raw.voice_id || raw.id || "").trim();
   if (elId.startsWith("custom_el_")) elId = elId.slice("custom_el_".length);
   elId = elId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64);
-  if (!elId || elId === "cf_luna" || elId === "el_orbie" || elId === ORBIE_ELEVENLABS_VOICE_ID) return null;
+  if (!elId || elId === "KCQ1wApH6YWfIiTbVTjf" || elId === "el_orbie" || elId === ORBIE_ELEVENLABS_VOICE_ID) return null;
   const labelRaw = String(raw.label || raw.name || "Family Voice").replace(/\s+/g, " ").trim().slice(0, 28) || "Family Voice";
   if (hasServerKidSafeViolation(labelRaw)) return null;
   const compRaw = String(raw.companionName != null ? raw.companionName : labelRaw).replace(/\s+/g, " ").trim().slice(0, 18);
@@ -6370,12 +6632,18 @@ export default {
       return handleLogKidWish(request, env);
     }
 
-    // Voice Narration & Deterministic R2 Audio Cache
+    // Voice Narration & Deterministic R2 Audio Cache (v67: 100% ElevenLabs `KCQ1wApH6YWfIiTbVTjf` / Custom Family Voice on `eleven_flash_v2`, ZERO Deepgram!)
     if (url.pathname === "/api/free-tts" && request.method === "POST") {
-      return handleFreeTTS(request, env, ctx);
+      return handleElevenLabsOrCachedTTS(request, env, ctx);
     }
     if (url.pathname === "/api/tts" && request.method === "POST") {
       return handleElevenLabsOrCachedTTS(request, env, ctx);
+    }
+    if (url.pathname === "/api/kids/bake-pack-batch" && request.method === "POST") {
+      return handleBakePackBatch(request, env, ctx);
+    }
+    if ((url.pathname === "/api/kids/offline-pack" || url.pathname === "/api/kids/admin/bake-offline-pack") && (request.method === "GET" || request.method === "POST")) {
+      return handleOfflinePackManifest(request, env, ctx);
     }
     if ((url.pathname === "/api/clone-voice" || url.pathname === "/api/voice-clone") && request.method === "POST") {
       return handleCloneVoice(request, env, ctx);
@@ -6515,7 +6783,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v66h NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v66h-netfirst\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66f\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v67 NETWORK-FIRST SELF-HEALING HOMESCREEN SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v67-packdesk\";\n\nself.addEventListener(\"install\", (event) => {\n  self.skipWaiting();\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n      .then(() => self.clients.matchAll({ type: \"window\" }))\n      .then((clients) => {\n        clients.forEach((c) => {\n          try { c.postMessage({ type: \"KD_SW_HEALED\", ver: \"66f\" }); } catch (_e) {}\n        });\n      })\n  );\n});\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n\n  event.respondWith((async () => {\n    try {\n      const netRes = await fetch(req, {\n        cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n        credentials: \"same-origin\"\n      });\n      if (netRes && netRes.status === 200) {\n        const clone = netRes.clone();\n        caches.open(CACHE_NAME).then((cache) => {\n          cache.put(isHtmlNav ? \"/index.html\" : req, clone).catch(() => {});\n        }).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = (isHtmlNav ? await caches.match(\"/index.html\", { ignoreSearch: true }) : null)\n        || await caches.match(req)\n        || await caches.match(u.pathname, { ignoreSearch: true });\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
