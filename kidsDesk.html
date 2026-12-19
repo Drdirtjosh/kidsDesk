@@ -15,7 +15,25 @@
   <script>
     (function () {
       try {
-        var TARGET_VER = "58";
+        var TARGET_VER = "61";
+        try {
+          var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
+          if (rawPaidSess) {
+            var ps = JSON.parse(rawPaidSess);
+            var sTok = String((ps && ps.spendPassToken) || "");
+            var tokParts = sTok.split(".");
+            var badSess = tokParts.length !== 3 || tokParts[0] !== "kdsp1";
+            if (!badSess) {
+              var b64s = tokParts[1].replace(/-/g, "+").replace(/_/g, "/");
+              while (b64s.length % 4) b64s += "=";
+              var pl = JSON.parse(atob(b64s));
+              if (!pl || pl.kind !== "book_session" || Number(pl.exp || 0) < Date.now() + 180000) badSess = true;
+            }
+            if (badSess) localStorage.removeItem("kd_active_paid_book_session_v42");
+          }
+        } catch (_psErr) {
+          try { localStorage.removeItem("kd_active_paid_book_session_v42"); } catch (_e3) {}
+        }
         var TARGET_BUILD = "kd_cache_healed_v" + TARGET_VER;
         var isHttp = window.location.protocol === "http:" || window.location.protocol === "https:";
         var isOnline = (typeof navigator === "undefined" || navigator.onLine !== false);
@@ -20232,6 +20250,45 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   margin: 8px 0 !important;
 }
 
+/* === V61 MULTIPLE-CHOICE ON-DEMAND SPEECH & OLDER-KIDS BADGES === */
+.kd-pk-tier-tag.older-kids-badge {
+  color: #4c1d95;
+  background: linear-gradient(180deg, #f3e8ff 0%, #e9d5ff 100%);
+  border: 1.5px solid #a855f7;
+  font-weight: 900;
+}
+.kd-pack-card.is-older-for-current-kid {
+  opacity: 0.92;
+  border-style: dashed;
+}
+.kd-mc-read-all-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 4px;
+}
+.kd-mc-read-answers-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #8c6024;
+  background: #fef7e4;
+  color: #3d260b;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.kd-mc-read-answers-btn:hover,
+.kd-mc-read-answers-btn:active {
+  background: #fde68a;
+  border-color: #6b4413;
+}
+
 </style>
   <script src="assets-vault.js?v=51"></script>
 </head>
@@ -25670,12 +25727,50 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     return autoPortraitRotated;
   }
 
+  let lastStableViewport = { w: 0, h: 0, isPortrait: false };
+
+  function isSoftKeyboardTextFocused() {
+    try {
+      const el = document.activeElement;
+      if (!el || el === document.body) return false;
+      const tag = String(el.tagName || "").toUpperCase();
+      if (tag === "TEXTAREA" || tag === "SELECT") return true;
+      if (el.isContentEditable) return true;
+      if (tag === "INPUT") {
+        const tp = String(el.type || "text").toLowerCase();
+        return tp !== "button" && tp !== "checkbox" && tp !== "radio" && tp !== "range" && tp !== "file" && tp !== "submit" && tp !== "reset" && tp !== "color";
+      }
+    } catch (_e) {}
+    return false;
+  }
+
   function getLogicalLandscapeSize() {
     const vv = window.visualViewport;
-    const vw = Math.round((vv && vv.width) ? vv.width : (document.documentElement.clientWidth || window.innerWidth));
-    const vh = Math.round((vv && vv.height) ? vv.height : (document.documentElement.clientHeight || window.innerHeight));
+    const layoutW = Math.round(document.documentElement.clientWidth || window.innerWidth || (vv && vv.width) || 1024);
+    const layoutH = Math.round(document.documentElement.clientHeight || window.innerHeight || (vv && vv.height) || 768);
+    const vvW = Math.round((vv && vv.width) ? vv.width : layoutW);
+    const vvH = Math.round((vv && vv.height) ? vv.height : layoutH);
+
+    // Prevent iPhone on-screen keyboard slide-up from shrinking H and flipping Portrait into squashed Landscape!
+    const widthUnchanged = lastStableViewport.w > 0 && Math.abs(layoutW - lastStableViewport.w) <= 24;
+    const heightCompressedByKeyboard = lastStableViewport.h > 0 && (vvH < lastStableViewport.h - 110 || layoutH < lastStableViewport.h - 110);
+    if (lastStableViewport.w > 0 && widthUnchanged && (isSoftKeyboardTextFocused() || heightCompressedByKeyboard)) {
+      return {
+        W: lastStableViewport.w,
+        H: lastStableViewport.h,
+        rotated: false,
+        isPortrait: lastStableViewport.isPortrait,
+        rawVw: lastStableViewport.w,
+        rawVh: lastStableViewport.h,
+        keyboardLocked: true
+      };
+    }
+
+    const vw = layoutW > 0 ? layoutW : vvW;
+    const vh = Math.max(layoutH, vvH);
     const isPortrait = vh > vw * 1.02;
-    return { W: vw, H: vh, rotated: false, isPortrait: isPortrait, rawVw: vw, rawVh: vh };
+    lastStableViewport = { w: vw, h: vh, isPortrait: isPortrait };
+    return { W: vw, H: vh, rotated: false, isPortrait: isPortrait, rawVw: vw, rawVh: vh, keyboardLocked: false };
   }
 
   // Maps any pointer event (clientX, clientY) into exact local unrotated CSS pixels (x, y, w, h) of `el`,
@@ -25962,16 +26057,18 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   }
 
   function getDiscoveryPropUnderPoint(wx, wy) {
-    const order = ["crayons", "calculator", "gameBox"];
+    syncDynamicNameTagMetrics();
+    const order = ["crayons", "calculator", "smallBook", "gameBox"];
     for (let i = order.length - 1; i >= 0; i--) {
       const id = order[i];
       if (id === "gameBox" && !state.parent.showGameBox) continue;
       const pos = propToScreen(state.props[id], metrics);
-      const hitR = 52 * pos.scale;
+      const hitR = Math.max(26, 56 * pos.scale);
       if (Math.hypot(wx - pos.x, wy - pos.y) <= hitR) {
         return id;
       }
     }
+    if (hitTestNameTag(wx, wy)) return "nameTag";
     return null;
   }
 
@@ -26344,7 +26441,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       return;
     }
 
-    if (wasMoved) return;
+    if (wasMoved && !(dragKind === "glass" && state.glass.grabbed)) return;
 
     if (state.camera.zoomed) {
       if (!hitTestOpenBook(wpt.x, wpt.y)) {
@@ -26364,9 +26461,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       const checkX = e.pointerType === "mouse" ? wpt.x : state.glass.x;
       const checkY = e.pointerType === "mouse" ? wpt.y : state.glass.y;
 
-      // Check both what's under the lens AND what the finger/cursor directly tapped (ignoring resting glass itself)
+      // When dragged, launch whatever is under the Magnifying Glass lens; when tapped while holding glass, check lens or tapped prop
       const litDiscovery = getDiscoveryPropUnderPoint(checkX, checkY);
-      const rawDirectTap = hitTestAnyProp(wpt.x, wpt.y);
+      const rawDirectTap = wasMoved ? null : hitTestAnyProp(wpt.x, wpt.y);
       const directProp = rawDirectTap === "glassRest" ? null : rawDirectTap;
       const chosenProp = litDiscovery || directProp;
 
@@ -26421,28 +26518,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       return;
     }
 
-    const tappedProp = draggedProp || hitTestAnyProp(wpt.x, wpt.y);
-    if (tappedProp === "nameTag") {
-      openNameTagModal();
-      return;
-    }
-    if (tappedProp === "smallBook") {
-      launchStudio("bookshelf");
-      return;
-    }
-    if (tappedProp === "crayons") {
-      launchStudio("freedraw");
-      return;
-    }
-    if (tappedProp === "calculator") {
-      launchStudio("homework", "helper");
-      return;
-    }
-    if (tappedProp === "gameBox") {
-      launchStudio("gamebox");
-      return;
-    }
-
+    // ONLY the open book in the middle of the table opens directly on tap; all other desk items require the Magnifying Glass!
     if (hitTestOpenBook(wpt.x, wpt.y)) {
       const b = metrics.book;
       const relX = (wpt.x - b.x) / b.w;
@@ -26459,8 +26535,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       return;
     }
 
-    if (draggedProp === "crayons" || draggedProp === "calculator" || draggedProp === "gameBox") {
-      state.glass.glintUntil = performance.now() + 720;
+    const tappedProp = draggedProp || hitTestAnyProp(wpt.x, wpt.y);
+    if (tappedProp && tappedProp !== "glassRest") {
+      state.glass.glintUntil = performance.now() + 900;
     }
   });
 
@@ -27247,6 +27324,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   function handleResize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const sz = getLogicalLandscapeSize();
+    if (sz.keyboardLocked && lastOrientationSig) {
+      return;
+    }
     const physicalPortrait = Boolean(sz.isPortrait);
     const wantRotate90 =
       (forcedStudioOrientation === "landscape" && physicalPortrait) ||
@@ -27292,8 +27372,10 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     rootStyle.setProperty("--lvw", (W * 0.01).toFixed(4) + "px");
     rootStyle.setProperty("--lvh", (H * 0.01).toFixed(4) + "px");
     rootStyle.setProperty("--lmin", (Math.min(W, H) * 0.01).toFixed(4) + "px");
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    const nextCw = Math.round(W * dpr);
+    const nextCh = Math.round(H * dpr);
+    if (canvas.width !== nextCw) canvas.width = nextCw;
+    if (canvas.height !== nextCh) canvas.height = nextCh;
     metrics = Art.computeDeskMetrics(W, H);
     syncDynamicNameTagMetrics();
     if (state && state.props && state.props.glassRest && glassCollidesWithDeskProps(state.props.glassRest, state.props)) {
@@ -27327,8 +27409,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   hydrateCreatedBooksFromIDB();
   if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
     window.addEventListener("load", function () {
-      if (window.__KD_CACHE_HEALING_RELOAD__) return;
-      navigator.serviceWorker.register("./sw.js?v=55", { updateViaCache: "none" }).then(function (reg) { try { reg.update(); } catch (_e) {} }).catch(function () {});
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) {
+          var sUrl = (r && r.active && r.active.scriptURL) || (r && r.installing && r.installing.scriptURL) || "";
+          if (sUrl.indexOf("v=60") === -1) {
+            try { r.unregister(); } catch (_u) {}
+          }
+        });
+      }).catch(function () {});
     });
   }
   window.addEventListener("resize", handleResize);
@@ -28494,6 +28582,15 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           if (typeof parsed.prepaidSpellingSlots === "number" && isFinite(parsed.prepaidSpellingSlots)) {
             authState.prepaidSpellingSlots = Math.max(0, Math.floor(parsed.prepaidSpellingSlots));
           }
+          if (typeof parsed.kidsBookPasses === "number" && isFinite(parsed.kidsBookPasses)) {
+            authState.kidsBookPasses = Math.max(0, Math.floor(parsed.kidsBookPasses));
+          }
+          if (typeof parsed.kidsTwinColoringPasses === "number" && isFinite(parsed.kidsTwinColoringPasses)) {
+            authState.kidsTwinColoringPasses = Math.max(0, Math.floor(parsed.kidsTwinColoringPasses));
+          }
+          if (typeof parsed.bonusKidsImageCredits === "number" && isFinite(parsed.bonusKidsImageCredits)) {
+            authState.bonusKidsImageCredits = Math.max(0, Math.floor(parsed.bonusKidsImageCredits));
+          }
           authState.parentUploaderUnlocked = Boolean(parsed.parentUploaderUnlocked);
           authState.simulateCustomerView = Boolean(parsed.simulateCustomerView);
           authState.lastSyncedAt = Number(parsed.lastSyncedAt || 0);
@@ -28541,6 +28638,15 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           if (typeof wy.prepaidSpellingSlots === "number" && isFinite(wy.prepaidSpellingSlots)) {
             authState.prepaidSpellingSlots = Math.max(authState.prepaidSpellingSlots, Math.floor(wy.prepaidSpellingSlots));
           }
+          if (typeof wy.kidsBookPasses === "number" && isFinite(wy.kidsBookPasses)) {
+            authState.kidsBookPasses = Math.max(Number(authState.kidsBookPasses || 0), Math.max(0, Math.floor(wy.kidsBookPasses)));
+          }
+          if (typeof wy.kidsTwinColoringPasses === "number" && isFinite(wy.kidsTwinColoringPasses)) {
+            authState.kidsTwinColoringPasses = Math.max(Number(authState.kidsTwinColoringPasses || 0), Math.max(0, Math.floor(wy.kidsTwinColoringPasses)));
+          }
+          if (typeof wy.bonusKidsImageCredits === "number" && isFinite(wy.bonusKidsImageCredits)) {
+            authState.bonusKidsImageCredits = Math.max(Number(authState.bonusKidsImageCredits || 0), Math.max(0, Math.floor(wy.bonusKidsImageCredits)));
+          }
           if (wy.kidsParentUploaderUnlocked) {
             authState.parentUploaderUnlocked = true;
           }
@@ -28548,6 +28654,16 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       }
     } catch (_e2) {}
 
+    if (window.KidsDeskAnthology && typeof window.KidsDeskAnthology.syncPassesFromServerProfile === "function") {
+      if (typeof authState.kidsBookPasses === "number" || typeof authState.kidsTwinColoringPasses === "number") {
+        window.KidsDeskAnthology.syncPassesFromServerProfile({
+          kidsBookPasses: authState.kidsBookPasses,
+          kidsTwinColoringPasses: authState.kidsTwinColoringPasses,
+          bonusKidsImageCredits: authState.bonusKidsImageCredits,
+          purchasedBooks: authState.purchasedBooks
+        });
+      }
+    }
     extractPacksFromPurchasedBooks();
     if (authState.customVoices && authState.customVoices.length) {
       applyCustomVoicesToDeskState(getActiveCustomVoicesSnapshot());
@@ -28582,6 +28698,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         customVoices: getActiveCustomVoicesSnapshot(),
         deletedVoiceIds: authState.deletedVoiceIds || [],
         prepaidSpellingSlots: authState.prepaidSpellingSlots,
+        kidsBookPasses: typeof authState.kidsBookPasses === "number" ? authState.kidsBookPasses : undefined,
+        kidsTwinColoringPasses: typeof authState.kidsTwinColoringPasses === "number" ? authState.kidsTwinColoringPasses : undefined,
+        bonusKidsImageCredits: typeof authState.bonusKidsImageCredits === "number" ? authState.bonusKidsImageCredits : undefined,
         parentUploaderUnlocked: authState.parentUploaderUnlocked,
         simulateCustomerView: authState.simulateCustomerView,
         lastSyncedAt: authState.lastSyncedAt
@@ -28614,6 +28733,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         wy.clonedVoices = wyVoicesSnap;
         wy.deletedVoiceIds = (authState.deletedVoiceIds || []).slice();
         wy.prepaidSpellingSlots = authState.prepaidSpellingSlots;
+        if (typeof authState.kidsBookPasses === "number") wy.kidsBookPasses = authState.kidsBookPasses;
+        if (typeof authState.kidsTwinColoringPasses === "number") wy.kidsTwinColoringPasses = authState.kidsTwinColoringPasses;
+        if (typeof authState.bonusKidsImageCredits === "number") wy.bonusKidsImageCredits = authState.bonusKidsImageCredits;
         wy.kidsParentUploaderUnlocked = Boolean(authState.parentUploaderUnlocked);
         if (Array.isArray(wy.purchasedBooks) || authState.purchasedBooks.length) {
           wy.purchasedBooks = uniqueStrings((wy.purchasedBooks || []).concat(authState.purchasedBooks));
@@ -28763,7 +28885,19 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       if (profile && Object.prototype.hasOwnProperty.call(profile, "activeKidsBookSession")) {
         try {
           var srvSess = profile.activeKidsBookSession;
+          var srvTokOk = false;
           if (srvSess && typeof srvSess === "object" && srvSess.paidSessionUnlocked && srvSess.spendPassToken) {
+            try {
+              var spParts = String(srvSess.spendPassToken).split(".");
+              if (spParts.length === 3 && spParts[0] === "kdsp1") {
+                var spB64 = spParts[1].replace(/-/g, "+").replace(/_/g, "/");
+                while (spB64.length % 4) spB64 += "=";
+                var spPl = JSON.parse(atob(spB64));
+                srvTokOk = Boolean(spPl && spPl.kind === "book_session" && Number(spPl.exp || 0) > Date.now() + 180000);
+              }
+            } catch (_spE) { srvTokOk = false; }
+          }
+          if (srvTokOk) {
             var curLocalRaw = localStorage.getItem("kd_active_paid_book_session_v42");
             var curLocal = curLocalRaw ? JSON.parse(curLocalRaw) : null;
             if (!curLocal || Number(srvSess.savedAt || 0) >= Number(curLocal.savedAt || 0)) {
@@ -29720,6 +29854,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     isSignedIn: isSignedIn,
     getUser: function () { return authState.user ? Object.assign({}, authState.user) : null; },
     getToken: function () { return authState.token || ""; },
+    getEmail: function () { return String((authState.user && authState.user.email) || "").trim().toLowerCase(); },
+    isSimulatingCustomer: function () { return Boolean(authState.simulateCustomerView); },
     isCreatorAccount: isCreatorAccountLoggedIn,
     isMasterAllAccess: isMasterAllAccess,
     isAllAccess: isMasterAllAccess,
@@ -29933,25 +30069,36 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   function forceIosSpeakerPlaybackSession() {
     const keepGestureRec = Boolean(
       typeof micCtrl !== "undefined" &&
-      micCtrl.mode === "once" &&
+      (micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec) &&
       micCtrl.rec &&
       (performance.now() - (micCtrl.turnStartedAt || 0) < 4200)
     );
     if (keepGestureRec) return;
     try {
-      if (typeof micCtrl !== "undefined" && (micCtrl.active || micCtrl.rec)) {
+      if (typeof micCtrl !== "undefined" && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)) {
         if (typeof destroyCurrentRecognizer === "function") destroyCurrentRecognizer();
       }
+      const keepPersistent = (typeof micCtrl !== "undefined" && micCtrl.mode === "continuous_turns" && micCtrl.persistentStream);
+      if (keepPersistent) {
+        try {
+          micCtrl.persistentStream.getAudioTracks().forEach(function (t) { t.enabled = false; });
+        } catch (_pt) {}
+      }
       if (window.__kdOpenMicStreams && Array.isArray(window.__kdOpenMicStreams)) {
-        window.__kdOpenMicStreams.forEach(function (st) {
+        window.__kdOpenMicStreams = window.__kdOpenMicStreams.filter(function (st) {
+          if (keepPersistent && st === micCtrl.persistentStream) return true;
           try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_t) {}
+          return false;
         });
-        window.__kdOpenMicStreams.length = 0;
       }
     } catch (_m) {}
     try {
-      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
-        navigator.audioSession.type = "playback";
+      if (navigator.audioSession) {
+        const wantPlayAndRec = Boolean(typeof micCtrl !== "undefined" && micCtrl.mode === "continuous_turns" && micCtrl.persistentStream);
+        const targetType = wantPlayAndRec ? "play-and-record" : "playback";
+        if (navigator.audioSession.type !== targetType) {
+          navigator.audioSession.type = targetType;
+        }
       }
     } catch (_e) {}
   }
@@ -32734,6 +32881,10 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     serverSttActive: false,
     mediaRecorder: null,
     mediaStream: null,
+    persistentStream: null,
+    thinkingHold: false,
+    keepInitialGreetingRec: false,
+    postSpeechSrRetries: 0,
     mediaStopTimer: null,
     mediaRafId: 0,
     warmedUp: false,
@@ -32869,6 +33020,20 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
   }
 
+  function releasePersistentMicStream() {
+    if (micCtrl.persistentStream) {
+      const pst = micCtrl.persistentStream;
+      micCtrl.persistentStream = null;
+      try { pst.getTracks().forEach(function (t) { t.stop(); }); } catch (_pe) {}
+    }
+    if (window.__kdOpenMicStreams && Array.isArray(window.__kdOpenMicStreams)) {
+      window.__kdOpenMicStreams.forEach(function (st) {
+        try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_t) {}
+      });
+      window.__kdOpenMicStreams.length = 0;
+    }
+  }
+
   function teardownServerSttRecorder() {
     clearTimeout(micCtrl.mediaStopTimer);
     micCtrl.mediaStopTimer = null;
@@ -32887,7 +33052,11 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     if (micCtrl.mediaStream) {
       const st = micCtrl.mediaStream;
       micCtrl.mediaStream = null;
-      try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_e2) {}
+      if (micCtrl.mode === "continuous_turns" && st === micCtrl.persistentStream) {
+        try { st.getAudioTracks().forEach(function (t) { t.enabled = false; }); } catch (_e2) {}
+      } else {
+        try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_e2) {}
+      }
     }
     micCtrl.serverSttActive = false;
   }
@@ -32967,10 +33136,25 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     });
   }
 
+  function getOrAcquireMicStream() {
+    if (micCtrl.persistentStream) {
+      const tracks = micCtrl.persistentStream.getAudioTracks();
+      const alive = tracks.length > 0 && tracks.every(function (t) { return t.readyState === "live"; });
+      if (alive) {
+        tracks.forEach(function (t) { t.enabled = true; });
+        return Promise.resolve(micCtrl.persistentStream);
+      }
+      micCtrl.persistentStream = null;
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+  }
+
   function spawnServerSttTurn() {
     if (micCtrl.active || micCtrl.serverSttActive) return;
     destroyCurrentRecognizer();
-    if (!micCtrl.canServerStt || micCtrl.mode === "idle" || micCtrl.mutedByUser || micCtrl.pausedByButton || puppet.speaking) {
+    if (!micCtrl.canServerStt || micCtrl.mode === "idle" || micCtrl.mutedByUser || micCtrl.pausedByButton || micCtrl.thinkingHold || puppet.speaking) {
       return;
     }
     prepareMicAudioSession();
@@ -32978,21 +33162,28 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     micCtrl.active = true;
     emitMicStatus("listening", "\uD83C\uDFA4 Listening...");
 
-    navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
-    }).then(function (stream) {
-      if (!micCtrl.serverSttActive || micCtrl.mode === "idle" || micCtrl.pausedByButton || puppet.speaking) {
-        try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_s) {}
+    getOrAcquireMicStream().then(function (stream) {
+      if (!micCtrl.serverSttActive || micCtrl.mode === "idle" || micCtrl.pausedByButton || micCtrl.thinkingHold || puppet.speaking) {
+        if (micCtrl.mode === "continuous_turns") {
+          micCtrl.persistentStream = stream;
+          try { stream.getAudioTracks().forEach(function (t) { t.enabled = false; }); } catch (_s0) {}
+        } else {
+          try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (_s) {}
+        }
         micCtrl.serverSttActive = false;
         micCtrl.active = false;
         return;
       }
       micCtrl.serverSttPermitted = true;
       micCtrl.warmedUp = true;
+      micCtrl.osMicGranted = true;
       if (desk && typeof desk.setAppMicPermission === "function") desk.setAppMicPermission(true);
+      if (micCtrl.mode === "continuous_turns") {
+        micCtrl.persistentStream = stream;
+      }
       micCtrl.mediaStream = stream;
       if (!window.__kdOpenMicStreams) window.__kdOpenMicStreams = [];
-      window.__kdOpenMicStreams.push(stream);
+      if (window.__kdOpenMicStreams.indexOf(stream) === -1) window.__kdOpenMicStreams.push(stream);
 
       const chosenMime = pickSupportedRecorderMime();
       const mr = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
@@ -33059,9 +33250,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
 
         if (micCtrl.mode === "idle" || micCtrl.pausedByButton || puppet.speaking) return;
 
-        if (!chunks.length) {
-          if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser) {
-            scheduleFreshTurn(160);
+        if (!chunks.length || !heardSpeech) {
+          if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton) {
+            scheduleFreshTurn(120);
           } else {
             const wasOnceEmpty = (micCtrl.mode === "once");
             if (wasOnceEmpty) micCtrl.mode = "idle";
@@ -33128,8 +33319,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         emitMicStatus("idle", "\uD83C\uDFA4 Mic Ready");
         return;
       }
-      if (puppet.speaking) {
-        emitMicStatus("waiting_speech", "\uD83D\uDD0A Speaking...");
+      if (puppet.speaking || micCtrl.thinkingHold) {
+        emitMicStatus("waiting_speech", micCtrl.thinkingHold ? "\uD83E\uDD14 Thinking..." : "\uD83D\uDD0A Speaking...");
         return;
       }
       spawnFreshRecognizerTurn();
@@ -33172,7 +33363,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     if (micCtrl.active && (micCtrl.rec || micCtrl.serverSttActive)) return;
     destroyCurrentRecognizer();
     clearPendingIosSessionTimers();
-    if (micCtrl.mode === "idle" || micCtrl.mutedByUser || micCtrl.pausedByButton || puppet.speaking) return;
+    if (micCtrl.mode === "idle" || micCtrl.mutedByUser || micCtrl.pausedByButton || micCtrl.thinkingHold || puppet.speaking) return;
 
     if (!SR || micCtrl.useServerStt) {
       if (micCtrl.canServerStt) {
@@ -33197,6 +33388,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       rec.onstart = function () {
         if (micCtrl.rec !== rec) return;
         micCtrl.warmedUp = true;
+        micCtrl.osMicGranted = true;
+        micCtrl.postSpeechSrRetries = 0;
         if (desk && typeof desk.setAppMicPermission === "function") desk.setAppMicPermission(true);
         micCtrl.active = true;
         micCtrl.turnStartedAt = performance.now();
@@ -33265,8 +33458,25 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           return;
         }
 
-        // Seamless Server STT switch when iOS WebApp or network blocks native SpeechRecognition!
-        if ((err === "service-not-allowed" || err === "network" || err === "language-not-supported") && micCtrl.canServerStt) {
+        const alreadyPermitted = Boolean(
+          micCtrl.warmedUp ||
+          micCtrl.osMicGranted ||
+          micCtrl.serverSttPermitted ||
+          (desk && typeof desk.hasAppMicPermission === "function" && desk.hasAppMicPermission())
+        );
+
+        // iOS Safari post-speech recovery: after `<audio>` playback finishes, iOS CoreAudio can briefly reject gestureless SR.start()
+        // with `not-allowed` / `audio-capture` / `service-not-allowed` even when mic permission is ALREADY granted!
+        if ((err === "not-allowed" || err === "audio-capture") && alreadyPermitted && micCtrl.mode === "continuous_turns" && (micCtrl.postSpeechSrRetries || 0) < 1) {
+          micCtrl.postSpeechSrRetries = (micCtrl.postSpeechSrRetries || 0) + 1;
+          micCtrl.rec = null;
+          prepareMicAudioSession();
+          scheduleFreshTurn(340);
+          return;
+        }
+
+        // Seamless Server STT switch when iOS Safari / WebApp blocks gestureless Turn-2+ SpeechRecognition!
+        if ((err === "service-not-allowed" || err === "network" || err === "language-not-supported" || ((err === "not-allowed" || err === "audio-capture") && alreadyPermitted)) && micCtrl.canServerStt) {
           micCtrl.useServerStt = true;
           micCtrl.rec = null;
           spawnServerSttTurn();
@@ -33366,7 +33576,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   let lastOrbSpokeEndAt = 0;
   speechStateListeners.push(function (isSpeaking) {
     if (isSpeaking) {
-      const keepIosOnceGestureRec = (micCtrl.mode === "once" && micCtrl.rec && (performance.now() - (micCtrl.turnStartedAt || 0) < 4000));
+      micCtrl.thinkingHold = false;
+      const keepIosOnceGestureRec = ((micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec) && micCtrl.rec && (performance.now() - (micCtrl.turnStartedAt || 0) < 4000));
       if (!keepIosOnceGestureRec && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)) {
         destroyCurrentRecognizer();
       } else if (keepIosOnceGestureRec) {
@@ -33377,12 +33588,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       }
     } else {
       lastOrbSpokeEndAt = performance.now();
+      micCtrl.keepInitialGreetingRec = false;
       micCtrl.pendingInterimAlts = null;
-      if ((micCtrl.mode === "continuous_turns" || micCtrl.mode === "once") && !micCtrl.mutedByUser && !micCtrl.pausedByButton) {
+      if ((micCtrl.mode === "continuous_turns" || micCtrl.mode === "once") && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !micCtrl.thinkingHold) {
         if (micCtrl.rec && micCtrl.active) {
           emitMicStatus("listening", "\uD83C\uDFA4 Listening...");
         } else {
-          scheduleFreshTurn(micCtrl.mode === "once" ? 35 : 160);
+          prepareMicAudioSession();
+          scheduleFreshTurn(micCtrl.mode === "once" ? 45 : 210);
         }
       }
     }
@@ -33448,6 +33661,23 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         }
       }
     },
+    holdForThinking: function (flag) {
+      micCtrl.thinkingHold = Boolean(flag);
+      if (micCtrl.thinkingHold) {
+        micCtrl.keepInitialGreetingRec = false;
+        destroyCurrentRecognizer();
+        emitMicStatus("waiting_speech", "\uD83E\uDD14 Thinking...");
+      } else if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !puppet.speaking) {
+        scheduleFreshTurn(120);
+      }
+    },
+    ensureTurnLoopAlive: function () {
+      if (micCtrl.mode === "continuous_turns" && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !micCtrl.thinkingHold && !puppet.speaking) {
+        if (!micCtrl.active && !micCtrl.rec && !micCtrl.serverSttActive && !micCtrl.rearmTimer) {
+          scheduleFreshTurn(90);
+        }
+      }
+    },
     startTurnLoop: function (opts) {
       const o = opts || {};
       if (!micCtrl.supported) {
@@ -33456,14 +33686,17 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       }
       micCtrl.mutedByUser = false;
       micCtrl.pausedByButton = false;
+      micCtrl.thinkingHold = false;
+      micCtrl.postSpeechSrRetries = 0;
       micCtrl.rapidFailCount = 0;
+      micCtrl.keepInitialGreetingRec = Boolean(o.keepInitialGreetingRec);
       micCtrl.mode = "continuous_turns";
       micCtrl.onResultCb = o.onResult || null;
       micCtrl.onInterimCb = o.onInterim || null;
       micCtrl.onStatusCb = o.onStatus || null;
       micCtrl.turnGuardFn = o.isActiveGuard || null;
       micCtrl.sttHint = String(o.hint || "");
-      if (puppet.speaking) {
+      if (puppet.speaking && !micCtrl.keepInitialGreetingRec) {
         destroyCurrentRecognizer();
         emitMicStatus("waiting_speech", "\uD83D\uDD0A Speaking...");
       } else {
@@ -33537,12 +33770,15 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     stop: function () {
       micCtrl.mode = "idle";
       micCtrl.pausedByButton = false;
+      micCtrl.thinkingHold = false;
+      micCtrl.keepInitialGreetingRec = false;
       micCtrl.onResultCb = null;
       micCtrl.onInterimCb = null;
       micCtrl.onStatusCb = null;
       micCtrl.turnGuardFn = null;
       micCtrl.sttHint = "";
       destroyCurrentRecognizer();
+      releasePersistentMicStream();
       puppet.listening = false;
     }
   };
@@ -41713,10 +41949,23 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
 
   function parseGradeSafe(gradeVal) {
     const raw = String(gradeVal !== undefined && gradeVal !== null ? gradeVal : "").trim().toLowerCase();
-    if (raw === "prek" || raw === "pre-k" || raw === "pk") return -1;
-    if (raw === "k" || raw === "kinder" || raw === "kindergarten") return 0;
-    const parsed = parseInt(raw, 10);
-    return Art.clamp(!isNaN(parsed) ? parsed : 3, -1, 7);
+    let parsedG = 3;
+    let explicitLow = false;
+    if (raw === "prek" || raw === "pre-k" || raw === "pk") { parsedG = -1; explicitLow = true; }
+    else if (raw === "k" || raw === "kinder" || raw === "kindergarten") { parsedG = 0; explicitLow = true; }
+    else {
+      const p = parseInt(raw, 10);
+      if (!isNaN(p)) { parsedG = p; explicitLow = (p !== 3); }
+    }
+    const prof = (desk && desk.state && desk.state.profile) || {};
+    const ageNum = parseInt(prof.age, 10);
+    if (!isNaN(ageNum) && ageNum <= 7) {
+      const ageExpectedG = ageNum <= 4 ? -1 : (ageNum === 5 ? 0 : (ageNum === 6 ? 1 : 2));
+      if (!explicitLow || parsedG > ageExpectedG + 1) {
+        parsedG = Math.min(parsedG, ageExpectedG);
+      }
+    }
+    return Art.clamp(parsedG, -1, 7);
   }
 
   function getGradeBounds(gradeVal) {
@@ -42686,6 +42935,11 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       finished = true;
       clearTimeout(hwState.ttsGuardTimer);
       if (typeof onDone === "function") onDone();
+      if (hwState.open && !hwState.paused && window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+        setTimeout(function () {
+          if (hwState.open && !hwState.paused) window.KidsDeskMic.ensureTurnLoopAlive();
+        }, 220);
+      }
     };
     const maxWait = Math.min(20000, Math.max(4200, String(spokenText || "").length * 92));
     hwState.ttsGuardTimer = setTimeout(finishSpeak, maxWait);
@@ -43118,6 +43372,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
     hwState.problemsSinceCuriosity = 0;
     hwState.evaluatingNow = true;
+    if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
+      window.KidsDeskMic.holdForThinking(true);
+    }
 
     let topicQ = trimmedQ;
     let qGist = "";
@@ -43153,6 +43410,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       );
     } finally {
       hwState.evaluatingNow = false;
+      if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function" && (!window.KidsDeskOrb || !window.KidsDeskOrb.isSpeaking || !window.KidsDeskOrb.isSpeaking())) {
+        window.KidsDeskMic.holdForThinking(false);
+      }
     }
     if (!hwState.open) return;
     if (hwState.activeTab === "calc") {
@@ -46524,14 +46784,21 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     });
   }
 
+  function parseProfileGradeNum(rawG) {
+    var s = String(rawG == null ? "" : rawG).trim().toLowerCase();
+    if (s === "prek" || s === "pre-k" || s === "pk") return -1;
+    if (s === "k" || s === "kinder" || s === "kindergarten") return 0;
+    var n = parseInt(s, 10);
+    return isNaN(n) ? 3 : n;
+  }
+
   function getKidTierInfo() {
     var desk = window.kidsDesk;
     var age = 8, grade = 3;
     if (desk && desk.state && desk.state.profile) {
       age = parseInt(desk.state.profile.age, 10);
-      grade = parseInt(desk.state.profile.grade, 10);
+      grade = parseProfileGradeNum(desk.state.profile.grade);
       if (isNaN(age)) age = 8;
-      if (isNaN(grade)) grade = 3;
     }
     if (age <= 6 || grade <= 0) return { tier: "sprout", count: 3, label: "Early Reader (Ages 4–6)" };
     if (age <= 9 || grade <= 3) return { tier: "explorer", count: 4, label: "Explorer (Ages 7–9)" };
@@ -46543,9 +46810,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     var age = 8, grade = 3;
     if (desk && desk.state && desk.state.profile) {
       age = parseInt(desk.state.profile.age, 10);
-      grade = parseInt(desk.state.profile.grade, 10);
+      grade = parseProfileGradeNum(desk.state.profile.grade);
       if (isNaN(age)) age = 8;
-      if (isNaN(grade)) grade = 3;
     }
     return Boolean(grade <= 0 || age <= 5);
   }
@@ -48369,6 +48635,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       speakAndListenInQuiz(qObj.q, 0);
       return;
     }
+    if (/\b(read (?:the |my )?(?:answers|choices|options)|what are (?:the |my )?(?:answers|choices|options)|hear (?:the )?(?:answers|choices|options)|tell me (?:the )?(?:answers|choices|options))\b/i.test(primary)) {
+      if (speakCurrentQuizChoicesOnDemand(qObj)) return;
+    }
     if (/^(show page|open the book|show me the page)\b/i.test(primary)) {
       openStoryPageForPeek(qObj);
       return;
@@ -48556,6 +48825,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         qObj._displayChoices = tagged;
       }
       mcHtml =
+        '<div class="kd-mc-read-all-row"><button type="button" class="kd-mc-read-answers-btn" id="bsQuizReadChoicesBtn">&#128266; Read Answers</button></div>' +
         '<div class="bs-quiz-mc-grid" role="group" aria-label="Answer Choices">' +
           qObj._displayChoices.map(function (item, idx) {
             return (
@@ -48616,6 +48886,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       qObj.choices = qObj._displayChoices.map(function (x) { return x.txt; });
       qObj.correctIndex = qObj._displayChoices.findIndex(function (x) { return x.isRight; });
 
+      var readAllBtn = quizCoverCardEl.querySelector("#bsQuizReadChoicesBtn");
+      if (readAllBtn) {
+        readAllBtn.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          speakCurrentQuizChoicesOnDemand(qObj);
+        });
+      }
       Array.from(quizCoverCardEl.querySelectorAll("[data-mc-speak-idx]")).forEach(function (spBtn) {
         var playOpt = function (ev) {
           ev.preventDefault();
@@ -48653,6 +48931,19 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
   }
 
+  function speakCurrentQuizChoicesOnDemand(qObj) {
+    var cur = qObj || (state.quizQuestions && state.quizQuestions[state.quizIndex]);
+    if (!cur) return false;
+    var disp = Array.isArray(cur._displayChoices) && cur._displayChoices.length >= 2
+      ? cur._displayChoices.map(function (it) { return it.txt; })
+      : (Array.isArray(cur.choices) && cur.choices.length >= 2 ? cur.choices : null);
+    if (!disp) return false;
+    var mcLetters = ["A", "B", "C", "D"];
+    var line = disp.map(function (txt, i) { return mcLetters[i] + ": " + txt + "."; }).join(" ");
+    speakAndListenInQuiz(line, 0);
+    return true;
+  }
+
   function askCurrentQuizQuestion() {
     clearTimeout(state.quizSilenceTimer);
     clearWordHighlights();
@@ -48681,15 +48972,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       { label: "\uD83D\uDCD6 Show Page", gold: false, onClick: function () { openStoryPageForPeek(qObj); } }
     ]);
 
-    var tierNow = getKidTierInfo();
+    // Never read multiple-choice answers automatically unless asked by voice or button!
     var quizSpokenLine = qObj.q;
-    if ((tierNow.tier === "sprout" || isPreReaderKid()) && Array.isArray(qObj._displayChoices) && qObj._displayChoices.length >= 2) {
-      var mcLetters = ["A", "B", "C", "D"];
-      quizSpokenLine = qObj.q + " " + qObj._displayChoices.map(function (it, i) {
-        return mcLetters[i] + ": " + it.txt + ".";
-      }).join(" ");
-    }
-
     speakAndListenInQuiz(quizSpokenLine, 0);
   }
 
@@ -53525,14 +53809,23 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
                 confirmBtn.textContent = "Authorizing...";
               }
 
+              const redrawEmail = (window.KidsDeskAuth && typeof window.KidsDeskAuth.getEmail === "function") ? window.KidsDeskAuth.getEmail() : "";
+              const simCust = Boolean(window.KidsDeskAuth && typeof window.KidsDeskAuth.isSimulatingCustomer === "function" && window.KidsDeskAuth.isSimulatingCustomer());
               fetch("/api/kids/authorize-spend", {
               method: "POST",
-              headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+              headers: Object.assign(
+                { "Content-Type": "application/json" },
+                tok ? { "Authorization": "Bearer " + tok } : {},
+                redrawEmail ? { "X-KidsDesk-Email": redrawEmail } : {}
+              ),
               body: JSON.stringify({
                 action: "page_redraw",
                 bookId: bk.id,
                 creditCost: REDRAW_COST,
                 method: isMasterBypass ? "creator_bypass" : (isPromoFree ? "promo_code" : "voice_credits"),
+                explicitSpendMethod: !isMasterBypass,
+                simulateCustomerView: simCust,
+                email: redrawEmail,
                 promoPassToken: promoTokSaved,
                 token: tok
               })
@@ -54363,10 +54656,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     const stanzas = Array.isArray(node.stanzas) ? node.stanzas : (node.text ? [node.text] : []);
     const swappedStanzas = stanzas.map(function (st) { return HDR.swapHeroAndFriendTokens(st); });
     const fullSpokenText = swappedStanzas.join("\n\n");
-    const iaChoicesForSpeech = (Array.isArray(node.choices) && node.choices.length === 2)
-      ? (" " + HDR.swapHeroAndFriendTokens(node.prompt || "What happens next?") +
-         " Choice one: " + HDR.swapHeroAndFriendTokens(node.choices[0].label) +
-         " Or choice two: " + HDR.swapHeroAndFriendTokens(node.choices[1].label))
+    const iaChoicesForSpeech = (Array.isArray(node.choices) && node.choices.length >= 2)
+      ? (" " + HDR.swapHeroAndFriendTokens(node.prompt || "What happens next?"))
       : "";
     readerState._activeInteractiveSpeech = fullSpokenText + iaChoicesForSpeech;
 
@@ -54407,6 +54698,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           '<div class="kd-ia-decision-prompt">' +
             '<span class="kd-ia-hero-orb-avatar" aria-hidden="true"></span>' +
             '<strong>' + escapeHtml(promptLine) + '</strong>' +
+            '<button type="button" class="kd-mc-read-answers-btn" id="bsIaReadChoicesBtn" style="margin-left:auto;">&#128266; Read Answers</button>' +
           '</div>' +
           '<div class="kd-ia-choice-grid">' +
             node.choices.map(function (ch, cIdx) {
@@ -54540,6 +54832,17 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       });
     }
 
+    const iaReadAllBtn = document.getElementById("bsIaReadChoicesBtn");
+    if (iaReadAllBtn && hasChoices) {
+      iaReadAllBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const allLine = node.choices.map(function (ch, idx) {
+          return "Choice " + (idx + 1) + ": " + HDR.swapHeroAndFriendTokens(ch.label) + ".";
+        }).join(" ");
+        desk.speakText(allLine, { forceSound: true });
+      });
+    }
     Array.from(hdRightLeaf.querySelectorAll("[data-ia-speak-idx]")).forEach(function (spEl) {
       const speakChoiceOnly = function (ev) {
         ev.preventDefault();
@@ -56668,18 +56971,64 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }, 550);
   }
 
+  function isValidBookSessionToken(rawTok) {
+    if (!rawTok || typeof rawTok !== "string") return false;
+    try {
+      const parts = rawTok.trim().split(".");
+      if (parts.length !== 3 || parts[0] !== "kdsp1") return false;
+      let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const payload = JSON.parse(atob(b64));
+      if (!payload || payload.kind !== "book_session") return false;
+      if (Number(payload.exp || 0) < Date.now() + 180000) return false;
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function isSpendAuthErrorMessage(errStr) {
+    return /Spend authorization expired|Payment authorization required|Invalid spend|Invalid or forged spend|Malformed spend token|Spend token kind mismatch|already refunded/i.test(String(errStr || ""));
+  }
+
+  function getSignedInEmail() {
+    if (window.KidsDeskAuth && typeof window.KidsDeskAuth.getEmail === "function") {
+      const em = window.KidsDeskAuth.getEmail();
+      if (em) return em;
+    }
+    const u = (window.KidsDeskAuth && typeof window.KidsDeskAuth.getUser === "function") ? window.KidsDeskAuth.getUser() : null;
+    return String((u && u.email) || "").trim().toLowerCase();
+  }
+
+  function isCustomerSimulationOn() {
+    return Boolean(window.KidsDeskAuth && typeof window.KidsDeskAuth.isSimulatingCustomer === "function" && window.KidsDeskAuth.isSimulatingCustomer());
+  }
+
+  function buildAuthHeaders(tok) {
+    const em = getSignedInEmail();
+    return Object.assign(
+      { "Content-Type": "application/json" },
+      tok ? { "Authorization": "Bearer " + tok } : {},
+      em ? { "X-KidsDesk-Email": em } : {}
+    );
+  }
+
   function loadActivePaidBookSession() {
     try {
       const raw = localStorage.getItem(PAID_SESSION_STORAGE_KEY);
       if (!raw) return null;
       const snap = JSON.parse(raw);
-      if (!snap || typeof snap !== "object" || !snap.paidSessionUnlocked || !snap.spendPassToken) return null;
-      if (snap.savedAt && (Date.now() - Number(snap.savedAt)) > 7 * 86400 * 1000) {
+      if (!snap || typeof snap !== "object" || !snap.paidSessionUnlocked || !isValidBookSessionToken(snap.spendPassToken)) {
+        localStorage.removeItem(PAID_SESSION_STORAGE_KEY);
+        return null;
+      }
+      if (snap.savedAt && (Date.now() - Number(snap.savedAt)) > 23 * 3600 * 1000) {
         localStorage.removeItem(PAID_SESSION_STORAGE_KEY);
         return null;
       }
       return snap;
     } catch (_e) {
+      try { localStorage.removeItem(PAID_SESSION_STORAGE_KEY); } catch (_e2) {}
       return null;
     }
   }
@@ -57449,57 +57798,76 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       const neededCredits = bmState.paidTier === "tier2_699" ? t2Credits : t1Credits;
       const cardPriceStr = bmState.paidTier === "tier2_699" ? "$6.99" : "$4.99";
       const isFreeCodeOn = Boolean(bmState.promoPassActive);
-      const isSignedInNow = Boolean(window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn());
-      const alreadyPaidDiff = (bmState.paidSessionUnlocked && bmState.spendPassToken)
+      const isMasterNow = isCreatorAdmin();
+      const isSignedInNow = Boolean(getAuthBearerToken() || (window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn()));
+      const validUnlockedNow = Boolean(bmState.paidSessionUnlocked && isValidBookSessionToken(bmState.spendPassToken));
+      const alreadyPaidDiff = validUnlockedNow
         ? Math.max(0, neededCredits - (bmState.paidUnlockedTierCost || 0))
         : neededCredits;
-      const isAlreadyUnlockedForTier = Boolean(bmState.paidSessionUnlocked && bmState.spendPassToken && alreadyPaidDiff === 0);
-      const payBtnLabel = bmState.paidUnlockBusy
-        ? "Authorizing..."
-        : (isFreeCodeOn
-            ? "&#10024; Continue Free (Pass Active) &#8594;"
-            : (isAlreadyUnlockedForTier
-                ? "&#10003; Unlocked &mdash; Build Character &#8594;"
-                : (hasMatchingPass
-                    ? "&#127903;&#65039; Use 1 Prepaid Book Pass &amp; Start &#8594;"
-                    : ("&#127897;&#65039; Pay " + alreadyPaidDiff + " Voice Credits &amp; Start &#8594;"))));
+      const isAlreadyUnlockedForTier = Boolean(validUnlockedNow && alreadyPaidDiff === 0);
+      const creditCostToCharge = isAlreadyUnlockedForTier ? neededCredits : alreadyPaidDiff;
+      const disAttr = bmState.paidUnlockBusy ? ' disabled' : '';
+
+      let actionButtonsHtml = '';
+      if (isAlreadyUnlockedForTier) {
+        actionButtonsHtml +=
+          '<button type="button" class="primary-forest-btn" id="kdBmPayUpfrontBtn" data-bm-unlock-method="resume"' + disAttr + '>&#10003; Continue Unlocked Book &#8594;</button>' +
+          '<button type="button" class="studio-action-pill" id="kdBmResetPaidSessionBtn"' + disAttr + '>Use New Pass / Credits</button>';
+      } else {
+        if (isFreeCodeOn) {
+          actionButtonsHtml +=
+            '<button type="button" class="primary-forest-btn" id="kdBmPayUpfrontBtn" data-bm-unlock-method="promo_code"' + disAttr + '>&#10024; Use Free Pass ($0) &amp; Start &#8594;</button>';
+        }
+        if (hasMatchingPass) {
+          actionButtonsHtml +=
+            '<button type="button" class="' + (!isFreeCodeOn ? 'primary-forest-btn' : 'studio-action-pill gold') + '" ' + (!isFreeCodeOn ? 'id="kdBmPayUpfrontBtn" ' : '') + 'data-bm-unlock-method="prepaid_pass"' + disAttr + '>&#127903;&#65039; Use 1 Book Pass &amp; Start &#8594;</button>';
+        }
+        actionButtonsHtml +=
+          '<button type="button" class="' + (!isFreeCodeOn && !hasMatchingPass ? 'primary-forest-btn' : 'studio-action-pill gold') + '" ' + (!isFreeCodeOn && !hasMatchingPass ? 'id="kdBmPayUpfrontBtn" ' : '') + 'data-bm-unlock-method="voice_credits"' + disAttr + '>&#127897;&#65039; Use ' + creditCostToCharge + ' Voice Credits &#8594;</button>';
+        if (isMasterNow) {
+          actionButtonsHtml +=
+            '<button type="button" class="studio-action-pill" data-bm-unlock-method="creator_bypass"' + disAttr + '>&#9889; Creator Free ($0)</button>';
+        }
+        if (!isFreeCodeOn) {
+          actionButtonsHtml +=
+            '<button type="button" class="studio-action-pill" id="kdBmBuyCardPassBtn"' + disAttr + '>&#128179; Buy Pass (' + cardPriceStr + ')</button>';
+        }
+      }
+
       return (
         '<div class="kd-bm-builder-single kd-bm-upfront-pay-wrap">' +
           buildUpfrontHeroNameBarHtml() +
           '<div class="kd-bm-big-choices two-col kd-bm-tier-compact">' +
             '<button type="button" class="kd-bm-check-card compact' + (bmState.paidTier === "tier1_499" ? " checked" : "") + '" data-bm-pick-tier="tier1_499">' +
               '<span class="kd-bm-box">' + (bmState.paidTier === "tier1_499" ? "&#9745;" : "&#9744;") + '</span>' +
-              '<div class="kd-bm-card-copy"><strong>Full-Color Book &bull; ' + (isFreeCodeOn ? "FREE" : (Number(passes.tier1_499 || 0) > 0 ? (passes.tier1_499 + " Pass Ready!") : (t1Credits + " Credits / $4.99"))) + '</strong><span>Custom character watercolor pages + printable PDF</span></div>' +
+              '<div class="kd-bm-card-copy"><strong>Full-Color Book &bull; ' + (Number(passes.tier1_499 || 0) > 0 ? (passes.tier1_499 + " Pass Ready!") : (isFreeCodeOn ? "FREE / 350 Credits" : (t1Credits + " Credits / $4.99"))) + '</strong><span>Custom character watercolor pages + printable PDF</span></div>' +
             '</button>' +
             '<button type="button" class="kd-bm-check-card compact is-gold' + (bmState.paidTier === "tier2_699" ? " checked" : "") + '" data-bm-pick-tier="tier2_699">' +
               '<span class="kd-bm-box">' + (bmState.paidTier === "tier2_699" ? "&#9745;" : "&#9744;") + '</span>' +
-              '<div class="kd-bm-card-copy"><strong>Full-Color + Coloring &bull; ' + (isFreeCodeOn ? "FREE" : (Number(passes.tier2_699 || 0) > 0 ? (passes.tier2_699 + " Pass Ready!") : (t2Credits + " Credits / $6.99"))) + '</strong><span>Full-color book + matching coloring pages &amp; PDFs</span></div>' +
+              '<div class="kd-bm-card-copy"><strong>Full-Color + Coloring &bull; ' + (Number(passes.tier2_699 || 0) > 0 ? (passes.tier2_699 + " Pass Ready!") : (isFreeCodeOn ? "FREE / 480 Credits" : (t2Credits + " Credits / $6.99"))) + '</strong><span>Full-color book + matching coloring pages &amp; PDFs</span></div>' +
             '</button>' +
           '</div>' +
-          '<div class="kd-bm-upfront-wallet-bar"' + (isFreeCodeOn ? ' style="justify-content:center;"' : '') + '>' +
+          '<div class="kd-bm-upfront-wallet-bar" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
+            '<span class="kd-bm-vc-pill">&#127897;&#65039; Credits: <strong>' + vcAvail + '</strong> &nbsp;&bull;&nbsp; &#127903;&#65039; Passes: <strong>' + totalPasses + '</strong>' +
+              (isSignedInNow ? ' <button type="button" id="kdBmRefreshWalletBtn" class="kd-bm-promo-clear" style="margin-left:6px;" title="Sync latest Passes &amp; Credits">&#8635; Sync</button>' : ' <button type="button" id="kdBmWalletSignInBtn" class="kd-bm-promo-clear" style="margin-left:6px;">Sign In</button>') +
+            '</span>' +
             (isFreeCodeOn
-              ? '<div class="kd-bm-promo-active-pill">&#10024; Free Pass Active &bull; $0 <button type="button" id="kdBmClearPromoBtn" class="kd-bm-promo-clear">Remove Pass</button></div>'
-              : ('<span class="kd-bm-vc-pill">&#127897;&#65039; Credits: <strong>' + vcAvail + '</strong>' +
-                  (totalPasses > 0 ? (' &nbsp;&bull;&nbsp; &#127903;&#65039; Passes: <strong>' + totalPasses + '</strong>') : '') +
-                '</span>' +
-                '<div class="kd-bm-promo-form">' +
-                  '<input type="text" id="kdBmPromoCodeInput" class="kd-bm-promo-inp" maxlength="32" placeholder="Have a free code?" value="' + esc(bmState.promoCodeInput || "") + '" autocomplete="off" />' +
-                  '<button type="button" class="studio-action-pill" id="kdBmApplyPromoBtn"' + (bmState.paidUnlockBusy ? ' disabled' : '') + '>Apply</button>' +
+              ? '<div class="kd-bm-promo-active-pill">&#10024; Free Pass Active <button type="button" id="kdBmClearPromoBtn" class="kd-bm-promo-clear">Remove</button></div>'
+              : ('<div class="kd-bm-promo-form">' +
+                  '<input type="text" id="kdBmPromoCodeInput" class="kd-bm-promo-inp" maxlength="32" placeholder="Free pass code?" value="' + esc(bmState.promoCodeInput || "") + '" autocomplete="off" />' +
+                  '<button type="button" class="studio-action-pill" id="kdBmApplyPromoBtn"' + disAttr + '>Apply</button>' +
                 '</div>')) +
           '</div>' +
-          ((bmState.paidUnlockErr && !(isFreeCodeOn && /Voice Credits|sign in/i.test(bmState.paidUnlockErr)))
+          (bmState.paidUnlockErr
             ? '<div class="kd-bm-err-banner kd-bm-err-inline">' +
                 '<span>' + esc(bmState.paidUnlockErr) + '</span>' +
-                ((!isFreeCodeOn && !/free code|Free Pass/i.test(bmState.paidUnlockErr))
+                (!/free code|Free Pass/i.test(bmState.paidUnlockErr)
                   ? (' <button type="button" class="studio-action-pill gold" id="kdBmSignInCreditsBtn">' + (isSignedInNow ? "Top Up Credits" : "Sign In / Load Credits") + '</button>')
                   : '') +
               '</div>'
             : '') +
-          '<div class="kd-bm-step-footer" style="justify-content:' + (isFreeCodeOn ? 'center' : 'space-between') + ';gap:8px;flex-wrap:wrap;">' +
-            (isFreeCodeOn
-              ? ''
-              : ('<button type="button" class="studio-action-pill" id="kdBmBuyCardPassBtn"' + (bmState.paidUnlockBusy ? ' disabled' : '') + '>&#128179; Card / Parent Pass (' + cardPriceStr + ')</button>')) +
-            '<button type="button" class="primary-forest-btn" id="kdBmPayUpfrontBtn"' + (bmState.paidUnlockBusy ? ' disabled' : '') + (isFreeCodeOn ? ' style="width:100%;justify-content:center;"' : '') + '>' + payBtnLabel + '</button>' +
+          '<div class="kd-bm-step-footer" style="justify-content:center;gap:8px;flex-wrap:wrap;">' +
+            (bmState.paidUnlockBusy ? '<span style="font-weight:800;color:#1e462d;">Authorizing...</span>' : actionButtonsHtml) +
           '</div>' +
         '</div>'
       );
@@ -58302,11 +58670,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       }
       fetch("/api/kids/authorize-spend", {
         method: "POST",
-        headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+        headers: buildAuthHeaders(tok),
         body: JSON.stringify({
           action: "char_change",
           creditCost: CHAR_CHANGE_CREDIT_COST,
           method: isMaster ? "creator_bypass" : (bmState.promoPassActive ? "promo_code" : "voice_credits"),
+          explicitSpendMethod: !isMaster,
+          simulateCustomerView: isCustomerSimulationOn(),
+          email: getSignedInEmail(),
           promoPassToken: bmState.promoPassToken || "",
           promoCode: bmState.promoPassActive ? (bmState.promoSavedCode || "") : "",
           token: tok
@@ -58490,11 +58861,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = "Authorizing..."; }
         fetch("/api/kids/authorize-spend", {
           method: "POST",
-          headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+          headers: buildAuthHeaders(tok),
           body: JSON.stringify({
             action: actionKind,
             creditCost: creditCost,
             method: isMaster ? "creator_bypass" : (bmState.promoPassActive ? "promo_code" : "voice_credits"),
+            explicitSpendMethod: !isMaster,
+            simulateCustomerView: isCustomerSimulationOn(),
+            email: getSignedInEmail(),
             promoPassToken: bmState.promoPassToken || "",
             promoCode: bmState.promoPassActive ? (bmState.promoSavedCode || "") : "",
             token: tok
@@ -58732,6 +59106,12 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           bmState.anchorIsLiveAi = false;
           bmState.anchorErr = true;
           refundCharacterChangeCreditsIfFailed(charged, _changeSpendToken);
+          if (res && res.error && isSpendAuthErrorMessage(res.error)) {
+            clearActivePaidBookSession();
+            bmState.paidUnlockErr = "Your book session needed a refresh — tap your Pass or Credits below to continue!";
+            goToStep("paid_tier", true, false);
+            return;
+          }
           if (res && res.error && !/GEMINI_API_KEY|Cloudflare|Pay-As-You-Go|AI Studio/i.test(String(res.error))) {
             bmState.anchorNotice = res.error;
           } else {
@@ -58952,12 +59332,13 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         } else {
           if (!checkSubStudioDoorOrAlert("kidsdesk_paid_books", "Custom Illustrated Books")) return;
           bmState.track = "paid";
-          const nextPaidStep = (bmState.paidSessionUnlocked && bmState.spendPassToken)
-            ? "paid_method"
-            : "paid_tier";
+          if (window.KidsDeskAuth && typeof window.KidsDeskAuth.pullSyncNow === "function") {
+            window.KidsDeskAuth.pullSyncNow().then(function (changed) {
+              if (changed && bmState.open && bmState.stepKey === "paid_tier") renderOpenBookWizardStage();
+            }).catch(function () {});
+          }
           selectAndAdvance("Custom Illustrated Book", function () {
-            if (nextPaidStep === "paid_method") bmState.history.push("paid_tier");
-            goToStep(nextPaidStep, true, false);
+            goToStep("paid_tier", true, false);
           }, fromVoice);
         }
       };
@@ -58976,8 +59357,37 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     const applyPromoBtn = document.getElementById("kdBmApplyPromoBtn");
     const clearPromoBtn = document.getElementById("kdBmClearPromoBtn");
     const signInCreditsBtn = document.getElementById("kdBmSignInCreditsBtn");
+    const walletSignInBtn = document.getElementById("kdBmWalletSignInBtn");
+    const refreshWalletBtn = document.getElementById("kdBmRefreshWalletBtn");
+    const resetPaidSessBtn = document.getElementById("kdBmResetPaidSessionBtn");
     const buyCardPassBtn = document.getElementById("kdBmBuyCardPassBtn");
     const payUpfrontBtn = document.getElementById("kdBmPayUpfrontBtn");
+
+    if (walletSignInBtn && window.KidsDeskAuth && typeof window.KidsDeskAuth.openSignInModal === "function") {
+      walletSignInBtn.onclick = function () {
+        window.KidsDeskAuth.openSignInModal("signin");
+      };
+    }
+
+    if (refreshWalletBtn && window.KidsDeskAuth && typeof window.KidsDeskAuth.pullSyncNow === "function") {
+      refreshWalletBtn.onclick = function () {
+        refreshWalletBtn.textContent = "Syncing...";
+        window.KidsDeskAuth.pullSyncNow().then(function () {
+          bmState.paidUnlockErr = "";
+          renderOpenBookWizardStage();
+        }).catch(function () {
+          renderOpenBookWizardStage();
+        });
+      };
+    }
+
+    if (resetPaidSessBtn) {
+      resetPaidSessBtn.onclick = function () {
+        clearActivePaidBookSession();
+        bmState.paidUnlockErr = "";
+        renderOpenBookWizardStage();
+      };
+    }
 
     function verifyPromoCodeOnServer(rawCode, advanceOnSuccess) {
       const clean = String(rawCode || "").trim();
@@ -58992,10 +59402,13 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       const tok = getAuthBearerToken();
       fetch("/api/kids/authorize-spend", {
         method: "POST",
-        headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+        headers: buildAuthHeaders(tok),
         body: JSON.stringify({
           action: advanceOnSuccess ? "book_unlock" : "promo_verify",
           method: "promo_code",
+          explicitSpendMethod: true,
+          simulateCustomerView: isCustomerSimulationOn(),
+          email: getSignedInEmail(),
           tier: bmState.paidTier,
           promoCode: clean,
           token: tok
@@ -59013,7 +59426,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
             localStorage.setItem(PROMO_TOKEN_STORAGE_KEY, pTok);
             localStorage.setItem(PROMO_WORD_STORAGE_KEY, clean);
           } catch (_e) {}
-          if (advanceOnSuccess && res.spendPassToken) {
+          if (advanceOnSuccess && res.spendPassToken && isValidBookSessionToken(res.spendPassToken)) {
             bmState.spendPassToken = res.spendPassToken;
             bmState.paidSessionUnlocked = true;
             bmState.paidUnlockedTierCost = bmState.paidTier === "tier2_699" ? 480 : 350;
@@ -59025,7 +59438,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           }
           renderOpenBookWizardStage();
         } else {
-          bmState.paidUnlockErr = (res && res.error) || "Code not recognized — check spelling or unlock with Voice Credits.";
+          bmState.paidUnlockErr = (res && res.error) || "Code not recognized — check spelling or use your Book Pass or Voice Credits.";
           renderOpenBookWizardStage();
         }
       }).catch(function () {
@@ -59100,26 +59513,34 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           cardPriceDisplay: isT2 ? "$6.99" : "$4.99",
           cardAmountUsd: isT2 ? 6.99 : 4.99
         }, function (approvalInfo) {
-          //Approved via Parent PIN (credits or pass) or remote phone! Mint server spendPassToken now:
           const tok = getAuthBearerToken();
-          const mth = (approvalInfo && approvalInfo.method === "bypass") ? "creator_bypass" : "prepaid_pass";
+          const mth = (approvalInfo && approvalInfo.method === "bypass")
+            ? "creator_bypass"
+            : ((approvalInfo && approvalInfo.method === "voice_credits") ? "voice_credits" : "prepaid_pass");
+          const neededNow = isT2 ? 480 : 350;
           fetch("/api/kids/authorize-spend", {
             method: "POST",
-            headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+            headers: buildAuthHeaders(tok),
             body: JSON.stringify({
               action: "book_unlock",
               tier: bmState.paidTier,
               method: mth,
-              creditCost: 0,
+              explicitSpendMethod: true,
+              simulateCustomerView: isCustomerSimulationOn(),
+              email: getSignedInEmail(),
+              creditCost: mth === "voice_credits" ? neededNow : 0,
               token: tok
             })
           }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (res) {
-            if (res && res.ok && res.spendPassToken) {
+            if (res && res.ok && res.spendPassToken && isValidBookSessionToken(res.spendPassToken)) {
+              if (mth === "voice_credits" && res.serverDeducted && typeof res.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
+                window.KidsDeskAuth.setVoiceCredits(res.remainingCredits, false);
+              }
               bmState.paidUnlockErr = "";
               bmState.spendPassToken = res.spendPassToken;
               bmState.paidSessionUnlocked = true;
               bmState.initialPortraitIncludedUsed = false;
-              bmState.paidUnlockedTierCost = isT2 ? 480 : 350;
+              bmState.paidUnlockedTierCost = neededNow;
               bmState.paidApprovalMeta = Object.assign({ approvedBy: "parent_gate", method: mth }, approvalInfo || {});
               saveActivePaidBookSession();
               goToStep("paid_method", true, false);
@@ -59132,95 +59553,109 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       };
     }
 
-    if (payUpfrontBtn) {
-      payUpfrontBtn.onclick = function () {
-        if (bmState.paidUnlockBusy) return;
-        const typedCode = String((promoInp ? promoInp.value : bmState.promoCodeInput) || "").trim();
-        if (!bmState.promoPassActive && typedCode) {
-          verifyPromoCodeOnServer(typedCode, true);
-          return;
-        }
+    function triggerPaidTierUnlockWithMethod(requestedMethod) {
+      if (bmState.paidUnlockBusy) return;
+      const typedCode = String((promoInp ? promoInp.value : bmState.promoCodeInput) || "").trim();
+      if (!bmState.promoPassActive && typedCode && (!requestedMethod || requestedMethod === "promo_code")) {
+        verifyPromoCodeOnServer(typedCode, true);
+        return;
+      }
 
-        const needed = bmState.paidTier === "tier2_699" ? 480 : 350;
-        const diff = (bmState.paidSessionUnlocked && bmState.spendPassToken)
-          ? Math.max(0, needed - (bmState.paidUnlockedTierCost || 0))
-          : needed;
-        if (diff === 0 && bmState.paidSessionUnlocked && bmState.spendPassToken) {
+      const needed = bmState.paidTier === "tier2_699" ? 480 : 350;
+      const validExisting = Boolean(bmState.paidSessionUnlocked && isValidBookSessionToken(bmState.spendPassToken));
+      const diff = validExisting
+        ? Math.max(0, needed - (bmState.paidUnlockedTierCost || 0))
+        : needed;
+
+      if (requestedMethod === "resume" || (!requestedMethod && diff === 0 && validExisting)) {
+        if (validExisting && diff === 0) {
           goToStep("paid_method", true, false);
           return;
         }
+      }
 
-        const isMaster = isCreatorAdmin();
-        const Anth = window.KidsDeskAnthology;
-        const passes = (Anth && typeof Anth.getPrepaidPasses === "function") ? Anth.getPrepaidPasses() : { tier1_499: 0, tier2_699: 0 };
-        const canUsePrepaidPass = !bmState.promoPassActive && !isMaster && !bmState.paidSessionUnlocked && (
-          bmState.paidTier === "tier2_699"
-            ? (Number(passes.tier2_699 || 0) > 0)
-            : (Number(passes.tier1_499 || 0) > 0 || Number(passes.tier2_699 || 0) > 0)
-        );
+      const isMaster = isCreatorAdmin();
+      const Anth = window.KidsDeskAnthology;
+      const passes = (Anth && typeof Anth.getPrepaidPasses === "function") ? Anth.getPrepaidPasses() : { tier1_499: 0, tier2_699: 0 };
+      const hasMatchingPass = bmState.paidTier === "tier2_699"
+        ? (Number(passes.tier2_699 || 0) > 0)
+        : (Number(passes.tier1_499 || 0) > 0 || Number(passes.tier2_699 || 0) > 0);
 
-        const tok = getAuthBearerToken();
-        const isSignedInNow = Boolean(tok || (window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn()));
+      let methodToUse = requestedMethod;
+      if (!methodToUse || methodToUse === "resume") {
+        methodToUse = bmState.promoPassActive
+          ? "promo_code"
+          : (hasMatchingPass ? "prepaid_pass" : (isMaster ? "creator_bypass" : "voice_credits"));
+      }
 
-        if (!isMaster && !bmState.promoPassActive && !canUsePrepaidPass) {
-          if (!isSignedInNow) {
-            bmState.paidUnlockErr = "Sign in to your parent account to spend Voice Credits, or use a Card / Gift Book Pass.";
-            renderOpenBookWizardStage();
-            return;
-          }
-          const avail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
-          if (avail < diff) {
-            bmState.paidUnlockErr = "Need " + diff + " Voice Credits (" + avail + " available). Top up Voice Credits or use a Card Pass.";
-            renderOpenBookWizardStage();
-            return;
-          }
+      const chargeAmount = (methodToUse === "voice_credits") ? (diff > 0 ? diff : needed) : 0;
+      const tok = getAuthBearerToken();
+      const isSignedInNow = Boolean(tok || (window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn()));
+
+      if (methodToUse === "prepaid_pass" && !hasMatchingPass) {
+        bmState.paidUnlockErr = bmState.paidTier === "tier2_699"
+          ? "No Full-Color + Coloring Book Pass on this device yet — tap Sync or use Voice Credits."
+          : "No Prepaid Book Pass available yet — tap Sync or use Voice Credits.";
+        renderOpenBookWizardStage();
+        return;
+      }
+
+      if (methodToUse === "voice_credits") {
+        if (!isSignedInNow) {
+          bmState.paidUnlockErr = "Sign in to your parent account to use your Voice Credits.";
+          renderOpenBookWizardStage();
+          return;
         }
+        const avail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
+        if (avail < chargeAmount) {
+          bmState.paidUnlockErr = "Need " + chargeAmount + " Voice Credits (" + avail + " available). Tap Sync if you just added credits on withYou!";
+          renderOpenBookWizardStage();
+          return;
+        }
+      }
 
-        const methodToUse = isMaster
-          ? "creator_bypass"
-          : (bmState.promoPassActive ? "promo_code" : (canUsePrepaidPass ? "prepaid_pass" : "voice_credits"));
-
-        const executeUpfrontBookUnlock = function () {
+      const executeUpfrontBookUnlock = function () {
         bmState.paidUnlockBusy = true;
         bmState.paidUnlockErr = "";
         renderOpenBookWizardStage();
 
-        fetch("/api/kids/authorize-spend", {
-          method: "POST",
-          headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
-          body: JSON.stringify({
-            action: "book_unlock",
-            tier: bmState.paidTier,
-            method: methodToUse,
-            creditCost: methodToUse === "voice_credits" ? diff : 0,
-            previousSpendPassToken: bmState.spendPassToken || "",
-            promoPassToken: bmState.promoPassToken || "",
-            promoCode: bmState.promoPassActive ? (bmState.promoSavedCode || "") : "",
-            token: tok
-          })
-        }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (res) {
+        const runAuthFetch = function () {
+          return fetch("/api/kids/authorize-spend", {
+            method: "POST",
+            headers: buildAuthHeaders(tok),
+            body: JSON.stringify({
+              action: "book_unlock",
+              tier: bmState.paidTier,
+              method: methodToUse,
+              explicitSpendMethod: true,
+              fallbackMethod: hasMatchingPass ? "prepaid_pass" : (bmState.promoPassActive ? "promo_code" : "voice_credits"),
+              simulateCustomerView: isCustomerSimulationOn(),
+              email: getSignedInEmail(),
+              creditCost: chargeAmount,
+              previousSpendPassToken: validExisting ? (bmState.spendPassToken || "") : "",
+              promoPassToken: bmState.promoPassToken || "",
+              promoCode: methodToUse === "promo_code" ? (bmState.promoSavedCode || "") : "",
+              token: tok
+            })
+          }).then(function (r) { return r.json().catch(function () { return null; }); });
+        };
+
+        const syncAndAuthorize = (methodToUse === "voice_credits" && window.KidsDeskAuth && typeof window.KidsDeskAuth.pullSyncNow === "function")
+          ? window.KidsDeskAuth.pullSyncNow().catch(function () { return false; }).then(runAuthFetch)
+          : runAuthFetch();
+
+        syncAndAuthorize.then(function (res) {
           bmState.paidUnlockBusy = false;
           if (res && res.ok && res.promoPassToken) {
             bmState.promoPassToken = String(res.promoPassToken);
             try { localStorage.setItem(PROMO_TOKEN_STORAGE_KEY, bmState.promoPassToken); } catch (_e) {}
           }
-          if (!res || !res.ok || !res.spendPassToken) {
+          if (!res || !res.ok || !res.spendPassToken || !isValidBookSessionToken(res.spendPassToken)) {
             if (methodToUse === "promo_code") {
-              if (bmState.promoPassToken && !isStoredPromoTokenExpired(bmState.promoPassToken)) {
-                bmState.paidUnlockErr = "";
-                bmState.spendPassToken = bmState.promoPassToken;
-                bmState.paidSessionUnlocked = true;
-                bmState.initialPortraitIncludedUsed = false;
-                bmState.paidUnlockedTierCost = needed;
-                bmState.paidApprovalMeta = { approvedBy: "promo_code", method: "promo_code", creditsSpent: 0 };
-                saveActivePaidBookSession();
-                goToStep("paid_method", true, false);
-                return;
-              }
               bmState.promoPassActive = false;
               bmState.promoPassToken = "";
               try { localStorage.removeItem(PROMO_TOKEN_STORAGE_KEY); } catch (_e) {}
-              bmState.paidUnlockErr = "Your Free Pass expired — enter your free code above and tap Apply!";
+              bmState.paidUnlockErr = (res && res.error) || "Your Free Pass expired — re-enter your free code above or use your Pass / Credits!";
               renderOpenBookWizardStage();
               return;
             }
@@ -59236,14 +59671,11 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
               renderOpenBookWizardStage();
               return;
             }
-            if (res.serverPassRemaining && window.KidsDeskAuth && window.KidsDeskAuth.pullSyncNow) {
-              // Keep local pass counter aligned
-            }
-          } else if (methodToUse === "voice_credits" && diff > 0) {
+          } else if (methodToUse === "voice_credits" && chargeAmount > 0) {
             if (res.serverDeducted && typeof res.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
               window.KidsDeskAuth.setVoiceCredits(res.remainingCredits, false);
             } else if (desk && typeof desk.spendVoiceCredits === "function") {
-              const ok = desk.spendVoiceCredits(diff, { parentApprovedPurchase: true });
+              const ok = desk.spendVoiceCredits(chargeAmount, { parentApprovedPurchase: true });
               if (!ok) {
                 bmState.paidUnlockErr = "Not enough Voice Credits.";
                 renderOpenBookWizardStage();
@@ -59260,7 +59692,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           bmState.paidApprovalMeta = {
             approvedBy: methodToUse,
             method: methodToUse,
-            creditsSpent: methodToUse === "voice_credits" ? needed : 0
+            creditsSpent: methodToUse === "voice_credits" ? chargeAmount : 0
           };
           saveActivePaidBookSession();
           goToStep("paid_method", true, false);
@@ -59269,17 +59701,27 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           bmState.paidUnlockErr = "Offline — could not reach server (0 credits charged).";
           renderOpenBookWizardStage();
         });
-        };
-
-        if (!isMaster && !bmState.promoPassActive && desk && typeof desk.requireParentPin === "function") {
-          const pinReason = methodToUse === "prepaid_pass"
-            ? "Use 1 Prepaid Book Pass for Custom Illustrated Book"
-            : ("Spend " + diff + " Voice Credits on Custom Illustrated Book");
-          desk.requireParentPin(pinReason, executeUpfrontBookUnlock, { isPaidAiSpend: true });
-        } else {
-          executeUpfrontBookUnlock();
-        }
       };
+
+      const needsParentPin = !isMaster && methodToUse !== "promo_code" && methodToUse !== "creator_bypass";
+      if (needsParentPin && desk && typeof desk.requireParentPin === "function") {
+        const pinReason = methodToUse === "prepaid_pass"
+          ? "Use 1 Prepaid Book Pass for Custom Illustrated Book"
+          : ("Spend " + chargeAmount + " Voice Credits on Custom Illustrated Book");
+        desk.requireParentPin(pinReason, executeUpfrontBookUnlock, { isPaidAiSpend: true });
+      } else {
+        executeUpfrontBookUnlock();
+      }
+    }
+
+    const unlockMethodBtns = Array.from(hdRightEl.querySelectorAll("[data-bm-unlock-method]"));
+    unlockMethodBtns.forEach(function (uBtn) {
+      uBtn.onclick = function () {
+        triggerPaidTierUnlockWithMethod(uBtn.getAttribute("data-bm-unlock-method") || "");
+      };
+    });
+    if (payUpfrontBtn && !payUpfrontBtn.hasAttribute("data-bm-unlock-method")) {
+      payUpfrontBtn.onclick = function () { triggerPaidTierUnlockWithMethod(""); };
     }
 
     // 5-Style Illustration Picker ($0 extra inside paid books)
@@ -59475,6 +59917,12 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
               goToStep("paid_preview", true, false);
               requestLiveHeroAnchorPreview(false);
             } else {
+              if (res && res.error && isSpendAuthErrorMessage(res.error)) {
+                clearActivePaidBookSession();
+                bmState.paidUnlockErr = "Your book session needed a refresh — tap your Pass or Credits below to continue!";
+                goToStep("paid_tier", true, false);
+                return;
+              }
               bmState.photoErr = true;
               bmState.photoStatus = (res && res.error)
                 ? res.error
@@ -60529,13 +60977,42 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     const tierObj = bmState.paidTier === "tier2_699" ? pricing.tier2 : pricing.tier1;
     const isMaster = Boolean((desk && desk.isMasterAllAccess && desk.isMasterAllAccess()) || (window.KidsDeskAuth && window.KidsDeskAuth.isAllAccess && window.KidsDeskAuth.isAllAccess()));
 
-    if ((bmState.paidSessionUnlocked && bmState.spendPassToken) || isMaster) {
-      const meta = bmState.paidApprovalMeta || (bmState.promoPassActive ? { method: "promo_code" } : { masterBypass: true });
-      // Keep paidSessionUnlocked true during generation so any retry or Safari reload never re-charges!
+    if (bmState.paidSessionUnlocked && isValidBookSessionToken(bmState.spendPassToken)) {
+      const meta = bmState.paidApprovalMeta || (bmState.promoPassActive ? { method: "promo_code" } : { masterBypass: isMaster });
       saveActivePaidBookSession();
       runFunnyFacesAndBuildPaidBook(tierObj, meta);
       return;
     }
+    if (isMaster) {
+      const tok = getAuthBearerToken();
+      fetch("/api/kids/authorize-spend", {
+        method: "POST",
+        headers: buildAuthHeaders(tok),
+        body: JSON.stringify({
+          action: "book_unlock",
+          tier: bmState.paidTier,
+          method: "creator_bypass",
+          email: getSignedInEmail(),
+          token: tok
+        })
+      }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (res) {
+        if (res && res.ok && res.spendPassToken && isValidBookSessionToken(res.spendPassToken)) {
+          bmState.spendPassToken = res.spendPassToken;
+          bmState.paidSessionUnlocked = true;
+          bmState.paidUnlockedTierCost = bmState.paidTier === "tier2_699" ? 480 : 350;
+          saveActivePaidBookSession();
+          runFunnyFacesAndBuildPaidBook(tierObj, { masterBypass: true, method: "creator_bypass" });
+        } else {
+          clearActivePaidBookSession();
+          bmState.paidUnlockErr = (res && res.error) || "Tap an unlock option below to start your book!";
+          goToStep("paid_tier", true, false);
+        }
+      }).catch(function () {
+        goToStep("paid_tier", true, false);
+      });
+      return;
+    }
+    clearActivePaidBookSession();
 
     // Safety fallback if someone jumped straight here without visiting paid_tier
     goToStep("paid_tier", true, false);
@@ -60642,6 +61119,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
 
     const returnToConfirmWithHonestError = function (msg) {
       clearPendingKey();
+      if (isSpendAuthErrorMessage(msg)) {
+        clearActivePaidBookSession();
+        bmState.phase = "choices";
+        bmState.stepKey = "paid_tier";
+        bmState.paidUnlockErr = "Your book session needed a refresh — tap your Pass or Credits below to continue!";
+        renderOpenBookWizardStage();
+        return;
+      }
       bmState.phase = "choices";
       bmState.stepKey = anthBk ? "paid_preview" : "paid_confirm";
       const rawM = String(msg || "");
@@ -61113,8 +61598,18 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     bmState.companionRoleId = "solo";
     bmState.companionCustomName = "";
     bmState.writingStyle = "prose";
+    bmState.promoSavedCode = (function () { try { return String(localStorage.getItem(PROMO_WORD_STORAGE_KEY) || ""); } catch (_e) { return ""; } })();
     bmState.promoPassToken = (function () { try { return String(localStorage.getItem(PROMO_TOKEN_STORAGE_KEY) || ""); } catch (_e) { return ""; } })();
-    bmState.promoPassActive = Boolean(bmState.promoPassToken);
+    if (bmState.promoPassToken && isStoredPromoTokenExpired(bmState.promoPassToken) && !bmState.promoSavedCode) {
+      bmState.promoPassToken = "";
+      try { localStorage.removeItem(PROMO_TOKEN_STORAGE_KEY); } catch (_e) {}
+    }
+    bmState.promoPassActive = Boolean(bmState.promoPassToken || bmState.promoSavedCode);
+    if (window.KidsDeskAuth && typeof window.KidsDeskAuth.pullSyncNow === "function") {
+      window.KidsDeskAuth.pullSyncNow().then(function (changed) {
+        if (changed && bmState.open && bmState.stepKey === "paid_tier") renderOpenBookWizardStage();
+      }).catch(function () {});
+    }
     const savedSess = loadActivePaidBookSession();
     if (savedSess) {
       bmState.paidSessionUnlocked = true;
@@ -61197,7 +61692,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       if (o.tier) bmState.paidTier = o.tier;
       const resumeStep = (!o.anthologyBook && savedSess && savedSess.stepKey && /^paid_(method|photo|walkthrough|preview|writing_style|story_interview|confirm)$/.test(savedSess.stepKey))
         ? savedSess.stepKey
-        : ((bmState.paidSessionUnlocked && bmState.spendPassToken && (!o.tier || o.tier === bmState.paidTier)) ? "paid_method" : "paid_tier");
+        : "paid_tier";
       bmState.history = resumeStep === "paid_tier" ? ["track"] : ["track", "paid_tier"];
       goToStep(resumeStep, false, false);
       return;
@@ -63477,9 +63972,31 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     });
   }
 
+  function clearSpotlightIdleTimer() {
+    if (helperState.idleCloseTimer) {
+      clearTimeout(helperState.idleCloseTimer);
+      helperState.idleCloseTimer = null;
+    }
+  }
+
+  function armSpotlightFollowupIdleTimer(waitMs) {
+    clearSpotlightIdleTimer();
+    helperState.idleCloseTimer = setTimeout(function () {
+      if (!helperState.listening) return;
+      if (isOrbieSpeakingAnywhere() || helperState.processingCommand) {
+        armSpotlightFollowupIdleTimer(12000);
+        return;
+      }
+      if (window.KidsDeskMic) window.KidsDeskMic.stop();
+      hideGlobalHud(false);
+    }, waitMs || 18000);
+  }
+
   function hideGlobalHud(skipPop) {
+    clearSpotlightIdleTimer();
     const shouldRestorePrevMic = !skipPop && !helperState.navigatedRooms;
     helperState.listening = false;
+    helperState.processingCommand = false;
     helperState.navigatedRooms = false;
     helperState.sessionPushed = false;
     try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
@@ -63617,15 +64134,35 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     return false;
   }
 
-  function speakAndDismissHud(spokenReply, afterFn) {
+  function speakAndDismissHud(spokenReply, afterFn, forceCloseAfter) {
+    clearSpotlightIdleTimer();
     if (hudSubEl) hudSubEl.textContent = spokenReply;
     if (typeof afterFn === "function") {
       try { afterFn(); } catch (_afErr) {}
     }
+    const shouldClose = Boolean(forceCloseAfter || helperState.navigatedRooms || typeof afterFn === "function");
+    if (shouldClose && window.KidsDeskMic) {
+      window.KidsDeskMic.stop();
+    }
     desk.speakText(spokenReply, {
       forceSound: true,
       onEnd: function () {
-        setTimeout(hideGlobalHud, 500);
+        helperState.processingCommand = false;
+        if (shouldClose || !helperState.listening) {
+          setTimeout(hideGlobalHud, 420);
+        } else {
+          try { document.body.classList.add("kd-orbie-spotlight-growing"); } catch (_e) {}
+          if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
+            window.KidsDeskMic.holdForThinking(false);
+          }
+          if (window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+            window.KidsDeskMic.ensureTurnLoopAlive();
+          }
+          armSpotlightFollowupIdleTimer(18000);
+        }
+      },
+      onCancel: function () {
+        helperState.processingCommand = false;
       }
     });
   }
@@ -63633,8 +64170,20 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   async function routeGlobalOrbieCommand(rawTranscript) {
     const s = String(rawTranscript || "").trim();
     const low = s.toLowerCase();
-    if (!low) { hideGlobalHud(); return; }
+    if (!low) return;
+    clearSpotlightIdleTimer();
+    helperState.processingCommand = true;
     if (hudSubEl) hudSubEl.textContent = 'Heard: "' + s + '"';
+
+    if (/^(stop|stop listening|quiet|shh|cancel|never mind|close)[.!?]*$/i.test(low)) {
+      if (window.KidsDeskMic) window.KidsDeskMic.stop();
+      hideGlobalHud(false);
+      return;
+    }
+    if (/^(bye|goodbye|see ya|thanks|thank you|thanks orbie|thank you orbie|that's all|thats all|all done|i'm done|im done|nothing else)[.!?]*$/i.test(low)) {
+      speakAndDismissHud("Anytime!", null, true);
+      return;
+    }
 
     if (window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning()) {
       if (/\b(stop|end|cancel|exit|quit)\b/.test(low)) { hideGlobalHud(); window.KidsDeskTour.stop(); return; }
@@ -63842,6 +64391,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
 
     if (window.KidsDeskOrbieBrain && typeof window.KidsDeskOrbieBrain.answerKidOpenQuestion === "function") {
+      if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
+        window.KidsDeskMic.holdForThinking(true);
+      }
       const prof = (desk.state && desk.state.profile) || {};
       if (hudSubEl) hudSubEl.textContent = "Thinking...";
       if (hudRetryBtn) hudRetryBtn.classList.add("hidden");
@@ -63973,20 +64525,22 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     }
 
     helperState.listening = true;
-    let gotFinalResult = false;
+    helperState.processingCommand = false;
     try { document.body.classList.add("kd-orbie-spotlight-growing"); } catch (_e) {}
     warmQuickGreetingsOnce();
     const snappyGreet = (room === "freedraw")
       ? "What should we draw?"
       : pickNextSnappyOrbieGreeting();
 
-    // Arm microphone SYNCHRONOUSLY inside tap gesture while Orbie grows larger & speaks!
-    window.KidsDeskMic.listenOnce({
+    // Arm CONTINUOUS multi-turn microphone SYNCHRONOUSLY inside tap gesture so Orbie keeps listening after Question 1, 2, 3...!
+    window.KidsDeskMic.startTurnLoop({
+      keepInitialGreetingRec: true,
       hint: room === "freedraw"
         ? "Draw a dinosaur, trace letter A, red crayon, blue brush, fill background yellow, undo, clear, help"
         : "Paint, Library, Make a Book, Games, Homework, Calculator, Draw Orbie, Read to me, Next page",
       isActiveGuard: function () { return Boolean(helperState.listening); },
       onInterim: function (alts) {
+        clearSpotlightIdleTimer();
         const liveTxt = String((alts && alts[0]) || "").trim();
         if (liveTxt && hudSubEl) {
           hudSubEl.textContent = '\uD83C\uDFA4 Hearing: "' + liveTxt + '"';
@@ -63994,30 +64548,28 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         return false;
       },
       onResult: function (alts) {
-        gotFinalResult = true;
-        helperState.listening = false;
-        try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
+        if (!helperState.listening || helperState.processingCommand) return;
+        clearSpotlightIdleTimer();
         if (hudRetryBtn) hudRetryBtn.classList.add("hidden");
         if (window.KidSafeShield) {
           const sh = window.KidSafeShield.filterCleanAlternatives(alts);
           if (sh.blocked) {
-            if (hudSubEl) hudSubEl.textContent = sh.fallbackSpeech;
-            desk.speakText(sh.fallbackSpeech, { forceSound: true });
+            speakAndDismissHud(sh.fallbackSpeech);
             return;
           }
           alts = sh.cleanAlts;
         }
         const top = String((alts && alts[0]) || "").trim();
         if (!top) {
-          if (hudSubEl) hudSubEl.textContent = "I didn't catch that — tap below to talk!";
-          if (hudRetryBtn) hudRetryBtn.classList.remove("hidden");
+          armSpotlightFollowupIdleTimer(18000);
           return;
         }
         routeGlobalOrbieCommand(top);
       },
       onStatus: function (st) {
-        if (!helperState.listening || gotFinalResult) return;
+        if (!helperState.listening) return;
         if (st === "blocked") {
+          clearSpotlightIdleTimer();
           helperState.listening = false;
           try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
           if (room === "freedraw" && desk.paintApi && desk.paintApi.openOrbieDrawCatalog) {
@@ -64027,16 +64579,27 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
             if (hudSubEl) hudSubEl.textContent = "Tap Talk & choose Allow Microphone so I can hear you!";
             if (hudRetryBtn) hudRetryBtn.classList.remove("hidden");
           }
-        } else if (st === "idle") {
-          helperState.listening = false;
-          try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
+        } else if (st === "listening") {
+          try { document.body.classList.add("kd-orbie-spotlight-growing"); } catch (_e) {}
         }
       }
     });
 
+    armSpotlightFollowupIdleTimer(18000);
+
     // Play the short rotating greeting ("Hi!", "Hello!", "How can I help?", "Whatcha need?")
     if (desk && typeof desk.speakText === "function") {
-      desk.speakText(snappyGreet, { forceSound: true });
+      desk.speakText(snappyGreet, {
+        forceSound: true,
+        onEnd: function () {
+          if (helperState.listening && !helperState.processingCommand) {
+            if (window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+              window.KidsDeskMic.ensureTurnLoopAlive();
+            }
+            armSpotlightFollowupIdleTimer(18000);
+          }
+        }
+      });
     }
   }
 
@@ -71006,7 +71569,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
               '<span class="hr-leg">&#9644; Short Red = <strong>Hour</strong></span>' +
               '<span class="mn-leg">&#9473;&#9473; Long Blue = <strong>Minutes</strong></span>' +
             '</div>' +
-            '<p class="kd-clk-inst">&#127908; <strong>Say the time out loud</strong> — or check the matching box below:</p>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><p class="kd-clk-inst" style="margin:0;">&#127908; <strong>Say the time out loud</strong> — or check the matching box below:</p><button type="button" class="kd-mc-read-answers-btn" data-fpe-read-all="1">&#128266; Read Answers</button></div>' +
             '<div class="kd-checkbox-choices-grid">' +
               tiles.map(function (tVal) {
                 return (
@@ -71051,6 +71614,17 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       };
       if (bkQ) bkQ.onclick = function () { st.exploreClock = false; if (cbs.onExploreToggled) cbs.onExploreToggled(false); renderAnalogClockBoard(); };
 
+      Array.from(containerEl.querySelectorAll("[data-fpe-read-all]")).forEach(function (rb) {
+        rb.onclick = function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var ts = Array.isArray(q.tiles) ? q.tiles : [];
+          if (ts.length && window.kidsDesk && window.kidsDesk.speakText) {
+            var line = ts.length === 2 ? (ts[0] + ", or " + ts[1] + ".") : (ts.slice(0, -1).join(", ") + ", or " + ts[ts.length - 1] + ".");
+            window.kidsDesk.speakText(line, { forceSound: true });
+          }
+        };
+      });
       Array.from(containerEl.querySelectorAll("[data-choice-val]")).forEach(function (btn) {
         btn.onclick = function () {
           var val = btn.getAttribute("data-choice-val");
@@ -71241,6 +71815,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
             '</div>'
           )) +
           '<div class="kd-chalkboard-well' + (q.stageKind === "science_board" ? ' is-science-compact' : '') + '">' + visualHtml + '</div>' +
+          (q.stageKind !== "letter_rec" && tiles.length >= 2 ? '<div class="kd-mc-read-all-row"><button type="button" class="kd-mc-read-answers-btn" data-fpe-read-all="1">&#128266; Read Answers</button></div>' : '') +
           '<div class="kd-choice-tiles-grid cols-' + ((tiles.length >= 5 || (q.stageKind === "science_board" && tiles.length === 3)) ? "3" : "2") + '">' +
             tiles.map(function (tVal) {
               var showSpk = (q.stageKind === "science_board" || String(tVal || "").length >= 4);
@@ -71278,6 +71853,17 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         });
       });
 
+      Array.from(containerEl.querySelectorAll("[data-fpe-read-all]")).forEach(function (rb) {
+        rb.onclick = function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var ts = Array.isArray(q.tiles) ? q.tiles : [];
+          if (ts.length && window.kidsDesk && window.kidsDesk.speakText) {
+            var line = ts.length === 2 ? (ts[0] + ", or " + ts[1] + ".") : (ts.slice(0, -1).join(", ") + ", or " + ts[ts.length - 1] + ".");
+            window.kidsDesk.speakText(line, { forceSound: true });
+          }
+        };
+      });
       Array.from(containerEl.querySelectorAll("[data-choice-val]")).forEach(function (btn) {
         btn.onclick = function () {
           var val = btn.getAttribute("data-choice-val");
@@ -71597,10 +72183,22 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     spec.groups.forEach(function (g) { g.levels.forEach(function (lv) { allLevelIds.push(lv.id); }); });
 
     var defaultBracketId = allLevelIds[0];
-    if (packId === "free-science" && window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile) {
-      var gRaw = parseInt(window.kidsDesk.state.profile.grade, 10);
-      var gVal = isNaN(gRaw) ? 3 : gRaw;
-      defaultBracketId = gVal <= 0 ? "sci-1" : (gVal === 1 ? "sci-2" : (gVal === 2 ? "sci-3" : (gVal === 3 ? "sci-4" : (gVal === 4 ? "sci-5" : (gVal === 5 ? "sci-6" : "sci-7")))));
+    if (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile) {
+      var profNow = window.kidsDesk.state.profile;
+      var sGr = String(profNow.grade == null ? "" : profNow.grade).trim().toLowerCase();
+      var gVal = (sGr === "prek" || sGr === "pre-k" || sGr === "pk") ? -1 : ((sGr === "k" || sGr === "kinder" || sGr === "kindergarten") ? 0 : parseInt(sGr, 10));
+      if (isNaN(gVal)) gVal = 3;
+      var ageNow = parseInt(profNow.age, 10);
+      if (!isNaN(ageNow) && ageNow <= 7) {
+        var maxG = ageNow <= 4 ? -1 : (ageNow === 5 ? 0 : (ageNow === 6 ? 1 : 2));
+        if (sGr === "3" || gVal > maxG + 1) gVal = Math.min(gVal, maxG);
+      }
+      if (packId === "free-science") {
+        defaultBracketId = gVal <= 0 ? "sci-1" : (gVal === 1 ? "sci-2" : (gVal === 2 ? "sci-3" : (gVal === 3 ? "sci-4" : (gVal === 4 ? "sci-5" : (gVal === 5 ? "sci-6" : "sci-7")))));
+      } else if (allLevelIds.length > 1) {
+        var idxPick = gVal <= -1 ? 0 : (gVal === 0 ? Math.min(1, allLevelIds.length - 1) : Math.min(allLevelIds.length - 1, Math.max(0, Math.round((gVal / 6) * (allLevelIds.length - 1)))));
+        defaultBracketId = allLevelIds[idxPick] || allLevelIds[0];
+      }
     }
     var initChosen = (Array.isArray(savedMap[packId]) && savedMap[packId].length)
       ? savedMap[packId].filter(function (id) { return allLevelIds.indexOf(id) !== -1; })
@@ -71842,18 +72440,119 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     return s;
   }
 
-  function getDefaultKidTier() {
+  var OLDER_KIDS_PACK_SET = new Set(["free-multiplication", "free-division", "pack-15", "pack-16", "pack-29", "pack-33", "pack-38", "pack-40"]);
+  var KID_FRIENDLY_TIER1_BANK = {"pack-18": [["What do plants drink up from the soil using their underground roots?", ["Water", "Rocks", "Sandcastles"], "Water", "You got it! Roots drink up cool water from the soil!", "Think about what you pour from a watering can!"], ["Which bright thing up in the sky gives green leaves energy to grow?", ["The Sun", "A flashlight", "A kite"], "The Sun", "Yes! Warm sunshine helps green plants grow strong!", "It shines bright and yellow in the daytime sky!"], ["Which part of an apple tree holds the seeds inside?", ["The apple fruit", "The tree bark", "A dry twig"], "The apple fruit", "Right! When you slice an apple, the seeds are tucked right inside!", "Think about the sweet red part you eat!"], ["Which orange garden vegetable grows underground as a crunchy root?", ["A carrot", "A banana", "A grape"], "A carrot", "Yes! Bunnies love crunchy orange carrots that grow under the soil!", "Bunnies love to munch on this orange vegetable!"], ["What colorful part of a plant smells sweet and invites friendly bees to visit?", ["The flower", "A mud puddle", "A pebble"], "The flower", "Spot on! Bright flowers invite bees and butterflies to visit!", "It has colorful petals!"], ["Before a tall sunflower grows, what tiny thing do you plant in the dirt?", ["A sunflower seed", "A wooden spoon", "A marble"], "A sunflower seed", "Yes! A tall golden sunflower starts as one tiny seed!", "You tuck it into a little hole in the soil!"], ["Which green part of a plant catches sunlight like little solar panels?", ["The leaves", "The pebbles", "The fence"], "The leaves", "Awesome! Green leaves spread out wide to catch the sunshine!", "They grow along the branches and turn colors in fall!"], ["What holds a big oak tree upright in the wind so it doesn't tip over?", ["Its deep roots", "A shoelace", "A bucket"], "Its deep roots", "That's right! Strong roots hold the tree steady in the ground!", "They spread out underground like toes!"], ["Which sweet red berry has tiny seeds all over the outside of its skin?", ["A strawberry", "A watermelon", "A potato"], "A strawberry", "Yum! Strawberries wear their tiny seeds right on the outside!", "It is heart-shaped, red, and sweet!"], ["If a houseplant's leaves look droopy and the dirt feels dry, what does it need?", ["A drink of water", "A winter coat", "Loud music"], "A drink of water", "Yes! A gentle drink of water perks droopy leaves right back up!", "Feel the dry soil in the pot!"]], "pack-19": [["Which striped buzzing bug visits flowers and makes sweet golden honey?", ["A honeybee", "A cricket", "A worm"], "A honeybee", "Yes! Busy honeybees gather nectar from flowers to make honey!", "It has yellow and black stripes and says buzz!"], ["What does a hungry leaf-munching caterpillar turn into after resting inside its chrysalis?", ["A butterfly", "A turtle", "A goldfish"], "A butterfly", "Wonderful! The caterpillar transforms into a fluttering butterfly!", "It flies away on colorful patterned wings!"], ["Which cute round garden bug has a bright red shell with black polka dots?", ["A ladybug", "A dragonfly", "A snail"], "A ladybug", "You got it! Ladybugs wear red coats with black spots and help gardens!", "It is tiny, round, red, and spotted!"], ["What sticky silk trap do many garden spiders weave to catch flying bugs?", ["A spiderweb", "A bird nest", "A sandcastle"], "A spiderweb", "Right! Spiders spin silky webs between branches!", "You can see morning dew sparkling on its silk threads!"], ["Which tiny strong bugs march in a neat line to carry crumbs back to their underground hill?", ["Ants", "Butterflies", "Fireflies"], "Ants", "Yes! Tiny ants work as a team and carry food way heavier than themselves!", "They live together in an anthill!"], ["Which nighttime summer bug flashes a glowing yellow-green light on its tummy?", ["A firefly", "A grasshopper", "A beetle"], "A firefly", "Magical! Fireflies blink like tiny floating lanterns at dusk!", "People also call it a lightning bug!"], ["Which green backyard insect has big back legs for jumping high out of the grass?", ["A grasshopper", "A snail", "An earthworm"], "A grasshopper", "Boing! Grasshoppers leap super far with their strong back legs!", "Listen to its name: it hops in the grass!"], ["Where do honeybees live and store their waxy honeycombs together?", ["In a beehive", "Under a rock", "In a fishbowl"], "In a beehive", "Yes! Thousands of honeybees share one busy beehive!", "It hangs in a tree or sits in a beekeeper's garden!"]], "pack-20": [["How many wiggly arms with suction cups does an octopus have?", ["8 arms", "2 arms", "100 arms"], "8 arms", "Eight wiggly arms! Octopuses are super smart ocean explorers!", "Count them: four on one side and four on the other!"], ["Which giant gentle ocean animal spouts water mist from a blowhole on top of its head?", ["A whale", "A starfish", "A clam"], "A whale", "Whoosh! Whales come up to the surface to breathe air through their blowhole!", "It is the biggest animal swimming in the sea!"], ["Which slow, graceful ocean reptile wears a smooth shell and paddles with flippers?", ["A sea turtle", "A seahorse", "A crab"], "A sea turtle", "Yes! In Hawaiʻi, green sea turtles are called honu!", "It hatches from eggs buried on sandy beaches!"], ["Which sideways-walking beach animal has ten legs and two strong front claws?", ["A crab", "A jellyfish", "A dolphin"], "A crab", "Pinch-pinch! Crabs scuttle sideways across the sand and tidepools!", "Watch out for its two little pinchers!"], ["Does ocean water taste fresh like tap water, or salty?", ["Salty", "Sweet like juice", "Fresh like rain"], "Salty", "Salty! Sea water is full of natural ocean salt!", "If a splash gets on your lips at the beach, how does it taste?"], ["Which tiny curly-tailed ocean fish swims upright and holds onto seagrass with its tail?", ["A seahorse", "A shark", "A lobster"], "A seahorse", "Aww, yes! Its head looks just like a tiny pony!", "Its name sounds like a horse that lives in the sea!"], ["Which five-armed tidepool animal looks just like a star resting on the rocks?", ["A sea star", "An eel", "A whale"], "A sea star", "Right! Sea stars cling tightly to tidepool rocks with tiny tube feet!", "Count its five pointed arms!"], ["Which playful ocean mammal clicks, whistles, and leaps happily out of the waves?", ["A dolphin", "A clam", "A sea urchin"], "A dolphin", "Splash! Dolphins talk with clicks and love leaping over waves!", "It has a friendly curved smile and a fin on its back!"]], "pack-21": [["What soft, light things cover every bird's body and help keep it warm and dry?", ["Feathers", "Fur", "Scales"], "Feathers", "Yes! Only birds wear feathers!", "Fish have scales, dogs have fur, and birds have these!"], ["Where do most parent birds lay their eggs to keep them cozy and safe?", ["In a nest", "In a backpack", "Under water"], "In a nest", "Right! Birds weave twigs, grass, and moss into a cozy nest!", "Look up in the tree branches in springtime!"], ["Which black-and-white bird cannot fly in the sky, yet swims like a torpedo in icy water?", ["A penguin", "An eagle", "A robin"], "A penguin", "Waddle-splash! Penguins use their wings as super flippers!", "It waddles on the snow down in Antarctica!"], ["Which big-eyed night bird says 'Whoo-whoo' and hunts after dark?", ["An owl", "A flamingo", "A canary"], "An owl", "Whoo-whoo! Owls have big night eyes and super quiet wings!", "It stays awake at night while other birds sleep!"], ["Which bird taps rapidly on tree bark with its strong beak to find bugs?", ["A woodpecker", "A duck", "A swan"], "A woodpecker", "Rat-a-tat-tat! A woodpecker drums right on the tree trunk!", "Listen to its name: it pecks on wood!"], ["Why do ducks have flat webbed skin between their toes?", ["To paddle through water", "To climb brick walls", "To tie shoelaces"], "To paddle through water", "Quack! Webbed feet work just like swim fins on a pond!", "Watch a duck kicking smoothly across a pond!"], ["Which tall pink wading bird often balances on one long leg in shallow water?", ["A flamingo", "A crow", "A sparrow"], "A flamingo", "Yes! Flamingos turn rosy pink from the tiny shrimp and algae they eat!", "It is famous for bright pink feathers and long legs!"], ["Which tiny jewel-colored bird can hover in mid-air to sip sweet flower nectar?", ["A hummingbird", "An ostrich", "A turkey"], "A hummingbird", "Bzzz! Hummingbirds beat their wings so fast they make a gentle hum!", "Its wings hum while it sips from flowers!"]], "pack-22": [["Which famous meat-eating dinosaur had huge jaws, sharp teeth, and two tiny front arms?", ["Tyrannosaurus rex", "Triceratops", "Brachiosaurus"], "Tyrannosaurus rex", "ROAR! T. rex had giant chomping jaws and tiny two-fingered arms!", "Kids love calling it T. rex!"], ["Which plant-eating dinosaur wore three horns on its face and a big bony shield behind its head?", ["Triceratops", "Velociraptor", "Pteranodon"], "Triceratops", "Yes! 'Tri' means three—Triceratops had three strong horns on its face!", "Count the three horns on its nose and brow!"], ["Which giant gentle dinosaur had a super long neck to munch leaves from the tallest treetops?", ["Brachiosaurus", "Ankylosaurus", "T. rex"], "Brachiosaurus", "Stretch! Long-necked dinosaurs reached the highest tree leaves like giant giraffes!", "Think of a dinosaur shaped like a super-tall giraffe!"], ["What do scientists dig carefully out of ancient rock to learn about dinosaurs—real bones turned to stone?", ["Fossils", "Plastic toys", "Pinecones"], "Fossils", "Spot on! Dinosaur bones and footprints preserved in rock are called fossils!", "Paleontologists brush the dust off them at dig sites!"], ["How were baby dinosaurs born millions of years ago?", ["They hatched from eggs", "They fell from clouds", "They grew on vines"], "They hatched from eggs", "Crack! Just like birds and reptiles today, baby dinosaurs hatched from eggs in nests!", "Think about how baby chicks and turtles are born!"], ["Which dinosaur had a row of flat kite-shaped plates down its back and spikes on its tail?", ["Stegosaurus", "T. rex", "Mammoth"], "Stegosaurus", "Awesome! Stegosaurus had big bony plates along its back and four tail spikes!", "Look for the row of triangle plates down its spine!"], ["Which shaggy Ice Age cousin of today's elephants had thick warm fur and long curved tusks?", ["A woolly mammoth", "A sea turtle", "A crocodile"], "A woolly mammoth", "Brrr! Woolly mammoths wore thick shaggy coats in the snowy Ice Age!", "It looked like a giant furry elephant!"], ["Are living non-bird dinosaurs like T. rex and Triceratops still walking around neighborhoods today, or are they extinct?", ["They are extinct", "They live at the park", "They hide in closets"], "They are extinct", "Right! Giant dinosaurs went extinct long ago—though today's birds are their distant cousins!", "You can see their fossil skeletons in museums!"]], "pack-23": [["Which hard bone helmet inside your head keeps your soft thinking brain safe?", ["Your skull", "Your elbow", "Your kneecap"], "Your skull", "Tap-tap! Your rounded skull protects your amazing brain!", "Gently tap the top of your head!"], ["Which tireless muscle in your chest beats 'lub-dub' to pump blood all through your body?", ["Your heart", "Your stomach", "Your thumb"], "Your heart", "Lub-dub! Your heart is about the size of your fist and never stops working!", "Put your hand over your chest after running!"], ["When you take a big deep breath of fresh air, which two spongy organs in your chest fill up?", ["Your lungs", "Your knees", "Your teeth"], "Your lungs", "Breathe in! Your two lungs fill right up with fresh air!", "Take a deep breath and feel your chest expand!"], ["How many senses do we use to see, hear, smell, taste, and touch the world?", ["5 senses", "2 senses", "20 senses"], "5 senses", "High five! Eyes, ears, nose, tongue, and skin give us five senses!", "Count them on one hand: sight, hearing, smell, taste, touch!"], ["Why should you brush your teeth every morning and every night before bed?", ["To keep teeth clean and strong", "To turn them purple", "To make them wiggle out"], "To keep teeth clean and strong", "Sparkle! Brushing sweeps away food and sugar bugs so your teeth stay strong!", "Grab your toothbrush and toothpaste!"], ["Where does your chewed-up lunch go right after you swallow it so your body can break it down?", ["Your stomach", "Your lungs", "Your ears"], "Your stomach", "Yum! Your stomach churns food up to give your body energy to play!", "Pat your tummy after a tasty meal!"], ["What bends in the middle of your leg so you can run, jump, and crouch down?", ["Your knee", "Your wrist", "Your chin"], "Your knee", "Boing! Your knee joint lets your leg bend smoothly when you run and jump!", "It sits halfway down your leg!"], ["What do bones and muscles need every night while you sleep in bed?", ["Good rest to grow and recharge", "Bright flashlights", "Loud drums"], "Good rest to grow and recharge", "Sweet dreams! Your body does its biggest growing and fixing while you sleep!", "Close your eyes on a cozy pillow!"]], "pack-24": [["Where do raindrops and snowflakes fall down from?", ["Clouds in the sky", "Underground caves", "Tree roots"], "Clouds in the sky", "Pitter-patter! Heavy water droplets fall right out of clouds!", "Look up when the sky turns gray before a shower!"], ["What colorful arch appears in the sky when bright sunlight shines through falling raindrops?", ["A rainbow", "A tornado", "A blizzard"], "A rainbow", "Red, orange, yellow, green, blue, purple—sunlight and raindrops paint a rainbow!", "It has seven bright colors curved across the sky!"], ["When water outside gets freezing cold in winter, what solid slippery thing does it turn into?", ["Ice", "Steam", "Sand"], "Ice", "Brrr! Freezing cold turns liquid water into solid ice!", "Think of ice cubes in your freezer!"], ["What do we call moving air that makes kites fly and tree leaves rustle?", ["Wind", "Fog", "Frost"], "Wind", "Whoosh! Moving air is wind!", "You cannot see it, but you feel it blow against your cheeks!"], ["When you hear thunder rumble outside during a storm, where is the safest place to go?", ["Indoors inside a building", "Under a tall lone tree", "Into a swimming pool"], "Indoors inside a building", "Safety star! When thunder roars, go indoors!", "Remember the rhyme: When thunder roars, go indoors!"], ["What warms up puddles on the sidewalk after a rainstorm so they slowly dry up into the air?", ["Warm sunshine", "Moonlight", "Shadows"], "Warm sunshine", "Yes! The warm Sun turns puddle water into invisible vapor rising into the air!", "Watch a sunny sidewalk dry out after rain!"], ["What clothes keep you warm and dry when you step outside into cold pouring rain?", ["A raincoat and boots", "Swim goggles and flip-flops", "Pajamas"], "A raincoat and boots", "Splash-proof! A hooded raincoat and rubber boots keep puddles out!", "What do you put on before jumping in puddles?"], ["What white fluffy crystals drift gently down from winter clouds when the air is freezing?", ["Snowflakes", "Sand grains", "Dandelions"], "Snowflakes", "Every six-sided snowflake is unique and feathery!", "You can catch one on your mitten in winter!"]], "pack-25": [["Which giant glowing star sits at the center of our solar system and gives Earth daylight and warmth?", ["The Sun", "Mars", "The Moon"], "The Sun", "Yes! Our Sun is a real glowing star—it looks huge because it's our closest star!", "It rises every morning to light up the day!"], ["Which planet with blue oceans, green forests, and breathable air is our home?", ["Earth", "Jupiter", "Neptune"], "Earth", "Home sweet home! Planet Earth has liquid water and air for all living things!", "Look down under your feet!"], ["What do we call a brave explorer who rides a rocket up into outer space?", ["An astronaut", "A lifeguard", "A firefighter"], "An astronaut", "3-2-1 blastoff! Astronauts wear spacesuits and float in orbit!", "They wear a helmet with a shiny visor!"], ["Which famous planet is surrounded by wide, sparkling rings made of ice and rock?", ["Saturn", "Mercury", "Mars"], "Saturn", "Whoa! Saturn wears gorgeous bright rings all around its middle!", "Picture a planet wearing giant hula hoops!"], ["Why can't we see the stars twinkling in the daytime sky?", ["The Sun is too bright", "Stars turn off at noon", "Birds hide them"], "The Sun is too bright", "Spot on! Stars are still up there all day, but bright blue sunlight outshines them!", "Wait until sunset when the sky grows dark!"], ["Which dusty rust-colored neighbor planet is nicknamed 'The Red Planet'?", ["Mars", "Neptune", "Earth"], "Mars", "Yes! Rusty iron dust makes Mars glow reddish-orange!", "Rovers drive across its red rocky valleys!"], ["Does the Moon make its own fire like the Sun, or shine by bouncing sunlight back to our eyes?", ["It bounces back sunlight", "It burns firewood", "It has batteries"], "It bounces back sunlight", "Like a big sky mirror! Sunlight bounces off the rocky Moon so we see it glow!", "Think of a flashlight shining on a gray ball in a dark room!"], ["Which tool with lenses lets you zoom in closer on craters on the Moon from your backyard?", ["A telescope", "A microscope", "A stethoscope"], "A telescope", "Awesome! Point a telescope at the Moon to spot real mountains and craters!", "Microscopes look at tiny bugs; this one looks far into space!"]], "pack-26": [["Which smooth round invention helps wagons, bicycles, and cars roll easily instead of dragging?", ["Wheels", "Square bricks", "Pillows"], "Wheels", "Roll on! Round wheels cut down rubbing so heavy loads roll smoothly!", "A bicycle has two and a wagon has four!"], ["On the playground, a seesaw goes up on one end and down on the other! What kind of simple machine is a seesaw?", ["A lever", "A screw", "A zipper"], "A lever", "Up and down! A board tipping over a middle triangle is a lever!", "One friend pushes down to lift the other friend up!"], ["Which slanted simple machine helps you roll a heavy stroller or wheelchair smoothly up onto a porch?", ["A ramp", "A ladder", "A rope swing"], "A ramp", "Yes! A gentle slanted ramp takes way less push than lifting straight up stairs!", "Skateboarders roll up and down them too!"], ["When you pull down on a flagpole rope to hoist a flag up to the top, what spinning wheel up top helps guide the rope?", ["A pulley", "A hammer", "A sponge"], "A pulley", "Pull down, go up! A grooved wheel with a rope around it is a pulley!", "Look at the wheel at the very top of a flagpole or crane!"], ["Which pointed metal tool holds two wooden boards tightly together when you twist it round and round?", ["A screw", "A paintbrush", "A ruler"], "A screw", "Twist-tight! Spiral threads wrap around a screw to grip wood super strong!", "You turn it with a screwdriver!"], ["Why do bicycle tires and hiking shoes have bumpy rubber treads on the bottom?", ["To grip without slipping", "To float in the air", "To play music"], "To grip without slipping", "Grip power! Bumpy treads grab the ground so you don't slide on wet paths!", "Look at the bottom of your sneakers!"]], "pack-27": [["What happens to an ice cube if you leave it sitting in a bowl on a warm sunny table?", ["It melts into liquid water", "It turns into a rock", "It grows leaves"], "It melts into liquid water", "Drip-drop! Warmth melts solid ice right back into liquid water!", "Think of a popsicle on a hot summer afternoon!"], ["When you pour sour vinegar onto white baking soda, what fun reaction happens right away?", ["It fizzes with lots of bubbles", "It freezes solid", "It turns into wood"], "It fizzes with lots of bubbles", "Fizz-pop! Vinegar and baking soda make harmless bubbly gas!", "Kids use it to make bubbly kitchen volcanoes!"], ["If you stir a spoonful of sugar or salt into warm water, what seems to happen to the grains?", ["They dissolve into the water", "They turn into pebbles", "They float away like balloons"], "They dissolve into the water", "Disappearing act! The tiny crystals mix evenly right into the water!", "The water looks clear, yet still tastes sweet or salty!"], ["When Mom or Dad boils a kettle of water for tea, what misty puff rises out of the spout?", ["Warm steam and water vapor", "Snowflakes", "Sand"], "Warm steam and water vapor", "Whoosh! Hot boiling water turns into rising steam!", "Never touch hot steam rising from a pot!"], ["If you drop a wooden twig and a heavy metal coin into a tub of water, which one floats on top?", ["The wooden twig", "The metal coin", "Neither one"], "The wooden twig", "Float! Most wood is lighter than water, so twigs and boats float!", "Watch a stick bobbing down a stream!"], ["What happens to liquid water when you put an ice-cube tray inside the cold freezer?", ["It freezes into solid ice", "It boils and steams", "It turns pink"], "It freezes into solid ice", "Solid ice! Taking away heat locks the water into hard crystal ice cubes!", "Wait a few hours and pop the cold cubes out!"]], "pack-30": [["How many days are there in one whole week?", ["7 days", "3 days", "20 days"], "7 days", "Seven days! Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday!", "Count them from Sunday through Saturday!"], ["When the bright Sun rises and you eat breakfast, what part of the day is it?", ["Morning", "Midnight", "Bedtime"], "Morning", "Good morning! Sunrise and breakfast kick off the morning!", "Roosters crow at this time of day!"], ["Which snowy or chilly season comes right after autumn leaves fall?", ["Winter", "Summer", "Spring"], "Winter", "Cozy winter! Then green spring sprouts wake back up next!", "Think of the four seasons in order: fall, then...?"], ["On a round wall clock with two hands, which hand is the SHORT hand that points to the hour?", ["The hour hand", "The second hand", "The alarm button"], "The hour hand", "Yes! The short hand tells the hour, and the long hand tells the minutes!", "Short word 'hour', short clock hand!"], ["If today is Friday, what weekend day comes tomorrow?", ["Saturday", "Monday", "Wednesday"], "Saturday", "Hooray, Saturday! Friday rolls right into Saturday morning!", "Sing the days-of-the-week song from Friday!"], ["In which warm season do flowers bloom and baby birds hatch after winter ends?", ["Spring", "Autumn", "Winter"], "Spring", "Happy spring! Rain showers and warm sun wake up buds and blossoms!", "It comes right between winter and summer!"]], "pack-31": [["Which tool with numbers along its straight edge do we use to measure how long a crayon is?", ["A ruler", "A spoon", "A whistle"], "A ruler", "Line it up at zero! A ruler measures length in inches and centimeters!", "It sits flat in your pencil box!"], ["Which animal is HEAVIER—a full-grown elephant or a fluffy kitten?", ["A full-grown elephant", "A fluffy kitten", "They weigh the same"], "A full-grown elephant", "Stomp! An elephant weighs as much as thousands of little kittens!", "Picture both animals on a giant seesaw!"], ["Which kitchen tool with marks on the side helps you pour out exactly 1 cup of milk for pancakes?", ["A measuring cup", "A rolling pin", "A fork"], "A measuring cup", "Pour and check at eye level! Measuring cups measure liquids!", "Bakers use it to pour milk, water, or oil!"], ["Which tree is TALLER—a giant redwood tree or a tiny dandelion?", ["A giant redwood tree", "A tiny dandelion", "They are the same"], "A giant redwood tree", "Way up high! Redwoods are the tallest trees on Earth!", "One reaches into the clouds and one sits in the grass!"], ["What tool at the grocery store or doctor's office tells how heavy something is?", ["A scale", "A compass", "A calendar"], "A scale", "Step on the scale! Scales measure weight in pounds or kilograms!", "You place apples or step your feet onto it!"], ["When measuring a pencil with a ruler, which mark on the ruler do you line the end up with?", ["The 0 (zero) mark", "The 12 mark", "The middle"], "The 0 (zero) mark", "Start at zero! Lining up at 0 gives an accurate measurement every time!", "Always start counting from the very beginning!"]], "pack-35": [["Listen to the very first sound in the word 'SUN': /ssss/. Which letter makes that /s/ sound?", ["S", "M", "B"], "S", "Ssss like a smiling sun! S starts the word sun!", "Say 'ssss-sun' slowly!"], ["Listen to the word 'DOG': /d/ - /o/ - /g/. Which letter is at the very beginning of DOG?", ["D", "P", "T"], "D", "Duh-duh-dog! D is the first letter of dog!", "Say 'duh-dog' out loud!"], ["How many letters are in the little pet word C - A - T ('cat')?", ["3 letters", "7 letters", "10 letters"], "3 letters", "C - A - T! Three letters spell cat!", "Count on your fingers: C, A, T!"], ["Which vowel sound sits right in the middle of B - U - G ('bug')?", ["U", "E", "I"], "U", "B - U - G! Short U says /uh/ right in the middle of bug!", "Sound it out slowly: /b/ - /uh/ - /g/!"], ["Listen to the end of the word 'HAT': /h/ - /a/ - /t/. Which letter makes the last /t/ sound?", ["T", "M", "L"], "T", "H - A - T! Crisp T sits right at the end of hat!", "Listen to the crisp click at the very end of 'hat'!"], ["Which of these words spells the round bright yellow star in our daytime sky?", ["S-U-N (sun)", "R-U-G (rug)", "P-I-G (pig)"], "S-U-N (sun)", "S - U - N spells sun!", "Sound out S - U - N!"]], "pack-36": [["In the sentence 'The puppy jumped!', which word names the cute animal?", ["puppy", "jumped", "the"], "puppy", "Yes! 'Puppy' is the naming word for the animal!", "Who did the jumping?"], ["In the sentence 'Maya runs fast!', which word tells the ACTION Maya is doing?", ["runs", "Maya", "fast"], "runs", "Zoom! 'Runs' is the action word you can do with your legs!", "Which word can you act out by moving your feet?"], ["What kind of letter ALWAYS starts the very first word of a sentence and a person's name like 'Leo'?", ["A capital (uppercase) letter", "A tiny dot", "A question mark"], "A capital (uppercase) letter", "Big and tall! Names and new sentences always start with a capital letter!", "Think of big 'L' vs little 'l'!"], ["Which punctuation mark goes at the end when you ask a question like 'Where is Orbie?'", ["A question mark (?)", "A comma (,)", "A plus sign (+)"], "A question mark (?)", "Curvy with a dot! Every question ends with a question mark!", "Look at the curvy hook at the end of a question!"], ["In 'The big red ball bounced.', which word tells the COLOR of the ball?", ["red", "ball", "bounced"], "red", "Spot on! 'Red' describes what color the ball is!", "Look for the color word!"], ["If you have ONE cat and another cat walks in, do you say 'two cat' or 'two cats'?", ["two cats", "two cat", "two catted"], "two cats", "Meow-meow! Adding 's' makes 'cats' mean more than one!", "Listen to which one sounds natural when there are two!"]], "pack-37": [["Clap your hands once for each beat in 'AP-PLE'. How many claps does 'apple' have?", ["2 claps", "1 clap", "4 claps"], "2 claps", "Clap-clap! AP - PLE has two clear beats!", "Say 'ap-ple' out loud while clapping!"], ["Clap the beats in the short word 'DOG'. How many claps does 'dog' take?", ["1 clap", "3 claps", "5 claps"], "1 clap", "One crisp clap! 'Dog' is one single beat!", "Say 'dog' once and clap!"], ["Which word rhymes with 'STAR'?", ["car", "spoon", "tree"], "car", "Star and car rhyme because they both end with '-ar'!", "Say 'star... car' out loud!"], ["Which word imitates the real buzzing sound a honeybee makes?", ["buzz", "table", "pillow"], "buzz", "Bzzzz! 'Buzz' sounds just like a real flying bee!", "Which word sounds like a noisy insect?"], ["Clap the beats in 'BA-NA-NA'. How many claps do you hear?", ["3 claps", "1 clap", "6 claps"], "3 claps", "BA - NA - NA! Three bouncy beats!", "Clap slowly: ba... na... na!"], ["Finish this playful comparison: 'As quiet as a little ___!'", ["mouse", "thunderstorm", "fire truck"], "mouse", "Squeak! A tiny tiptoeing mouse is super quiet!", "Which of those three makes almost no sound at all?"]], "pack-39": [["Which two clever bicycle-maker brothers built and flew the first powered airplane?", ["The Wright Brothers", "Two pirates", "Two cowboys"], "The Wright Brothers", "Whoosh! Orville and Wilbur Wright flew over the sand dunes at Kitty Hawk!", "Their last name sounds just like 'right'!"], ["Who was elected the very first President of the United States?", ["George Washington", "Abraham Lincoln", "Dr. Seuss"], "George Washington", "Yes! George Washington helped lead the young country and is on the quarter coin!", "Look at his face on the 25-cent quarter and $1 bill!"], ["Which kind U.S. President in a tall black hat helped end slavery and keep the country united?", ["Abraham Lincoln", "Paul Revere", "Neil Armstrong"], "Abraham Lincoln", "Right! Honest Abe Lincoln stood tall for freedom and fairness!", "You can spot his beard on the copper penny!"], ["Which plant scientist taught farmers how peanuts and sweet potatoes make tired soil healthy again?", ["George Washington Carver", "Thomas Edison", "Betsy Ross"], "George Washington Carver", "Awesome! George Washington Carver loved plants and helped farmers care for living soil!", "He was famous as 'The Plant Doctor'!"], ["Who became the first astronaut to step foot onto the Moon and say 'One small step for man'?", ["Neil Armstrong", "Benjamin Franklin", " Amelia Earhart"], "Neil Armstrong", "One giant leap! Neil Armstrong stepped onto the dusty Moon in 1969!", "He rode the Apollo 11 rocket to the Moon!"], ["Which brave leader gave the famous 'I Have a Dream' speech asking people to treat everyone fairly and kindly?", ["Dr. Martin Luther King Jr.", "Thomas Edison", "Davy Crockett"], "Dr. Martin Luther King Jr.", "Yes! Dr. King taught peaceful kindness and fairness for every child!", "We celebrate his birthday every January!"]], "pack-41": [["In The Tortoise and the Hare, who won the race by walking steadily without stopping to brag and nap?", ["The slow steady Tortoise", "The sleepy Hare", "A flying dragon"], "The slow steady Tortoise", "Slow and steady! Tortoise kept putting one foot in front of the other!", "He carries a shell on his back!"], ["In The Three Little Pigs, which house stood strong when the Big Bad Wolf huffed and puffed?", ["The sturdy brick house", "The straw house", "The stick house"], "The sturdy brick house", "Hard work paid off! The strong brick house didn't budge!", "Think of the strongest building material of the three!"], ["In The Boy Who Cried Wolf, why should we always tell the truth instead of tricking helpers?", ["So people can trust our words", "To win candy", "To run faster"], "So people can trust our words", "Honesty builds trust! When you tell the truth, people know they can count on you!", "Think about why the villagers stopped believing the boy!"], ["In The Lion and the Mouse, how did tiny Mouse save mighty Lion later on?", ["She chewed through the rope net", "She roared super loud", "She built a boat"], "She chewed through the rope net", "Even the smallest friend can be a huge helper!", "Mice have sharp nibbling teeth!"], ["In Goldilocks and the Three Bears, whose porridge and little bed felt 'just right'?", ["Baby Bear's", "Papa Bear's", "A giant's"], "Baby Bear's", "Just right! And remember—we always ask before going into someone else's home!", "Not Papa Bear's, not Mama Bear's..."], ["In The Ant and the Grasshopper, what wise choice did Little Ant make before cold winter arrived?", ["Stored food and prepared ahead", "Slept all summer", "Threw seeds in a river"], "Stored food and prepared ahead", "Smart planning! Working a little bit early makes winter cozy and stress-free!", "Watch busy ants carrying seeds home!"]], "pack-42": [["Which shiny copper coin is worth 1 cent?", ["A penny", "A quarter", "A dollar bill"], "A penny", "1 cent! Copper pennies are worth one cent each!", "It is reddish-brown instead of silver!"], ["How many cents is one big silver quarter worth?", ["25 cents", "2 cents", "100 cents"], "25 cents", "25 cents! Four quarters make one whole dollar!", "Count by 25: one quarter is 25 cents!"], ["If you earn 3 dollars helping water plants and save it in your piggy bank, how many dollars do you have saved?", ["3 dollars", "0 dollars", "30 dollars"], "3 dollars", "Cha-ching! Saving keeps all 3 dollars waiting safely for your goal!", "Nothing was spent yet!"], ["At a sunny lemonade stand, one cup costs 1 dollar. If a neighbor buys 2 cups, how many dollars is that?", ["2 dollars", "9 dollars", "10 dollars"], "2 dollars", "1 dollar plus 1 dollar makes 2 dollars!", "Add 1 + 1!"], ["What is the difference between something you NEED (like water and food) and a WANT (like a new toy)?", ["Needs keep us healthy and safe", "Wants come before water", "They mean the exact same thing"], "Needs keep us healthy and safe", "Wise choice! Food, water, clothes, and shelter are needs that come first!", "Think about what every person must have every day to live!"], ["Which tiny thin silver coin is actually worth MORE than a bigger penny or nickel—10 whole cents?", ["A dime", "A button", "A penny"], "A dime", "10 cents! Little dimes are small in size, big in value!", "Ten of them make one dollar!"]], "pack-43": [["Before you help wash berries, knead dough, or make a sandwich, what do you ALWAYS do first?", ["Wash hands with soap and water", "Put on muddy shoes", "Touch the trash can"], "Wash hands with soap and water", "Scrub-a-dub! Clean hands keep germs away from our food!", "Head to the sink for 20 seconds of soapy bubbles!"], ["Who should handle sharp kitchen knives and hot oven trays?", ["A grown-up helper", "A toddler alone", "The family dog"], "A grown-up helper", "Kitchen safety pro! Grown-ups handle hot ovens and sharp blades!", "Always cook alongside a parent or adult!"], ["Which crunchy snack gives your body real vitamins and steady energy to play outside?", ["Fresh apple slices", "A bowl of frosting", "Soda pop"], "Fresh apple slices", "Crunch! Whole fruits and veggies power up your muscles and brain!", "It grows right on an orchard tree!"], ["Why should pot handles on the stove always be turned INWARD instead of sticking out over the edge?", ["So nobody bumps and spills a hot pot", "To make soup cook blue", "To point north"], "So nobody bumps and spills a hot pot", "Super smart safety! Handles turned inward cannot get bumped by passing elbows!", "Imagine walking past the stove!"], ["What refreshing drink is the very best choice when you are thirsty from running and playing?", ["Cool plain water", "Pancake syrup", "Ketchup"], "Cool plain water", "Ahh! Nothing hydrates your body better than fresh water!", "Plants, pets, and kids all need this clear drink!"], ["Before slicing a watermelon or rinsing grapes from the store, why do we rinse fruit under clean running water?", ["To wash off dirt from the trip", "To melt the fruit", "To paint it"], "To wash off dirt from the trip", "Clean and fresh! Rinsing washes dust right off skins and berries!", "Give produce a quick shower in the colander!"]], "pack-44": [["Before hammering, sanding, or building at a workbench, what protects your eyes from flying dust or chips?", ["Safety glasses", "Sunglasses in the dark", "A wool hat"], "Safety glasses", "Safety first! Clear safety glasses shield your eyes at the workbench!", "They go right over your eyes like sturdy goggles!"], ["Which simple hand tool with rubber or metal jaws taps nails into wood (with a grown-up nearby)?", ["A hammer", "A paintbrush", "A ruler"], "A hammer", "Tap-tap! Start with gentle taps while keeping fingers safe and clear!", "You hold its wooden handle and tap nail heads!"], ["Why do builders say 'Measure twice, cut once'?", ["To check the size before cutting", "To waste extra boards", "To cut blindfolded"], "To check the size before cutting", "Smart builder! Double-checking your ruler saves wood and prevents mistakes!", "Check your ruler two times so you only have to cut one time!"], ["What papery sheet with rough grit rubs bumpy wood until it feels silky smooth?", ["Sandpaper", "Tissue paper", "Newspaper"], "Sandpaper", "Swish-swish! Sandpaper smooths rough splinters right off wooden projects!", "Feel the sandy grains glued to one side!"], ["When you finish using blocks, glue, or hand tools, what should you do before leaving the table?", ["Put tools back in their home spot", "Leave them on the stairs", "Toss them in the yard"], "Put tools back in their home spot", "True maker habit! Putting tools away keeps everyone safe and ready for next time!", "Where do clean tools belong when work is done?"], ["Why do you twist the cap tightly back onto a bottle of wood glue or school glue right after using it?", ["So the glue doesn't dry out", "To make it louder", "To change its color"], "So the glue doesn't dry out", "Click! Closing the cap keeps your glue fresh and liquid for your next build!", "What happens if glue sits open to the air all night?"]], "pack-45": [["Before riding a bicycle, scooter, or skateboard, what snug safety gear buckles onto your head?", ["A buckled helmet", "A paper crown", "A towel"], "A buckled helmet", "Click that chin strap! A snug helmet protects your head on every ride!", "Two fingers above your eyebrows and snug under your chin!"], ["If you ever get separated from your family on a trail or in a park, what is the safest rule?", ["Stay put in one spot and call out", "Run fast into thick woods", "Hide under bushes"], "Stay put in one spot and call out", "Hug-a-Tree rule! Staying right in one visible spot helps your grown-ups find you fast!", "Moving farther makes searching harder—stay right where you are!"], ["Should you ever eat wild berries or mushrooms you spot growing along a trail without a trusted adult checking?", ["No, never taste unknown wild plants", "Yes, eat every red berry", "Only shiny mushrooms"], "No, never taste unknown wild plants", "100% right! Look with your eyes, never taste unknown berries or mushrooms!", "Pretty wild berries can make tummies very sick!"], ["Near a river, pool, or ocean beach, who must ALWAYS be right there watching with you?", ["A grown-up buddy", "Nobody at all", "A stuffed animal"], "A grown-up buddy", "Water safety #1! Always swim and explore water with a grown-up watching!", "Never go near deep or moving water alone!"], ["If you spot a wild animal like a deer, raccoon, or seal outdoors, what is the kind and safe choice?", ["Give it plenty of space and watch quietly", "Chase it for a selfie", "Try to hug it"], "Give it plenty of space and watch quietly", "Respectful explorer! Wild animals stay calm and safe when we watch from far back!", "Keep wild animals wild and safe from a distance!"], ["On a bright sunny day outside, what three helpers protect your skin and body from overheating?", ["Hat, sunscreen, and sips of water", "Heavy winter boots", "Salty chips only"], "Hat, sunscreen, and sips of water", "Sun-smart explorer! Shade, sunscreen, and water keep adventures fun all day!", "Think about your skin, your head, and staying hydrated!"]], "pack-46": [["While a friend is telling a story, how do you show you are really listening?", ["Look at them and wait until they finish", "Talk louder over them", "Walk away mid-sentence"], "Look at them and wait until they finish", "Kind listener! Quiet ears and warm attention make friends feel valued!", "Give them the kind of listening you love getting back!"], ["What two everyday magic phrases show kindness when asking for help and receiving help?", ["'Please' and 'Thank you'", "'Gimme' and 'Hurry'", "'Mine' and 'Move'"], "'Please' and 'Thank you'", "Warm and polite! 'Please' and 'Thank you' brighten everyone's day!", "You say one when asking and one right after!"], ["If you accidentally bump a friend or knock over their blocks, what is a real, caring apology?", ["'I'm sorry—let me help you rebuild it!'", "'Not my fault!'", "Running away"], "'I'm sorry—let me help you rebuild it!'", "Heart of gold! Owning up and helping fix it heals accidents fast!", "Pair 'I'm sorry' with helping make it right!"], ["Inside a quiet library or bedtime bedroom, what voice level fits best?", ["A soft indoor voice", "An outdoor stadium shout", "Screaming"], "A soft indoor voice", "Just right! Matching your voice volume to the room shows awareness and respect!", "Save big shouts for the playground!"], ["If a new kid is standing shyly outside your game at recess, what brave friendly thing can you say?", ["'Hi! Want to play with us?'", "'No room!'", "Ignore them"], "'Hi! Want to play with us?'", "Friendship builder! Opening the circle makes someone's whole day!", "Remember how nice it feels to be invited in!"], ["When sharing your favorite flavor—say 'I love mango'—what word helps explain your reason?", ["because ('because it's sweet and juicy')", "never", "stop"], "because ('because it's sweet and juicy')", "Great speaker tip! Adding a 'because' reason helps people understand your thinking!", "I like mango ___ it tastes juicy!"]], "pack-47": [["When your tummy feels tight and angry because a tower fell down, what helps your body calm down right away?", ["Three slow deep belly breaths", "Throwing blocks", "Yelling at a friend"], "Three slow deep belly breaths", "Breathe in like smelling a flower, blow out like cooling warm soup!", "Put one hand on your tummy and breathe slowly!"], ["If you say 'I can't tie my shoes', what tiny 3-letter word can you add to the end so your brain keeps growing?", ["YET ('I can't tie my shoes YET!')", "NEVER", "NOPE"], "YET ('I can't tie my shoes YET!')", "Power of YET! Every skill feels tricky right before practice makes it click!", "Three letters: Y - E - T!"], ["Does making a mistake while practicing drawing or reading mean you failed, or that your brain is learning?", ["Your brain is practicing and growing", "You should quit forever", "Only robots learn"], "Your brain is practicing and growing", "Mistakes are brain sprouts! Every try teaches your brain what to adjust next!", "Think about how babies learn to walk—step, wobble, try again!"], ["If a puzzle feels way too frustrating all by yourself, what brave calm choice can you make?", ["Ask a parent, teacher, or Orbie for help", "Rip up the puzzle", "Stomp on it"], "Ask a parent, teacher, or Orbie for help", "Asking for a hint or a hand is a smart, strong superpower!", "Helpers love when you use words to ask!"], ["Is it okay to feel sad, nervous, or frustrated sometimes?", ["Yes—all feelings are okay, and we choose kind actions", "No, never feel sad", "Only grown-ups have feelings"], "Yes—all feelings are okay, and we choose kind actions", "100% true! Feelings come and go like weather clouds—naming them helps us stay gentle!", "Every human feels happy, sad, and nervous sometimes!"], ["Before bed, thinking of three good things that happened today builds what warm feeling?", ["Gratitude and thankfulness", "Grumpiness", "Boredom"], "Gratitude and thankfulness", "Warm heart! Spotting good moments trains your eyes to notice joy everywhere!", "What made you smile today?"]], "pack-48": [["Which instrument do you play by tapping rhythm beats with your hands or drumsticks?", ["A drum", "A flute", "A violin"], "A drum", "Boom-tap-boom! Drums keep the steady heartbeat of the music!", "You tap its stretched head to make a beat!"], ["When a bedtime lullaby plays to help a baby fall asleep, is the music usually FAST and loud, or SLOW and gentle?", ["Slow and gentle", "Fast and booming", "Like a siren"], "Slow and gentle", "Shhh, sweet and gentle! Lullabies rock softly and slowly!", "Picture rocking a sleepy baby!"], ["Which small four-string Hawaiian instrument do you strum with your fingers to make cheerful island music?", ["An ʻukulele", "A tuba", "A triangle"], "An ʻukulele", "Aloha music! Four strings make the ʻukulele bright and joyful!", "It looks like a cute miniature guitar from Hawaiʻi!"], ["Which big instrument has a long row of black and white keys you press with your fingers?", ["A piano", "A trumpet", "Maracas"], "A piano", "Plink-plonk! Pressing piano keys makes little felt hammers tap strings inside!", "Count the black and white keys side by side!"], ["Which instrument has higher, squeakier notes like a little bird—a tiny flute or a giant brass tuba?", ["A tiny flute", "A giant brass tuba", "A bass drum"], "A tiny flute", "Tweet-trill! Smaller instruments vibrate faster to make high notes, while big tubas boom low!", "Smaller size = higher pitch!"], ["What steady musical pulse makes you want to clap your hands or tap your toes evenly along with a song?", ["The steady beat", "Silence", "A broken string"], "The steady beat", "Clap, clap, clap, clap! Just like your heartbeat, the beat keeps music steady!", "Tap your foot in even steps to your favorite song!"]], "pack-49": [["At the paint table, when you mix bright YELLOW paint and bright BLUE paint together, what color do you make?", ["Green", "Purple", "Orange"], "Green", "Magic green! Yellow sunshine + blue sky mixes into leafy green!", "Think of yellow + blue!"], ["When you mix bright RED paint and bright YELLOW paint together, what warm color appears?", ["Orange", "Green", "Black"], "Orange", "Warm tangerine orange! Red + yellow makes bright sunset orange!", "Think of strawberries + lemons mixing into another fruit color!"], ["When you mix RED paint and BLUE paint together, what royal color do you get?", ["Purple", "Yellow", "Brown"], "Purple", "Royal purple! Just like Blue Orbie and Red friend blending together!", "Remember what color Blue and Red make when they blend!"], ["If you want to make dark red paint look lighter PINK, which paint color do you stir a little bit of in?", ["White", "Black", "Dark green"], "White", "Soft rosy pink! Adding white lightens red right into pink!", "Think of mixing red berry juice into white milk!"], ["Which shape has 3 straight sides and 3 sharp corners?", ["A triangle", "A circle", "A square"], "A triangle", "'Tri' means three—a triangle has three straight sides and three corners!", "Count the corners on a slice of pizza or a roof peak!"], ["Which colors feel WARM like sunshine and campfires?", ["Red, orange, and yellow", "Icy blue and gray", "Deep violet and black"], "Red, orange, and yellow", "Cozy and bright! Red, orange, and yellow are the warm fire-and-sunshine colors!", "Picture the colors inside a glowing sunset!"]]};
+
+  function isOlderKidsOnlyPack(packOrId) {
+    var pid = typeof packOrId === "string" ? packOrId : (packOrId && packOrId.id) || "";
+    return Boolean(OLDER_KIDS_PACK_SET.has(pid) || (packOrId && typeof packOrId === "object" && packOrId.olderKidsOnly));
+  }
+
+  function getEffectiveKidAgeAndGrade() {
     var desk = window.kidsDesk;
-    var age = 8, grade = 3;
+    var age = 8, grade = 3, rawG = "3";
     if (desk && desk.state && desk.state.profile) {
-      age = parseInt(desk.state.profile.age, 10);
-      grade = parseInt(desk.state.profile.grade, 10);
+      var p = desk.state.profile;
+      age = parseInt(p.age, 10);
       if (isNaN(age)) age = 8;
-      if (isNaN(grade)) grade = 3;
+      rawG = String(p.grade == null ? "" : p.grade).trim().toLowerCase();
+      if (rawG === "prek" || rawG === "pre-k" || rawG === "pk") grade = -1;
+      else if (rawG === "k" || rawG === "kinder" || rawG === "kindergarten") grade = 0;
+      else {
+        var pg = parseInt(rawG, 10);
+        grade = isNaN(pg) ? 3 : pg;
+      }
+      if (age <= 7) {
+        var expectedG = age <= 4 ? -1 : (age === 5 ? 0 : (age === 6 ? 1 : 2));
+        if (rawG === "3" || grade > expectedG + 1) grade = Math.min(grade, expectedG);
+      }
     }
-    if (age <= 6 || grade <= 0) return 1;
-    if (age <= 9 || grade <= 3) return 2;
-    return 3;
+    return { age: age, grade: grade };
+  }
+
+  function isCurrentKidUnderOlderThreshold() {
+    var info = getEffectiveKidAgeAndGrade();
+    return Boolean(info.age <= 7 || info.grade <= 1);
+  }
+
+  function getDefaultKidTier(optionalPackId) {
+    var info = getEffectiveKidAgeAndGrade();
+    var baseTier = (info.age <= 6 || info.grade <= 0) ? 1 : ((info.age <= 9 || info.grade <= 3) ? 2 : 3);
+    if (optionalPackId && isOlderKidsOnlyPack(optionalPackId) && baseTier < 2) return 2;
+    return baseTier;
+  }
+
+  function stripTrailingMcChoicesFromQuestion(qText, choicesArr) {
+    var s = String(qText || "").trim();
+    if (!s || !Array.isArray(choicesArr) || choicesArr.length < 2) return s;
+
+    function normChoice(x) {
+      return String(x || "").toLowerCase().replace(/\([^)]*\)/g, " ").replace(/[^a-z0-9\u00c0-\u024f\u02bb]+/g, " ").replace(/\s+/g, " ").trim();
+    }
+
+    var cNorms = choicesArr.map(normChoice).filter(Boolean).sort(function (a, b) { return b.length - a.length; });
+    if (cNorms.length < 2) return s;
+
+    function isPureChoiceTail(tailRaw) {
+      var tLow = normChoice(tailRaw);
+      if (!tLow) return false;
+      var hits = 0;
+      var scrub = " " + tLow + " ";
+      for (var i = 0; i < cNorms.length; i++) {
+        var cn = cNorms[i];
+        var fw = cn.split(" ")[0];
+        if (scrub.indexOf(" " + cn + " ") !== -1) {
+          hits++;
+          scrub = scrub.replace(" " + cn + " ", " ");
+        } else if (fw && fw.length >= 3 && scrub.indexOf(" " + fw + " ") !== -1) {
+          hits++;
+          scrub = scrub.replace(" " + fw + " ", " ");
+        }
+      }
+      if (hits < 2) return false;
+      var stop = { "or":1, "and":1, "a":1, "an":1, "the":1, "to":1, "in":1, "on":1, "by":1, "of":1, "either":1 };
+      var leftover = scrub.trim().split(/\s+/).filter(function (w) { return w && !stop[w]; });
+      return leftover.length <= 3;
+    }
+
+    // 1. Trailing parenthetical choices: "...? (George Washington or Thomas Jefferson)"
+    var mParen = s.match(/^([\s\S]+?\?)\s*\(([^()]+)\)\s*\??$/);
+    if (mParen && isPureChoiceTail(mParen[2])) {
+      return mParen[1].trim();
+    }
+
+    // 2. Last em-dash or colon followed strictly by the choice list (never strips "Spanish Word Clue: Does 'el gato' mean...")
+    var bestHead = null;
+    var sepRx = /[\u2014\u2013:]/g;
+    var m;
+    while ((m = sepRx.exec(s)) !== null) {
+      var head = s.slice(0, m.index).trim().replace(/[,;]+$/, "").trim();
+      var tail = s.slice(m.index + 1).trim().replace(/\?+$/, "").trim();
+      if (head.length >= 5 && isPureChoiceTail(tail)) {
+        bestHead = head;
+      }
+    }
+    if (bestHead) {
+      if (/\blive in$/i.test(bestHead) || /\bgrow (?:best )?in$/i.test(bestHead) || /\broam in$/i.test(bestHead)) {
+        return bestHead + " which place?";
+      }
+      if (/\bstate$/i.test(bestHead) && !/\bwhich\b/i.test(bestHead)) {
+        return "Which state matches: " + bestHead + "?";
+      }
+      if (!/\b(which|what|who|where|when|why|how|does|do|is|are|can|should)\b/i.test(bestHead)) {
+        return bestHead + " — which one fits?";
+      }
+      return /\?$/.test(bestHead) ? bestHead : (bestHead + "?");
+    }
+
+    // 3. "Does 'X' mean A or B?" -> "What does 'X' mean?"
+    var mDoesMean = s.match(/^([\s\S]*?)\bDoes\s+(['"][^'"]+['"](?:\s*\([^)]*\))?)\s+mean\s+([^?]+)\?$/i);
+    if (mDoesMean && isPureChoiceTail(mDoesMean[3])) {
+      var lead = mDoesMean[1].trim();
+      return (lead ? (lead + " ") : "") + "What does " + mDoesMean[2] + " mean?";
+    }
+
+    return s;
   }
 
   function isPackUnlockedNow(packId) {
@@ -71897,12 +72596,33 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     return out.slice(rot).concat(out.slice(0, rot));
   }
 
+  var TIER3_CONCEPT_RX = /\b(aristotle|ethos|pathos|logos|cmyk|subtractive|amygdala|parasympathetic|vagus|saponification|anthocyanin|marbury|federalism|bicameral|counterpoint|timbre|syncopation|chiaroscuro|sfumato|cogs|compound interest|opportunity cost|giardia|hypothermia|cotyledon|radicle|plumule|monocot|dicot|xylem|phloem|stomata|transpiration|proboscis|mandible|spiracle|thorax|pneumatocyst|holdfast|superposition|mesozoic|paleozoic|triassic|cretaceous|coelophysis|eoraptor|pangaea|cranium|vertebra|stapes|plantar|marrow|condensation nuclei|dew point|relative humidity|synchronous|first-class|second-class|third-class|trade-off|plasma|caramelization|divisibility|distributive|compensation|babylonian|leap-year 4-and-400|displacement|tare|deductive|inductive|contrapositive|converse|pigeonhole|survivorship|confirmation bias|fallacy|boolean|fencepost|rgb|diphthong|schwa|digraph|homograph|parallel structure|antecedent|onomatopoeia|personification|hyperbole|alliteration|cuneiform|hammurabi|ziggurat|clepsydra|athenian|decennial|e pluribus|break-even|supply and demand|value-added|pentatonic|resonance)\b/i;
+
+  var HANDCRAFTED_T1_PROMOTE_TO_T2_RX = /\b(lactic acid|knf|serum|testate amoebae|flagellates|azotobacter|actinomycetes|nematode|micro-aggregates|mycorrhizae|nitrogen|phosphorus|biochar|brix|soil ph|photosynthesis|topographic|extreme elevation|compound|cover-crop|bhutan|thimphu|micronesia|pohnpei|croatia|plitvice|adriatic|mekong|fort jefferson|sooty terns|scottish mechanical|green-patina|northeast|northwest|southeast|southwest|1 inch on your map stands for|50\+ times|900\u00b0f|truss struts|undisturbed canyon|law of superposition|homophone spelling|f-l-o-u-r|what part of speech is|onomatopoeia|hippopotamus|300 helpful|s\.t\.o\.p\. rule|upstairs thinking brain|growth mindset|4\/4 time|1879|lili\u02bbuokalani|secondary color|fiber-rich|wood grain|marsupials|limestone|senators|congress|legislative|executive branch|boolean gate)\b/i;
+
   function inferConceptMinTier(tm, cat, explicitTier) {
-    if (explicitTier === 1 || explicitTier === 2 || explicitTier === 3) return explicitTier;
-    var s = String(tm || "");
-    if (s.length > 26 || /\(|vs\.|\/|—|&/.test(s)) return 2;
-    if (/\b(aristotle|ethos|cmyk|subtractive|amygdala|parasympathetic|vagus|saponification|anthocyanin|marbury|federalism|bicameral|counterpoint|timbre|syncopation|chiaroscuro|sfumato|cogs|compound interest|opportunity cost|giardia|hypothermia)\b/i.test(s + " " + cat)) return 2;
-    return 1;
+    var s = String(tm || "") + " " + String(cat || "");
+    if (explicitTier === 3 || TIER3_CONCEPT_RX.test(s)) return 3;
+    // Dictionary/concept-row definitions NEVER belong in Tier 1 (Ages 4-6)! Floor is Tier 2 (Ages 7-9).
+    return 2;
+  }
+
+  function sanitizeHandcraftedQuestionForAge(pid, qObj) {
+    if (!qObj || !qObj.q) return;
+    // Older-kids-only packs start at Tier 2 (Ages 8+)
+    if (isOlderKidsOnlyPack(pid) && qObj.tier < 2) {
+      qObj.tier = 2;
+    }
+    if (qObj.tier === 1) {
+      // Strip adult grammar jargon "(action verb)" / "(polite action verb)" from young kids' language prompts
+      qObj.q = String(qObj.q)
+        .replace(/\s*\((?:polite\s+)?action\s+verb\)/gi, "")
+        .replace(/\s*\(verb\s*\([^)]*\)\)/gi, "")
+        .replace(/\s*\(indigenous language of Hawai\u02bbi\)/gi, "");
+      if (HANDCRAFTED_T1_PROMOTE_TO_T2_RX.test(qObj.q) || String(qObj.q).length > 180) {
+        qObj.tier = 2;
+      }
+    }
   }
 
   function buildFittedQuestionSvg(pid, qText) {
@@ -72197,12 +72917,40 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       var dedupK = String(qObj.q || "").trim().toLowerCase();
       if (!dedupK || seenQ.has(dedupK)) return;
       seenQ.add(dedupK);
+      sanitizeHandcraftedQuestionForAge(pid, qObj);
       if (!qObj.svgVisual) {
         var autoSvg = buildFittedQuestionSvg(pid, qObj.q);
         if (autoSvg) qObj.svgVisual = autoSvg;
       }
       pool.push(qObj);
     });
+
+    // Inject rich, concrete, 100% age-appropriate Tier-1 (Ages 4-6) questions for all-ages subjects!
+    if (!isOlderKidsOnlyPack(pid) && Array.isArray(KID_FRIENDLY_TIER1_BANK[pid])) {
+      KID_FRIENDLY_TIER1_BANK[pid].forEach(function (row, kIdx) {
+        var kq = String(row[0] || "").trim();
+        var kDedup = kq.toLowerCase();
+        if (!kq || seenQ.has(kDedup)) return;
+        seenQ.add(kDedup);
+        var chs = Array.isArray(row[1]) ? row[1].slice() : [];
+        var rot = (kIdx * 5 + pid.length) % Math.max(1, chs.length);
+        var rotatedChoices = chs.slice(rot).concat(chs.slice(0, rot));
+        var target = String(row[2] || chs[0] || "");
+        pool.unshift({
+          uid: pid + "_kidt1_" + kIdx,
+          tier: 1,
+          mode: "exact",
+          q: kq,
+          choices: rotatedChoices,
+          choiceTarget: target,
+          accept: [target.toLowerCase(), normalizeText(target)],
+          echoFrame: "",
+          echoComplete: String(row[3] || ("You got it! " + target + "!")),
+          hint: String(row[4] || "Take your best guess—or tap Read Answers if you want me to read the choices!"),
+          svgVisual: buildFittedQuestionSvg(pid, kq) || undefined
+        });
+      });
+    }
 
     var cRows = Array.isArray(packData.conceptRows) ? packData.conceptRows : [];
     if (cRows.length) {
@@ -72246,8 +72994,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
         var pr = function (k) { return pArr[(pNum * 11 + idx * 6 + k) % pArr.length]; };
         var rowSvg = buildFittedQuestionSvg(pid, tm + " " + cat + " " + role);
 
-        var slot1Tier = minT === 1 ? 1 : 2;
-        var slot1Choices = deterministicPickChoices(tm, cat, universe, slot1Tier === 1 ? 2 : 4, pNum * 17 + idx, "term");
+        var slot1Tier = minT >= 3 ? 3 : 2;
+        var slot1Choices = deterministicPickChoices(tm, cat, universe, 4, pNum * 17 + idx, "term");
         pool.push({
           uid: pid + "_c_" + idx + "_1", tier: slot1Tier, mode: "exact",
           svgVisual: rowSvg || undefined,
@@ -72261,8 +73009,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           hint: "Focus on the " + cat + " clue\u2014" + lenHint + "!"
         });
 
-        var slot2Tier = minT === 1 ? 1 : 2;
-        var slot2Choices = deterministicPickChoices(role, cat, universe, slot2Tier === 1 ? 2 : 4, pNum * 23 + idx, "role");
+        var slot2Tier = minT >= 3 ? 3 : 2;
+        var slot2Choices = deterministicPickChoices(role, cat, universe, 4, pNum * 23 + idx, "role");
         pool.push({
           uid: pid + "_c_" + idx + "_2", tier: slot2Tier, mode: "exact",
           svgVisual: rowSvg || undefined,
@@ -72381,7 +73129,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
 
   async function fetchPackDataById(packMeta) {
     var pid = packMeta.id;
-    var cached = await idbGet(STORE_PACKS, "v64p2|" + pid);
+    var cached = await idbGet(STORE_PACKS, "v65age|" + pid);
     if (cached && (Array.isArray(cached.questions) || cached.isCustomStudio)) {
       return cached;
     }
@@ -72389,7 +73137,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       var res = await fetch(packMeta.file + "?v=64p2");
       if (res.ok) {
         var data = await res.json();
-        await idbPut(STORE_PACKS, "v64p2|" + pid, data);
+        await idbPut(STORE_PACKS, "v65age|" + pid, data);
         return data;
       }
     } catch (_e) {}
@@ -72565,11 +73313,17 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       if (p50) onPackCardSelected(p50);
     });
 
+    var kidIsYounger = isCurrentKidUnderOlderThreshold();
     var visiblePacks = catObj.packs.filter(function (pk) {
       if (prState.filterUnlockedOnly) return isPackUnlockedNow(pk.id);
       if (pk.category === prState.activeCategory) return true;
       if (Array.isArray(pk.alsoCategories) && pk.alsoCategories.indexOf(prState.activeCategory) !== -1) return true;
       return false;
+    }).slice().sort(function (a, b) {
+      if (!kidIsYounger) return 0;
+      var aOld = isOlderKidsOnlyPack(a) ? 1 : 0;
+      var bOld = isOlderKidsOnlyPack(b) ? 1 : 0;
+      return aOld - bOld;
     });
 
     bodyEl.innerHTML =
@@ -72594,16 +73348,19 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
                     ? (pk.ready ? '<span class="kd-pk-price unlocked">&#10003; Start Lesson</span>' : '<span class="kd-pk-price coming">&#10003; Owned &bull; Stocking Next</span>')
                     : ('<span class="kd-pk-price locked">&#128274; ' + escapeHtml(pk.priceDisplay) + '</span>'));
 
-              var readyTag = isFreePk
-                ? '<span class="kd-pk-tier-tag">' + (pk.id === "free-spelling" ? "1,917 Words A\u2013Z + Search" : "Grade-Level Brackets") + '</span>'
-                : (pk.ready
-                    ? '<span class="kd-pk-tier-tag">' + (pk.isCustomStudio ? "Parent Studio + Co-op Codes" : "500+ Qs &bull; Ages 5\u201314") + '</span>'
-                    : '<span class="kd-pk-tier-tag stocking">Curriculum Stocking Next</span>');
+              var olderOnly = isOlderKidsOnlyPack(pk);
+              var readyTag = olderOnly
+                ? '<span class="kd-pk-tier-tag older-kids-badge">&#127891; Older Kids &bull; Ages 8+</span>'
+                : (isFreePk
+                    ? '<span class="kd-pk-tier-tag">' + (pk.id === "free-spelling" ? "1,917 Words A\u2013Z + Search" : "All Ages &bull; Level Brackets") + '</span>'
+                    : (pk.ready
+                        ? '<span class="kd-pk-tier-tag">' + (pk.isCustomStudio ? "Parent Studio + Co-op Codes" : "Ages 4\u201314 &bull; Age-Matched") + '</span>'
+                        : '<span class="kd-pk-tier-tag stocking">Curriculum Stocking Next</span>'));
 
-              var numHeader = isFreePk ? "FREE PACKAGE" : ("Package #" + String(pk.num).padStart(2, "0"));
+              var numHeader = isFreePk ? (olderOnly ? "FREE &bull; OLDER KIDS (8+)" : "FREE PACKAGE") : ("Package #" + String(pk.num).padStart(2, "0") + (olderOnly ? " &bull; AGES 8+" : ""));
 
               return (
-                '<button type="button" class="kd-pack-card' + (unlocked ? " is-unlocked" : "") + (pk.ready ? " is-ready" : " is-stocking") + (isFreePk ? " is-free-pack" : "") + '" data-pack-id="' + escapeHtml(pk.id) + '">' +
+                '<button type="button" class="kd-pack-card' + (unlocked ? " is-unlocked" : "") + (pk.ready ? " is-ready" : " is-stocking") + (isFreePk ? " is-free-pack" : "") + (olderOnly && kidIsYounger ? " is-older-for-current-kid" : "") + '" data-pack-id="' + escapeHtml(pk.id) + '">' +
                   '<div class="kd-pk-top">' +
                     '<span class="kd-pk-ico">' + pk.icon + '</span>' +
                     '<div class="kd-pk-headings">' +
@@ -72707,7 +73464,40 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     };
   }
 
-  async function onPackCardSelected(packMeta) {
+  function showOlderKidsGentleGate(packMeta) {
+    var host = document.getElementById("kdUnlockCardHost");
+    if (!host || !unlockModalEl) {
+      onPackCardSelected(packMeta, true);
+      return;
+    }
+    var info = getEffectiveKidAgeAndGrade();
+    host.innerHTML =
+      '<div class="card-header">' +
+        '<h2>&#127891; Older Kids Subject (Ages 8+)</h2>' +
+        '<button type="button" id="kdCloseOlderGateBtn" class="close-card-btn">&times;</button>' +
+      '</div>' +
+      '<div class="kd-unlock-pack-body">' +
+        '<h3>' + packMeta.icon + ' ' + escapeHtml(packMeta.title) + '</h3>' +
+        '<p>This subject is marked for <strong>Older Kids (Ages 8+)</strong>, and your desk name tag is set to <strong>Age ' + info.age + '</strong>. Would you like to pick an age-matched subject instead, or open this one anyway?</p>' +
+        '<div class="kd-up-lock-actions">' +
+          '<button type="button" id="kdOlderPickOtherBtn" class="primary-forest-btn">&#8592; Pick One for My Age</button>' +
+          '<button type="button" id="kdOlderOpenAnywayBtn" class="secondary-wood-btn">Open Anyway</button>' +
+        '</div>' +
+      '</div>';
+    unlockModalEl.classList.remove("hidden");
+    document.getElementById("kdCloseOlderGateBtn").onclick = function () { unlockModalEl.classList.add("hidden"); };
+    document.getElementById("kdOlderPickOtherBtn").onclick = function () { unlockModalEl.classList.add("hidden"); };
+    document.getElementById("kdOlderOpenAnywayBtn").onclick = function () {
+      unlockModalEl.classList.add("hidden");
+      onPackCardSelected(packMeta, true);
+    };
+  }
+
+  async function onPackCardSelected(packMeta, bypassOlderCheck) {
+    if (!bypassOlderCheck && isOlderKidsOnlyPack(packMeta) && isCurrentKidUnderOlderThreshold()) {
+      showOlderKidsGentleGate(packMeta);
+      return;
+    }
     if (packMeta.isFree || String(packMeta.id || "").indexOf("free-") === 0) {
       await ensureFreePacksEngineLoaded();
       prState.activePackMeta = packMeta;
@@ -72791,7 +73581,7 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     prState.questionPool = buildFullQuestionPool(packData);
     prState.askedUids = new Set();
     prState.tierMode = "adaptive";
-    prState.currentTier = getDefaultKidTier();
+    prState.currentTier = getDefaultKidTier(packMeta && packMeta.id);
     prState.streakRight = 0;
     prState.streakWrong = 0;
     prState.sessionAnswered = 0;
@@ -72963,8 +73753,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
             '<div class="pop-section-title">Age &amp; Difficulty Level</div>' +
             '<div class="seg-pill-group" role="group" aria-label="Age Tier" style="margin-bottom:6px;">' +
               '<button type="button" class="seg-btn' + (prState.tierMode === "adaptive" ? " active" : "") + '" data-ptier="adaptive">&#9889; Auto</button>' +
-              '<button type="button" class="seg-btn' + (prState.tierMode === 1 ? " active" : "") + '" data-ptier="1">&#127793; 5&ndash;6y</button>' +
-              '<button type="button" class="seg-btn' + (prState.tierMode === 2 ? " active" : "") + '" data-ptier="2">&#129517; 7&ndash;9y</button>' +
+              (isOlderKidsOnlyPack(meta) ? '' : '<button type="button" class="seg-btn' + (prState.tierMode === 1 ? " active" : "") + '" data-ptier="1">&#127793; 4&ndash;6y</button>') +
+              '<button type="button" class="seg-btn' + (prState.tierMode === 2 ? " active" : "") + '" data-ptier="2">&#129517; ' + (isOlderKidsOnlyPack(meta) ? '8&ndash;9y' : '7&ndash;9y') + '</button>' +
               '<button type="button" class="seg-btn' + (prState.tierMode === 3 ? " active" : "") + '" data-ptier="3">&#127891; 10&ndash;14y</button>' +
             '</div>' +
             '<div class="pop-section-title">Questions Per Quest</div>' +
@@ -73204,22 +73994,48 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
   }
 
   function pickNextQuestionFromPool() {
-    var targetTier = prState.tierMode === "adaptive" ? prState.currentTier : prState.tierMode;
-    var candidates = prState.questionPool.filter(function (q) {
-      return q.tier === targetTier && !prState.askedUids.has(q.uid);
-    });
-    if (!candidates.length) {
-      candidates = prState.questionPool.filter(function (q) { return !prState.askedUids.has(q.uid); });
+    var pid = (prState.activePackMeta && prState.activePackMeta.id) || "";
+    var minAllowedTier = isOlderKidsOnlyPack(pid) ? 2 : 1;
+    var maxAllowedAdaptive = Math.max(minAllowedTier, getDefaultKidTier(pid));
+    var targetTier = prState.tierMode === "adaptive"
+      ? Math.max(minAllowedTier, Math.min(maxAllowedAdaptive, prState.currentTier))
+      : Math.max(minAllowedTier, Number(prState.tierMode) || 2);
+
+    var tierPool = prState.questionPool.filter(function (q) { return q.tier === targetTier; });
+    if (!tierPool.length && targetTier === 1) {
+      tierPool = prState.questionPool.filter(function (q) { return q.tier <= 2 && q.mode !== "explain"; });
     }
+    if (!tierPool.length) {
+      tierPool = prState.questionPool.filter(function (q) { return q.tier <= targetTier; });
+    }
+    if (!tierPool.length) {
+      tierPool = prState.questionPool.slice();
+    }
+    var candidates = tierPool.filter(function (q) { return !prState.askedUids.has(q.uid); });
     if (!candidates.length) {
-      prState.askedUids.clear();
-      candidates = prState.questionPool.filter(function (q) { return q.tier === targetTier; });
-      if (!candidates.length) candidates = prState.questionPool.slice();
+      // Clear only this tier's seen IDs — NEVER dump a young child into older-tier questions when a cycle finishes!
+      tierPool.forEach(function (q) { prState.askedUids.delete(q.uid); });
+      candidates = tierPool.slice();
     }
     if (!candidates.length) return null;
     var pick = candidates[Math.floor(Math.random() * candidates.length)];
     prState.askedUids.add(pick.uid);
     return pick;
+  }
+
+  function speakCurrentPackChoicesOnDemand() {
+    var q = prState.currentQ;
+    if (!q) return false;
+    if (q.stageKind === "letter_rec") return false;
+    var list = (!prState.stageCtrl && Array.isArray(q.choices) && q.choices.length >= 2)
+      ? q.choices
+      : ((!q.isSpellingQ && Array.isArray(q.tiles) && q.tiles.length >= 2) ? q.tiles : null);
+    if (!list || !list.length) return false;
+    var spokenList = list.length === 2
+      ? ("Your choices are: " + list[0] + ", or " + list[1] + ".")
+      : ("Your choices are: " + list.slice(0, -1).join(", ") + ", or " + list[list.length - 1] + ".");
+    speakWithFullOrbAndFadeToListen(spokenList, spokenList);
+    return true;
   }
 
   function advanceToNextPackQuestion(spokenPrefix) {
@@ -73246,10 +74062,13 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     var modeEl = document.getElementById("kdPackModeTag");
     var scoreEl = document.getElementById("kdPackScoreLbl");
     var visEl = document.getElementById("kdPackVisualSlot");
-    var tierNames = { 1: "Ages 5\u20136", 2: "Ages 7\u20139", 3: "Ages 10\u201314" };
+    var tierNames = { 1: "Ages 4\u20136", 2: (isOlderKidsOnlyPack(prState.activePackMeta) ? "Ages 8\u20139" : "Ages 7\u20139"), 3: "Ages 10\u201314" };
     var cardChoices = (!prState.stageCtrl && Array.isArray(q.choices) && q.choices.length) ? q.choices : null;
+    var activeMcList = cardChoices || ((!q.isSpellingQ && Array.isArray(q.tiles) && q.tiles.length >= 2) ? q.tiles : null);
+    var cleanQuestionOnly = activeMcList ? stripTrailingMcChoicesFromQuestion(q.q, activeMcList) : q.q;
+    q._cleanQuestionOnly = cleanQuestionOnly;
 
-    if (qEl) qEl.innerHTML = formatPackRichTextHtml(q.q);
+    if (qEl) qEl.innerHTML = formatPackRichTextHtml(cleanQuestionOnly);
     if (tierEl) {
       tierEl.textContent = q.isFreeSkillQ
         ? ((prState.activePackMeta && prState.activePackMeta.activeBracketTitle) || "Free Skill")
@@ -73282,7 +74101,9 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     if (choicesEl) {
       if (cardChoices) {
         choicesEl.classList.remove("hidden");
-        choicesEl.innerHTML = cardChoices.map(function (cText) {
+        choicesEl.innerHTML =
+          '<div class="kd-mc-read-all-row" style="grid-column:1 / -1;"><button type="button" class="kd-mc-read-answers-btn" id="kdPackReadChoicesBtn">&#128266; Read Answers</button></div>' +
+          cardChoices.map(function (cText) {
           return (
             '<button type="button" class="kd-checkbox-choice-row" data-card-choice="' + escapeHtml(cText) + '" role="checkbox" aria-checked="false">' +
               '<span class="kd-cb-box" aria-hidden="true"></span>' +
@@ -73291,6 +74112,14 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
             '</button>'
           );
         }).join("");
+        var readAllPackBtn = document.getElementById("kdPackReadChoicesBtn");
+        if (readAllPackBtn) {
+          readAllPackBtn.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            speakCurrentPackChoicesOnDemand();
+          });
+        }
         Array.from(choicesEl.querySelectorAll("[data-speak-pack-choice]")).forEach(function (spEl) {
           var speakRowChoice = function (ev) {
             ev.preventDefault();
@@ -73326,18 +74155,11 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
       if (prState.stageCtrl.onQuestionPresented) prState.stageCtrl.onQuestionPresented(q);
     }
 
-    var preReaderChoicesTail = "";
-    var activeTilesOrChoices = cardChoices || ((!q.isClockQ && !q.isSpellingQ && Array.isArray(q.tiles) && q.tiles.length >= 2 && q.tiles.length <= 4) ? q.tiles : null);
-    if (getDefaultKidTier() === 1 && activeTilesOrChoices && activeTilesOrChoices.length >= 2 && activeTilesOrChoices.length <= 4) {
-      var qLow = String(q.q || "").toLowerCase();
-      var alreadyNamed = activeTilesOrChoices.every(function (c) { return qLow.indexOf(String(c || "").toLowerCase()) !== -1; });
-      if (!alreadyNamed && activeTilesOrChoices.every(function (c) { return String(c || "").length <= 36; })) {
-        preReaderChoicesTail = " Is it " + activeTilesOrChoices.slice(0, -1).join(", ") + ", or " + activeTilesOrChoices[activeTilesOrChoices.length - 1] + "?";
-      }
-    }
-    var fullPrompt = (spokenPrefix || "") + q.q + preReaderChoicesTail;
-    prState.turnHistory.push({ role: "orbie", text: q.q });
-    speakWithFullOrbAndFadeToListen(fullPrompt, q.q);
+    // Never read multiple-choice answers out loud automatically—only speak the question unless asked!
+    var spokenQ = q._cleanQuestionOnly || q.q;
+    var fullPrompt = (spokenPrefix || "") + spokenQ;
+    prState.turnHistory.push({ role: "orbie", text: spokenQ });
+    speakWithFullOrbAndFadeToListen(fullPrompt, spokenQ);
   }
 
   function speakWithFullOrbAndFadeToListen(spokenLine, captionText) {
@@ -73678,7 +74500,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     if (prState.attemptOnQ === 0) {
       prState.streakRight += 1;
       prState.streakWrong = 0;
-      if (prState.tierMode === "adaptive" && prState.streakRight >= 3 && prState.currentTier < 3) {
+      var maxAutoTier = Math.max(isOlderKidsOnlyPack(prState.activePackMeta) ? 2 : 1, getDefaultKidTier(prState.activePackMeta && prState.activePackMeta.id));
+      if (prState.tierMode === "adaptive" && prState.streakRight >= 4 && prState.currentTier < maxAutoTier) {
         prState.currentTier += 1;
         prState.streakRight = 0;
       }
@@ -73717,7 +74540,8 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
     prState.questAnswered += 1;
     prState.streakRight = 0;
     prState.streakWrong += 1;
-    if (prState.tierMode === "adaptive" && prState.streakWrong >= 2 && prState.currentTier > 1) {
+    var minAutoTier = isOlderKidsOnlyPack(prState.activePackMeta) ? 2 : 1;
+    if (prState.tierMode === "adaptive" && prState.streakWrong >= 2 && prState.currentTier > minAutoTier) {
       prState.currentTier -= 1;
       prState.streakWrong = 0;
     }
@@ -73832,8 +74656,12 @@ body.is-native-portrait #freeDrawModal #fdPencilSizeBarWrap {
           closePacksStudio(); if (window.kidsDesk) window.kidsDesk.launchStudio("freedraw"); return;
         }
 
+        if (/\b(read (?:the |my )?(?:answers|choices|options)|what are (?:the |my )?(?:answers|choices|options)|hear (?:the )?(?:answers|choices|options)|tell me (?:the )?(?:answers|choices|options))\b/i.test(low)) {
+          if (speakCurrentPackChoicesOnDemand()) return;
+        }
         if (/^(repeat|say that again)\b/i.test(primary)) {
-          speakWithFullOrbAndFadeToListen(prState.currentQ.q, prState.currentQ.q);
+          var rq = prState.currentQ._cleanQuestionOnly || prState.currentQ.q;
+          speakWithFullOrbAndFadeToListen(rq, rq);
           return;
         }
         if (/^(hint|give me a hint|help)\b/i.test(primary)) {
