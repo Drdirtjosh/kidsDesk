@@ -5,8 +5,8 @@
   "scope": "/",
   "display": "fullscreen",
   "orientation": "any",
-  "background_color": "#a58059",
-  "theme_color": "#234d33",
+  "background_color": "#d7ba93",
+  "theme_color": "#e6d2b0",
   "icons": [
     {
       "src": "/icon-192.png",

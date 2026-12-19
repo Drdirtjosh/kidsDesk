@@ -1,5 +1,5 @@
-// === KIDSDESK v67 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v67-packdesk";
+// === KIDSDESK v68 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
+const CACHE_NAME = "kidsdesk-pwa-v68-packdesk";
 const BASE_SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -29,12 +29,6 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window" }))
-      .then((clients) => {
-        clients.forEach((c) => {
-          try { c.postMessage({ type: "KD_SW_HEALED", ver: "67" }); } catch (_e) {}
-        });
-      })
   );
 });
 
