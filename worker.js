@@ -119,6 +119,34 @@ function getGeminiKey(env) {
   return "";
 }
 
+function getElevenLabsKey(env) {
+  if (!env || typeof env !== "object") return "";
+  const direct = env.ELEVENLABS_API_KEY || env.XI_API_KEY || env.ELEVEN_API_KEY || env.ELEVENLABS_KEY;
+  if (typeof direct === "string" && direct.trim()) return direct.trim();
+  for (const k of Object.keys(env)) {
+    const norm = String(k || "").trim().toUpperCase();
+    const val = env[k];
+    if (typeof val !== "string" || !val.trim()) continue;
+    if (norm === "ELEVENLABS_API_KEY" || norm === "XI_API_KEY" || norm === "ELEVEN_API_KEY" || norm === "ELEVENLABS_KEY") {
+      return val.trim();
+    }
+  }
+  return "";
+}
+
+function getOpenAiKey(env) {
+  if (!env || typeof env !== "object") return "";
+  const direct = env.OPENAI_API_KEY || env.OPENAI_KEY;
+  if (typeof direct === "string" && direct.trim()) return direct.trim();
+  for (const k of Object.keys(env)) {
+    const norm = String(k || "").trim().toUpperCase();
+    const val = env[k];
+    if (typeof val !== "string" || !val.trim()) continue;
+    if (norm === "OPENAI_API_KEY" || norm === "OPENAI_KEY") return val.trim();
+  }
+  return "";
+}
+
 function corsHeaders(extra = {}) {
   return Object.assign({
     "Access-Control-Allow-Origin": "*",
@@ -1680,7 +1708,8 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
   }
 
   const wgTripped = await isKidsDeskWalletGuardTripped(env);
-  if (env && env.ELEVENLABS_API_KEY && !wgTripped) {
+  const elApiKey = getElevenLabsKey(env);
+  if (elApiKey && !wgTripped) {
     const requestedModel = (options.modelId === ELEVENLABS_ENGLISH_TURBO_MODEL)
       ? ELEVENLABS_ENGLISH_TURBO_MODEL
       : ELEVENLABS_ENGLISH_FLASH_MODEL;
@@ -1694,7 +1723,7 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
         const elResp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(requestedVoice)}?output_format=mp3_44100_64`, {
           method: "POST",
           headers: {
-            "xi-api-key": env.ELEVENLABS_API_KEY,
+            "xi-api-key": elApiKey,
             "Content-Type": "application/json",
             "Accept": "audio/mpeg"
           },
@@ -1743,6 +1772,65 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
           }
         }
       } catch (_) {}
+    }
+  }
+
+  // Server-to-server upstream ElevenLabs cache-through proxy when this Worker lacks its own ELEVENLABS_API_KEY
+  // (Prevents 2-hop browser 503 failovers AND caches returned Orbie audio into local R2 & Edge Cache permanently!)
+  if (!elApiKey && !wgTripped) {
+    const originHost = (() => { try { return new URL(requestOriginUrl || "").hostname.toLowerCase(); } catch (_) { return ""; } })();
+    const upstreams = [
+      "https://alongwithyou.app/api/tts",
+      "https://can-help-studio.pages.dev/api/tts"
+    ].filter((u) => !originHost || u.indexOf(originHost) === -1);
+    for (let ui = 0; ui < upstreams.length; ui++) {
+      const uCtrl = new AbortController();
+      const uTid = setTimeout(() => uCtrl.abort(), 5200);
+      try {
+        const uResp = await fetch(upstreams[ui], {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text,
+            voiceId: requestedVoice,
+            modelId: options.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
+            cachePhrase: true
+          }),
+          signal: uCtrl.signal
+        });
+        clearTimeout(uTid);
+        if (uResp.ok && (uResp.headers.get("content-type") || "").toLowerCase().includes("audio")) {
+          const audioBuf = await uResp.arrayBuffer();
+          if (audioBuf && audioBuf.byteLength > 120) {
+            if (r2) {
+              const puts = [r2.put(r2PackPhraseKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } })];
+              if (r2DictWordKey) puts.push(r2.put(r2DictWordKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } }));
+              const p = Promise.all(puts).catch(() => {});
+              if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+            }
+            if (edgeCache && !options.skipEdge) {
+              const cacheResp = new Response(audioBuf.slice(0), {
+                status: 200,
+                headers: corsHeaders({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" })
+              });
+              const ep = edgeCache.put(cacheReq, cacheResp).catch(() => {});
+              if (ctx && ctx.waitUntil) ctx.waitUntil(ep);
+            }
+            return {
+              ok: true,
+              buf: audioBuf,
+              cacheState: "MISS-UPSTREAM-CACHED",
+              cached: false,
+              voiceId: requestedVoice,
+              modelId: options.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
+              dictWord,
+              hash
+            };
+          }
+        }
+      } catch (_) {
+        clearTimeout(uTid);
+      }
     }
   }
 
@@ -5342,17 +5430,17 @@ async function handleKidsSpeechToText(request, env) {
   if (rawMime === "audio/x-m4a" || rawMime === "audio/m4a") rawMime = "audio/mp4";
 
   const hint = String(body.hint || "").replace(/\s+/g, " ").trim().slice(0, 220);
-  const hintClause = hint ? ` Helpful context words if spoken: ${hint}.` : "";
+  const hintClause = hint ? ` Optional topic context (NEVER replace a spoken question with a hint word): ${hint}.` : "";
 
   if (getGeminiKey(env)) {
     const j = await callGeminiJson(
       env,
-      `You are an accurate speech-to-text transcriber for a child and family educational app.${hintClause} Transcribe ONLY the exact English words spoken in the audio clip. Do not invent or answer anything; if the clip is only silence, breathing, or background noise, return an empty string. Return JSON: { "transcript": "..." }`,
+      `You are a high-accuracy speech-to-text transcriber for a child and parent educational voice app.${hintClause} Transcribe ONLY the exact English words spoken in the audio clip—preserving full questions (such as "Why is the White House white?", "How do airplanes fly?") as well as short spoken numbers, fractions, or words. Do not answer the question; if the clip is only silence, breathing, or room hiss, return an empty string. Return JSON: { "transcript": "..." }`,
       [
-        { text: "Transcribe the spoken words in this audio clip." },
+        { text: "Transcribe the exact spoken words in this audio clip." },
         { inlineData: { mimeType: rawMime, data: audioB64 } }
       ],
-      0.1,
+      0.05,
       {
         type: "OBJECT",
         properties: {
@@ -5360,7 +5448,7 @@ async function handleKidsSpeechToText(request, env) {
         },
         required: ["transcript"]
       },
-      { fast: true, maxTokens: 140 }
+      { fast: true, maxTokens: 160 }
     );
     let tx = String((j && j.transcript) || "").replace(/[*#_`~]/g, "").trim();
     if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(tx)) {
@@ -5371,29 +5459,173 @@ async function handleKidsSpeechToText(request, env) {
     }
   }
 
-  // Secondary fallback: Cloudflare Workers AI Whisper if bound
+  // Secondary fallback: Cloudflare Workers AI Whisper Turbo / Whisper if bound
   if (env && env.AI && typeof env.AI.run === "function") {
+    const whisperModels = ["@cf/openai/whisper-large-v3-turbo", "@cf/openai/whisper"];
+    for (let wi = 0; wi < whisperModels.length; wi++) {
+      try {
+        const mName = whisperModels[wi];
+        const payload = mName.includes("turbo")
+          ? { audio: audioB64, language: "en" }
+          : (() => {
+              const binStr = atob(audioB64);
+              const bytes = new Uint8Array(binStr.length);
+              for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+              return { audio: Array.from(bytes) };
+            })();
+        const wRes = await env.AI.run(mName, payload);
+        let wTx = String((wRes && wRes.text) || "").trim();
+        if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(wTx)) {
+          wTx = "";
+        }
+        return jsonResponse({ ok: true, transcript: wTx, alternatives: wTx ? [wTx] : [] });
+      } catch (_wErr) {}
+    }
+  }
+
+  // Tertiary fallback: OpenAI Whisper API if OPENAI_API_KEY is bound
+  const oaKey = getOpenAiKey(env);
+  if (oaKey) {
     try {
       const binStr = atob(audioB64);
       const bytes = new Uint8Array(binStr.length);
       for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-      const wRes = await env.AI.run("@cf/openai/whisper", { audio: Array.from(bytes) });
-      const wTx = String((wRes && wRes.text) || "").trim();
-      return jsonResponse({ ok: true, transcript: wTx, alternatives: wTx ? [wTx] : [] });
-    } catch (_wErr) {}
+      const ext = rawMime.includes("webm") ? "webm" : (rawMime.includes("ogg") ? "ogg" : (rawMime.includes("wav") ? "wav" : "m4a"));
+      const fd = new FormData();
+      fd.append("file", new Blob([bytes], { type: rawMime }), `speech.${ext}`);
+      fd.append("model", "whisper-1");
+      fd.append("language", "en");
+      const oaRes = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${oaKey}` },
+        body: fd
+      });
+      if (oaRes.ok) {
+        const oaJson = await oaRes.json().catch(() => null);
+        const oaTx = String((oaJson && oaJson.text) || "").trim();
+        return jsonResponse({ ok: true, transcript: oaTx, alternatives: oaTx ? [oaTx] : [] });
+      }
+    } catch (_oaSttErr) {}
   }
 
   return jsonResponse({ ok: false, transcript: "", error: "Speech transcription unavailable." }, 503);
 }
 
-function capKidSpokenAnswer250(rawAns) {
-  let clean = String(rawAns || "").replace(/[*#_`~]/g, "").replace(/\s+/g, " ").trim();
-  if (clean.length <= 250) return clean;
-  const sliced = clean.slice(0, 250);
-  const lastStop = Math.max(sliced.lastIndexOf(". "), sliced.lastIndexOf("! "), sliced.lastIndexOf("? "), sliced.lastIndexOf("."), sliced.lastIndexOf("!"));
-  if (lastStop >= 80) return sliced.slice(0, lastStop + 1).trim();
-  const lastSpace = sliced.lastIndexOf(" ");
-  return (lastSpace > 60 ? sliced.slice(0, lastSpace) : sliced).replace(/[,;:\-]+$/, "").trim() + ".";
+// Abbreviation-safe sentence splitter & spoken answer capper (NEVER slices "Washington, D.C." into "Washington, D."!)
+function splitSentencesAbbrevSafeServer(rawStr) {
+  let s = String(rawStr || "").replace(/[*#_`~]/g, "").replace(/\s+/g, " ").trim();
+  if (!s) return [];
+  const DOT_TOK = "\uE000";
+  // Protect multi-initial abbreviations (D.C., U.S., U.S.A., U.K., a.m., p.m.) & titles (Dr., Mr., Mrs., Ms., St., Mt., Jr., Sr., vs., etc.) & decimals
+  s = s
+    .replace(/\b([A-Za-z])\.([A-Za-z])\.(?:([A-Za-z])\.)?/g, (_m, a, b, c) => c ? `${a}${DOT_TOK}${b}${DOT_TOK}${c}${DOT_TOK}` : `${a}${DOT_TOK}${b}${DOT_TOK}`)
+    .replace(/\b(Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Prof|Gen|Gov|Sgt|Capt|Col|Lt|vs|etc|approx|ft|in|lb|lbs|oz|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\./gi, `$1${DOT_TOK}`)
+    .replace(/\b([A-Z])\.(?=\s+[A-Z])/g, `$1${DOT_TOK}`)
+    .replace(/(\d)\.(\d)/g, `$1${DOT_TOK}$2`);
+  const parts = s.match(/[^.!?]+[.!?]+(?:["')\]]+)?|[^.!?]+$/g) || [s];
+  return parts
+    .map((p) => p.replace(/\uE000/g, ".").trim())
+    .filter((p) => p.length > 0);
+}
+
+function capKidSpokenAnswer340(rawAns) {
+  const sents = splitSentencesAbbrevSafeServer(rawAns);
+  if (!sents.length) return "";
+  let out = "";
+  for (let i = 0; i < sents.length && i < 3; i++) {
+    let seg = sents[i];
+    if (!/[.!?]["')\]]*$/.test(seg)) seg += ".";
+    const cand = out ? (out + " " + seg) : seg;
+    if (cand.length <= 345 || !out) {
+      out = cand;
+    } else {
+      break;
+    }
+  }
+  if (out.length > 355) {
+    const cut = out.slice(0, 345);
+    const sp = cut.lastIndexOf(" ");
+    out = (sp > 120 ? cut.slice(0, sp) : cut).replace(/[,;:\-]+$/, "").trim() + ".";
+  }
+  // Final safety check against dangling single-initial abbreviation at end (e.g. "Washington, D." -> "Washington, D.C.")
+  out = out.replace(/\bWashington,\s*D\.$/i, "Washington, D.C.");
+  return out;
+}
+
+async function synthesizeAnswerFromWikipediaServer(rawQuestion, depth) {
+  try {
+    const raw = String(rawQuestion || "").trim();
+    const lowQ = raw.toLowerCase();
+    // Instant authoritative answers for high-frequency kid landmark/science questions if no LLM key is bound
+    if (/\bwhite\s+house\b/.test(lowQ) && /\b(why|white|paint|color|colour)\b/.test(lowQ)) {
+      return depth > 1
+        ? "After British troops set fire to the mansion during the War of 1812, workers repainted the smoke-stained stone walls with bright white lead paint, and President Theodore Roosevelt officially named it the White House in 1901!"
+        : "The White House is white because builders coated its porous Virginia sandstone with lime-based whitewash in 1798 so winter rain wouldn't soak in and crack the stone when it froze! After the 1814 fire, it was repainted bright white and stayed that way ever since.";
+    }
+    const stripped = raw
+      .replace(/^(?:hey\s+orbie|hi\s+orbie|orbie)[,!\s]*/i, "")
+      .replace(/^(?:can you tell me|tell me|do you know|explain|describe)\s+/i, "")
+      .replace(/^(?:what|why|how|who|where|when|which)\s+(?:is|are|was|were|do|does|did|can|could|has|have|a|an|the)?\s*/i, "")
+      .replace(/[?!.,;:]+$/g, "")
+      .trim();
+    if (stripped.length < 2) return "";
+    const qWords = stripped.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !/^(the|and|for|with|from|that|this|into|about|have|does)$/.test(w));
+    const isWhyOrHow = /^\s*(?:hey\s+orbie[,\s]*)?(?:why|how)\b/i.test(raw);
+
+    const sUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(stripped)}&srlimit=1&format=json&origin=*`;
+    const sRes = await fetch(sUrl, { headers: { "User-Agent": "kidsDesk-Orbie/70" } });
+    if (!sRes.ok) return "";
+    const sJson = await sRes.json().catch(() => null);
+    const hit0 = sJson && sJson.query && Array.isArray(sJson.query.search) && sJson.query.search[0];
+    if (!hit0 || !hit0.title) return "";
+
+    const eUrl = `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=6500&titles=${encodeURIComponent(hit0.title)}&format=json&origin=*`;
+    const eRes = await fetch(eUrl, { headers: { "User-Agent": "kidsDesk-Orbie/70" } });
+    if (!eRes.ok) return "";
+    const eJson = await eRes.json().catch(() => null);
+    const pages = (eJson && eJson.query && eJson.query.pages) || {};
+    const firstPage = pages[Object.keys(pages)[0]];
+    const fullExtract = String((firstPage && firstPage.extract) || "")
+      .replace(/===+[^=]+===+/g, " ")
+      .replace(/==+[^=]+==+/g, " ")
+      .replace(/\([^)]{1,120}\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!fullExtract) return "";
+
+    const allSents = splitSentencesAbbrevSafeServer(fullExtract).filter((sn) => sn.length >= 28 && sn.length <= 240 && !hasServerKidSafeViolation(sn));
+    if (!allSents.length) return "";
+
+    if (isWhyOrHow && allSents.length > 2) {
+      let bestIdx = 0;
+      let bestScore = -1;
+      for (let i = 0; i < allSents.length; i++) {
+        const sl = allSents[i].toLowerCase();
+        let sc = 0;
+        for (const kw of qWords) {
+          if (sl.includes(kw)) sc += 3;
+        }
+        if (/\b(because|due to|caused by|in order to|protect|painted|whitewash|reason|formed|creates|allows|reflects|scatters|absorbs)\b/.test(sl)) {
+          sc += 5;
+        }
+        if (/\b(located at|street|avenue|coordinates|census)\b/.test(sl)) sc -= 4;
+        if (sc > bestScore) {
+          bestScore = sc;
+          bestIdx = i;
+        }
+      }
+      if (bestScore >= 4) {
+        const pick1 = allSents[bestIdx];
+        const pick2 = allSents[bestIdx + 1] && (pick1.length + 1 + allSents[bestIdx + 1].length <= 335) ? allSents[bestIdx + 1] : "";
+        return capKidSpokenAnswer340(pick2 ? `${pick1} ${pick2}` : pick1);
+      }
+    }
+    const startIdx = depth > 1 ? Math.min(allSents.length - 1, 2) : 0;
+    const combined = allSents.slice(startIdx, startIdx + 2).join(" ");
+    return capKidSpokenAnswer340(combined);
+  } catch (_) {
+    return "";
+  }
 }
 
 async function handleOrbieBrain(request, env) {
@@ -5401,13 +5633,13 @@ async function handleOrbieBrain(request, env) {
   const q = String(body.query || body.question || body.message || "").trim().slice(0, 380);
   if (!q) return jsonResponse({ ok: false, error: "Missing question" }, 400);
   if (hasServerKidSafeViolation(q)) {
-    return jsonResponse({ ok: true, answer: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, math, or stories." });
+    return jsonResponse({ ok: true, answer: "Let's keep our questions friendly and desk-safe! Ask me about science, animals, space, history, math, or stories." });
   }
   const depth = Math.max(1, Math.min(3, Number(body.depth || 1) || 1));
   const grade = String(body.grade || "3").slice(0, 4);
   const normQuestion = q.toLowerCase().replace(/[^a-z0-9\s']/g, " ").replace(/\s+/g, " ").trim();
   const r2 = getR2(env);
-  const qaHash = normQuestion ? await sha256Hex(`v67-qa|d${depth}|${normQuestion}`) : "";
+  const qaHash = normQuestion ? await sha256Hex(`v70-qa|d${depth}|${normQuestion}`) : "";
   const qaKey = qaHash ? `orbie-offline-packs/qa-cache/${qaHash}.json` : "";
 
   if (r2 && qaKey && depth === 1) {
@@ -5415,38 +5647,157 @@ async function handleOrbieBrain(request, env) {
       const hit = await r2.get(qaKey);
       if (hit && hit.body) {
         const cachedDoc = await new Response(hit.body).json();
-        if (cachedDoc && cachedDoc.answer) {
+        if (cachedDoc && cachedDoc.answer && cachedDoc.answer.length > 24 && !/Washington,\s*D\.$/i.test(cachedDoc.answer)) {
           return jsonResponse({ ok: true, answer: cachedDoc.answer, reply: cachedDoc.answer, cached: true });
         }
       }
     } catch (_) {}
   }
 
-  const cap = await checkAndIncrementRateCap(env, request, body, "orbie_brain", 60, "daily");
-  if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false, fallback: true }, 503);
+  const cap = await checkAndIncrementRateCap(env, request, body, "orbie_brain", 120, "daily");
+  if (!cap.allowed) {
+    return jsonResponse({ ok: false, fallback: true, error: "Daily curiosity limit reached." }, 429);
+  }
+
   const age = String(body.age || "8").slice(0, 4);
-  const kidName = String(body.kidName || "friend").slice(0, 20);
   const orbName = String(body.orbName || body.sidekickName || "Orbie").trim().slice(0, 24) || "Orbie";
   const orbIntro = /^orbie$/i.test(orbName) ? "Orbie (pronounced Or-bee)" : orbName;
   const histArr = Array.isArray(body.history) ? body.history.slice(-3) : [];
   const histNote = (depth > 1 && histArr.length)
-    ? (" Prior layers already covered: " + histArr.map(h => String((h && (h.a || h.text)) || "")).filter(Boolean).join(" ").slice(0, 320) + ". Go one fun layer deeper without repeating those facts!")
+    ? (" Prior facts already shared: " + histArr.map((h) => String((h && (h.a || h.text)) || "")).filter(Boolean).join(" ").slice(0, 340) + ". Go one fascinating layer deeper with new concrete mechanisms or history without repeating those facts!")
     : "";
-  const j = await callGeminiJson(
-    env,
-    `You are ${orbIntro}, a warm, snappy, age-safe voice companion for ${kidName} (age ${age}, grade ${grade}).${histNote} Answer in at most 2 crisp, kid-friendly spoken sentences (strict maximum 240 characters, plain speech, zero markdown, zero plant analogies unless asked about plants, and do not repeat the child's name so answers share cleanly across R2 cache). Return JSON: {"answer":"..."}`,
-    [{ text: q }],
-    0.35,
-    null,
-    { fast: true, maxTokens: 150 }
-  );
-  const ans = capKidSpokenAnswer250((j && (j.answer || j.reply)) || "");
+
+  const sysPrompt =
+    `You are ${orbIntro}, a brilliant, warm, age-safe voice learning companion speaking out loud to an ${age}-year-old child (grade ${grade}).${histNote} ` +
+    `CRITICAL ANSWER RULES: ` +
+    `1) Directly answer the child's EXACT question (especially "Why...", "How...", "What...", "Who...") right in your first sentence with the real scientific, historical, or factual cause—NEVER give a generic encyclopedia definition or street address that ignores WHY or HOW! ` +
+    `2) Give a clear, vivid, complete 2-to-3 sentence spoken explanation (35 to 62 words, maximum 330 characters, plain spoken English, zero markdown, zero bullet points, zero emojis, and never end mid-sentence). ` +
+    `3) Do not include the child's name so answers cache cleanly across families.`;
+
+  let rawBrainAns = "";
+
+  // Engine 1: Gemini 2.5 Flash-Lite / Flash
+  if (getGeminiKey(env)) {
+    const j = await callGeminiJson(
+      env,
+      `${sysPrompt} Return JSON: {"answer":"..."}`,
+      [{ text: q }],
+      0.3,
+      {
+        type: "OBJECT",
+        properties: { answer: { type: "STRING" } },
+        required: ["answer"]
+      },
+      { fast: true, maxTokens: 210 }
+    );
+    rawBrainAns = String((j && (j.answer || j.reply)) || "").trim();
+  }
+
+  // Engine 2: Cloudflare Workers AI Llama-3.3-70B / Llama-3.1-8B (~400ms edge latency, zero external key needed!)
+  if (!rawBrainAns && env && env.AI && typeof env.AI.run === "function") {
+    const cfModels = [
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/meta/llama-3.1-8b-instruct"
+    ];
+    for (let mi = 0; mi < cfModels.length; mi++) {
+      try {
+        const aiRes = await env.AI.run(cfModels[mi], {
+          messages: [
+            { role: "system", content: sysPrompt + " Reply with ONLY the spoken answer sentences—no preamble or quotes." },
+            { role: "user", content: q }
+          ],
+          max_tokens: 150,
+          temperature: 0.3
+        });
+        const cand = String((aiRes && (aiRes.response || aiRes.result)) || "").replace(/^["']|["']$/g, "").trim();
+        if (cand.length >= 24 && !hasServerKidSafeViolation(cand)) {
+          rawBrainAns = cand;
+          break;
+        }
+      } catch (_cfErr) {}
+    }
+  }
+
+  // Engine 3: OpenAI gpt-4o-mini if OPENAI_API_KEY is bound
+  const oaKey = getOpenAiKey(env);
+  if (!rawBrainAns && oaKey) {
+    try {
+      const oaRes = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${oaKey}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          temperature: 0.3,
+          max_tokens: 150,
+          messages: [
+            { role: "system", content: sysPrompt + " Reply with ONLY the spoken answer sentences." },
+            { role: "user", content: q }
+          ]
+        })
+      });
+      if (oaRes.ok) {
+        const oaJson = await oaRes.json().catch(() => null);
+        const cand = String((oaJson && oaJson.choices && oaJson.choices[0] && oaJson.choices[0].message && oaJson.choices[0].message.content) || "").trim();
+        if (cand.length >= 24 && !hasServerKidSafeViolation(cand)) rawBrainAns = cand;
+      }
+    } catch (_oaErr) {}
+  }
+
+  // Engine 4: Fast server-to-server sibling Worker proxy + Question-Aware Full-Article Wikipedia Synthesis
+  if (!rawBrainAns) {
+    const reqHost = (() => { try { return new URL(request.url).hostname.toLowerCase(); } catch (_) { return ""; } })();
+    const siblingUrls = [
+      { url: "https://can-help-studio.pages.dev/api/kids/orbie-brain", kind: "brain" },
+      { url: "https://alongwithyou.app/api/companion", kind: "companion" }
+    ].filter((u) => !reqHost || !u.url.includes(reqHost));
+
+    for (let si = 0; si < siblingUrls.length && !rawBrainAns; si++) {
+      const sCtrl = new AbortController();
+      const sTid = setTimeout(() => sCtrl.abort(), 2000);
+      try {
+        const item = siblingUrls[si];
+        const sPayload = item.kind === "brain"
+          ? { query: q, depth, age, grade, orbName, history: histArr }
+          : { message: `${sysPrompt}
+Child asked: ${q}`, history: [] };
+        const sRes = await fetch(item.url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(sPayload),
+          signal: sCtrl.signal
+        });
+        clearTimeout(sTid);
+        if (sRes.ok) {
+          const sJson = await sRes.json().catch(() => null);
+          const cand = String((sJson && (sJson.answer || sJson.reply)) || "").trim();
+          if (cand.length >= 24 && !/super curious question|ask me to zoom/i.test(cand) && !hasServerKidSafeViolation(cand)) {
+            rawBrainAns = cand;
+          }
+        }
+      } catch (_) {
+        clearTimeout(sTid);
+      }
+    }
+  }
+
+  if (!rawBrainAns) {
+    rawBrainAns = await synthesizeAnswerFromWikipediaServer(q, depth);
+  }
+
+  const ans = capKidSpokenAnswer340(rawBrainAns);
   if (ans && r2 && qaKey && depth === 1) {
     await r2.put(qaKey, JSON.stringify({ q: normQuestion, answer: ans, t: Date.now() }), {
       httpMetadata: { contentType: "application/json" }
     }).catch(() => {});
   }
-  return jsonResponse({ ok: Boolean(ans), answer: ans, reply: ans, cached: false });
+  if (!ans) {
+    return jsonResponse({ ok: false, fallback: true }, 503);
+  }
+  return jsonResponse({ ok: true, answer: ans, reply: ans, cached: false });
 }
 
 // ============================================================================
@@ -6605,7 +6956,7 @@ export default {
       });
     }
     if (url.pathname === "/manifest.json" && request.method === "GET") {
-      return new Response("{\"name\": \"withYou \\u2014 kidsDesk\", \"short_name\": \"kidsDesk\", \"start_url\": \"/\", \"scope\": \"/\", \"display\": \"fullscreen\", \"orientation\": \"any\", \"background_color\": \"#d7ba93\", \"theme_color\": \"#e6d2b0\", \"icons\": [{\"src\": \"/icon-192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}, {\"src\": \"/icon-512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}]}", {
+      return new Response("{\"name\": \"withYou \\u2014 kidsDesk\", \"short_name\": \"kidsDesk\", \"start_url\": \"/\", \"scope\": \"/\", \"display\": \"fullscreen\", \"orientation\": \"any\", \"background_color\": \"#d7ba93\", \"theme_color\": \"#ead8b8\", \"icons\": [{\"src\": \"/icon-192.png\", \"sizes\": \"192x192\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}, {\"src\": \"/icon-512.png\", \"sizes\": \"512x512\", \"type\": \"image/png\", \"purpose\": \"any maskable\"}]}", {
         status: 200,
         headers: corsHeaders({ "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=3600" })
       });
@@ -6783,7 +7134,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v68 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v68-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v73 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v73-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -6801,7 +7152,7 @@ export default {
         display: "fullscreen",
         orientation: "any",
         background_color: "#d7ba93",
-        theme_color: "#e6d2b0",
+        theme_color: "#ead8b8",
         icons: [
           { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
           { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }
