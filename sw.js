@@ -1,5 +1,5 @@
-// === KIDSDESK v80 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v80-packdesk";
+// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
+const CACHE_NAME = "kidsdesk-pwa-v82-packdesk";
 const BASE_SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -34,6 +34,10 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   const msg = (event && event.data) || {};
+  if (msg.type === "KD_SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
   if (msg.type === "KD_PURGE_URLS" && Array.isArray(msg.urls)) {
     event.waitUntil(
       caches.open(CACHE_NAME).then((cache) =>
@@ -105,7 +109,7 @@ self.addEventListener("fetch", (event) => {
       if (cachedHit) {
         if (u.pathname === "/catalog.json" || u.pathname === "/books/catalog-index.json") {
           event.waitUntil(
-            fetchWithTimeout(req, { cache: "no-cache", credentials: "same-origin" }, 3500)
+            fetchWithTimeout(req, { cache: "no-cache", credentials: "same-origin" }, 4500)
               .then((fresh) => {
                 if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());
               })
@@ -116,15 +120,15 @@ self.addEventListener("fetch", (event) => {
       }
     }
 
-    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot
+    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!
     try {
       const netRes = await fetchWithTimeout(
         req,
         {
-          cache: isHtmlNav ? "no-cache" : (isMedia ? "default" : "no-cache"),
+          cache: isHtmlNav ? "no-store" : (isMedia ? "default" : "no-cache"),
           credentials: "same-origin"
         },
-        isHtmlNav ? 2200 : 6500
+        isHtmlNav ? 15000 : 8000
       );
       if (netRes && netRes.status === 200) {
         const keyToStore = isHtmlNav ? "/index.html" : (isCatalogOrChunk ? u.pathname : req);
