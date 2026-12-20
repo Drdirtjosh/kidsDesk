@@ -256,8 +256,10 @@ function cleanSpeechInput(raw) {
   return String(raw || "")
     .replace(/\bcoordination\b/gi, "destination")
     .replace(/\bDr\.?\s+Dirt\b/gi, "Doctor Dirt")
-    .replace(/\bOrbie[\u2019']s\b/gi, "Or-bee's")
-    .replace(/\bOrbie\b/gi, "Or-bee")
+    .replace(/\bOr[-\s]*bee[\u2019']s\b/gi, "Orby's")
+    .replace(/\bOr[-\s]*bee\b/gi, "Orby")
+    .replace(/\bOrbie[\u2019']s\b/gi, "Orby's")
+    .replace(/\bOrbie\b/gi, "Orby")
     .replace(/\bkidsDesk\b/gi, "kids desk")
     .replace(/\bwithYou\b/gi, "with you")
     .replace(/\b1\/2\b/g, "one half")
@@ -1640,19 +1642,21 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
   if (!text) return { ok: false, status: 400, error: "Missing text." };
 
   const requestedVoice = resolveRequestedElevenLabsVoiceId(rawVoiceId);
+  const effectiveModel = (options.modelId === ELEVENLABS_ENGLISH_FLASH_MODEL)
+    ? ELEVENLABS_ENGLISH_FLASH_MODEL
+    : ELEVENLABS_ENGLISH_TURBO_MODEL;
   const normText = text.toLowerCase().replace(/\s+/g, " ").trim();
   const dictWord = normalizeDictionaryWordKey(normText);
-  const hash = await sha256Hex(`v67-el-flash2|${requestedVoice}|${normText}`);
-  const legacyHash = await sha256Hex(`v4-book-hd|el|${requestedVoice}|${normText}`);
+  const hash = await sha256Hex(`v74-${effectiveModel}|${requestedVoice}|${normText}`);
 
-  const r2DictWordKey = dictWord ? `orbie-offline-packs/words/${requestedVoice}/${dictWord}.mp3` : "";
-  const r2PackPhraseKey = `orbie-offline-packs/phrases/${requestedVoice}/${hash}.mp3`;
-  const r2LegacyAudioKey = `tts/v4-book-hd/el/${requestedVoice}/${legacyHash}.mp3`;
-  const r2WordsKey = `tts/v4-book-hd/el/${requestedVoice}/${hash}.words.json`;
+  const r2DictWordKey = dictWord ? `orbie-offline-packs/words-v74/${requestedVoice}/${dictWord}.mp3` : "";
+  const r2PackPhraseKey = `orbie-offline-packs/phrases-v74/${requestedVoice}/${hash}.mp3`;
+  const r2LegacyAudioKey = "";
+  const r2WordsKey = `tts/v74/el/${requestedVoice}/${hash}.words.json`;
 
   const edgeCache = getEdgeCacheObj();
   const cacheUrl = new URL(requestOriginUrl || "https://thekidsdesk.cryptobotman.workers.dev/");
-  cacheUrl.pathname = `/tts-cache/v67/el/${encodeURIComponent(requestedVoice)}/${dictWord ? ("w-" + encodeURIComponent(dictWord)) : hash}`;
+  cacheUrl.pathname = `/tts-cache/v74/${effectiveModel}/${encodeURIComponent(requestedVoice)}/${dictWord ? ("w-" + encodeURIComponent(dictWord)) : hash}`;
   const cacheReq = new Request(cacheUrl.toString(), { method: "GET" });
 
   if (edgeCache && !options.skipEdge) {
@@ -1710,9 +1714,9 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
   const wgTripped = await isKidsDeskWalletGuardTripped(env);
   const elApiKey = getElevenLabsKey(env);
   if (elApiKey && !wgTripped) {
-    const requestedModel = (options.modelId === ELEVENLABS_ENGLISH_TURBO_MODEL)
-      ? ELEVENLABS_ENGLISH_TURBO_MODEL
-      : ELEVENLABS_ENGLISH_FLASH_MODEL;
+    const requestedModel = (options.modelId === ELEVENLABS_ENGLISH_FLASH_MODEL)
+      ? ELEVENLABS_ENGLISH_FLASH_MODEL
+      : ELEVENLABS_ENGLISH_TURBO_MODEL;
     const modelsToTry = requestedModel === ELEVENLABS_ENGLISH_FLASH_MODEL
       ? [ELEVENLABS_ENGLISH_FLASH_MODEL, ELEVENLABS_ENGLISH_TURBO_MODEL]
       : [ELEVENLABS_ENGLISH_TURBO_MODEL, ELEVENLABS_ENGLISH_FLASH_MODEL];
@@ -1793,7 +1797,7 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
           body: JSON.stringify({
             text,
             voiceId: requestedVoice,
-            modelId: options.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
+            modelId: options.modelId || ELEVENLABS_ENGLISH_TURBO_MODEL,
             cachePhrase: true
           }),
           signal: uCtrl.signal
@@ -5661,7 +5665,7 @@ async function handleOrbieBrain(request, env) {
 
   const age = String(body.age || "8").slice(0, 4);
   const orbName = String(body.orbName || body.sidekickName || "Orbie").trim().slice(0, 24) || "Orbie";
-  const orbIntro = /^orbie$/i.test(orbName) ? "Orbie (pronounced Or-bee)" : orbName;
+  const orbIntro = /^orbie$/i.test(orbName) ? "Orbie (pronounced Orby)" : orbName;
   const histArr = Array.isArray(body.history) ? body.history.slice(-3) : [];
   const histNote = (depth > 1 && histArr.length)
     ? (" Prior facts already shared: " + histArr.map((h) => String((h && (h.a || h.text)) || "")).filter(Boolean).join(" ").slice(0, 340) + ". Go one fascinating layer deeper with new concrete mechanisms or history without repeating those facts!")
@@ -7134,7 +7138,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v73 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v73-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v74 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v74-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
