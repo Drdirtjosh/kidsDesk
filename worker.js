@@ -7220,6 +7220,9 @@ export default {
     }
 
     // Build 61 Preserved Comprehension & Homeschool Pack AI Endpoints
+    if (url.pathname === "/api/classic-book" && request.method === "GET") return handleClassicBookFull(request, env, ctx);
+    if (url.pathname === "/api/storybook-plates" && request.method === "GET") return handleStorybookPlates(request);
+    if (url.pathname === "/api/book-art" && request.method === "GET") return handleBookArtProxy(request, env, ctx);
     if (url.pathname === "/api/book-quiz" && request.method === "POST") return handleBookQuiz(request, env);
     if (url.pathname === "/api/kids/check-comprehension" && request.method === "POST") return handleCheckComprehension(request, env);
     if (url.pathname === "/api/kids/free-vault-status" && request.method === "GET") return handleFreeVaultStatus(request, env, url);
@@ -7256,7 +7259,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v76 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v76-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v76 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v77-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -7429,4 +7432,651 @@ async function handleStoryCoauthorTurn(request, env) {
   const cleanSlot = String((j && j.cleanSlot) || rawIdea).replace(/\s+/g, " ").trim().slice(0, 140) || rawIdea;
   const orbieLine = String((j && j.orbieLine) || fallbackReply).replace(/\byay!?\b/gi, "Awesome!").trim().slice(0, 180) || fallbackReply;
   return jsonResponse({ ok: true, cleanSlot, orbieLine });
+}
+
+
+// === KIDSDESK v77 NATIVE CLASSIC GUTENBERG & HISTORICAL BOOKPLATE ENGINE ===
+
+function kdBytesToHex(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.length; i++) out += bytes[i].toString(16).padStart(2, "0");
+  return out;
+}
+
+const KIDSDESK_FREE_FABLE_PLATES = {
+  "free-three-little-pigs": ["https://www.gutenberg.org/files/15661/15661-h/images/075.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/081.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/086.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/093.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/099.jpg"],
+  "free-goldilocks-three-bears": ["https://www.gutenberg.org/files/15661/15661-h/images/029.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/037.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/043.jpg", "https://www.gutenberg.org/files/15661/15661-h/images/051.jpg"],
+  "free-little-red-hen": ["https://www.gutenberg.org/files/18736/18736-h/images/img04.jpg", "https://www.gutenberg.org/files/18736/18736-h/images/img12.jpg", "https://www.gutenberg.org/files/18736/18736-h/images/img22.jpg", "https://www.gutenberg.org/files/18736/18736-h/images/img30.jpg"],
+  "free-jack-beanstalk": ["https://www.gutenberg.org/files/19993/19993-h/images/i004.jpg", "https://www.gutenberg.org/files/19993/19993-h/images/i045.jpg", "https://www.gutenberg.org/files/19993/19993-h/images/i052.jpg", "https://www.gutenberg.org/files/19993/19993-h/images/i058.jpg"],
+  "free-billy-goats-gruff": ["https://www.gutenberg.org/files/30973/30973-h/images/i002.jpg", "https://www.gutenberg.org/files/30973/30973-h/images/i019.jpg", "https://www.gutenberg.org/files/30973/30973-h/images/i023.jpg", "https://www.gutenberg.org/files/30973/30973-h/images/i026.jpg"],
+  "free-gingerbread-man": ["https://www.gutenberg.org/files/20776/20776-h/images/illus01.jpg", "https://www.gutenberg.org/files/20776/20776-h/images/illus04.jpg", "https://www.gutenberg.org/files/20776/20776-h/images/illus08.jpg", "https://www.gutenberg.org/files/20776/20776-h/images/illus12.jpg"]
+};
+
+async function handleStorybookPlates(request) {
+  const url = new URL(request.url);
+  const id = String(url.searchParams.get("id") || "").trim().toLowerCase();
+  const list = KIDSDESK_FREE_FABLE_PLATES[id];
+  if (!list) return jsonResponse({ ok: false }, 404);
+  const pagePhotos = list.map((rawU) => `/api/book-art?b=${encodeURIComponent(id)}&u=${encodeURIComponent(rawU)}`);
+  return jsonResponse({ ok: true, bookId: id, pagePhotos });
+}
+
+const CLASSIC_GUTENBERG_MAP = {
+ "pd-peter-rabbit": { id: 14838, maxWordsPerPage: 95, pictureBook: true, titleCheck: "peter rabbit" },
+ "pd-benjamin-bunny": { id: 14407, maxWordsPerPage: 95, pictureBook: true, titleCheck: "benjamin bunny" },
+ "pd-jemima-puddle-duck": { id: 14814, maxWordsPerPage: 95, pictureBook: true, titleCheck: "jemima" },
+ "pd-mrs-tiggy-winkle": { id: 15137, maxWordsPerPage: 95, pictureBook: true, titleCheck: "tiggy" },
+ "pd-velveteen-rabbit": { id: 11757, maxWordsPerPage: 155, titleCheck: "velveteen" },
+ "pd-winnie-the-pooh": { id: 67098, maxWordsPerPage: 175, titleCheck: "winnie" },
+ "pd-aesops-fables": { id: 19994, maxWordsPerPage: 165, titleCheck: "aesop" },
+ "pd-mother-goose": { id: 10607, maxWordsPerPage: 115, pictureBook: true, titleCheck: "mother goose" },
+ "pd-secret-garden": { id: 17396, altId: 113, maxWordsPerPage: 200, titleCheck: "secret garden" },
+ "pd-wizard-of-oz": { id: 43936, altId: 55, maxWordsPerPage: 190, titleCheck: "wizard of oz" },
+ "pd-alice-wonderland": { id: 19033, altId: 11, maxWordsPerPage: 185, titleCheck: "alice" },
+ "pd-peter-pan": { id: 16, maxWordsPerPage: 195, titleCheck: "peter" },
+ "pd-wind-in-the-willows": { id: 27805, altId: 289, maxWordsPerPage: 200, titleCheck: "wind in the willows" },
+ "pd-anne-green-gables": { id: 45, maxWordsPerPage: 205, titleCheck: "anne of green gables" },
+ "pd-little-princess": { id: 146, maxWordsPerPage: 200, titleCheck: "little princess" },
+ "pd-jungle-book": { id: 35997, altId: 236, maxWordsPerPage: 200, titleCheck: "jungle book" },
+ "pd-just-so-stories": { id: 2781, altId: 26223, maxWordsPerPage: 185, titleCheck: "just so" },
+ "pd-black-beauty": { id: 271, maxWordsPerPage: 200, titleCheck: "black beauty" },
+ "pd-christmas-carol": { id: 46, altId: 19337, maxWordsPerPage: 190, titleCheck: "christmas carol" },
+ "pd-treasure-island": { id: 27780, altId: 120, maxWordsPerPage: 200, titleCheck: "treasure island" },
+ "pd-tom-sawyer": { id: 74, maxWordsPerPage: 200, titleCheck: "tom sawyer" },
+ "pd-little-women": { id: 37106, altId: 514, maxWordsPerPage: 210, titleCheck: "little women" },
+ "pd-call-of-the-wild": { id: 215, maxWordsPerPage: 205, titleCheck: "call of the wild" },
+ "pd-pride-and-prejudice": { id: 1342, maxWordsPerPage: 215, titleCheck: "pride and prejudice" },
+ "pd-pinocchio": { id: 16865, maxWordsPerPage: 190, titleCheck: "pinocchio" },
+ "pd-heidi": { id: 20781, maxWordsPerPage: 195, titleCheck: "heidi" },
+ "pd-doctor-dolittle": { id: 501, maxWordsPerPage: 190, titleCheck: "dolittle" },
+ "pd-grimms-fairy-tales": { id: 11027, maxWordsPerPage: 185, titleCheck: "grimm" },
+ "pd-andersens-tales": { id: 27200, maxWordsPerPage: 190, titleCheck: "andersen" },
+ "pd-owl-pussycat": { id: 13646, pictureBook: true, maxWordsPerPage: 95, titleCheck: "owl" },
+ "pd-jabberwocky": { id: 12, maxWordsPerPage: 180, titleCheck: "looking-glass" }
+};
+
+function decodeClassicHtmlEntities(str) {
+ return String(str || "")
+  .replace(/&nbsp;/gi, " ")
+  .replace(/&mdash;/gi, "—")
+  .replace(/&ndash;/gi, "–")
+  .replace(/&ldquo;/gi, "“")
+  .replace(/&rdquo;/gi, "”")
+  .replace(/&lsquo;/gi, "‘")
+  .replace(/&rsquo;/gi, "’")
+  .replace(/&hellip;/gi, "…")
+  .replace(/&quot;/gi, '"')
+  .replace(/&apos;/gi, "'")
+  .replace(/&#39;/g, "'")
+  .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => {
+   const cp = parseInt(h, 16);
+   return Number.isFinite(cp) && cp > 0 ? String.fromCodePoint(cp) : "";
+  })
+  .replace(/&#(\d+);/g, (_, d) => {
+   const cp = parseInt(d, 10);
+   return Number.isFinite(cp) && cp > 0 ? String.fromCodePoint(cp) : "";
+  })
+  .replace(/&amp;/gi, "&");
+}
+
+function isAuthenticBookIllustrationTag(imgTag, baseUrl) {
+ const srcM = imgTag.match(/\bsrc\s*=\s*["']([^"']+)["']/i);
+ if (!srcM || !srcM[1]) return null;
+ const rawSrc = srcM[1].trim();
+ if (!rawSrc || rawSrc.startsWith("data:")) return null;
+
+ const wM = imgTag.match(/\bwidth\s*=\s*["']?(\d+)/i);
+ const hM = imgTag.match(/\bheight\s*=\s*["']?(\d+)/i);
+ if (wM && Number(wM[1]) > 0 && Number(wM[1]) < 95) return null;
+ if (hM && Number(hM[1]) > 0 && Number(hM[1]) < 95) return null;
+
+ const clsM = imgTag.match(/\bclass\s*=\s*["']([^"']+)["']/i);
+ if (clsM && /\b(dropcap|initial|deco|ornament|logo|icon|rule|divider|fleuron|pagenum)\b/i.test(clsM[1])) {
+  return null;
+ }
+ const altM = imgTag.match(/\balt\s*=\s*["']([^"']*)["']/i);
+ if (altM) {
+  const altClean = altM[1].trim();
+  if (/^(?:decoration|ornament|divider|colophon|logo|publisher|title\s*page|drop\s*cap)$/i.test(altClean)) return null;
+ }
+
+ let resolvedUrl = "";
+ try {
+  resolvedUrl = new URL(rawSrc, baseUrl).toString();
+ } catch (_) {
+  return null;
+ }
+ let parsedU = null;
+ try { parsedU = new URL(resolvedUrl); } catch (_) { return null; }
+ if (!/^(?:www\.)?gutenberg\.org$/i.test(parsedU.hostname)) return null;
+
+ const pathname = parsedU.pathname || "";
+ if (!/\.(?:jpe?g|png|webp|gif)$/i.test(pathname)) return null;
+ const fname = pathname.split("/").pop() || "";
+ if (/^(?:cover|pg\d+\.cover|title|titlepage|tp|logo|colophon|emblem|deco|decor|decoration|ornament|fleuron|divider|rule|line|bar|hr|tail|tailpiece|head|headpiece|endpaper|spacer|blank|dot|bullet|initial|dropcap|drop|music|score)(?:[0-9._-]*)\.(?:jpe?g|png|webp|gif)$/i.test(fname)) {
+  return null;
+ }
+ if (/(?:[_-]cover|[_-]deco|[_-]rule|[_-]line|[_-]logo|[_-]divider|[_-]ornament|[_-]dropcap|[_-]initial)\.(?:jpe?g|png|webp|gif)$/i.test(fname)) {
+  return null;
+ }
+ return resolvedUrl;
+}
+
+const CLASSIC_BOILERPLATE_RX = /(?:Project\s+Gutenberg|gutenberg\.org|\d+-h\.htm|\d+-h\.zip|https?:\/\/|This eBook is for the use of anyone|eBook\s*#\d+|Online Distributed Proofreading|Transcriber['’]?s\s+Note|All rights reserved|Frederick\s+Warne)/i;
+const CLASSIC_FRONT_HEAD_RX = /^(?:Title\s*:|Author\s*:|Illustrator\s*:|Release Date\s*:|Most recently updated\s*:|Language\s*:|Character set encoding\s*:|Credits\s*:|Produced by\b|Copyright\b|Published by\b|Printed (?:in|by)\b|Manufactured in\b|(?:18|19|20)\d{2}\.?$|[MDCLXVI]+\.?$|by$|Illustrated by\b|With Illustrations\b|Author of\s+["'“]|A FARMYARD TALE FOR\b|DEDICATED TO\b|TO MY\b|NEW YORK\b|LONDON\b|BOSTON\b|CHICAGO\b)/i;
+
+function isNarrativeStoryParagraph(p) {
+ const s = String(p || "").trim();
+ if (s.length < 52) return false;
+ if (CLASSIC_BOILERPLATE_RX.test(s) || CLASSIC_FRONT_HEAD_RX.test(s)) return false;
+ if (/www\.gutenberg\.org|Project Gutenberg License/i.test(s)) return false;
+ if (!/[a-z]{3}/.test(s)) return false;
+ if (/(?:\.\s*\.|\s{3,})\s*(?:[IVXLCDM]+|\d+)\s*$/i.test(s)) return false;
+ return /[.!?”"’']$/.test(s);
+}
+
+function parseGutenbergHtmlToPagesTocAndArt(rawHtml, baseUrl, bookId, spec = {}) {
+ const maxWords = spec.maxWordsPerPage || 195;
+ const isPictureBook = Boolean(spec.pictureBook);
+ let html = String(rawHtml || "").replace(/\r\n/g, "\n");
+
+ const startM = html.match(/\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*?\*\*\*|<div[^>]*id=["']pg-start-separator["'][^>]*>[\s\S]*?<\/div>/i);
+ if (startM) html = html.slice(startM.index + startM[0].length);
+ const endM = html.match(/\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK|END OF PROJECT GUTENBERG['’]?S|<div[^>]*id=["']pg-end-separator["']|FULL PROJECT GUTENBERG LICENSE/i);
+ if (endM) html = html.slice(0, endM.index);
+
+ html = html
+  .replace(/<!--[\s\S]*?-->/g, "")
+  .replace(/<(?:head|style|script|noscript|svg)\b[^>]*>[\s\S]*?<\/(?:head|style|script|noscript|svg)>/gi, "")
+  .replace(/<span[^>]*class=["'][^"']*(?:pagenum|page-num|pb)[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, "")
+  .replace(/<a[^>]*\b(?:name|id)=["'](?:Page|pg)_?\d+["'][^>]*>\s*(?:\[?(?:Pg|Page)\.?\s*\d+\]?)?\s*<\/a>/gi, "")
+  .replace(/<(?:table|div|ul|nav)[^>]*(?:class|id|summary)=["'][^"']*\b(?:toc|contents)\b[^"']*["'][^>]*>[\s\S]*?<\/(?:table|div|ul|nav)>/gi, "")
+  .replace(/<(?:p|div|span|figcaption)[^>]*class=["'][^"']*\bcaption\b[^"']*["'][^>]*>[\s\S]*?<\/(?:p|div|span|figcaption)>/gi, "");
+
+ html = html.replace(/<img\b[^>]*\balt=["']([A-Za-z])["'][^>]*>(?=[a-z])/gi, "$1");
+
+ const imgLookup = [];
+ html = html.replace(/<img\b[^>]*>/gi, tag => {
+  const validUrl = isAuthenticBookIllustrationTag(tag, baseUrl);
+  if (!validUrl) return "";
+  const idx = imgLookup.length;
+  imgLookup.push(`/api/book-art?b=${encodeURIComponent(bookId)}&u=${encodeURIComponent(validUrl)}`);
+  return `\n\n@@WY_ART_${idx}@@\n\n`;
+ });
+
+ html = html
+  .replace(/<br\s*\/?>/gi, "\n")
+  .replace(/<\/?(?:p|div|h[1-6]|tr|td|li|blockquote|section|article|pre|hr|figure)\b[^>]*>/gi, "\n\n")
+  .replace(/<[^>]+>/g, "");
+
+ html = decodeClassicHtmlEntities(html)
+  .replace(/\[(?:Pg|Page)\.?\s*[0-9IVXLCDM]+\]/gi, "")
+  .replace(/\[Illustration(?::[^\]]*)?\]/gi, "");
+
+ const rawBlocks = html
+  .split(/\n\s*\n+/)
+  .map(blk => blk.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, " ").trim())
+  .filter(Boolean);
+
+ const chapterHeadRx = /^(?:CHAPTER|STAVE|STORY|PART|BOOK|ACT|FABLE)\s*(?:[IVXLCDM]+|\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE)\b[:.\-—\s]*.*$/i;
+ const chapterOneStartRx = /^(?:(?:CHAPTER|STAVE|STORY|FABLE)\s*(?:I|1|ONE)\b|PROLOGUE\b)/i;
+ const adOrCreditRx = /(?:\bWords\s+by\b|\bMusic\s+by\b|\bDecorations\s+by\b|\bDrawings\s+by\b|\bAtlantic\s+Monthly\b|\bUniform\s+with\s+this\b|\bOther\s+Books\s+by\b|\bBy\s+the\s+Same\s+Author\b|\bPublished\s+by\b|\bDutton\b|\bMethuen\b|\bWhen\s+We\s+Were\s+Very\s+Young\b|\bFourteen\s+Songs\b|\bFraser-Simson\b)/i;
+
+ let firstRealChapterBlockIdx = -1;
+ if (!isPictureBook) {
+  for (let scan = 0; scan < Math.min(rawBlocks.length, 440); scan++) {
+   const sb = rawBlocks[scan];
+   if (!sb || sb.startsWith("@@WY_ART_")) continue;
+   const wc = sb.split(/\s+/).length;
+   const looksLikeCh1 = (wc <= 22 && chapterOneStartRx.test(sb)) || (wc <= 10 && /^I\.\s+[A-Z]/.test(sb));
+   if (!looksLikeCh1) continue;
+   let hasProseRightAfter = false;
+   let nonImgChecked = 0;
+   for (let k = scan + 1; k < rawBlocks.length && nonImgChecked < 8; k++) {
+    const nb = rawBlocks[k];
+    if (!nb || nb.startsWith("@@WY_ART_")) continue;
+    nonImgChecked++;
+    if (chapterHeadRx.test(nb) || /^[IVXLCDM]+\.\s+[A-Z]/.test(nb)) break;
+    if (isNarrativeStoryParagraph(nb) && !adOrCreditRx.test(nb)) { hasProseRightAfter = true; break; }
+   }
+   if (hasProseRightAfter) {
+    firstRealChapterBlockIdx = scan;
+    break;
+   }
+  }
+ }
+
+ const cleanStream = [];
+ let inFront = true;
+ let skippingTocList = false;
+ let frontispieceUrl = "";
+ const usedUrls = new Set();
+
+ for (let i = 0; i < rawBlocks.length; i++) {
+  const b = rawBlocks[i];
+  const imgM = b.match(/^@@WY_ART_(\d+)@@$/);
+  if (imgM) {
+   const u = imgLookup[Number(imgM[1])] || "";
+   if (!u || usedUrls.has(u)) continue;
+   if (inFront) {
+    frontispieceUrl = u;
+   } else {
+    usedUrls.add(u);
+    cleanStream.push({ type: "img", url: u });
+   }
+   continue;
+  }
+
+  if (b.includes("@@WY_ART_")) {
+   const subParts = b.split(/(@@WY_ART_\d+@@)/g).map(s => s.trim()).filter(Boolean);
+   subParts.forEach(sp => {
+    const m2 = sp.match(/^@@WY_ART_(\d+)@@$/);
+    if (m2) {
+     const u2 = imgLookup[Number(m2[1])] || "";
+     if (u2 && !usedUrls.has(u2)) {
+      if (inFront) frontispieceUrl = u2;
+      else { usedUrls.add(u2); cleanStream.push({ type: "img", url: u2 }); }
+     }
+    } else if (!inFront) {
+     cleanStream.push({ type: "text", text: sp.replace(/^--+\s*/, "") });
+    }
+   });
+   continue;
+  }
+
+  if (inFront && firstRealChapterBlockIdx > 0 && i < firstRealChapterBlockIdx) {
+   continue;
+  }
+  if (inFront && firstRealChapterBlockIdx === i) {
+   inFront = false;
+   cleanStream.push({ type: "text", text: b.replace(/^--+\s*/, "") });
+   continue;
+  }
+  if (inFront && i < 360) {
+   if (adOrCreditRx.test(b)) continue;
+   if (CLASSIC_BOILERPLATE_RX.test(b) || CLASSIC_FRONT_HEAD_RX.test(b)) continue;
+   if (/^(?:CONTENTS|TABLE OF CONTENTS|ILLUSTRATIONS|LIST OF ILLUSTRATIONS)\.?$/i.test(b)) {
+    skippingTocList = true;
+    continue;
+   }
+   let nextText = "";
+   for (let k = i + 1; k < Math.min(rawBlocks.length, i + 6); k++) {
+    if (!rawBlocks[k].startsWith("@@WY_ART_")) { nextText = rawBlocks[k]; break; }
+   }
+   const isChapHeading = (b.split(/\s+/).length <= 18 && chapterHeadRx.test(b)) || (b.split(/\s+/).length <= 10 && /^[IVXLCDM]+\.\s+[A-Z]/.test(b));
+   if (isChapHeading) {
+    if (isNarrativeStoryParagraph(nextText) || (!skippingTocList && nextText.length > 80)) {
+     inFront = false;
+     skippingTocList = false;
+     if (frontispieceUrl && !usedUrls.has(frontispieceUrl)) {
+      usedUrls.add(frontispieceUrl);
+      cleanStream.push({ type: "img", url: frontispieceUrl });
+      frontispieceUrl = "";
+     }
+     cleanStream.push({ type: "text", text: b });
+    }
+    continue;
+   }
+   if (skippingTocList && !isNarrativeStoryParagraph(b)) continue;
+   if (b.length <= 78 && b === b.toUpperCase()) continue;
+   if (!isNarrativeStoryParagraph(b) && i < 18 && b.length < 48) continue;
+
+   inFront = false;
+   skippingTocList = false;
+   if (frontispieceUrl && !usedUrls.has(frontispieceUrl)) {
+    usedUrls.add(frontispieceUrl);
+    cleanStream.push({ type: "img", url: frontispieceUrl });
+    frontispieceUrl = "";
+   }
+  }
+
+  cleanStream.push({ type: "text", text: b.replace(/^--+\s*/, "") });
+ }
+
+ const pages = [];
+ const pagePhotos = [];
+ const toc = [];
+ let curBuf = [];
+ let curWords = 0;
+ let curImg = "";
+
+ const flushPage = () => {
+  if (!curBuf.length) return;
+  pages.push(curBuf.join("\n\n"));
+  pagePhotos.push(curImg || "");
+  curBuf = [];
+  curWords = 0;
+  curImg = "";
+ };
+
+ for (let i = 0; i < cleanStream.length; i++) {
+  const item = cleanStream[i];
+  if (item.type === "img") {
+   if (isPictureBook) {
+    if (curBuf.length > 0 && curImg) {
+     flushPage();
+     curImg = item.url;
+    } else if (curBuf.length > 0 && !curImg) {
+     curImg = item.url;
+     if (curWords >= 16) flushPage();
+    } else {
+     curImg = item.url;
+    }
+   } else {
+    if (curBuf.length > 0 && curImg) {
+     flushPage();
+    }
+    curImg = item.url;
+   }
+   continue;
+  }
+
+  const p = item.text;
+  if (!p) continue;
+  const wCount = p.split(/\s+/).length;
+  const isChap = !isPictureBook && ((wCount <= 18 && chapterHeadRx.test(p)) || (wCount <= 10 && /^[IVXLCDM]+\.\s+[A-Z]/.test(p)));
+
+  if (isChap) {
+   flushPage();
+   toc.push({ title: p.slice(0, 72), page: pages.length });
+   curBuf.push(p);
+   curWords += wCount;
+   continue;
+  }
+
+  if (curWords + wCount > maxWords && curBuf.length > 0) {
+   flushPage();
+  }
+  if (wCount > maxWords * 1.45) {
+   const sents = p.match(/[^.!?]+[.!?]+["'\u201d\u2019)]*|\S+/g) || [p];
+   for (const s of sents) {
+    const sw = s.trim().split(/\s+/).length;
+    if (curWords + sw > maxWords && curBuf.length > 0) flushPage();
+    curBuf.push(s.trim());
+    curWords += sw;
+   }
+  } else {
+   curBuf.push(p);
+   curWords += wCount;
+  }
+ }
+ flushPage();
+ return { pages, toc, pagePhotos };
+}
+
+function parseGutenbergTextToPagesAndToc(rawText, maxWords = 195) {
+ let txt = String(rawText || "").replace(/\r\n/g, "\n");
+ const startRx = /\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^*]*\*\*\*[^\n]*\n?|\*\*\*\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^\n]*\n/i;
+ const endRx = /\*\*\*\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK|END OF PROJECT GUTENBERG['’]?S/i;
+ const sm = txt.match(startRx);
+ if (sm) txt = txt.slice(sm.index + sm[0].length);
+ const em = txt.match(endRx);
+ if (em) txt = txt.slice(0, em.index);
+
+ txt = txt.replace(/\[Illustration(?::[^\]]*)?\]/gi, "").trim();
+
+ const rawSplit = txt.split(/\n\s*\n+/).map(p => p.replace(/\s*\n\s*/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+ const txChapOneRx = /^(?:(?:CHAPTER|STAVE|STORY|FABLE)\s*(?:I|1|ONE)\b|PROLOGUE\b)/i;
+ let txFirstCh1 = -1;
+ for (let s = 0; s < Math.min(rawSplit.length, 280); s++) {
+  const sp = rawSplit[s];
+  if (sp.split(/\s+/).length <= 22 && (txChapOneRx.test(sp) || /^I\.\s+[A-Z]/.test(sp))) {
+   const nxt = rawSplit[s + 1] || "";
+   const nxt2 = rawSplit[s + 2] || "";
+   if ((isNarrativeStoryParagraph(nxt) || isNarrativeStoryParagraph(nxt2)) && !txChapOneRx.test(nxt)) {
+    txFirstCh1 = s;
+    break;
+   }
+  }
+ }
+ const rawParas = [];
+ let inFront = true;
+ for (let idxP = (txFirstCh1 > 0 ? txFirstCh1 : 0); idxP < rawSplit.length; idxP++) {
+  const p = rawSplit[idxP];
+  if (txFirstCh1 < 0 && idxP < 90 && inFront) {
+   if (CLASSIC_BOILERPLATE_RX.test(p) || CLASSIC_FRONT_HEAD_RX.test(p)) continue;
+   if (/^(?:CONTENTS|ILLUSTRATIONS|LIST OF ILLUSTRATIONS)\.?$/i.test(p)) continue;
+   if (p.length <= 75 && p === p.toUpperCase() && !/^(?:CHAPTER|STAVE|PART|BOOK|ACT|FABLE|I\.|1\.)\b/.test(p)) continue;
+   inFront = false;
+  }
+  rawParas.push(p.replace(/^--+\s*/, ""));
+ }
+ const chapterHeadRx = /^(?:CHAPTER|STAVE|STORY|PART|BOOK|ACT|FABLE)\s*(?:[IVXLCDM]+|\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|ELEVEN|TWELVE)\b[:.\-—\s]*.*$/i;
+
+ const pages = [];
+ const toc = [];
+ let curBuf = [];
+ let curWords = 0;
+
+ const flushPage = () => {
+  if (!curBuf.length) return;
+  pages.push(curBuf.join("\n\n"));
+  curBuf = [];
+  curWords = 0;
+ };
+
+ for (let i = 0; i < rawParas.length; i++) {
+  const p = rawParas[i];
+  if (i < 12 && /^contents\.?$/i.test(p)) continue;
+  const wCount = p.split(/\s+/).length;
+  const isChap = (wCount <= 18 && chapterHeadRx.test(p)) || (wCount <= 10 && /^[IVXLCDM]+\.\s+[A-Z]/.test(p));
+  if (isChap) {
+   flushPage();
+   toc.push({ title: p.slice(0, 72), page: pages.length });
+   curBuf.push(p);
+   curWords += wCount;
+   continue;
+  }
+  if (curWords + wCount > maxWords && curBuf.length > 0) flushPage();
+  if (wCount > maxWords * 1.45) {
+   const sents = p.match(/[^.!?]+[.!?]+["'\u201d\u2019)]*|\S+/g) || [p];
+   for (const s of sents) {
+    const sw = s.trim().split(/\s+/).length;
+    if (curWords + sw > maxWords && curBuf.length > 0) flushPage();
+    curBuf.push(s.trim());
+    curWords += sw;
+   }
+  } else {
+   curBuf.push(p);
+   curWords += wCount;
+  }
+ }
+ flushPage();
+ return { pages, toc, pagePhotos: pages.map(() => "") };
+}
+
+async function handleBookArtProxy(request, env, ctx) {
+ const url = new URL(request.url);
+ const rawTarget = String(url.searchParams.get("u") || "").trim();
+ if (!rawTarget) return new Response("Missing image URL", { status: 400 });
+
+ let targetUrl = null;
+ try { targetUrl = new URL(rawTarget); } catch (_) { return new Response("Invalid image URL", { status: 400 }); }
+ if (!/^(?:www\.)?gutenberg\.org$/i.test(targetUrl.hostname) || !/\.(?:jpe?g|png|webp|gif)$/i.test(targetUrl.pathname)) {
+  return new Response("Forbidden image host", { status: 403 });
+ }
+
+ const cache = caches.default;
+ const cacheUrl = new URL(request.url);
+ cacheUrl.pathname = "/book-art-cache/v1";
+ const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+
+ const edgeHit = await cache.match(cacheKey);
+ if (edgeHit) return edgeHit;
+
+ const ext = (targetUrl.pathname.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+ const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(targetUrl.toString()));
+ const hashHex = kdBytesToHex(new Uint8Array(hashBuf)).slice(0, 36);
+ const r2Key = `book-art/v1/${hashHex}.${ext}`;
+
+ if ((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) {
+  try {
+   const r2Obj = await (env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2).get(r2Key);
+   if (r2Obj) {
+    const mime = r2Obj.httpMetadata?.contentType || (ext === "png" ? "image/png" : (ext === "gif" ? "image/gif" : "image/jpeg"));
+    const resp = new Response(r2Obj.body, {
+     status: 200,
+     headers: {
+      "Content-Type": mime,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "Access-Control-Allow-Origin": "*"
+     }
+    });
+    if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, resp.clone()).catch(() => {}));
+    return resp;
+   }
+  } catch (_) {}
+ }
+
+ try {
+  const upstream = await fetch(targetUrl.toString(), {
+   headers: { "User-Agent": "withYou-Library/1.0 (https://alongwithyou.app)" }
+  });
+  if (!upstream.ok) return new Response("Upstream plate not found", { status: 404 });
+  const cType = String(upstream.headers.get("Content-Type") || "").toLowerCase();
+  if (cType && !cType.startsWith("image/")) return new Response("Not an image", { status: 404 });
+
+  const imgBytes = await upstream.arrayBuffer();
+  if (!imgBytes || imgBytes.byteLength < 1800) {
+   return new Response("Skipped tiny decorative graphic", { status: 404 });
+  }
+  const finalMime = cType.startsWith("image/") ? cType : (ext === "png" ? "image/png" : "image/jpeg");
+  const outHeaders = {
+   "Content-Type": finalMime,
+   "Cache-Control": "public, max-age=31536000, immutable",
+   "Access-Control-Allow-Origin": "*"
+  };
+  const outResp = new Response(imgBytes, { status: 200, headers: outHeaders });
+  if ((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) {
+   const saveR2 = (env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2).put(r2Key, imgBytes, { httpMetadata: { contentType: finalMime } }).catch(() => {});
+   if (ctx?.waitUntil) ctx.waitUntil(saveR2);
+  }
+  if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, outResp.clone()).catch(() => {}));
+  return outResp;
+ } catch (_) {
+  return new Response("Image fetch error", { status: 502 });
+ }
+}
+
+async function handleClassicBookFull(request, env, ctx) {
+ const url = new URL(request.url);
+ const bookId = String(url.searchParams.get("id") || "").trim();
+ const spec = CLASSIC_GUTENBERG_MAP[bookId];
+ if (!spec) return jsonResponse({ error: "Unknown classic book ID." }, 404);
+
+ const r2Key = `books/classics-v6/${bookId}.json`;
+ const cache = caches.default;
+ const cacheUrl = new URL(request.url);
+ cacheUrl.pathname = `/classic-book-cache/v6/${bookId}`;
+ cacheUrl.search = "";
+ const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+
+ if ((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) {
+  try {
+   const r2Obj = await (env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2).get(r2Key);
+   if (r2Obj) {
+    const txt = await r2Obj.text();
+    return new Response(txt, {
+     status: 200,
+     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }
+    });
+   }
+  } catch (_) {}
+ }
+
+ const edgeHit = await cache.match(cacheKey);
+ if (edgeHit) return edgeHit;
+
+ const candidateIds = [spec.id, ...(spec.altId ? [spec.altId] : [])];
+ const titleNeedle = String(spec.titleCheck || "").toLowerCase();
+ let parsed = null;
+
+ for (const gid of candidateIds) {
+  const htmlCandidates = [
+   { url: `https://www.gutenberg.org/files/${gid}/${gid}-h/${gid}-h.htm`, base: `https://www.gutenberg.org/files/${gid}/${gid}-h/` },
+   { url: `https://www.gutenberg.org/files/${gid}/${gid}-h/${gid}-h.html`, base: `https://www.gutenberg.org/files/${gid}/${gid}-h/` },
+   { url: `https://www.gutenberg.org/cache/epub/${gid}/pg${gid}-images.html`, base: `https://www.gutenberg.org/cache/epub/${gid}/` }
+  ];
+  for (const cand of htmlCandidates) {
+   try {
+    const r = await fetch(cand.url, { headers: { "User-Agent": "withYou-Library/1.0 (https://alongwithyou.app)" } });
+    if (r.ok) {
+     const rawH = await r.text();
+     if (rawH && rawH.length > 3000) {
+      if (titleNeedle && !rawH.slice(0, 12000).toLowerCase().includes(titleNeedle)) continue;
+      const attempt = parseGutenbergHtmlToPagesTocAndArt(rawH, cand.base, bookId, spec);
+      if (attempt && Array.isArray(attempt.pages) && attempt.pages.length >= 4) {
+       parsed = attempt;
+       break;
+      }
+     }
+    }
+   } catch (_) {}
+  }
+  if (parsed) break;
+ }
+
+ if (!parsed) {
+  let rawBookText = "";
+  for (const gid of candidateIds) {
+   const urlsToTry = [
+    `https://www.gutenberg.org/cache/epub/${gid}/pg${gid}.txt`,
+    `https://www.gutenberg.org/files/${gid}/${gid}-0.txt`,
+    `https://www.gutenberg.org/files/${gid}/${gid}.txt`
+   ];
+   for (const u of urlsToTry) {
+    try {
+     const r = await fetch(u, { headers: { "User-Agent": "withYou-Library/1.0 (https://alongwithyou.app)" } });
+     if (r.ok) {
+      const t = await r.text();
+      if (t && t.length > 2500) {
+       if (titleNeedle && !t.slice(0, 8000).toLowerCase().includes(titleNeedle)) continue;
+       rawBookText = t;
+       break;
+      }
+     }
+    } catch (_) {}
+   }
+   if (rawBookText) break;
+  }
+  if (!rawBookText) {
+   return jsonResponse({ error: "Classic text archive temporarily busy — try again in a moment." }, 502);
+  }
+  parsed = parseGutenbergTextToPagesAndToc(rawBookText, spec.maxWordsPerPage || 195);
+ }
+
+ if (!parsed || !parsed.pages.length) {
+  return jsonResponse({ error: "Could not format classic pages." }, 502);
+ }
+
+ const pagePhotos = Array.isArray(parsed.pagePhotos) ? parsed.pagePhotos : parsed.pages.map(() => "");
+ const plateCount = pagePhotos.filter(Boolean).length;
+ const payloadStr = JSON.stringify({
+  ok: true,
+  bookId,
+  totalPages: parsed.pages.length,
+  plateCount,
+  toc: parsed.toc,
+  pages: parsed.pages,
+  pagePhotos
+ });
+
+ const resp = new Response(payloadStr, {
+  status: 200,
+  headers: {
+   "Content-Type": "application/json",
+   "Cache-Control": "public, max-age=31536000, immutable",
+   "Access-Control-Allow-Origin": "*"
+  }
+ });
+
+ const tasks = [cache.put(cacheKey, resp.clone()).catch(() => {})];
+ if ((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) {
+  tasks.push((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2).put(r2Key, payloadStr, {
+   httpMetadata: { contentType: "application/json", cacheControl: "public, max-age=31536000, immutable" }
+  }).catch(() => {}));
+ }
+ if (ctx?.waitUntil) ctx.waitUntil(Promise.all(tasks));
+ else await Promise.all(tasks);
+ return resp;
 }
