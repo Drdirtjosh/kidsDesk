@@ -6202,6 +6202,9 @@ function sanitizeAndClampIncomingProfile(existingProf, incomingProf, isCreatorAc
   if (Array.isArray(inc.customSpellingWords)) {
     next.customSpellingWords = inc.customSpellingWords.slice(0, 500);
   }
+  if (Array.isArray(inc.offlineDeskBookIds)) {
+    next.offlineDeskBookIds = Array.from(new Set(inc.offlineDeskBookIds.map((x) => String(x || "").trim()).filter(Boolean))).slice(0, 120);
+  }
   if (Array.isArray(inc.savedHeroes)) {
     next.savedHeroes = sanitizeAndMergeServerSavedHeroes(prev.savedHeroes, inc.savedHeroes);
   }
@@ -6513,6 +6516,9 @@ async function handleAuthRoutes(request, env, pathname) {
             if (Array.isArray(incoming.customSpellingWords)) {
               uRec.profile.customSpellingWords = incoming.customSpellingWords.slice(0, 500);
             }
+            if (Array.isArray(incoming.offlineDeskBookIds)) {
+              uRec.profile.offlineDeskBookIds = Array.from(new Set(incoming.offlineDeskBookIds.map((x) => String(x || "").trim()).filter(Boolean))).slice(0, 120);
+            }
             if (Array.isArray(incoming.savedHeroes)) {
               uRec.profile.savedHeroes = sanitizeAndMergeServerSavedHeroes(uRec.profile.savedHeroes, incoming.savedHeroes);
             }
@@ -6670,31 +6676,139 @@ async function handleAuthRoutes(request, env, pathname) {
 // Build 61 Preserved AI Endpoints: Comprehension (/api/book-quiz, /api/book-eval, /api/book-qa) & Homeschool Packs (/api/pack-eval, /api/custom-deck, /api/spelling-custom-word)
 async function handleBookQuiz(request, env) {
   const body = await request.json().catch(() => ({}));
-  const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 40, "daily");
+  const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 65, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
+
   const rawTitle = String(body.title || "Storybook").replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim().slice(0, 100) || "Storybook";
-  const text = String(body.text || "").slice(0, 5800);
+  const text = String(body.text || "").slice(0, 12000);
+  const pageCount = Math.max(1, Math.min(60, Number(body.pageCount || 6) || 6));
+  const childAge = Math.max(3, Math.min(16, Number(body.childAge || 8) || 8));
+  const childGrade = String(body.childGrade !== undefined ? body.childGrade : "").trim().slice(0, 12);
+  const readNumber = Math.max(1, Math.min(20, Number(body.readNumber || 1) || 1));
+  const prevQs = Array.isArray(body.previousQuestions)
+    ? body.previousQuestions.map((s) => String(s || "").trim().slice(0, 160)).filter(Boolean).slice(0, 20)
+    : [];
+
+  let targetCount = 6;
+  if (childAge <= 6 || pageCount <= 4) {
+    targetCount = 5;
+  } else if (childAge <= 9 || pageCount <= 8) {
+    targetCount = Math.min(8, Math.max(6, pageCount));
+  } else {
+    targetCount = Math.min(10, Math.max(8, Math.min(10, pageCount)));
+  }
+  const mcChoiceCount = childAge <= 6 ? 3 : 4;
+  const tfTarget = Math.max(2, Math.round(targetCount * 0.3));
+
+  const depthDirective = readNumber >= 2
+    ? `RE-READ DEEPENER (Read #${readNumber}): The child has ALREADY read this book before. Do NOT repeat or paraphrase ANY question in PREVIOUS_QUESTIONS. Go noticeably DEEPER than a first read: focus on character motives ("why"), subtle clues across pages, cause-and-effect consequences, what a key word or phrase meant in context, and how the lesson connects to real life—while keeping language clear for a ${childAge}-year-old.`
+    : `FIRST READ: Build a smooth story arc from opening events -> middle turning point -> character feelings/motives -> how it resolved -> big takeaway, calibrated naturally for a ${childAge}-year-old${childGrade ? " (grade " + childGrade + ")" : ""}.`;
+
   const sys = [
-    "You are a warm, natural human reading buddy crafting reading comprehension questions strictly from the provided [Page N] story text.",
-    "Speak naturally like a caring parent or favorite teacher chatting with a child — NEVER repeat the book title in every question, NEVER ask vague 'what happened on page 3?' questions without naming the story moment or character, and NEVER use stiff textbook jargon.",
-    "Output 3 tiers ('sprout' ages 4-6, 'explorer' ages 7-9, 'scholar' ages 10-12) with 3 sequential questions each (beginning -> turning point -> big takeaway).",
-    "For EVERY question include:",
-    "- q: 1 warm, clear, natural spoken question (under 22 words).",
-    "- pageIndex: 0-based page integer matching the [Page N] tag (e.g. [Page 1] -> 0, [Page 3] -> 2).",
-    "- accept: 5-8 kid-friendly keywords and everyday synonyms that capture the right idea.",
-    "- highlightWords: 3-5 exact words appearing on that page.",
-    "- echoComplete: 1-2 warm, complete, natural spoken praise sentences confirming what happened in the story (under 25 words).",
-    "- hint: 1 helpful Socratic clue naming a concrete detail from that page without spoiling the whole answer.",
-    "For 'sprout' questions ONLY, ALSO include choices: [correctPhrase, distractor1, distractor2] and correctIndex: 0, where each choice is a complete, natural 3-to-8-word kid-friendly phrase (NEVER single raw words!).",
-    'Return JSON: { "quiz": { "sprout": [...], "explorer": [...], "scholar": [...] } }'
+    `You are a warm, perceptive human reading partner crafting ${targetCount} reading comprehension questions strictly from the provided [Page N] story text.`,
+    "NEVER mention question numbers, totals, or 'Question 1' anywhere. NEVER repeat the book title inside every question.",
+    depthDirective,
+    `Create EXACTLY ${targetCount} questions ordered sequentially through the story, mixing Multiple Choice (kind='mc') and True/False (kind='tf', include about ${tfTarget} True/False questions spread naturally across the set).`,
+    "RULES FOR MULTIPLE CHOICE (kind='mc'):",
+    `- Provide EXACTLY ${mcChoiceCount} choices grounded in plausible story ideas/events (each choice concise, clear, 3-11 words). NEVER use silly unrelated joke choices like spaceships or penguins unless those are actually in the book.`,
+    `- Set correctIndex to the 0-based index (0..${mcChoiceCount - 1}) of the single genuinely correct choice.`,
+    "RULES FOR TRUE/FALSE (kind='tf'):",
+    "- Phrase 'q' as a clear, natural true-or-false statement or 'True or false: ...' question about what happened or why in the story.",
+    "- Set choices to EXACTLY ['True', 'False'] and correctIndex to 0 (if True) or 1 (if False). Mix both True and False correct answers naturally.",
+    "FOR EVERY QUESTION INCLUDE:",
+    "- kind: 'mc' or 'tf'",
+    "- q: 1 warm, clear, natural spoken question or True/False statement (under 22 words).",
+    "- choices: array of strings",
+    "- correctIndex: 0-based integer index into choices",
+    "- pageIndex: exact 0-based page integer matching the [Page N] tag where the answer clue lives ([Page 1] -> 0, [Page 2] -> 1).",
+    "- highlightWords: 3-5 exact content words appearing verbatim on that page.",
+    "- hint: 1 gentle Socratic clue pointing to what happened on that page without giving away the answer (under 20 words).",
+    "- explainOneSentence: 1 warm, plain-English sentence explaining what really happened on that page (under 22 words).",
+    "- echoComplete: 1 warm, natural spoken praise sentence confirming what happened in the story (under 22 words).",
+    "- accept: 5-8 key story words or short everyday phrases capturing the right idea if the child answers in their own words."
   ].join("\n");
-  const j = await callGeminiJson(
-    env,
-    sys,
-    [{ text: `Title: ${rawTitle}\nStory:\n${text}` }],
-    0.35
-  );
-  return jsonResponse({ ok: Boolean(j && j.quiz), quiz: (j && j.quiz) || null });
+
+  const quizSchema = {
+    type: "OBJECT",
+    properties: {
+      questions: {
+        type: "ARRAY",
+        items: {
+          type: "OBJECT",
+          properties: {
+            kind: { type: "STRING" },
+            q: { type: "STRING" },
+            choices: { type: "ARRAY", items: { type: "STRING" } },
+            correctIndex: { type: "INTEGER" },
+            pageIndex: { type: "INTEGER" },
+            highlightWords: { type: "ARRAY", items: { type: "STRING" } },
+            hint: { type: "STRING" },
+            explainOneSentence: { type: "STRING" },
+            echoComplete: { type: "STRING" },
+            accept: { type: "ARRAY", items: { type: "STRING" } }
+          },
+          required: ["kind", "q", "choices", "correctIndex", "pageIndex", "highlightWords", "hint", "explainOneSentence", "echoComplete", "accept"]
+        }
+      }
+    },
+    required: ["questions"]
+  };
+
+  const userPayload = `Title: ${rawTitle}\nChild Age: ${childAge}\nRead Number: ${readNumber}\n` +
+    (prevQs.length ? `PREVIOUS_QUESTIONS (DO NOT REPEAT):\n- ${prevQs.join("\n- ")}\n` : "") +
+    `Story Pages:\n${text}`;
+
+  const j = await callGeminiJson(env, sys, [{ text: userPayload }], 0.35, quizSchema);
+  const rawList = (j && Array.isArray(j.questions)) ? j.questions : [];
+  if (rawList.length < 3) {
+    return jsonResponse({ ok: false }, 502);
+  }
+
+  const maxPageIdx = Math.max(0, pageCount - 1);
+  const cleanQuestions = rawList.slice(0, 12).map((item, idx) => {
+    const isTf = String(item.kind || "").toLowerCase() === "tf" ||
+      (Array.isArray(item.choices) && item.choices.length === 2 && /^true$/i.test(String(item.choices[0] || "").trim()));
+    let choices = isTf
+      ? ["True", "False"]
+      : (Array.isArray(item.choices) ? item.choices.map((c) => String(c || "").trim()).filter(Boolean).slice(0, mcChoiceCount) : []);
+    if (!isTf && choices.length < 2) {
+      choices = ["Yes, right away", "Not at first", "At the very end"].slice(0, mcChoiceCount);
+    }
+    let cIdx = Number(item.correctIndex || 0);
+    if (!Number.isFinite(cIdx) || cIdx < 0 || cIdx >= choices.length) cIdx = 0;
+    let pIdx = Number(item.pageIndex);
+    if (!Number.isFinite(pIdx)) pIdx = Math.min(maxPageIdx, Math.floor((idx / Math.max(1, rawList.length)) * pageCount));
+    pIdx = Math.max(0, Math.min(maxPageIdx, Math.round(pIdx)));
+
+    return {
+      kind: isTf ? "tf" : "mc",
+      q: String(item.q || "").replace(/\[(?:TEST|SAMPLE|DRAFT)\]\s*/gi, "").replace(/\bQuestion\s*\d+[:.)\s-]*/gi, "").trim(),
+      choices,
+      correctIndex: cIdx,
+      pageIndex: pIdx,
+      highlightWords: Array.isArray(item.highlightWords) ? item.highlightWords.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 6) : [],
+      hint: String(item.hint || "").trim().slice(0, 180),
+      explainOneSentence: String(item.explainOneSentence || "").trim().slice(0, 200),
+      echoComplete: String(item.echoComplete || "").trim().slice(0, 200),
+      accept: Array.isArray(item.accept) ? item.accept.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 10) : []
+    };
+  }).filter((q) => q.q.length >= 6);
+
+  const quizCompat = {
+    sprout: cleanQuestions,
+    explorer: cleanQuestions,
+    scholar: cleanQuestions,
+    _liveAgeTuned: true,
+    _childAge: childAge,
+    _readNumber: readNumber
+  };
+  return jsonResponse({
+    ok: cleanQuestions.length >= 3,
+    readNumber,
+    childAge,
+    questions: cleanQuestions,
+    quiz: quizCompat
+  });
 }
 
 function sanitizeGradedFeedback(rawFeedback, kidAnswer, isCorrect, bookTitle) {
@@ -6748,16 +6862,18 @@ async function handleCheckComprehension(request, env) {
 
   const orbName = String(body.orbName || body.companionName || "Orbie").trim().slice(0, 24) || "Orbie";
   const cleanTitle = bookTitle.replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim() || "the story";
+  const choicesCtx = Array.isArray(body.choices) ? body.choices.slice(0, 5).map((c) => String(c || "").slice(0, 90)) : [];
+  const rightChoiceTxt = String(body.correctChoiceText || "").slice(0, 120);
   const sysPrompt = [
-    `You are ${orbName}, a warm, perceptive, very human-sounding reading buddy chatting out loud with ${childName || "a young reader"} (age ${childAge}).`,
-    "Grade the child's answer honestly against the ACTUAL provided STORY TEXT and CORE LESSON, while sounding completely natural and conversational (never stiff, robotic, or repetitive; do NOT repeat the full book title every sentence).",
-    "NEVER rubber-stamp off-topic or silly nonsense answers, and NEVER echo a wrong answer as if it happened.",
-    "Choose ONE of three honest outcomes:",
-    "1. status = 'correct' (isCorrect = true): The child captured the real heart or gist of what happened or why it mattered — everyday kid paraphrases (like 'so we don\'t get cavities' for enamel caves, or 'she needed space' for personal boundaries) are 100% CORRECT! Briefly connect what they said to the real story moment warmly.",
-    "2. status = 'partial' (isCorrect = false): Right general direction or too vague ('it went good', 'he learned a lesson'). Warmly affirm what they noticed and ask ONE specific, conversational clue question.",
-    "3. status = 'wrong' (isCorrect = false): Off-topic or not in the story. Respond with warm good humor ('Haha, I don\'t remember a rocket ship in that chapter!') and give one gentle story clue or invite them to tap Show Page.",
-    "Keep feedback to 1-2 short, natural spoken sentences (maximum 26 words, plain everyday English, zero markdown, never print [TEST]).",
-    "Return JSON: { \"status\": \"correct\" | \"partial\" | \"wrong\", \"isCorrect\": boolean, \"feedback\": \"...\" }"
+    `You are ${orbName}, a warm, perceptive human-sounding reading partner chatting out loud with ${childName || "a young reader"} (age ${childAge}).`,
+    "Grade the child's spoken answer honestly against the ACTUAL STORY PASSAGE and QUESTION. Judge genuine meaning—NEVER demand exact wording.",
+    "NEVER mention question numbers or counts. NEVER rubber-stamp off-topic answers.",
+    "Choose ONE of three outcomes:",
+    "1. status = 'correct' (isCorrect = true): The child captured the real meaning of the right answer in everyday kid words, slang, or imperfect speech-to-text. Warmly affirm what happened in 1 natural sentence.",
+    "2. status = 'partial' (isCorrect = false): The child caught PART of the right idea or headed in the right direction, but missed a key piece. First explicitly acknowledge the specific part they got right ('You got the part about ... right!'), then invite them to look at the open story page and tell a little more.",
+    "3. status = 'wrong' (isCorrect = false): Off-topic or contradicts what happened on the page. Respond warmly without scolding in 1 short sentence pointing back to the story.",
+    "Keep feedback to 1-2 short, natural spoken sentences (maximum 25 words, plain English, zero markdown).",
+    'Return JSON: { "status": "correct" | "partial" | "wrong", "isCorrect": boolean, "feedback": "..." }'
   ].join("\n");
 
   const userMsg = [
@@ -6765,6 +6881,8 @@ async function handleCheckComprehension(request, env) {
     `READER PROFILE: ${childName || "Reader"} (Age ${childAge}, Grade ${childGrade})`,
     whyLesson ? `CORE LESSON: "${whyLesson}"` : "",
     `QUESTION: "${question}"`,
+    rightChoiceTxt ? `CORRECT ANSWER IDEA: "${rightChoiceTxt}"` : "",
+    choicesCtx.length ? `CHOICES ON SCREEN: ${JSON.stringify(choicesCtx)}` : "",
     expectedConcepts.length ? `KEY CONCEPTS: ${JSON.stringify(expectedConcepts)}` : "",
     `TARGET PASSAGE:\n${pageText}`,
     `FULL STORY CONTEXT:\n${fullStoryText}`,
@@ -7138,7 +7256,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v74 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v74-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v76 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v76-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\");\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 3500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Fast 2,200ms network race for HTML & uncached assets so spotty signal never stalls desk boot\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-cache\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 2200 : 6500\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -7184,14 +7302,15 @@ export default {
       }
     }
     // Resilient Edge Fallback for flat 5-file uploads if /books/*, /packs/*, /catalog.json, or /icon-*.png is missing from ASSETS
-    if (/^\/(books\/[a-z0-9._-]+\.json|packs\/[a-z0-9._-]+\.json|catalog\.json|icon-(?:192|512)\.png|library-room-bg\.jpg)$/i.test(url.pathname)) {
+    if (/^\/(books\/[a-z0-9._-]+\.json|packs\/[a-z0-9._-]+\.json|book-art\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp)|catalog\.json|icon-(?:192|512)\.png|library-room-bg\.jpg)$/i.test(url.pathname)) {
       try {
         const ghUrl = "https://raw.githubusercontent.com/Drdirtjosh/kidsDesk/main" + url.pathname;
         const ghRes = await fetch(ghUrl, { cf: { cacheTtl: 86400, cacheEverything: true } });
         if (ghRes && ghRes.ok) {
-          const ct = url.pathname.endsWith(".json")
+          const lowerPath = url.pathname.toLowerCase();
+          const ct = lowerPath.endsWith(".json")
             ? "application/json; charset=utf-8"
-            : (url.pathname.endsWith(".png") ? "image/png" : "image/jpeg");
+            : (lowerPath.endsWith(".png") ? "image/png" : (lowerPath.endsWith(".webp") ? "image/webp" : "image/jpeg"));
           return new Response(ghRes.body, {
             status: 200,
             headers: Object.assign(corsHeaders(), { "Content-Type": ct, "Cache-Control": "public, max-age=86400" })
