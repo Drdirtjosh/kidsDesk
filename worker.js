@@ -6823,6 +6823,9 @@ function sanitizeGradedFeedback(rawFeedback, kidAnswer, isCorrect, bookTitle) {
   if (!isCorrect && /^exactly right/i.test(fb)) {
     fb = fb.replace(/^exactly right[!.,\s-]*/i, "Nice try! ");
   }
+  if (!isCorrect) {
+    fb = fb.replace(/^(?:ooh[,\s]+|oh[,\s]+|aw[,\s]+)?(?:super\s+close|very\s+close|so\s+close|close\s+one|close|almost(?:\s+there)?|nearly)[!.,\s—–-]*/i, "Not quite—");
+  }
   // Keep concise so left-side speech bubble never overflows
   if (fb.length > 185) {
     const cut = fb.slice(0, 182);
@@ -6871,7 +6874,7 @@ async function handleCheckComprehension(request, env) {
     "Choose ONE of three outcomes:",
     "1. status = 'correct' (isCorrect = true): The child captured the real meaning of the right answer in everyday kid words, slang, or imperfect speech-to-text. Warmly affirm what happened in 1 natural sentence.",
     "2. status = 'partial' (isCorrect = false): The child caught PART of the right idea or headed in the right direction, but missed a key piece. First explicitly acknowledge the specific part they got right ('You got the part about ... right!'), then invite them to look at the open story page and tell a little more.",
-    "3. status = 'wrong' (isCorrect = false): Off-topic or contradicts what happened on the page. Respond warmly without scolding in 1 short sentence pointing back to the story.",
+    "3. status = 'wrong' (isCorrect = false): Off-topic or contradicts what happened on the page. NEVER say 'Almost', 'So close', or 'Close one' when the answer is not close at all. Respond warmly and honestly without scolding in 1 short sentence pointing back to the story.",
     "Keep feedback to 1-2 short, natural spoken sentences (maximum 25 words, plain English, zero markdown).",
     'Return JSON: { "status": "correct" | "partial" | "wrong", "isCorrect": boolean, "feedback": "..." }'
   ].join("\n");
@@ -6957,7 +6960,7 @@ async function handlePackEval(request, env) {
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
   const j = await callGeminiJson(
     env,
-    `You are ${orbName} tutoring a child out loud in 1-2 short natural sentences (under 30 words, zero markdown, never say 'Spot on!'). If the child asks a spontaneous curiosity question (Why/How/What is...), set isFollowUp=true, correct=false, and answer their question warmly in fluidEcho. Otherwise if wrong on attempt 1, give a warm Socratic clue without spoiling the answer; if correct, affirm warmly. Return JSON: { "correct": boolean, "isFollowUp": boolean, "fluidEcho": "..." }`,
+    `You are ${orbName} tutoring a child out loud in 1-2 short natural sentences (under 30 words, zero markdown, never say 'Spot on!'). If the child asks a spontaneous curiosity question (Why/How/What is...), set isFollowUp=true, correct=false, and answer their question warmly in fluidEcho. Otherwise if wrong on attempt 1, NEVER say 'Almost', 'So close', or 'Close one' unless their answer is genuinely off by 1 or partially right—give an honest, warm Socratic clue without spoiling the answer; if correct, affirm warmly. Return JSON: { "correct": boolean, "isFollowUp": boolean, "fluidEcho": "..." }`,
     [{ text: `Topic: ${String(body.packTitle || body.subject || "Learning")}\nQuestion: ${String(body.question || "")}\nExpected: ${JSON.stringify(body.expectedConcepts || body.expected || [])}\nChild said: "${String(body.kidAnswer || body.answer || "").slice(0, 220)}"` }],
     0.35
   );
@@ -7904,6 +7907,26 @@ async function handleBookArtProxy(request, env, ctx) {
  const edgeHit = await cache.match(cacheKey);
  if (edgeHit) return edgeHit;
 
+ try {
+  const wyClassic = await fetch(`https://alongwithyou.app/api/classic-book?id=${encodeURIComponent(bookId)}`, {
+   headers: { "Accept": "application/json" }
+  });
+  if (wyClassic && wyClassic.ok && (wyClassic.headers.get("Content-Type") || "").includes("json")) {
+   const wyJson = await wyClassic.text();
+   if (wyJson && wyJson.length > 200 && wyJson.includes('"pages"')) {
+    const outWy = new Response(wyJson, {
+     status: 200,
+     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }
+    });
+    if ((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2) && ctx?.waitUntil) {
+     ctx.waitUntil((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2).put(r2Key, wyJson, { httpMetadata: { contentType: "application/json" } }).catch(() => {}));
+    }
+    if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, outWy.clone()).catch(() => {}));
+    return outWy;
+   }
+  }
+ } catch (_) {}
+
  const ext = (targetUrl.pathname.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
  const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(targetUrl.toString()));
  const hashHex = kdBytesToHex(new Uint8Array(hashBuf)).slice(0, 36);
@@ -7929,11 +7952,27 @@ async function handleBookArtProxy(request, env, ctx) {
  }
 
  try {
-  const upstream = await fetch(targetUrl.toString(), {
-   headers: { "User-Agent": "withYou-Library/1.0 (https://alongwithyou.app)" }
-  });
-  if (!upstream.ok) return new Response("Upstream plate not found", { status: 404 });
-  const cType = String(upstream.headers.get("Content-Type") || "").toLowerCase();
+  const bookParam = String(url.searchParams.get("b") || "").trim();
+  const mirrorCandidates = [
+   `https://alongwithyou.app/api/book-art?b=${encodeURIComponent(bookParam)}&u=${encodeURIComponent(targetUrl.toString())}`,
+   targetUrl.toString().replace(/^https?:\/\/(?:www\.)?gutenberg\.org\//i, "https://gutenberg.pglaf.org/"),
+   targetUrl.toString()
+  ];
+  let upstream = null;
+  for (const mUrl of mirrorCandidates) {
+   try {
+    const rTry = await fetch(mUrl, {
+     headers: { "User-Agent": "Mozilla/5.0 (compatible; withYou-Library/1.0; +https://alongwithyou.app)" }
+    });
+    const ctTry = String(rTry.headers.get("Content-Type") || "").toLowerCase();
+    if (rTry.ok && (!ctTry || ctTry.startsWith("image/"))) {
+     upstream = rTry;
+     break;
+    }
+   } catch (_) {}
+  }
+  if (!upstream) return new Response("Upstream plate not found", { status: 404 });
+    const cType = String(upstream.headers.get("Content-Type") || "").toLowerCase();
   if (cType && !cType.startsWith("image/")) return new Response("Not an image", { status: 404 });
 
   const imgBytes = await upstream.arrayBuffer();
