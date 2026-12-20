@@ -5436,15 +5436,33 @@ async function handleKidsSpeechToText(request, env) {
   const hint = String(body.hint || "").replace(/\s+/g, " ").trim().slice(0, 220);
   const hintClause = hint ? ` Optional topic context (NEVER replace a spoken question with a hint word): ${hint}.` : "";
 
+  // Primary Low-Latency Edge Path: Cloudflare Workers AI Whisper-Large-v3-Turbo (~180-260ms on-edge!) if bound
+  if (env && env.AI && typeof env.AI.run === "function") {
+    try {
+      const wRes = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+        audio: audioB64,
+        language: "en",
+        initial_prompt: hint ? hint.slice(0, 140) : undefined
+      });
+      if (wRes && typeof wRes.text === "string") {
+        let wTx = wRes.text.trim();
+        if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(wTx)) {
+          wTx = "";
+        }
+        return jsonResponse({ ok: true, transcript: wTx, alternatives: wTx ? [wTx] : [] });
+      }
+    } catch (_fastWErr) {}
+  }
+
   if (getGeminiKey(env)) {
     const j = await callGeminiJson(
       env,
-      `You are a high-accuracy speech-to-text transcriber for a child and parent educational voice app.${hintClause} Transcribe ONLY the exact English words spoken in the audio clip—preserving full questions (such as "Why is the White House white?", "How do airplanes fly?") as well as short spoken numbers, fractions, or words. Do not answer the question; if the clip is only silence, breathing, or room hiss, return an empty string. Return JSON: { "transcript": "..." }`,
+      `You are a fast, high-accuracy speech-to-text transcriber for a child educational voice app.${hintClause} Transcribe ONLY the exact English words or numbers spoken—preserving full questions as well as short spoken numbers or words. If silence or room hiss, return "". Return JSON: { "transcript": "..." }`,
       [
-        { text: "Transcribe the exact spoken words in this audio clip." },
+        { text: "Transcribe the spoken words." },
         { inlineData: { mimeType: rawMime, data: audioB64 } }
       ],
-      0.05,
+      0.0,
       {
         type: "OBJECT",
         properties: {
@@ -5452,7 +5470,7 @@ async function handleKidsSpeechToText(request, env) {
         },
         required: ["transcript"]
       },
-      { fast: true, maxTokens: 160 }
+      { fast: true, maxTokens: 72 }
     );
     let tx = String((j && j.transcript) || "").replace(/[*#_`~]/g, "").trim();
     if (/^(?:thank you(?: for watching)?|thanks(?: for watching)?|subtitles by.*|bye(?:-bye)?|you|\[.*\]|\(.*\))$/i.test(tx)) {
