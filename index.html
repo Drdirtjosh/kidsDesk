@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "92";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v94-stable";
+        var TARGET_VER = "98";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v98-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k.indexOf("v92-clean") === -1) {
+                if (k.indexOf("v98") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -64,7 +64,7 @@
               navigator.serviceWorker.getRegistrations().then(function (regs) {
                 regs.forEach(function (r) {
                   var sUrl = (r && r.active && r.active.scriptURL) || "";
-                  if (sUrl.indexOf("v=92") === -1) {
+                  if (sUrl.indexOf("v=98") === -1) {
                     try { r.update(); } catch (_ru) {}
                   }
                 });
@@ -4065,7 +4065,7 @@ body.short-landscape-vh .gb-cabinet-viewport .dpad-cross .pad-btn {
 .wy-fulltitle-spine {
   position: relative;
   flex: 0 0 auto;
-  width: clamp(118px, calc(var(--lh, 100dvh) * 0.30), 156px);
+  width: clamp(64px, calc(var(--lh, 100dvh) * 0.162), 86px);
   height: 93%;
   min-height: 158px;
   border-radius: 5px 9px 3px 3px;
@@ -4085,7 +4085,7 @@ body.short-landscape-vh .gb-cabinet-viewport .dpad-cross .pad-btn {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 9px 7px 12px;
+  padding: 7px 5px 6px 8px;
   text-align: center;
   color: #fff9ea;
   cursor: pointer;
@@ -4142,9 +4142,9 @@ body.short-landscape-vh .gb-cabinet-viewport .dpad-cross .pad-btn {
 
 .wy-ft-title {
   font-family: "Georgia", "Palatino Linotype", serif;
-  font-size: clamp(11.5px, calc(var(--lh, 100dvh) * 0.029), 14.5px);
+  font-size: clamp(10px, calc(var(--lh, 100dvh) * 0.0245), 12.5px);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
   color: #fffaf0;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   word-wrap: break-word;
@@ -19208,17 +19208,17 @@ body.is-native-portrait #bsRoomViewport .bs-room-scene-box {
 
 
 #bsRoomViewport .classroom-shelf-bay {
-  justify-content: space-between !important;
-  gap: 0.8% !important;
-  padding: 0 0.8% !important;
+  justify-content: center !important;
+  gap: 0.36% !important;
+  padding: 0 0.7% !important;
 }
 
 #bsRoomViewport .classroom-book-spine {
   flex: 1 1 0 !important;
-  max-width: 16.0% !important;
+  max-width: 7.95% !important;
   min-width: 0 !important;
-  padding: 1.5px 0.5px !important;
-  border-radius: 2.5px 2.5px 1px 1px !important;
+  padding: 1.5px 0.3px !important;
+  border-radius: 2.2px 2.2px 1px 1px !important;
 }
 
 #bsRoomViewport .classroom-book-spine.drdirt-spine {
@@ -19249,8 +19249,8 @@ body.is-native-portrait #bsRoomViewport .bs-room-scene-box {
   text-align: center !important;
   font-family: "Trebuchet MS", "Gill Sans", system-ui, -apple-system, sans-serif !important;
   font-weight: 800 !important;
-  font-size: clamp(3.8px, calc(var(--room-box-h, 220px) * 0.0182), 8.6px) !important;
-  line-height: 1.03 !important;
+  font-size: clamp(3.5px, calc(var(--room-box-h, 220px) * 0.0156), 7.6px) !important;
+  line-height: 1.0 !important;
   letter-spacing: -0.01em !important;
   color: #fff9ea !important;
   text-shadow: 0 0.8px 1.6px rgba(0, 0, 0, 0.92) !important;
@@ -19971,8 +19971,10 @@ body.kd-orbie-spotlight-growing .global-orbie-header-btn,
 body.kd-orbie-speaking-active .global-orbie-header-btn,
 #kdBmMiniHeaderOrb:active,
 body.kd-orbie-listening-active #kdBmMiniHeaderOrb {
-  transform: scale(1.54) !important;
-  filter: drop-shadow(0 6px 15px rgba(14, 165, 233, 0.52)) !important;
+  transform: scale(1.38) !important;
+  filter: none !important;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.42), 0 6px 14px rgba(14, 165, 233, 0.36) !important;
+  border-radius: 999px !important;
   z-index: 140 !important;
 }
 #kdBmMiniHeaderOrb {
@@ -23152,18 +23154,25 @@ body.is-native-portrait #bsReaderOrbieCanvas {
 }
 
 
-html, body, #appLandscapeRoot {
+html, body {
   width: 100% !important;
+  height: 100% !important;
   max-width: 100vw !important;
   margin: 0 !important;
   padding: 0 !important;
 }
+#appLandscapeRoot {
+  margin: 0 !important;
+  padding: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+}
 .studio-fullscreen,
 #appLandscapeRoot .studio-fullscreen {
   inset: 0 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  padding: max(2px, env(safe-area-inset-top, 0px)) max(4px, calc(env(safe-area-inset-right, 0px) * 0.45)) max(2px, env(safe-area-inset-bottom, 0px)) max(4px, calc(env(safe-area-inset-left, 0px) * 0.45)) !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 4px 6px !important;
   box-sizing: border-box !important;
 }
 .studio-fullscreen .studio-shell {
@@ -24333,12 +24342,629 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
   #appLandscapeRoot #kdParentApprovalModal {
     z-index: 9550 !important;
   }
+
+  /* === v97: 1) ZERO iOS 26 TOP BLUR + LOCKED LANDSCAPE ROOT === */
+  html, body {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    background: #d7ba93 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #safeAreaProbe {
+    position: absolute !important;
+    top: env(safe-area-inset-top, 0px) !important;
+    right: env(safe-area-inset-right, 0px) !important;
+    bottom: env(safe-area-inset-bottom, 0px) !important;
+    left: env(safe-area-inset-left, 0px) !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+    z-index: -1 !important;
+  }
+  #appLandscapeRoot,
+  body.auto-landscape-rotated #appLandscapeRoot,
+  body.is-native-portrait #appLandscapeRoot,
+  body.is-native-landscape #appLandscapeRoot {
+    position: absolute !important;
+    width: var(--lw, 100%) !important;
+    height: var(--lh, 100%) !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: hidden !important;
+    transform-origin: 0 0 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #appLandscapeRoot .parchment-nav-btn,
+  #appLandscapeRoot .corner-parent-btn,
+  #appLandscapeRoot .corner-hamburger-btn,
+  #appLandscapeRoot .corner-fs-btn,
+  #appLandscapeRoot .desk-corner-orbie-btn,
+  #appLandscapeRoot .kd-reward-toast,
+  #appLandscapeRoot .corner-vol-btn,
+  #appLandscapeRoot .global-orbie-hud,
+  #appLandscapeRoot #globalOrbieSpotlightHud.global-orbie-hud,
+  #appLandscapeRoot #kdFloatingVolPopover.kd-vol-popover,
+  #appLandscapeRoot .studio-fullscreen,
+  #appLandscapeRoot .modal-backdrop,
+  #appLandscapeRoot .drawer-backdrop {
+    position: absolute !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  #appLandscapeRoot #homeworkModal.studio-fullscreen,
+  #appLandscapeRoot #orbieSpellerCalcModal.studio-fullscreen {
+    padding: 4px 6px !important;
+  }
+  #fdOrientChooserOverlay,
+  #fdOrientLockBtn {
+    display: none !important;
+  }
+
+  /* === v97: 2) KID-FRIENDLY NON-READER UNDO, REDO & CLEAR PICTURE BUTTONS === */
+  .fd-kid-actions-group {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  .fd-kid-icon-btn {
+    position: relative !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 44px !important;
+    height: 36px !important;
+    min-width: 44px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border-radius: 13px !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+    transition: transform 0.1s ease, opacity 0.16s ease, box-shadow 0.14s ease !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+  .fd-kid-icon-btn svg {
+    width: 24px !important;
+    height: 24px !important;
+    display: block !important;
+    pointer-events: none !important;
+    overflow: visible !important;
+  }
+  .fd-kid-icon-btn.undo-kid-btn {
+    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%) !important;
+    border: 2.2px solid #0284c7 !important;
+    box-shadow: 0 3px 0 #0369a1, 0 4px 8px rgba(2, 132, 199, 0.22) !important;
+    color: #0c4a6e !important;
+  }
+  .fd-kid-icon-btn.redo-kid-btn {
+    background: linear-gradient(180deg, #dcfce7 0%, #bbf7d0 100%) !important;
+    border: 2.2px solid #16a34a !important;
+    box-shadow: 0 3px 0 #15803d, 0 4px 8px rgba(22, 163, 74, 0.22) !important;
+    color: #14532d !important;
+  }
+  .fd-kid-icon-btn.clear-kid-btn {
+    background: linear-gradient(180deg, #ffe4e6 0%, #fecdd3 100%) !important;
+    border: 2.2px solid #e11d48 !important;
+    box-shadow: 0 3px 0 #be123c, 0 4px 8px rgba(225, 29, 72, 0.22) !important;
+    color: #881337 !important;
+  }
+  .fd-kid-icon-btn:active {
+    transform: translateY(2px) scale(0.95) !important;
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28) !important;
+  }
+  .fd-kid-icon-btn.is-empty {
+    opacity: 0.42 !important;
+    box-shadow: 0 1.5px 0 rgba(100, 116, 139, 0.35) !important;
+  }
+  #fdSaveBtn.fd-kid-save-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 40px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    border-radius: 13px !important;
+  }
+
+  /* === v97: 3) UNIFIED MULTICOLOR WHEEL + SCREEN-WIDE MOVABLE PICKER CIRCLE === */
+  #fdUnifiedColorWheelPopup {
+    position: absolute;
+    z-index: 210;
+    width: 184px;
+    height: 184px;
+    border-radius: 50%;
+    padding: 6px;
+    box-sizing: border-box;
+    background: radial-gradient(circle at 32% 28%, #f4dfb9 0%, #c99658 64%, #7b4a1c 100%);
+    border: 3px solid #4d2c10;
+    box-shadow: 0 12px 28px rgba(26, 14, 4, 0.42), inset 0 2px 4px rgba(255, 250, 235, 0.55);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.22, 1.28, 0.36, 1);
+  }
+  #fdUnifiedColorWheelPopup.hidden {
+    display: none !important;
+  }
+  #fdUnifiedColorWheelPopup.is-sampling-outside {
+    opacity: 0.24;
+    pointer-events: none;
+  }
+  #fdUnifiedWheelCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: block;
+    box-shadow: inset 0 0 0 2px rgba(58, 32, 10, 0.42);
+    touch-action: none;
+    cursor: crosshair;
+  }
+  #fdUnifiedWheelCloseBtn {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid #5a3515;
+    background: #fff8e7;
+    color: #4d2c10;
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+    z-index: 4;
+  }
+  #fdMovablePickerCircle {
+    position: absolute;
+    z-index: 225;
+    width: 40px;
+    height: 40px;
+    margin-left: -20px;
+    margin-top: -20px;
+    border-radius: 50%;
+    border: 3.5px solid #ffffff;
+    box-shadow: 0 0 0 2px #231407, 0 5px 14px rgba(0, 0, 0, 0.42), inset 0 0 0 2px rgba(0, 0, 0, 0.28);
+    background: transparent;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #fdMovablePickerCircle.hidden {
+    display: none !important;
+  }
+  #fdMovablePickerCircle.is-dragging {
+    cursor: grabbing;
+    transform: scale(1.12);
+  }
+  #fdMovablePickerCircle .fd-picker-ring-swatch {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 6px solid var(--picked-col, #e63946);
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+  #fdMovablePickerCircle .fd-picker-center-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 0 1.5px #1e140a;
+    pointer-events: none;
+  }
+  #fdMovablePickerFloatingPreview {
+    position: absolute;
+    top: -46px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--picked-col, #e63946);
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 2px #231407, 0 6px 14px rgba(0, 0, 0, 0.36);
+    pointer-events: none;
+    display: none;
+  }
+  #fdMovablePickerCircle.is-near-top #fdMovablePickerFloatingPreview {
+    top: 44px;
+  }
+  #fdMovablePickerCircle.is-outside-wheel #fdMovablePickerFloatingPreview {
+    display: block;
+  }
+
+
+  /* === v98: KID-FRIENDLY PAINTINGS & COLORING PAGES FOLDER + PARENT COLORING MAKER === */
+  #fdFolderBtn.fd-kid-folder-btn,
+  #fdSaveBtn.fd-kid-save-btn {
+    position: relative;
+    min-width: 48px !important;
+    height: 40px !important;
+    padding: 0 11px !important;
+    border-radius: 13px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.18s ease;
+  }
+  #fdFolderBtn.fd-kid-folder-btn {
+    background: linear-gradient(180deg, #fef3c7 0%, #f59e0b 100%) !important;
+    border: 2.5px solid #92400e !important;
+    color: #451a03 !important;
+    box-shadow: 0 3px 0 #78350f, 0 4px 10px rgba(120,53,15,0.22) !important;
+  }
+  #fdSaveBtn.fd-kid-save-btn {
+    background: linear-gradient(180deg, #dcfce7 0%, #22c55e 100%) !important;
+    border: 2.5px solid #14532d !important;
+    color: #052e16 !important;
+    box-shadow: 0 3px 0 #14532d, 0 4px 10px rgba(20,83,45,0.22) !important;
+  }
+  #fdFolderBtn.fd-kid-folder-btn:active,
+  #fdSaveBtn.fd-kid-save-btn:active {
+    transform: translateY(2px) scale(0.96);
+  }
+  #fdFolderBtn.fd-folder-pulse {
+    animation: kdFolderSavePulse 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes kdFolderSavePulse {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.24) rotate(-4deg); box-shadow: 0 0 0 8px rgba(251, 191, 36, 0.48); }
+    100% { transform: scale(1); }
+  }
+  .fd-folder-unread-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #ef4444;
+    color: #ffffff;
+    border: 2px solid #fffbeb;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 16px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    pointer-events: none;
+  }
+  #fdSaveParentColoringBtn {
+    background: linear-gradient(180deg, #fde68a 0%, #eab308 100%) !important;
+    color: #422006 !important;
+    border: 2.5px solid #713f12 !important;
+    font-weight: 900 !important;
+    padding: 0 13px !important;
+    height: 40px !important;
+    border-radius: 13px !important;
+    box-shadow: 0 3px 0 #713f12 !important;
+  }
+  .fd-kid-save-toast {
+    position: absolute;
+    top: 56px;
+    right: 16px;
+    z-index: 120;
+    background: #fffbeb;
+    border: 3px solid #15803d;
+    border-radius: 18px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.26);
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .fd-kid-save-toast.hidden {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+    display: none !important;
+  }
+  .fd-kid-save-toast img {
+    width: 56px;
+    height: 34px;
+    object-fit: cover;
+    border-radius: 7px;
+    border: 2px solid #bfa57a;
+    background: #ffffff;
+  }
+  /* Full-Board Visual Kid Art Folder Overlay inside #freeDrawModal */
+  .fd-art-folder-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 135;
+    background: rgba(34, 22, 10, 0.58);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .fd-art-folder-modal.hidden {
+    display: none !important;
+  }
+  .fd-art-folder-card {
+    width: min(880px, 96%);
+    height: min(520px, 92%);
+    background: #fbf3df;
+    border: 4px solid #8c5a2b;
+    border-radius: 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .fd-art-folder-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #f3e2be 0%, #e7cfa0 100%);
+    border-bottom: 3px solid #c5a46d;
+  }
+  .fd-art-folder-tabs {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+  .fd-art-pic-tab {
+    position: relative;
+    flex: 1;
+    max-width: 240px;
+    height: 54px;
+    border-radius: 16px;
+    border: 3px solid #b08954;
+    background: #fff9ec;
+    color: #4a3219;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #9c7440;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .fd-art-pic-tab.active[data-folder-tab="paintings"] {
+    background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+    border-color: #15803d;
+    color: #052e16;
+    box-shadow: 0 4px 0 #166534;
+    transform: translateY(-1px);
+  }
+  .fd-art-pic-tab.active[data-folder-tab="coloring"] {
+    background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%);
+    border-color: #b45309;
+    color: #451a03;
+    box-shadow: 0 4px 0 #92400e;
+    transform: translateY(-1px);
+  }
+  .fd-art-tab-count {
+    background: rgba(255,255,255,0.88);
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-size: 13px;
+    font-weight: 900;
+  }
+  .fd-art-close-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 3px solid #7f1d1d;
+    background: linear-gradient(180deg, #fca5a5 0%, #ef4444 100%);
+    color: #ffffff;
+    font-size: 24px;
+    font-weight: 900;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 0 #7f1d1d;
+    flex-shrink: 0;
+  }
+  .fd-art-folder-grid {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 14px;
+    align-content: start;
+  }
+  .fd-art-tile {
+    position: relative;
+    background: #ffffff;
+    border: 3.5px solid #bfa57a;
+    border-radius: 18px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(69, 39, 14, 0.14);
+    transition: transform 0.13s ease, border-color 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .fd-art-tile:active {
+    transform: scale(0.97);
+  }
+  .fd-art-tile.active-open {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.32), 0 6px 14px rgba(0,0,0,0.16);
+  }
+  .fd-art-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #ffffff;
+    display: block;
+    pointer-events: none;
+  }
+  .fd-art-tile-new {
+    background: linear-gradient(180deg, #ffffff 0%, #f0fdf4 100%);
+    border: 3.5px dashed #16a34a;
+    flex-direction: column;
+    gap: 6px;
+    color: #15803d;
+  }
+  .fd-art-tile-actions {
+    position: absolute;
+    bottom: 6px;
+    right: 6px;
+    display: flex;
+    gap: 6px;
+    z-index: 3;
+  }
+  .fd-art-mini-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 2px solid rgba(0,0,0,0.22);
+    background: rgba(255, 253, 247, 0.94);
+    color: #1e293b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    padding: 0;
+  }
+  .fd-art-mini-btn.confirm-del {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+    border-color: #7f1d1d !important;
+    width: auto;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .fd-art-new-star {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    background: #f59e0b;
+    color: #fffbeb;
+    border: 2px solid #78350f;
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 12px;
+    font-weight: 900;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+    pointer-events: none;
+  }
+  /* Parent Controls Coloring Page Maker & Folder Strip */
+  .kd-parent-art-card {
+    background: #fffbeb;
+    border: 2px solid #d97706;
+    border-radius: 14px;
+    padding: 12px;
+    margin: 10px 0 12px;
+  }
+  .kd-parent-art-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .kd-parent-art-tab {
+    border: 1.5px solid #bfa57a;
+    background: #fffdf8;
+    color: #4a3219;
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .kd-parent-art-tab.active {
+    background: #15803d;
+    color: #fffbeb;
+    border-color: #14532d;
+  }
+  .kd-parent-art-preview-wrap {
+    margin-top: 9px;
+    background: #ffffff;
+    border: 2px solid #bfa57a;
+    border-radius: 12px;
+    aspect-ratio: 16 / 9;
+    max-height: 210px;
+    margin-left: auto;
+    margin-right: auto;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .kd-parent-art-preview-wrap canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .kd-parent-thumb-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+    max-height: 165px;
+    overflow-y: auto;
+    margin-top: 6px;
+    padding: 4px 2px;
+  }
+  .kd-parent-thumb-item {
+    position: relative;
+    background: #ffffff;
+    border: 1.5px solid #bfa57a;
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+  }
+  .kd-parent-thumb-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .kd-parent-thumb-btns {
+    position: absolute;
+    bottom: 3px;
+    right: 3px;
+    display: flex;
+    gap: 3px;
+  }
+  .kd-parent-thumb-btns button {
+    border: 1px solid rgba(0,0,0,0.25);
+    background: rgba(255,255,255,0.94);
+    border-radius: 6px;
+    font-size: 11px;
+    padding: 2px 5px;
+    cursor: pointer;
+    font-weight: 800;
+  }
+
 </style>
 </head>
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = "kidsdesk-pwa-v96-stable";
+    var TARGET_CACHE = "kidsdesk-pwa-v98-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -24362,6 +24988,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
     } catch (_err) {}
   })();
   </script>
+  <div id="safeAreaProbe" aria-hidden="true"></div>
   <div id="appLandscapeRoot">
   <div id="deskStage">
     <canvas id="kidsDeskCanvas" aria-label="Interactive 3D wooden school desk"></canvas>
@@ -24688,19 +25315,56 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           </div>
         </div>
 
-        <!-- Cluster 4: Segmented Undo / Redo / Clear -->
+        <!-- Cluster 4: Kid-Friendly Non-Reader Picture Buttons for Undo, Redo & Clear -->
         <div class="topbar-cluster">
-          <div class="seg-pill-group" role="group" aria-label="Undo Redo Clear">
-            <button id="fdUndoBtn" class="seg-btn" type="button" title="Undo" aria-label="Undo">&#8630;<span class="kd-port-hide-xs"> Undo</span></button>
-            <button id="fdRedoBtn" class="seg-btn" type="button" title="Redo" aria-label="Redo">&#8631;</button>
-            <button id="fdClearBtn" class="seg-btn danger-tint" type="button" title="Clear Page (Undoable)">Clear</button>
+          <div class="fd-kid-actions-group" role="group" aria-label="Go Back, Go Forward, or Start Fresh Page">
+            <button id="fdUndoBtn" class="fd-kid-icon-btn undo-kid-btn is-empty" type="button" title="Undo Last Step" aria-label="Undo Last Step">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M11.5 6.5 L5 12.5 L11.5 18.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M6.2 12.5 H16.5 C20.4 12.5 23 15.1 23 18.5 C23 21.4 20.8 23.2 17.6 23.2 H13.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="fdRedoBtn" class="fd-kid-icon-btn redo-kid-btn is-empty" type="button" title="Bring Back Step" aria-label="Redo Step">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M16.5 6.5 L23 12.5 L16.5 18.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M21.8 12.5 H11.5 C7.6 12.5 5 15.1 5 18.5 C5 21.4 7.2 23.2 10.4 23.2 H14.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="fdClearBtn" class="fd-kid-icon-btn clear-kid-btn" type="button" title="Clean Fresh Page (Undo Brings It Right Back!)" aria-label="Clean Fresh Page">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M6.5 8.5 H21.5" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round"/>
+                <path d="M11 8.5 V6.4 C11 5.5 11.7 4.8 12.6 4.8 H15.4 C16.3 4.8 17 5.5 17 6.4 V8.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M8.5 8.8 L9.7 22.2 C9.8 23.3 10.7 24.1 11.8 24.1 H16.2 C17.3 24.1 18.2 23.3 18.3 22.2 L19.5 8.8" fill="rgba(255,255,255,0.65)" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/>
+                <line x1="12.2" y1="12.5" x2="12.6" y2="20.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                <line x1="15.8" y1="12.5" x2="15.4" y2="20.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </button>
           </div>
         </div>
 
-        <!-- Cluster 5: Pure Wordless Floating Orbie, Save & Volume/Fullscreen -->
+        <!-- Cluster 5: Pure Wordless Floating Orbie, Kid Art Folder, Save to Folder & Fullscreen -->
         <div class="topbar-cluster">
+          <button id="fdSaveParentColoringBtn" class="studio-action-pill gold hidden" type="button" title="Save Coloring Page to Kid's Paint Folder">&#10004; Save Coloring Page</button>
           <button id="fdOrbieHelperBtn" class="global-orbie-header-btn pure-floating-orbie-btn" type="button" title="Orbie" aria-label="Orbie"></button>
-          <button id="fdSaveBtn" class="studio-action-pill gold" type="button" title="Save PNG">&#128190;<span class="kd-port-hide-xs"> Save</span></button>
+          <button id="fdSaveBtn" class="studio-action-pill gold fd-kid-save-btn" type="button" title="Save Painting to My Folder" aria-label="Save Painting to My Folder">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="14" rx="3" fill="#ffffff" stroke="#14532d" stroke-width="2.1"/>
+              <circle cx="8.2" cy="8.6" r="1.7" fill="#f59e0b"/>
+              <path d="M4.5 16L9.5 11.2L13.2 14.5L16.2 11.8L19.5 16H4.5Z" fill="#22c55e"/>
+              <circle cx="18" cy="18" r="5" fill="#15803d" stroke="#ffffff" stroke-width="1.6"/>
+              <path d="M15.8 18L17.3 19.5L20.3 16.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="fdFolderBtn" class="studio-action-pill gold fd-kid-folder-btn" type="button" title="Open Paintings &amp; Coloring Pages Folder" aria-label="Open Paintings and Coloring Pages Folder">
+            <svg width="25" height="24" viewBox="0 0 25 24" fill="none" aria-hidden="true">
+              <path d="M2.5 6.5C2.5 5.1 3.6 4 5 4H9.6L11.6 6.2H20C21.4 6.2 22.5 7.3 22.5 8.7V18.2C22.5 19.6 21.4 20.7 20 20.7H5C3.6 20.7 2.5 19.6 2.5 18.2V6.5Z" fill="#fbbf24" stroke="#78350f" stroke-width="2"/>
+              <rect x="6.2" y="7.8" width="12.6" height="8.2" rx="1.8" fill="#ffffff" stroke="#92400e" stroke-width="1.5"/>
+              <path d="M7.5 14.6L10.8 11.3L13.4 13.6L15.4 11.8L17.6 14.6H7.5Z" fill="#38bdf8"/>
+              <circle cx="15.3" cy="9.9" r="1.2" fill="#ef4444"/>
+              <path d="M2.8 10.5H22.2L20.8 20.2H4.2L2.8 10.5Z" fill="#f59e0b" fill-opacity="0.88" stroke="#78350f" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            <span id="fdFolderUnreadBadge" class="fd-folder-unread-badge hidden">1</span>
+          </button>
           <button class="fs-inline-btn" type="button" title="Fullscreen" aria-label="Toggle Fullscreen">&#9974;</button>
         </div>
       </div>
@@ -24718,6 +25382,42 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
       </div>
 
       <div id="fdBoardWrap" class="fd-fullbleed-wrap">
+        <!-- Non-Reader Visual Save Toast -->
+        <div id="fdKidSaveToast" class="fd-kid-save-toast hidden" role="status" aria-live="polite">
+          <img id="fdKidSaveToastImg" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" />
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+            <path d="M10 16.5L14.2 20.6L22.5 12.2" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <!-- Kid-Friendly Non-Reader Art Folder (My Paintings + Coloring Pages) -->
+        <div id="fdArtFolderModal" class="fd-art-folder-modal hidden" role="dialog" aria-modal="true" aria-label="My Paintings and Coloring Pages Folder">
+          <div class="fd-art-folder-card">
+            <div class="fd-art-folder-header">
+              <div class="fd-art-folder-tabs">
+                <button type="button" class="fd-art-pic-tab active" id="fdTabPaintingsBtn" data-folder-tab="paintings" aria-label="My Saved Paintings">
+                  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect x="3" y="5" width="26" height="22" rx="4" fill="#ffffff" stroke="#14532d" stroke-width="2.4"/>
+                    <circle cx="10.5" cy="11.5" r="2.6" fill="#fbbf24"/>
+                    <path d="M5.5 24L12.5 16.5L17.5 21L21.5 17.2L26.5 24H5.5Z" fill="#22c55e"/>
+                  </svg>
+                  <span id="fdPaintingsCountPill" class="fd-art-tab-count">0</span>
+                </button>
+                <button type="button" class="fd-art-pic-tab" id="fdTabColoringBtn" data-folder-tab="coloring" aria-label="Coloring Pages">
+                  <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                    <rect x="4" y="4" width="20" height="24" rx="3" fill="#ffffff" stroke="#1e293b" stroke-width="2.4"/>
+                    <path d="M14 8.5L15.7 12.1L19.6 12.6L16.7 15.3L17.4 19.2L14 17.3L10.6 19.2L11.3 15.3L8.4 12.6L12.3 12.1L14 8.5Z" fill="#ffffff" stroke="#1e293b" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M21 23L27.5 10.5L30.5 12.1L24 24.6L20.6 26.4L21 23Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.8" stroke-linejoin="round"/>
+                  </svg>
+                  <span id="fdColoringCountPill" class="fd-art-tab-count">0</span>
+                </button>
+              </div>
+              <button type="button" id="fdCloseArtFolderBtn" class="fd-art-close-btn" title="Close Folder" aria-label="Close Folder">&times;</button>
+            </div>
+            <div id="fdArtFolderGrid" class="fd-art-folder-grid"></div>
+          </div>
+        </div>
         <div id="fdCanvasStack" class="fd-canvas-stack">
           <canvas id="fdBgCanvas" width="1088" height="608"></canvas>
           <canvas id="fdPaintCanvas" width="1088" height="608"></canvas>
@@ -24852,6 +25552,15 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 
         <div id="fdStickerHint" class="fd-sticker-toast hidden">Tap anywhere on your page to stamp!</div>
       </div>
+    </div>
+    <div id="fdUnifiedColorWheelPopup" class="hidden" role="dialog" aria-label="Multicolor Wheel and Screen Color Picker">
+      <canvas id="fdUnifiedWheelCanvas" width="172" height="172"></canvas>
+      <button id="fdUnifiedWheelCloseBtn" type="button" title="Close Color Wheel" aria-label="Close Color Wheel">&times;</button>
+    </div>
+    <div id="fdMovablePickerCircle" class="hidden" role="slider" aria-label="Move inside color circle or drag anywhere on screen to pick any color">
+      <span id="fdMovablePickerFloatingPreview" aria-hidden="true"></span>
+      <span class="fd-picker-ring-swatch" aria-hidden="true"></span>
+      <span class="fd-picker-center-dot" aria-hidden="true"></span>
     </div>
   </div>
 
@@ -28779,8 +29488,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       keeper = document.createElement("div");
       keeper.id = "kdPinnedSpriteKeeper";
       keeper.setAttribute("aria-hidden", "true");
-      keeper.style.cssText = "position:fixed;left:-4px;top:-4px;width:2px;height:2px;opacity:0.01;overflow:hidden;pointer-events:none;z-index:-1;";
-      document.body.appendChild(keeper);
+      keeper.style.cssText = "position:absolute;left:4px;bottom:4px;width:2px;height:2px;opacity:0.01;overflow:hidden;pointer-events:none;z-index:-1;";
+      (document.getElementById("appLandscapeRoot") || document.body).appendChild(keeper);
     }
     return keeper;
   }
@@ -31054,33 +31763,72 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return false;
   }
 
-  function getLogicalLandscapeSize() {
-    const vv = window.visualViewport;
-    const layoutW = Math.round(document.documentElement.clientWidth || window.innerWidth || (vv && vv.width) || 1024);
-    const layoutH = Math.round(document.documentElement.clientHeight || window.innerHeight || (vv && vv.height) || 768);
-    const vvW = Math.round((vv && vv.width) ? vv.width : layoutW);
-    const vvH = Math.round((vv && vv.height) ? vv.height : layoutH);
+  function tryLockHardwareLandscape() {
+    try {
+      if (screen && screen.orientation && typeof screen.orientation.lock === "function") {
+        screen.orientation.lock("landscape").catch(function () {});
+      }
+    } catch (_e) {}
+  }
+  ["pointerdown", "touchend", "click"].forEach(function (evName) {
+    window.addEventListener(evName, tryLockHardwareLandscape, { once: true, passive: true });
+  });
 
-    // Prevent iPhone on-screen keyboard slide-up from shrinking H and flipping Portrait into squashed Landscape!
-    const widthUnchanged = lastStableViewport.w > 0 && Math.abs(layoutW - lastStableViewport.w) <= 24;
-    const heightCompressedByKeyboard = lastStableViewport.h > 0 && (vvH < lastStableViewport.h - 110 || layoutH < lastStableViewport.h - 110);
-    if (lastStableViewport.w > 0 && widthUnchanged && (isSoftKeyboardTextFocused() || heightCompressedByKeyboard)) {
+  function getLogicalLandscapeSize() {
+    const docEl = document.documentElement;
+    const vv = window.visualViewport;
+    const fullVw = Math.round((docEl && docEl.clientWidth) || window.innerWidth || (vv && vv.width) || 844);
+    const fullVh = Math.round((docEl && docEl.clientHeight) || window.innerHeight || (vv && vv.height) || 390);
+
+    // Only freeze dimensions while an actual text input has focus and the soft keyboard compressed height!
+    const widthUnchanged = lastStableViewport.fullVw > 0 && Math.abs(fullVw - lastStableViewport.fullVw) <= 24;
+    if (lastStableViewport.w > 0 && widthUnchanged && isSoftKeyboardTextFocused()) {
       return {
         W: lastStableViewport.w,
         H: lastStableViewport.h,
-        rotated: false,
+        rotated: lastStableViewport.isPortrait,
         isPortrait: lastStableViewport.isPortrait,
         rawVw: lastStableViewport.w,
         rawVh: lastStableViewport.h,
+        insetTop: lastStableViewport.insetTop || 0,
+        insetLeft: lastStableViewport.insetLeft || 0,
         keyboardLocked: true
       };
     }
 
-    const vw = layoutW > 0 ? layoutW : vvW;
-    const vh = Math.max(layoutH, vvH);
-    const isPortrait = vh > vw * 1.02;
-    lastStableViewport = { w: vw, h: vh, isPortrait: isPortrait };
-    return { W: vw, H: vh, rotated: false, isPortrait: isPortrait, rawVw: vw, rawVh: vh, keyboardLocked: false };
+    let insetTop = 0, insetRight = 0, insetBottom = 0, insetLeft = 0;
+    const probe = document.getElementById("safeAreaProbe");
+    if (probe && fullVw > 100 && fullVh > 100) {
+      const pr = probe.getBoundingClientRect();
+      insetTop = Art.clamp(Math.round(pr.top), 0, 80);
+      insetLeft = Art.clamp(Math.round(pr.left), 0, 80);
+      insetRight = Art.clamp(Math.round(fullVw - pr.right), 0, 80);
+      insetBottom = Art.clamp(Math.round(fullVh - pr.bottom), 0, 80);
+    }
+
+    const availVw = Math.max(160, fullVw - insetLeft - insetRight);
+    const availVh = Math.max(160, fullVh - insetTop - insetBottom);
+    const isPortrait = availVh > availVw;
+    lastStableViewport = {
+      w: availVw,
+      h: availVh,
+      fullVw: fullVw,
+      fullVh: fullVh,
+      insetTop: insetTop,
+      insetLeft: insetLeft,
+      isPortrait: isPortrait
+    };
+    return {
+      W: availVw,
+      H: availVh,
+      rotated: isPortrait,
+      isPortrait: isPortrait,
+      rawVw: availVw,
+      rawVh: availVh,
+      insetTop: insetTop,
+      insetLeft: insetLeft,
+      keyboardLocked: false
+    };
   }
 
   // Maps any pointer event (clientX, clientY) into exact local unrotated CSS pixels (x, y, w, h) of `el`,
@@ -33063,42 +33811,25 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (sz.keyboardLocked && lastOrientationSig) {
       return;
     }
+    // Always lock kidsDesk to Landscape! If the device is physically upright, counter-rotate #appLandscapeRoot +90deg cleanly.
     const physicalPortrait = Boolean(sz.isPortrait);
-    const wantRotate90 =
-      (forcedStudioOrientation === "landscape" && physicalPortrait) ||
-      (forcedStudioOrientation === "portrait" && !physicalPortrait);
+    const wantRotate90 = physicalPortrait;
     autoPortraitRotated = wantRotate90;
-    const isPortrait = forcedStudioOrientation
-      ? (forcedStudioOrientation === "portrait")
-      : physicalPortrait;
+    const isPortrait = false;
     const logW = wantRotate90 ? sz.rawVh : sz.W;
     const logH = wantRotate90 ? sz.rawVw : sz.H;
 
     document.body.classList.toggle("auto-landscape-rotated", wantRotate90);
-    document.body.classList.toggle("is-native-portrait", isPortrait);
-    document.body.classList.toggle("is-native-landscape", !isPortrait);
-    document.body.classList.toggle("short-landscape-vh", !isPortrait && logH <= 500);
-    document.body.classList.toggle("tight-landscape-vh", !isPortrait && logH <= 460);
-    document.body.classList.toggle("compact-landscape-vh", !isPortrait && logH <= 450);
-    document.body.classList.toggle("ultra-short-landscape-vh", !isPortrait && logH <= 430);
+    document.body.classList.toggle("is-native-portrait", false);
+    document.body.classList.toggle("is-native-landscape", true);
+    document.body.classList.toggle("short-landscape-vh", logH <= 500);
+    document.body.classList.toggle("tight-landscape-vh", logH <= 460);
+    document.body.classList.toggle("compact-landscape-vh", logH <= 450);
+    document.body.classList.toggle("ultra-short-landscape-vh", logH <= 430);
     document.body.classList.toggle("narrow-logical-w780", logW <= 780);
     document.body.classList.toggle("narrow-logical-w680", logW <= 680);
     document.body.classList.toggle("narrow-logical-w600", logW <= 600);
     document.body.classList.toggle("narrow-logical-w560", logW <= 560);
-
-    if (appRootEl && appRootEl.id === "appLandscapeRoot") {
-      appRootEl.style.width = logW + "px";
-      appRootEl.style.height = logH + "px";
-      appRootEl.style.maxWidth = "none";
-      appRootEl.style.maxHeight = "none";
-      if (wantRotate90) {
-        appRootEl.style.transformOrigin = "0 0";
-        appRootEl.style.transform = "translateX(" + sz.rawVw + "px) rotate(90deg)";
-      } else {
-        appRootEl.style.transformOrigin = "";
-        appRootEl.style.transform = "none";
-      }
-    }
 
     const W = logW;
     const H = logH;
@@ -33108,8 +33839,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     rootStyle.setProperty("--lvw", (W * 0.01).toFixed(4) + "px");
     rootStyle.setProperty("--lvh", (H * 0.01).toFixed(4) + "px");
     rootStyle.setProperty("--lmin", (Math.min(W, H) * 0.01).toFixed(4) + "px");
-    const nextCw = Math.round(W * dpr);
-    const nextCh = Math.round(H * dpr);
+
+    if (appRootEl && appRootEl.id === "appLandscapeRoot") {
+      appRootEl.style.top = (sz.insetTop || 0) + "px";
+      appRootEl.style.left = (sz.insetLeft || 0) + "px";
+      appRootEl.style.width = logW + "px";
+      appRootEl.style.height = logH + "px";
+      appRootEl.style.maxWidth = "none";
+      appRootEl.style.maxHeight = "none";
+      appRootEl.style.transformOrigin = "0 0";
+      if (wantRotate90) {
+        appRootEl.style.transform = "translateX(" + sz.rawVw + "px) rotate(90deg)";
+      } else {
+        appRootEl.style.transform = "none";
+      }
+    }
+
+    const fdModalEl = document.getElementById("freeDrawModal");
+    const deskCoveredByPaint = Boolean(
+      fdModalEl &&
+      !fdModalEl.classList.contains("hidden") &&
+      !window.__KD_TOUR_ACTIVE__ &&
+      !(window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning())
+    );
+    const nextCw = deskCoveredByPaint ? 4 : Math.round(W * dpr);
+    const nextCh = deskCoveredByPaint ? 4 : Math.round(H * dpr);
     const canvasDimsChanged = (canvas.width !== nextCw || canvas.height !== nextCh);
     if (canvas.width !== nextCw) canvas.width = nextCw;
     if (canvas.height !== nextCh) canvas.height = nextCh;
@@ -33143,9 +33897,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   window.addEventListener("orientationchange", function () {
+    lastStableViewport = { w: 0, h: 0, fullVw: 0, fullVh: 0, insetTop: 0, insetLeft: 0, isPortrait: false };
     handleResize();
     setTimeout(handleResize, 80);
     setTimeout(handleResize, 220);
+    setTimeout(handleResize, 450);
   });
 
   hydrateCreatedBooksFromIDB();
@@ -33153,7 +33909,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=96", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=98", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -45275,6 +46031,66 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
       ctx.restore();
     });
+
+    // 5) Unified Multicolor Wheel + Movable Picker Circle Tool inside the Thumb-Hole Spot (x=156, y=144)!
+    ctx.save();
+    ctx.translate(156, 144);
+    const isCustomOrPickerOpen = Boolean(
+      fdState.unifiedPickerOpen ||
+      (!fdState.activeSticker && fdState.tool !== "eraser" && COLORS.indexOf(fdState.color) === -1)
+    );
+    if (isCustomOrPickerOpen) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 19.5, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 248, 214, 0.94)";
+      ctx.fill();
+      ctx.strokeStyle = "#1f5432";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+    const wheelR = 15.2;
+    const slices = 24;
+    for (let s = 0; s < slices; s++) {
+      const a0 = (s / slices) * Math.PI * 2;
+      const a1 = ((s + 1.04) / slices) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, wheelR, a0, a1);
+      ctx.closePath();
+      ctx.fillStyle = "hsl(" + Math.round((s / slices) * 360) + ", 92%, 54%)";
+      ctx.fill();
+    }
+    // Soft white center blend so it looks like a true continuous spectrum circle
+    const cGlow = ctx.createRadialGradient(0, 0, 0.5, 0, 0, wheelR);
+    cGlow.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+    cGlow.addColorStop(0.38, "rgba(255, 255, 255, 0.25)");
+    cGlow.addColorStop(0.82, "rgba(0, 0, 0, 0)");
+    cGlow.addColorStop(1, "rgba(0, 0, 0, 0.22)");
+    ctx.fillStyle = cGlow;
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#4d2c10";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Miniature movable white-ringed picker circle showing current active color!
+    const pipX = 4.2, pipY = -3.4, pipR = 5.4;
+    ctx.beginPath();
+    ctx.arc(pipX, pipY, pipR + 1.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#231407";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(pipX, pipY, pipR, 0, Math.PI * 2);
+    ctx.fillStyle = fdState.color || "#e63946";
+    ctx.fill();
+    ctx.lineWidth = 2.0;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.restore();
   }
 
   function showToolWhisper(label) {
@@ -45336,46 +46152,89 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  // JS-Heap CPU Backups for `lineCanvas` & `paintCanvas` so iOS WebKit GPU canvas eviction can NEVER erase drawings!
+  function stampSentinelAndGrabCpuBackup(targetCtx, targetCv) {
+    try {
+      const s = targetCtx.getImageData(0, 0, 1, 1);
+      if (s.data[3] < 3) {
+        s.data[0] = 35; s.data[1] = 35; s.data[2] = 35; s.data[3] = 3;
+        targetCtx.putImageData(s, 0, 0);
+      }
+      return targetCtx.getImageData(0, 0, targetCv.width, targetCv.height);
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function hasNonEmptyAlphaInImageData(imgData) {
+    if (!imgData || !imgData.data) return false;
+    const d = imgData.data;
+    // Skip pixel (0,0) sentinel at index 3; scan stride for real ink/paint
+    for (let i = 7; i < d.length; i += 16) {
+      if (d[i] > 6) return true;
+    }
+    for (let i = 7; i < d.length; i += 4) {
+      if (d[i] > 6) return true;
+    }
+    return false;
+  }
+
+  function snapshotCpuLineBackup(knownHasContent) {
+    if (knownHasContent === false) {
+      fdState.cpuLineBackup = null;
+      return;
+    }
+    fdState.cpuLineBackup = stampSentinelAndGrabCpuBackup(lineCtx, lineCanvas);
+  }
+
+  function snapshotCpuPaintBackup(knownHasContent) {
+    if (knownHasContent === false) {
+      fdState.cpuPaintBackup = null;
+      return;
+    }
+    fdState.cpuPaintBackup = stampSentinelAndGrabCpuBackup(paintCtx, paintCanvas);
+  }
+
+  function syncKidUndoRedoButtonsUI() {
+    const uBtn = document.getElementById("fdUndoBtn");
+    const rBtn = document.getElementById("fdRedoBtn");
+    if (uBtn) uBtn.classList.toggle("is-empty", !(fdState.undoStack && fdState.undoStack.length > 0));
+    if (rBtn) rBtn.classList.toggle("is-empty", !(fdState.redoStack && fdState.redoStack.length > 0));
+  }
+
   function markPageDirty() {
     fdState.hasUserPaintStrokes = true;
     if (!fdState.isPageDirty) {
       fdState.isPageDirty = true;
-      if (!fdState.lockedOrientation) {
-        fdState.lockedOrientation = document.body.classList.contains("is-native-portrait") ? "portrait" : "landscape";
-      }
-      if (desk && typeof desk.setStudioOrientationLock === "function") {
-        desk.setStudioOrientationLock(fdState.lockedOrientation);
-      }
+      fdState.lockedOrientation = "landscape";
       if (orientChooserEl) orientChooserEl.classList.add("hidden");
       syncOrientLockBadgeUI();
     }
   }
 
   function getLogicalBoardSize() {
+    const cw = boardWrap.clientWidth;
+    const ch = boardWrap.clientHeight;
+    if (cw > 120 && ch > 120) {
+      return { w: cw, h: ch };
+    }
     const rotated = Boolean(desk && typeof desk.isAutoRotatedPortrait === "function" && desk.isAutoRotatedPortrait());
     const rect = boardWrap.getBoundingClientRect();
     const rawW = rotated ? rect.height : rect.width;
     const rawH = rotated ? rect.width : rect.height;
     return {
-      w: Math.max(200, rawW || window.innerWidth || 390),
-      h: Math.max(200, rawH || (window.innerHeight - 44) || 700)
+      w: Math.max(320, rawW || 800),
+      h: Math.max(200, rawH || 360)
     };
   }
 
-  function resizeBlankCanvasesToFullBoard(mode) {
+  function resizeBlankCanvasesToFullBoard(_mode) {
     const bsz = getLogicalBoardSize();
-    const availW = Math.max(180, bsz.w);
-    const availH = Math.max(180, bsz.h);
-    let targetRatio = availW / Math.max(1, availH);
-
-    let nextW, nextH;
-    if (targetRatio >= 1) {
-      nextW = 1280;
-      nextH = Math.round(Art.clamp(1280 / targetRatio, 300, 1200));
-    } else {
-      nextH = 1280;
-      nextW = Math.round(Art.clamp(1280 * targetRatio, 300, 1200));
-    }
+    const availW = Math.max(320, bsz.w);
+    const availH = Math.max(200, bsz.h);
+    const targetRatio = Math.max(1.15, availW / Math.max(1, availH));
+    const nextW = 1280;
+    const nextH = Math.round(Art.clamp(1280 / targetRatio, 420, 1080));
 
     if (bgCanvas.width !== nextW || bgCanvas.height !== nextH) {
       bgCanvas.width = nextW;
@@ -45390,6 +46249,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.redoStack = [];
     paintCtx.clearRect(0, 0, nextW, nextH);
     lineCtx.clearRect(0, 0, nextW, nextH);
+    snapshotCpuPaintBackup(false);
+    snapshotCpuLineBackup(false);
     renderBackgroundLayer();
     if (fdState.customBgHex) {
       bgCtx.fillStyle = fdState.customBgHex;
@@ -45397,27 +46258,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
     renderTemplateLayer();
     fitProportionalPageBox();
+    syncKidUndoRedoButtonsUI();
   }
 
-  function applyDrawOrientationLock(mode, closeOverlay) {
-    const cleanMode = mode === "portrait" ? "portrait" : "landscape";
+  function applyDrawOrientationLock(_mode, closeOverlay) {
     if (fdState.isPageDirty) return false;
-    fdState.lockedOrientation = cleanMode;
+    fdState.lockedOrientation = "landscape";
     fdState.orientationConfirmed = true;
-    if (desk && typeof desk.setStudioOrientationLock === "function") {
-      desk.setStudioOrientationLock(cleanMode);
-    }
-    try {
-      if (screen && screen.orientation && typeof screen.orientation.lock === "function") {
-        screen.orientation.lock(cleanMode).catch(function () {});
-      }
-    } catch (_e) {}
     if (closeOverlay !== false && orientChooserEl) {
       orientChooserEl.classList.add("hidden");
     }
     resetSculptedPropsDockOnFlip();
     requestAnimationFrame(function () {
-      resizeBlankCanvasesToFullBoard(cleanMode);
+      resizeBlankCanvasesToFullBoard("landscape");
       syncOrientLockBadgeUI();
     });
     return true;
@@ -45427,22 +46280,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (desk && typeof desk.setStudioOrientationLock === "function") {
       desk.setStudioOrientationLock(null);
     }
-    try {
-      if (screen && screen.orientation && typeof screen.orientation.unlock === "function") {
-        screen.orientation.unlock();
-      }
-    } catch (_e) {}
   }
 
   function fitProportionalPageBox() {
     const bsz = getLogicalBoardSize();
-    const availW = Math.max(160, Math.ceil(bsz.w));
-    const availH = Math.max(160, Math.ceil(bsz.h));
-    // If page has no freehand paint strokes yet, reshape internal resolution seamlessly to match 100% full page!
-    if (!fdState.hasUserPaintStrokes) {
-      const targetRatio = availW / Math.max(1, availH);
-      const nextW = targetRatio >= 1 ? 1280 : Math.round(Art.clamp(1280 * targetRatio, 300, 1200));
-      const nextH = targetRatio >= 1 ? Math.round(Art.clamp(1280 / targetRatio, 300, 1200)) : 1280;
+    const availW = Math.max(240, Math.ceil(bsz.w));
+    const availH = Math.max(180, Math.ceil(bsz.h));
+    // Never resize/wipe canvases once user or Orbie has drawn anything on paintCanvas or lineCanvas!
+    if (!fdState.hasUserPaintStrokes && !fdState.cpuLineBackup && !fdState.cpuPaintBackup) {
+      const targetRatio = Math.max(1.15, availW / Math.max(1, availH));
+      const nextW = 1280;
+      const nextH = Math.round(Art.clamp(1280 / targetRatio, 420, 1080));
       if (Math.abs(bgCanvas.width - nextW) > 6 || Math.abs(bgCanvas.height - nextH) > 6) {
         bgCanvas.width = nextW; bgCanvas.height = nextH;
         paintCanvas.width = nextW; paintCanvas.height = nextH;
@@ -45455,12 +46303,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         renderTemplateLayer();
       }
     }
-    // Fill 100% of the board area so the coloring page is ALWAYS the full page!
     canvasStack.style.width = availW + "px";
     canvasStack.style.height = availH + "px";
     boardWrap.classList.add("fd-portrait-props-tucked");
     syncOrientLockBadgeUI();
     if (typeof applyFdZoom === "function") applyFdZoom(false);
+    setTimeout(verifyAndRecoverFreeDrawCanvases, 30);
   }
 
   window.addEventListener("resize", function () {
@@ -45478,6 +46326,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   });
 
   function captureFullCanvasState() {
+    verifyAndRecoverFreeDrawCanvases();
     return {
       w: paintCanvas.width,
       h: paintCanvas.height,
@@ -45486,7 +46335,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       bg: fdState.bg,
       customBgHex: fdState.customBgHex || null,
       template: fdState.template,
-      isPageDirty: Boolean(fdState.isPageDirty)
+      isPageDirty: Boolean(fdState.isPageDirty),
+      hasUserPaintStrokes: Boolean(fdState.hasUserPaintStrokes)
     };
   }
 
@@ -45501,6 +46351,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.customBgHex = snap.customBgHex || null;
     fdState.template = snap.template || "none";
     fdState.isPageDirty = Boolean(snap.isPageDirty);
+    fdState.hasUserPaintStrokes = Boolean(snap.hasUserPaintStrokes || snap.isPageDirty);
     if (bgSelect) bgSelect.value = fdState.bg;
     if (templateSelect && Array.from(templateSelect.options).some(function (o) { return o.value === fdState.template; })) {
       templateSelect.value = fdState.template;
@@ -45510,17 +46361,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       bgCtx.fillStyle = fdState.customBgHex;
       bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
     }
-    if (snap.paint) paintCtx.putImageData(snap.paint, 0, 0);
-    if (snap.line) lineCtx.putImageData(snap.line, 0, 0);
+    if (snap.paint) {
+      paintCtx.putImageData(snap.paint, 0, 0);
+      if (hasNonEmptyAlphaInImageData(snap.paint)) snapshotCpuPaintBackup(true);
+      else snapshotCpuPaintBackup(false);
+    }
+    if (snap.line) {
+      lineCtx.putImageData(snap.line, 0, 0);
+      if (hasNonEmptyAlphaInImageData(snap.line)) {
+        snapshotCpuLineBackup(true);
+        fdState.hasUserPaintStrokes = true;
+      } else {
+        snapshotCpuLineBackup(false);
+      }
+    }
     fitProportionalPageBox();
     syncOrientLockBadgeUI();
+    syncKidUndoRedoButtonsUI();
   }
 
   function pushUndoSnapshot() {
     try {
-      if (fdState.undoStack.length >= 10) fdState.undoStack.shift();
+      if (fdState.undoStack.length >= 12) fdState.undoStack.shift();
       fdState.undoStack.push(captureFullCanvasState());
       fdState.redoStack = [];
+      syncKidUndoRedoButtonsUI();
     } catch (_e) {}
   }
 
@@ -45530,6 +46395,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       fdState.redoStack.push(captureFullCanvasState());
       const prev = fdState.undoStack.pop();
       applyFullCanvasState(prev);
+      syncKidUndoRedoButtonsUI();
       desk.playSoftPaperRustle();
     } catch (_e) {}
   }
@@ -45540,6 +46406,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       fdState.undoStack.push(captureFullCanvasState());
       const next = fdState.redoStack.pop();
       applyFullCanvasState(next);
+      syncKidUndoRedoButtonsUI();
       desk.playSoftPaperRustle();
     } catch (_e) {}
   }
@@ -45646,11 +46513,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const H = lineCanvas.height;
     lineCtx.clearRect(0, 0, W, H);
     const id = fdState.template;
-    if (!id || id === "none") return;
+    if (!id || id === "none") {
+      snapshotCpuLineBackup(false);
+      return;
+    }
 
     const custom = getVaultTemplates().concat(customTemplates).find(function (t) { return t.id === id; });
     if (custom && typeof custom.draw === "function") {
       custom.draw(lineCtx, W, H, desk.state.profile);
+      snapshotCpuLineBackup(true);
       return;
     }
 
@@ -45736,6 +46607,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     lineCtx.restore();
+    snapshotCpuLineBackup(true);
   }
 
   function strokeSegment(x0, y0, x1, y1) {
@@ -45818,6 +46690,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     paintCtx.textBaseline = "middle";
     paintCtx.fillText(stickerObj.icon, x, y);
     paintCtx.restore();
+    snapshotCpuPaintBackup(true);
     desk.playSoftPaperRustle();
   }
 
@@ -45897,6 +46770,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
     }
     paintCtx.putImageData(paintImg, 0, 0);
+    snapshotCpuPaintBackup(true);
     desk.playSoftPaperRustle();
   }
 
@@ -45904,129 +46778,129 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   // v51 MAX ORBIE DRAW & TRACE VECTOR ENGINE (160+ Offline Subjects + Live AI Fallback)
   // =========================================================================
   const ORBIE_CATALOG_ITEMS = [
-    // 1. Animals & Dinosaurs
-    { id: "dinosaur", cat: "animals", icon: "\uD83E\uDD96", label: "T-Rex Dino", rx: /\b(t[\s-]*rex|tyrannosaurus|dino|dinosaur)\b/ },
-    { id: "brontosaurus", cat: "animals", icon: "\uD83E\uDD95", label: "Long-Neck Dino", rx: /\b(brontosaurus|brachiosaurus|diplodocus|long[\s-]*neck|sauropod)\b/ },
-    { id: "triceratops", cat: "animals", icon: "\uD83E\uDD96", label: "Triceratops", rx: /\b(triceratops|three[\s-]*horn)\b/ },
-    { id: "cat", cat: "animals", icon: "\uD83D\uDC31", label: "Kitty Cat", rx: /\b(cat|kitty|kitten)\b/ },
-    { id: "dog", cat: "animals", icon: "\uD83D\uDC36", label: "Puppy Dog", rx: /\b(dog|puppy|pup|doggy)\b/ },
-    { id: "bunny", cat: "animals", icon: "\uD83D\uDC30", label: "Fluffy Bunny", rx: /\b(bunny|rabbit|hare)\b/ },
-    { id: "bear", cat: "animals", icon: "\uD83D\uDC3B", label: "Teddy Bear", rx: /\b(teddy\s*bear|grizzly|polar\s*bear|bear)\b/ },
-    { id: "lion", cat: "animals", icon: "\uD83E\uDD81", label: "Lion", rx: /\b(lion|lioness)\b/ },
-    { id: "tiger", cat: "animals", icon: "\uD83D\uDC2F", label: "Tiger", rx: /\b(tiger|cheetah|leopard|jaguar)\b/ },
-    { id: "elephant", cat: "animals", icon: "\uD83D\uDC18", label: "Elephant", rx: /\b(elephant|mammoth)\b/ },
-    { id: "giraffe", cat: "animals", icon: "\uD83E\uDD92", label: "Giraffe", rx: /\b(giraffe)\b/ },
-    { id: "monkey", cat: "animals", icon: "\uD83D\uDC35", label: "Monkey", rx: /\b(monkey|chimp|ape|gorilla)\b/ },
-    { id: "fox", cat: "animals", icon: "\uD83E\uDD8A", label: "Clever Fox", rx: /\b(fox)\b/ },
-    { id: "wolf", cat: "animals", icon: "\uD83D\uDC3A", label: "Wolf", rx: /\b(wolf|husky|coyote)\b/ },
-    { id: "koala", cat: "animals", icon: "\uD83D\uDC28", label: "Koala", rx: /\b(koala)\b/ },
-    { id: "panda", cat: "animals", icon: "\uD83D\uDC3C", label: "Panda", rx: /\b(panda)\b/ },
-    { id: "horse", cat: "animals", icon: "\uD83D\uDC34", label: "Horse / Pony", rx: /\b(horse|pony|stallion|foal|zebra)\b/ },
-    { id: "unicorn", cat: "animals", icon: "\uD83E\uDD84", label: "Unicorn", rx: /\b(unicorn|pegasus)\b/ },
-    { id: "dragon", cat: "animals", icon: "\uD83D\uDC09", label: "Friendly Dragon", rx: /\b(dragon)\b/ },
-    { id: "pig", cat: "animals", icon: "\uD83D\uDC37", label: "Piggy", rx: /\b(pig|piggy|piglet|hog)\b/ },
-    { id: "cow", cat: "animals", icon: "\uD83D\uDC2E", label: "Cow", rx: /\b(cow|calf|bull)\b/ },
-    { id: "sheep", cat: "animals", icon: "\uD83D\uDC11", label: "Fluffy Sheep", rx: /\b(sheep|lamb)\b/ },
-    { id: "rooster", cat: "animals", icon: "\uD83D\uDC13", label: "Rooster / Hen", rx: /\b(rooster|chicken|hen|chick)\b/ },
-    { id: "butterfly", cat: "animals", icon: "\uD83E\uDD8B", label: "Butterfly", rx: /\b(butterfly|moth)\b/ },
-    { id: "bee", cat: "animals", icon: "\uD83D\uDC1D", label: "Bumblebee", rx: /\b(bumble\s*bee|honey\s*bee|bee)\b/ },
-    { id: "ladybug", cat: "animals", icon: "\uD83D\uDC1E", label: "Ladybug", rx: /\b(ladybug|ladybird|beetle)\b/ },
-    { id: "snail", cat: "animals", icon: "\uD83D\uDC0C", label: "Snail", rx: /\b(snail|slug)\b/ },
-    { id: "spider", cat: "animals", icon: "\uD83D\uDD77\uFE0F", label: "Friendly Spider", rx: /\b(spider)\b/ },
-    { id: "frog", cat: "animals", icon: "\uD83D\uDC38", label: "Tree Frog", rx: /\b(frog|toad)\b/ },
-    { id: "snake", cat: "animals", icon: "\uD83D\uDC0D", label: "Smiling Snake", rx: /\b(snake|cobra|python)\b/ },
-    { id: "turtle", cat: "animals", icon: "\uD83D\uDC22", label: "Sea Turtle (Honu)", rx: /\b(sea\s*turtle|turtle|tortoise|honu)\b/ },
-    { id: "fish", cat: "animals", icon: "\uD83D\uDC20", label: "Tropical Fish", rx: /\b(goldfish|clownfish|tropical\s*fish|fish)\b/ },
-    { id: "shark", cat: "animals", icon: "\uD83E\uDD88", label: "Friendly Shark", rx: /\b(shark)\b/ },
-    { id: "whale", cat: "animals", icon: "\uD83D\uDC33", label: "Spouting Whale", rx: /\b(whale|orca)\b/ },
-    { id: "dolphin", cat: "animals", icon: "\uD83D\uDC2C", label: "Dolphin", rx: /\b(dolphin|porpoise)\b/ },
-    { id: "octopus", cat: "animals", icon: "\uD83D\uDC19", label: "Octopus", rx: /\b(octopus|squid)\b/ },
+    // 1. Animals & Dinosaurs (plural-friendly matching!)
+    { id: "dinosaur", cat: "animals", icon: "\uD83E\uDD96", label: "T-Rex Dino", rx: /\b(t[\s-]*rex(?:es)?|tyrannosaurus|dinos?|dinosaurs?)\b/ },
+    { id: "brontosaurus", cat: "animals", icon: "\uD83E\uDD95", label: "Long-Neck Dino", rx: /\b(brontosaurus|brachiosaurus|diplodocus|long[\s-]*necks?|sauropods?)\b/ },
+    { id: "triceratops", cat: "animals", icon: "\uD83E\uDD96", label: "Triceratops", rx: /\b(triceratops|three[\s-]*horns?)\b/ },
+    { id: "cat", cat: "animals", icon: "\uD83D\uDC31", label: "Kitty Cat", rx: /\b(cats?|kitty|kitties|kittens?)\b/ },
+    { id: "dog", cat: "animals", icon: "\uD83D\uDC36", label: "Puppy Dog", rx: /\b(dogs?|puppy|puppies|pups?|doggy|doggies)\b/ },
+    { id: "bunny", cat: "animals", icon: "\uD83D\uDC30", label: "Fluffy Bunny", rx: /\b(bunny|bunnies|rabbits?|hares?)\b/ },
+    { id: "bear", cat: "animals", icon: "\uD83D\uDC3B", label: "Teddy Bear", rx: /\b(teddy\s*bears?|grizzly|polar\s*bears?|bears?)\b/ },
+    { id: "lion", cat: "animals", icon: "\uD83E\uDD81", label: "Lion", rx: /\b(lions?|lioness)\b/ },
+    { id: "tiger", cat: "animals", icon: "\uD83D\uDC2F", label: "Tiger", rx: /\b(tigers?|cheetahs?|leopards?|jaguars?)\b/ },
+    { id: "elephant", cat: "animals", icon: "\uD83D\uDC18", label: "Elephant", rx: /\b(elephants?|mammoths?)\b/ },
+    { id: "giraffe", cat: "animals", icon: "\uD83E\uDD92", label: "Giraffe", rx: /\b(giraffes?)\b/ },
+    { id: "monkey", cat: "animals", icon: "\uD83D\uDC35", label: "Monkey", rx: /\b(monkeys?|chimps?|apes?|gorillas?)\b/ },
+    { id: "fox", cat: "animals", icon: "\uD83E\uDD8A", label: "Clever Fox", rx: /\b(fox|foxes)\b/ },
+    { id: "wolf", cat: "animals", icon: "\uD83D\uDC3A", label: "Wolf", rx: /\b(wolf|wolves|husky|huskies|coyotes?)\b/ },
+    { id: "koala", cat: "animals", icon: "\uD83D\uDC28", label: "Koala", rx: /\b(koalas?)\b/ },
+    { id: "panda", cat: "animals", icon: "\uD83D\uDC3C", label: "Panda", rx: /\b(pandas?)\b/ },
+    { id: "horse", cat: "animals", icon: "\uD83D\uDC34", label: "Horse / Pony", rx: /\b(horses?|pony|ponies|stallions?|foals?|zebras?)\b/ },
+    { id: "unicorn", cat: "animals", icon: "\uD83E\uDD84", label: "Unicorn", rx: /\b(unicorns?|pegasus)\b/ },
+    { id: "dragon", cat: "animals", icon: "\uD83D\uDC09", label: "Friendly Dragon", rx: /\b(dragons?)\b/ },
+    { id: "pig", cat: "animals", icon: "\uD83D\uDC37", label: "Piggy", rx: /\b(pigs?|piggy|piggies|piglets?|hogs?)\b/ },
+    { id: "cow", cat: "animals", icon: "\uD83D\uDC2E", label: "Cow", rx: /\b(cows?|calf|calves|bulls?)\b/ },
+    { id: "sheep", cat: "animals", icon: "\uD83D\uDC11", label: "Fluffy Sheep", rx: /\b(sheep|lambs?)\b/ },
+    { id: "rooster", cat: "animals", icon: "\uD83D\uDC13", label: "Rooster / Hen", rx: /\b(roosters?|chickens?|hens?|chicks?)\b/ },
+    { id: "butterfly", cat: "animals", icon: "\uD83E\uDD8B", label: "Butterfly", rx: /\b(butterfly|butterflies|moths?)\b/ },
+    { id: "bee", cat: "animals", icon: "\uD83D\uDC1D", label: "Bumblebee", rx: /\b(bumble\s*bees?|honey\s*bees?|bees?)\b/ },
+    { id: "ladybug", cat: "animals", icon: "\uD83D\uDC1E", label: "Ladybug", rx: /\b(ladybugs?|ladybirds?|beetles?)\b/ },
+    { id: "snail", cat: "animals", icon: "\uD83D\uDC0C", label: "Snail", rx: /\b(snails?|slugs?)\b/ },
+    { id: "spider", cat: "animals", icon: "\uD83D\uDD77\uFE0F", label: "Friendly Spider", rx: /\b(spiders?)\b/ },
+    { id: "frog", cat: "animals", icon: "\uD83D\uDC38", label: "Tree Frog", rx: /\b(frogs?|toads?)\b/ },
+    { id: "snake", cat: "animals", icon: "\uD83D\uDC0D", label: "Smiling Snake", rx: /\b(snakes?|cobras?|pythons?)\b/ },
+    { id: "turtle", cat: "animals", icon: "\uD83D\uDC22", label: "Sea Turtle (Honu)", rx: /\b(sea\s*turtles?|turtles?|tortoises?|honu)\b/ },
+    { id: "fish", cat: "animals", icon: "\uD83D\uDC20", label: "Tropical Fish", rx: /\b(goldfish|clownfish|tropical\s*fish|fish|fishes)\b/ },
+    { id: "shark", cat: "animals", icon: "\uD83E\uDD88", label: "Friendly Shark", rx: /\b(sharks?)\b/ },
+    { id: "whale", cat: "animals", icon: "\uD83D\uDC33", label: "Spouting Whale", rx: /\b(whales?|orcas?)\b/ },
+    { id: "dolphin", cat: "animals", icon: "\uD83D\uDC2C", label: "Dolphin", rx: /\b(dolphins?|porpoises?)\b/ },
+    { id: "octopus", cat: "animals", icon: "\uD83D\uDC19", label: "Octopus", rx: /\b(octopus|octopuses|squids?)\b/ },
     { id: "jellyfish", cat: "animals", icon: "\uD83E\uDEBC", label: "Jellyfish", rx: /\b(jellyfish)\b/ },
-    { id: "crab", cat: "animals", icon: "\uD83E\uDD80", label: "Beach Crab", rx: /\b(crab|lobster)\b/ },
-    { id: "bird", cat: "animals", icon: "\uD83D\uDC26", label: "Songbird", rx: /\b(songbird|parrot|eagle|hawk|bird)\b/ },
-    { id: "owl", cat: "animals", icon: "\uD83E\uDD89", label: "Wise Owl (Pueo)", rx: /\b(owl|pueo)\b/ },
-    { id: "duck", cat: "animals", icon: "\uD83E\uDD86", label: "Duckling", rx: /\b(duck|duckling|goose|swan)\b/ },
-    { id: "penguin", cat: "animals", icon: "\uD83D\uDC27", label: "Penguin", rx: /\b(penguin)\b/ },
-    { id: "flamingo", cat: "animals", icon: "\uD83E\uDDA9", label: "Flamingo", rx: /\b(flamingo)\b/ },
+    { id: "crab", cat: "animals", icon: "\uD83E\uDD80", label: "Beach Crab", rx: /\b(crabs?|lobsters?)\b/ },
+    { id: "bird", cat: "animals", icon: "\uD83D\uDC26", label: "Songbird", rx: /\b(songbirds?|parrots?|eagles?|hawks?|birds?)\b/ },
+    { id: "owl", cat: "animals", icon: "\uD83E\uDD89", label: "Wise Owl (Pueo)", rx: /\b(owls?|pueo)\b/ },
+    { id: "duck", cat: "animals", icon: "\uD83E\uDD86", label: "Duckling", rx: /\b(ducks?|ducklings?|goose|geese|swans?)\b/ },
+    { id: "penguin", cat: "animals", icon: "\uD83D\uDC27", label: "Penguin", rx: /\b(penguins?)\b/ },
+    { id: "flamingo", cat: "animals", icon: "\uD83E\uDDA9", label: "Flamingo", rx: /\b(flamingos?|flamingoes)\b/ },
 
     // 2. Vehicles & Machines
-    { id: "car", cat: "vehicles", icon: "\uD83D\uDE97", label: "Racecar / Car", rx: /\b(race\s*car|sports\s*car|car|taxi)\b/ },
-    { id: "monster_truck", cat: "vehicles", icon: "\uD83D\uDEFB", label: "Monster Truck", rx: /\b(monster\s*truck|pickup\s*truck|dump\s*truck|truck)\b/ },
-    { id: "fire_truck", cat: "vehicles", icon: "\uD83D\uDE92", label: "Fire Truck", rx: /\b(fire\s*truck|fire\s*engine)\b/ },
-    { id: "police_car", cat: "vehicles", icon: "\uD83D\uDE93", label: "Police Car", rx: /\b(police\s*car|cop\s*car|ambulance)\b/ },
-    { id: "tractor", cat: "vehicles", icon: "\uD83D\uDE9C", label: "Farm Tractor", rx: /\b(tractor|bulldozer|excavator|digger)\b/ },
-    { id: "train", cat: "vehicles", icon: "\uD83D\uDE82", label: "Choo-Choo Train", rx: /\b(choo[\s-]*choo|locomotive|steam\s*train|train)\b/ },
-    { id: "bus", cat: "vehicles", icon: "\uD83D\uDE8C", label: "School Bus", rx: /\b(school\s*bus|bus|van)\b/ },
-    { id: "sailboat", cat: "vehicles", icon: "\u26F5", label: "Sailboat", rx: /\b(sailboat|boat|canoe|kayak|yacht)\b/ },
-    { id: "pirate_ship", cat: "vehicles", icon: "\uD83D\uDEA2", label: "Pirate Ship", rx: /\b(pirate\s*ship|galleon|ship)\b/ },
-    { id: "submarine", cat: "vehicles", icon: "\uD83D\uDEF3\uFE0F", label: "Submarine", rx: /\b(submarine|sub)\b/ },
-    { id: "airplane", cat: "vehicles", icon: "\u2708\uFE0F", label: "Airplane / Jet", rx: /\b(airplane|aeroplane|plane|jet)\b/ },
-    { id: "helicopter", cat: "vehicles", icon: "\uD83D\uDE81", label: "Helicopter", rx: /\b(helicopter|chopper)\b/ },
-    { id: "hot_air_balloon", cat: "vehicles", icon: "\uD83C\uDF88", label: "Hot Air Balloon", rx: /\b(hot\s*air\s*balloon)\b/ },
-    { id: "rocket", cat: "vehicles", icon: "\uD83D\uDE80", label: "Rocket Ship", rx: /\b(rocket\s*ship|spaceship|rocket)\b/ },
-    { id: "ufo", cat: "vehicles", icon: "\uD83D\uDEF8", label: "Flying Saucer", rx: /\b(ufo|flying\s*saucer|alien\s*ship)\b/ },
-    { id: "bicycle", cat: "vehicles", icon: "\uD83D\uDEB2", label: "Bicycle", rx: /\b(bicycle|bike|scooter|motorcycle)\b/ },
-    { id: "skateboard", cat: "vehicles", icon: "\uD83D\uDEF9", label: "Skateboard", rx: /\b(skateboard|surfboard)\b/ },
-    { id: "robot", cat: "vehicles", icon: "\uD83E\uDD16", label: "Friendly Robot", rx: /\b(robot|android|bot)\b/ },
-    { id: "minecraft", cat: "vehicles", icon: "\u26CF\uFE0F", label: "Blocky Voxel World & Pickaxe", rx: /^(?:please\s+)?(?:orbie\s+)?(?:can\s+you\s+)?(?:draw\s+|sketch\s+|trace\s+|make\s+|paint\s+)?(?:me\s+)?(?:a\s+|an\s+|the\s+)?(?:minecraft|voxel\s*world|block\s*world|diamond\s*pickaxe|pickaxe|creeper|blocky\s*hero)[.!?]*$/i },
+    { id: "car", cat: "vehicles", icon: "\uD83D\uDE97", label: "Racecar / Car", rx: /\b(race\s*cars?|sports\s*cars?|cars?|taxis?)\b/ },
+    { id: "monster_truck", cat: "vehicles", icon: "\uD83D\uDEFB", label: "Monster Truck", rx: /\b(monster\s*trucks?|pickup\s*trucks?|dump\s*trucks?|trucks?)\b/ },
+    { id: "fire_truck", cat: "vehicles", icon: "\uD83D\uDE92", label: "Fire Truck", rx: /\b(fire\s*trucks?|fire\s*engines?)\b/ },
+    { id: "police_car", cat: "vehicles", icon: "\uD83D\uDE93", label: "Police Car", rx: /\b(police\s*cars?|cop\s*cars?|ambulances?)\b/ },
+    { id: "tractor", cat: "vehicles", icon: "\uD83D\uDE9C", label: "Farm Tractor", rx: /\b(tractors?|bulldozers?|excavators?|diggers?)\b/ },
+    { id: "train", cat: "vehicles", icon: "\uD83D\uDE82", label: "Choo-Choo Train", rx: /\b(choo[\s-]*choo|locomotives?|steam\s*trains?|trains?)\b/ },
+    { id: "bus", cat: "vehicles", icon: "\uD83D\uDE8C", label: "School Bus", rx: /\b(school\s*bus(?:es)?|bus(?:es)?|vans?)\b/ },
+    { id: "sailboat", cat: "vehicles", icon: "\u26F5", label: "Sailboat", rx: /\b(sailboats?|boats?|canoes?|kayaks?|yachts?)\b/ },
+    { id: "pirate_ship", cat: "vehicles", icon: "\uD83D\uDEA2", label: "Pirate Ship", rx: /\b(pirate\s*ships?|galleons?|ships?)\b/ },
+    { id: "submarine", cat: "vehicles", icon: "\uD83D\uDEF3\uFE0F", label: "Submarine", rx: /\b(submarines?|subs?)\b/ },
+    { id: "airplane", cat: "vehicles", icon: "\u2708\uFE0F", label: "Airplane / Jet", rx: /\b(airplanes?|aeroplanes?|planes?|jets?)\b/ },
+    { id: "helicopter", cat: "vehicles", icon: "\uD83D\uDE81", label: "Helicopter", rx: /\b(helicopters?|choppers?)\b/ },
+    { id: "hot_air_balloon", cat: "vehicles", icon: "\uD83C\uDF88", label: "Hot Air Balloon", rx: /\b(hot\s*air\s*balloons?)\b/ },
+    { id: "rocket", cat: "vehicles", icon: "\uD83D\uDE80", label: "Rocket Ship", rx: /\b(rocket\s*ships?|spaceships?|rockets?)\b/ },
+    { id: "ufo", cat: "vehicles", icon: "\uD83D\uDEF8", label: "Flying Saucer", rx: /\b(ufos?|flying\s*saucers?|alien\s*ships?)\b/ },
+    { id: "bicycle", cat: "vehicles", icon: "\uD83D\uDEB2", label: "Bicycle", rx: /\b(bicycles?|bikes?|scooters?|motorcycles?)\b/ },
+    { id: "skateboard", cat: "vehicles", icon: "\uD83D\uDEF9", label: "Skateboard", rx: /\b(skateboards?|surfboards?)\b/ },
+    { id: "robot", cat: "vehicles", icon: "\uD83E\uDD16", label: "Friendly Robot", rx: /\b(robots?|androids?|bots?)\b/ },
+    { id: "minecraft", cat: "vehicles", icon: "\u26CF\uFE0F", label: "Blocky Voxel World", rx: /^(?:please\s+)?(?:orbie\s+)?(?:can\s+you\s+)?(?:draw\s+|sketch\s+|trace\s+|make\s+|paint\s+)?(?:me\s+)?(?:a\s+|an\s+|the\s+)?(?:minecraft|voxel\s*world|block\s*world|diamond\s*pickaxe|pickaxes?|creepers?|blocky\s*hero)[.!?]*$/i },
 
     // 3. Nature, Hawaiʻi, Space & Fantasy
-    { id: "palm_tree", cat: "nature", icon: "\uD83C\uDF34", label: "Island Palm Tree", rx: /\b(palm\s*tree|coconut\s*tree|island)\b/ },
-    { id: "christmas_tree", cat: "nature", icon: "\uD83C\uDF84", label: "Christmas Tree", rx: /\b(christmas\s*tree|xmas\s*tree|holiday\s*tree|pine\s*tree|evergreen)\b/ },
-    { id: "tree", cat: "nature", icon: "\uD83C\uDF33", label: "Apple Tree", rx: /\b(apple\s*tree|oak\s*tree|tree)\b/ },
-    { id: "volcano", cat: "nature", icon: "\uD83C\uDF0B", label: "Volcano", rx: /\b(volcano|lava)\b/ },
-    { id: "mountain", cat: "nature", icon: "\u26F0\uFE0F", label: "Mountains", rx: /\b(mountain|mountains)\b/ },
-    { id: "wave", cat: "nature", icon: "\uD83C\uDF0A", label: "Ocean Wave", rx: /\b(ocean\s*wave|tidal\s*wave|wave)\b/ },
-    { id: "flower", cat: "nature", icon: "\uD83C\uDF3A", label: "Hibiscus Flower", rx: /\b(hibiscus|sunflower|tulip|rose|daisy|flower)\b/ },
-    { id: "cactus", cat: "nature", icon: "\uD83C\uDF35", label: "Happy Cactus", rx: /\b(cactus)\b/ },
-    { id: "mushroom", cat: "nature", icon: "\uD83C\uDF44", label: "Storybook Mushroom", rx: /\b(mushroom|toadstool)\b/ },
-    { id: "leaf", cat: "nature", icon: "\uD83C\uDF43", label: "Forest Leaf", rx: /\b(leaf|clover)\b/ },
-    { id: "apple", cat: "nature", icon: "\uD83C\uDF4E", label: "Apple", rx: /\b(apple)\b/ },
-    { id: "banana", cat: "nature", icon: "\uD83C\uDF4C", label: "Banana", rx: /\b(banana)\b/ },
-    { id: "strawberry", cat: "nature", icon: "\uD83C\uDF53", label: "Strawberry", rx: /\b(strawberry|berry)\b/ },
-    { id: "pineapple", cat: "nature", icon: "\uD83C\uDF4D", label: "Pineapple", rx: /\b(pineapple)\b/ },
-    { id: "watermelon", cat: "nature", icon: "\uD83C\uDF49", label: "Watermelon", rx: /\b(watermelon)\b/ },
-    { id: "sun", cat: "nature", icon: "\u2600\uFE0F", label: "Bright Sun", rx: /\b(sun|sunshine)\b/ },
-    { id: "moon", cat: "nature", icon: "\uD83C\uDF19", label: "Crescent Moon", rx: /\b(crescent\s*moon|moon)\b/ },
-    { id: "planet", cat: "nature", icon: "\uD83E\uDE90", label: "Ringed Planet", rx: /\b(saturn|planet)\b/ },
-    { id: "shooting_star", cat: "nature", icon: "\uD83C\uDF20", label: "Shooting Star", rx: /\b(shooting\s*star|comet|meteor)\b/ },
-    { id: "rainbow", cat: "nature", icon: "\uD83C\uDF08", label: "Rainbow", rx: /\b(rainbow)\b/ },
-    { id: "cloud", cat: "nature", icon: "\u2601\uFE0F", label: "Fluffy Cloud", rx: /\b(cloud|rain\s*cloud)\b/ },
-    { id: "lightning", cat: "nature", icon: "\u26A1", label: "Lightning Bolt", rx: /\b(lightning\s*bolt|lightning|thunderbolt)\b/ },
-    { id: "snowflake", cat: "nature", icon: "\u2744\uFE0F", label: "Snowflake", rx: /\b(snowflake)\b/ },
-    { id: "snowman", cat: "nature", icon: "\u26C4", label: "Snowman", rx: /\b(snowman|frosty)\b/ },
-    { id: "house", cat: "nature", icon: "\uD83C\uDFE1", label: "Cozy Cottage", rx: /\b(house|home|cottage|cabin)\b/ },
-    { id: "castle", cat: "nature", icon: "\uD83C\uDFF0", label: "Royal Castle", rx: /\b(castle|palace|fortress)\b/ },
-    { id: "crown", cat: "nature", icon: "\uD83D\uDC51", label: "Royal Crown", rx: /\b(crown|tiara)\b/ },
-    { id: "magic_wand", cat: "nature", icon: "\uD83E\uDE84", label: "Magic Wand", rx: /\b(magic\s*wand|wand)\b/ },
-    { id: "treasure_chest", cat: "nature", icon: "\uD83E\uDDF0", label: "Treasure Chest", rx: /\b(treasure\s*chest|treasure)\b/ },
-    { id: "princess", cat: "nature", icon: "\uD83D\uDC78", label: "Princess", rx: /\b(princess|queen|fairy)\b/ },
-    { id: "mermaid", cat: "nature", icon: "\uD83E\uDDDC\u200D\u2640\uFE0F", label: "Mermaid", rx: /\b(mermaid)\b/ },
-    { id: "orbie", cat: "nature", icon: "\uD83D\uDD2E", label: "Orbie!", rx: /\b(orbie)\b/ },
+    { id: "palm_tree", cat: "nature", icon: "\uD83C\uDF34", label: "Island Palm Tree", rx: /\b(palm\s*trees?|coconut\s*trees?|islands?)\b/ },
+    { id: "christmas_tree", cat: "nature", icon: "\uD83C\uDF84", label: "Christmas Tree", rx: /\b(christmas\s*trees?|xmas\s*trees?|holiday\s*trees?|pine\s*trees?|evergreens?)\b/ },
+    { id: "tree", cat: "nature", icon: "\uD83C\uDF33", label: "Apple Tree", rx: /\b(apple\s*trees?|oak\s*trees?|trees?)\b/ },
+    { id: "volcano", cat: "nature", icon: "\uD83C\uDF0B", label: "Volcano", rx: /\b(volcano(?:es|s)?|lava)\b/ },
+    { id: "mountain", cat: "nature", icon: "\u26F0\uFE0F", label: "Mountains", rx: /\b(mountains?)\b/ },
+    { id: "wave", cat: "nature", icon: "\uD83C\uDF0A", label: "Ocean Wave", rx: /\b(ocean\s*waves?|tidal\s*waves?|waves?)\b/ },
+    { id: "flower", cat: "nature", icon: "\uD83C\uDF3A", label: "Hibiscus Flower", rx: /\b(hibiscus|sunflowers?|tulips?|roses?|daisy|daisies|flowers?)\b/ },
+    { id: "cactus", cat: "nature", icon: "\uD83C\uDF35", label: "Happy Cactus", rx: /\b(cactus|cacti)\b/ },
+    { id: "mushroom", cat: "nature", icon: "\uD83C\uDF44", label: "Storybook Mushroom", rx: /\b(mushrooms?|toadstools?)\b/ },
+    { id: "leaf", cat: "nature", icon: "\uD83C\uDF43", label: "Forest Leaf", rx: /\b(leaf|leaves|clovers?)\b/ },
+    { id: "apple", cat: "nature", icon: "\uD83C\uDF4E", label: "Apple", rx: /\b(apples?|oranges?|peaches?|pears?)\b/ },
+    { id: "banana", cat: "nature", icon: "\uD83C\uDF4C", label: "Banana", rx: /\b(bananas?)\b/ },
+    { id: "strawberry", cat: "nature", icon: "\uD83C\uDF53", label: "Strawberry", rx: /\b(strawberry|strawberries|berry|berries)\b/ },
+    { id: "pineapple", cat: "nature", icon: "\uD83C\uDF4D", label: "Pineapple", rx: /\b(pineapples?)\b/ },
+    { id: "watermelon", cat: "nature", icon: "\uD83C\uDF49", label: "Watermelon", rx: /\b(watermelons?)\b/ },
+    { id: "sun", cat: "nature", icon: "\u2600\uFE0F", label: "Bright Sun", rx: /\b(suns?|sunshine)\b/ },
+    { id: "moon", cat: "nature", icon: "\uD83C\uDF19", label: "Crescent Moon", rx: /\b(crescent\s*moons?|moons?)\b/ },
+    { id: "planet", cat: "nature", icon: "\uD83E\uDE90", label: "Ringed Planet", rx: /\b(saturn|planets?)\b/ },
+    { id: "shooting_star", cat: "nature", icon: "\uD83C\uDF20", label: "Shooting Star", rx: /\b(shooting\s*stars?|comets?|meteors?)\b/ },
+    { id: "rainbow", cat: "nature", icon: "\uD83C\uDF08", label: "Rainbow", rx: /\b(rainbows?)\b/ },
+    { id: "cloud", cat: "nature", icon: "\u2601\uFE0F", label: "Fluffy Cloud", rx: /\b(clouds?|rain\s*clouds?)\b/ },
+    { id: "lightning", cat: "nature", icon: "\u26A1", label: "Lightning Bolt", rx: /\b(lightning\s*bolts?|lightning|thunderbolts?)\b/ },
+    { id: "snowflake", cat: "nature", icon: "\u2744\uFE0F", label: "Snowflake", rx: /\b(snowflakes?)\b/ },
+    { id: "snowman", cat: "nature", icon: "\u26C4", label: "Snowman", rx: /\b(snowman|snowmen|frosty)\b/ },
+    { id: "house", cat: "nature", icon: "\uD83C\uDFE1", label: "Cozy Cottage", rx: /\b(houses?|homes?|cottages?|cabins?)\b/ },
+    { id: "castle", cat: "nature", icon: "\uD83C\uDFF0", label: "Royal Castle", rx: /\b(castles?|palaces?|fortress(?:es)?)\b/ },
+    { id: "crown", cat: "nature", icon: "\uD83D\uDC51", label: "Royal Crown", rx: /\b(crowns?|tiaras?)\b/ },
+    { id: "magic_wand", cat: "nature", icon: "\uD83E\uDE84", label: "Magic Wand", rx: /\b(magic\s*wands?|wands?)\b/ },
+    { id: "treasure_chest", cat: "nature", icon: "\uD83E\uDDF0", label: "Treasure Chest", rx: /\b(treasure\s*chests?|treasure)\b/ },
+    { id: "princess", cat: "nature", icon: "\uD83D\uDC78", label: "Princess", rx: /\b(princess(?:es)?|queens?|fairy|fairies)\b/ },
+    { id: "mermaid", cat: "nature", icon: "\uD83E\uDDDC\u200D\u2640\uFE0F", label: "Mermaid", rx: /\b(mermaids?)\b/ },
+    { id: "orbie", cat: "nature", icon: "\uD83D\uDD2E", label: "Orbie", rx: /\b(orbie)\b/ },
 
     // 4. Treats, Sports, Music & Shapes
-    { id: "cupcake", cat: "treats", icon: "\uD83E\uDDC1", label: "Cupcake", rx: /\b(cupcake|muffin)\b/ },
-    { id: "birthday_cake", cat: "treats", icon: "\uD83C\uDF82", label: "Birthday Cake", rx: /\b(birthday\s*cake|cake)\b/ },
-    { id: "ice_cream", cat: "treats", icon: "\uD83C\uDF66", label: "Ice Cream Cone", rx: /\b(ice\s*cream|popsicle)\b/ },
-    { id: "pizza", cat: "treats", icon: "\uD83C\uDF55", label: "Pizza Slice", rx: /\b(pizza)\b/ },
-    { id: "donut", cat: "treats", icon: "\uD83C\uDF69", label: "Sprinkle Donut", rx: /\b(donut|doughnut|cookie)\b/ },
-    { id: "balloon", cat: "treats", icon: "\uD83C\uDF88", label: "Party Balloon", rx: /\b(balloon)\b/ },
-    { id: "present", cat: "treats", icon: "\uD83C\uDF81", label: "Wrapped Gift", rx: /\b(present|gift\s*box|gift)\b/ },
-    { id: "guitar", cat: "treats", icon: "\uD83C\uDFB8", label: "Ukulele / Guitar", rx: /\b(ukulele|guitar|violin)\b/ },
-    { id: "music_note", cat: "treats", icon: "\uD83C\uDFB5", label: "Music Note", rx: /\b(music\s*note|musical\s*note)\b/ },
-    { id: "soccer_ball", cat: "treats", icon: "\u26BD", label: "Soccer Ball", rx: /\b(soccer\s*ball|soccer|football)\b/ },
-    { id: "basketball", cat: "treats", icon: "\uD83C\uDFC0", label: "Basketball", rx: /\b(basketball|baseball)\b/ },
-    { id: "book", cat: "treats", icon: "\uD83D\uDCD6", label: "Open Storybook", rx: /\b(storybook|open\s*book|book)\b/ },
+    { id: "cupcake", cat: "treats", icon: "\uD83E\uDDC1", label: "Cupcake", rx: /\b(cupcakes?|muffins?)\b/ },
+    { id: "birthday_cake", cat: "treats", icon: "\uD83C\uDF82", label: "Birthday Cake", rx: /\b(birthday\s*cakes?|cakes?)\b/ },
+    { id: "ice_cream", cat: "treats", icon: "\uD83C\uDF66", label: "Ice Cream Cone", rx: /\b(ice\s*creams?|popsicles?)\b/ },
+    { id: "pizza", cat: "treats", icon: "\uD83C\uDF55", label: "Pizza Slice", rx: /\b(pizzas?)\b/ },
+    { id: "donut", cat: "treats", icon: "\uD83C\uDF69", label: "Sprinkle Donut", rx: /\b(donuts?|doughnuts?|cookies?)\b/ },
+    { id: "balloon", cat: "treats", icon: "\uD83C\uDF88", label: "Party Balloon", rx: /\b(balloons?)\b/ },
+    { id: "present", cat: "treats", icon: "\uD83C\uDF81", label: "Wrapped Gift", rx: /\b(presents?|gift\s*box(?:es)?|gifts?)\b/ },
+    { id: "guitar", cat: "treats", icon: "\uD83C\uDFB8", label: "Ukulele / Guitar", rx: /\b(ukuleles?|guitars?|violins?)\b/ },
+    { id: "music_note", cat: "treats", icon: "\uD83C\uDFB5", label: "Music Note", rx: /\b(music\s*notes?|musical\s*notes?)\b/ },
+    { id: "soccer_ball", cat: "treats", icon: "\u26BD", label: "Soccer Ball", rx: /\b(soccer\s*balls?|soccer|footballs?)\b/ },
+    { id: "basketball", cat: "treats", icon: "\uD83C\uDFC0", label: "Basketball", rx: /\b(basketballs?|baseballs?)\b/ },
+    { id: "book", cat: "treats", icon: "\uD83D\uDCD6", label: "Open Storybook", rx: /\b(storybooks?|open\s*books?|books?)\b/ },
     { id: "glasses", cat: "treats", icon: "\uD83D\uDC53", label: "Cool Glasses", rx: /\b(sunglasses|eyeglasses|glasses)\b/ },
-    { id: "star", cat: "treats", icon: "\u2B50", label: "Star", rx: /\b(star)\b/ },
-    { id: "heart", cat: "treats", icon: "\u2764\uFE0F", label: "Heart", rx: /\b(heart)\b/ },
-    { id: "happy", cat: "treats", icon: "\uD83D\uDE42", label: "Happy Face", rx: /\b(happy\s*face|smiley|smile)\b/ },
-    { id: "diamond", cat: "treats", icon: "\uD83D\uDC8E", label: "Diamond Gem", rx: /\b(diamond|gem|jewel)\b/ },
-    { id: "triangle", cat: "treats", icon: "\uD83D\uDD3A", label: "Triangle", rx: /\b(triangle)\b/ },
-    { id: "hexagon", cat: "treats", icon: "\u2B21", label: "Hexagon", rx: /\b(hexagon|octagon|pentagon)\b/ },
-    { id: "circle", cat: "treats", icon: "\u25EF", label: "Circle", rx: /\b(circle|oval)\b/ },
-    { id: "rect", cat: "treats", icon: "\u25FB\uFE0F", label: "Square / Box", rx: /\b(square|rectangle|box)\b/ },
-    { id: "bubble", cat: "treats", icon: "\uD83D\uDCAC", label: "Comic Bubble", rx: /\b(speech\s*bubble|comic\s*bubble|bubble)\b/ }
+    { id: "star", cat: "treats", icon: "\u2B50", label: "Star", rx: /\b(stars?)\b/ },
+    { id: "heart", cat: "treats", icon: "\u2764\uFE0F", label: "Heart", rx: /\b(hearts?)\b/ },
+    { id: "happy", cat: "treats", icon: "\uD83D\uDE42", label: "Happy Face", rx: /\b(happy\s*faces?|smileys?|smiles?)\b/ },
+    { id: "diamond", cat: "treats", icon: "\uD83D\uDC8E", label: "Diamond Gem", rx: /\b(diamonds?|gems?|jewels?)\b/ },
+    { id: "triangle", cat: "treats", icon: "\uD83D\uDD3A", label: "Triangle", rx: /\b(triangles?)\b/ },
+    { id: "hexagon", cat: "treats", icon: "\u2B21", label: "Hexagon", rx: /\b(hexagons?|octagons?|pentagons?)\b/ },
+    { id: "circle", cat: "treats", icon: "\u25EF", label: "Circle", rx: /\b(circles?|ovals?)\b/ },
+    { id: "rect", cat: "treats", icon: "\u25FB\uFE0F", label: "Square / Box", rx: /\b(squares?|rectangles?|box(?:es)?)\b/ },
+    { id: "bubble", cat: "treats", icon: "\uD83D\uDCAC", label: "Comic Bubble", rx: /\b(speech\s*bubbles?|comic\s*bubbles?|bubbles?)\b/ }
   ];
 
   // Add Letters A-Z & Numbers 0-20 dynamically to catalog!
@@ -47420,6 +48294,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   let magGesture = null;
 
   paintCanvas.addEventListener("pointerdown", function (e) {
+    verifyAndRecoverFreeDrawCanvases();
+    if (typeof closeUnifiedColorWheelTool === "function" && fdState.unifiedPickerOpen) {
+      closeUnifiedColorWheelTool();
+    }
     closeFdPopovers();
     if (orientChooserEl && !orientChooserEl.classList.contains("hidden")) {
       orientChooserEl.classList.add("hidden");
@@ -47523,11 +48401,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         zoomFromBrassGlassClick(clickPt.x, clickPt.y, evRef);
       }
     }
+    const didDraw = Boolean(fdState.drawing);
     if (fdState.drawing && fdState.activeShape) {
       fdState.shapeStartPt = null;
       fdState.shapePreviewSnap = null;
     }
     fdState.drawing = false;
+    if (didDraw) {
+      snapshotCpuPaintBackup(true);
+    }
     if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
   }
   paintCanvas.addEventListener("pointerup", endStroke);
@@ -47663,9 +48545,355 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   });
 
+  function hitTestPaletteThumbPicker(cx, cy) {
+    return Math.hypot(cx - 156, cy - 144) <= 22;
+  }
+
+  // =========================================================================
+  // UNIFIED MULTICOLOR CIRCLE + SCREEN-WIDE MOVABLE PICKER CIRCLE TOOL
+  // (Tapping the thumb-hole circle on the palette opens a multicolor circle
+  //  with a movable picker ring that picks inside the circle AND can leave
+  //  that circle to pick a color from ANYWHERE on the screen!)
+  // =========================================================================
+  const unifiedWheelPopupEl = document.getElementById("fdUnifiedColorWheelPopup");
+  const unifiedWheelCv = document.getElementById("fdUnifiedWheelCanvas");
+  const unifiedWheelCtx = unifiedWheelCv ? unifiedWheelCv.getContext("2d", { willReadFrequently: true }) : null;
+  const unifiedWheelCloseBtn = document.getElementById("fdUnifiedWheelCloseBtn");
+  const movablePickerEl = document.getElementById("fdMovablePickerCircle");
+  let unifiedWheelPainted = false;
+
+  function rgbToHexStr(r, g, b) {
+    return "#" + [r, g, b].map(function (v) {
+      const c = Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
+      return ("0" + c.toString(16)).slice(-2);
+    }).join("");
+  }
+
+  function hslToRgbTuple(hDeg, sPct, lPct) {
+    const h = (((hDeg % 360) + 360) % 360) / 360;
+    const s = Math.max(0, Math.min(1, sPct));
+    const l = Math.max(0, Math.min(1, lPct));
+    if (s === 0) {
+      const v = Math.round(l * 255);
+      return [v, v, v];
+    }
+    function hue2rgb(p, q, t) {
+      let tt = t;
+      if (tt < 0) tt += 1;
+      if (tt > 1) tt -= 1;
+      if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+      if (tt < 1 / 2) return q;
+      if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+      return p;
+    }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    return [
+      Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+      Math.round(hue2rgb(p, q, h) * 255),
+      Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+    ];
+  }
+
+  function ensureUnifiedMulticolorWheelPainted() {
+    if (unifiedWheelPainted || !unifiedWheelCv || !unifiedWheelCtx) return;
+    const W = unifiedWheelCv.width, H = unifiedWheelCv.height;
+    const cx = W * 0.5, cy = H * 0.5, maxR = W * 0.5;
+    const img = unifiedWheelCtx.createImageData(W, H);
+    const d = img.data;
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = x + 0.5 - cx;
+        const dy = y + 0.5 - cy;
+        const dist = Math.hypot(dx, dy);
+        const idx = (y * W + x) * 4;
+        if (dist > maxR) {
+          d[idx + 3] = 0;
+          continue;
+        }
+        const rn = dist / maxR; // 0 (center white) -> 0.58 (pure vivid rainbow) -> 1.0 (rich dark shade)
+        const hue = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+        let sat, light;
+        if (rn <= 0.14) {
+          sat = (rn / 0.14) * 0.25;
+          light = 1.0 - (rn / 0.14) * 0.08;
+        } else if (rn <= 0.68) {
+          const u = (rn - 0.14) / 0.54;
+          sat = 0.25 + u * 0.75;
+          light = 0.92 - u * 0.42;
+        } else {
+          const u = (rn - 0.68) / 0.32;
+          sat = 1.0 - u * 0.12;
+          light = 0.50 - u * 0.34;
+        }
+        const rgb = hslToRgbTuple(hue, sat, light);
+        d[idx] = rgb[0];
+        d[idx + 1] = rgb[1];
+        d[idx + 2] = rgb[2];
+        d[idx + 3] = dist > maxR - 1.2 ? Math.round(Math.max(0, (maxR - dist) / 1.2) * 255) : 255;
+      }
+    }
+    unifiedWheelCtx.putImageData(img, 0, 0);
+    unifiedWheelPainted = true;
+  }
+
+  function getLogicalModalSize() {
+    const cw = modal.clientWidth;
+    const ch = modal.clientHeight;
+    if (cw > 120 && ch > 120) return { w: cw, h: ch };
+    return getLogicalBoardSize();
+  }
+
+  function syncMovablePickerSwatchUI(hexCol, isOutsideWheel) {
+    if (!movablePickerEl) return;
+    movablePickerEl.style.setProperty("--picked-col", hexCol || fdState.color || "#e63946");
+    movablePickerEl.classList.toggle("is-outside-wheel", Boolean(isOutsideWheel));
+    if (unifiedWheelPopupEl) {
+      unifiedWheelPopupEl.classList.toggle("is-sampling-outside", Boolean(isOutsideWheel));
+    }
+  }
+
+  function positionMovablePickerAtModalXY(mx, my) {
+    if (!movablePickerEl) return;
+    const msz = getLogicalModalSize();
+    const clampedX = Art.clamp(mx, 8, Math.max(24, msz.w - 8));
+    const clampedY = Art.clamp(my, 8, Math.max(24, msz.h - 8));
+    movablePickerEl.style.left = clampedX.toFixed(1) + "px";
+    movablePickerEl.style.top = clampedY.toFixed(1) + "px";
+    movablePickerEl.classList.toggle("is-near-top", clampedY < 60);
+    fdState.pickerModalX = clampedX;
+    fdState.pickerModalY = clampedY;
+  }
+
+  function getWheelPopupCenterInModal() {
+    if (!unifiedWheelPopupEl) return { cx: 200, cy: 160, r: 84 };
+    const left = unifiedWheelPopupEl.offsetLeft;
+    const top = unifiedWheelPopupEl.offsetTop;
+    const w = unifiedWheelPopupEl.offsetWidth || 184;
+    const h = unifiedWheelPopupEl.offsetHeight || 184;
+    return {
+      cx: left + w * 0.5,
+      cy: top + h * 0.5,
+      r: Math.max(40, (w - 12) * 0.5)
+    };
+  }
+
+  function sampleCanvasAtClientEvent(ev, targetCv, targetCtx) {
+    if (!targetCv || !targetCtx || targetCv.offsetParent === null) return null;
+    const loc = (desk && typeof desk.pointerInElement === "function")
+      ? desk.pointerInElement(ev, targetCv)
+      : (function () {
+          const r = targetCv.getBoundingClientRect();
+          return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+        })();
+    if (loc.x < 0 || loc.y < 0 || loc.x > loc.w || loc.y > loc.h) return null;
+    const px = Art.clamp(Math.floor((loc.x / Math.max(1, loc.w)) * targetCv.width), 0, targetCv.width - 1);
+    const py = Art.clamp(Math.floor((loc.y / Math.max(1, loc.h)) * targetCv.height), 0, targetCv.height - 1);
+    try {
+      const d = targetCtx.getImageData(px, py, 1, 1).data;
+      if (d[3] > 28) return rgbToHexStr(d[0], d[1], d[2]);
+    } catch (_e) {}
+    return null;
+  }
+
+  function parseCssRgbToHex(cssStr) {
+    const m = String(cssStr || "").match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?/i);
+    if (!m) return null;
+    if (m[4] !== undefined && parseFloat(m[4]) < 0.15) return null;
+    return rgbToHexStr(Number(m[1]), Number(m[2]), Number(m[3]));
+  }
+
+  function sampleUnifiedColorAtClient(ev, playSound) {
+    ensureUnifiedMulticolorWheelPainted();
+    const mLoc = (desk && typeof desk.pointerInElement === "function")
+      ? desk.pointerInElement(ev, modal)
+      : (function () {
+          const r = modal.getBoundingClientRect();
+          return { x: ev.clientX - r.left, y: ev.clientY - r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+        })();
+    positionMovablePickerAtModalXY(mLoc.x, mLoc.y);
+
+    const wc = getWheelPopupCenterInModal();
+    const distFromWheel = Math.hypot(mLoc.x - wc.cx, mLoc.y - wc.cy);
+    const insideWheel = distFromWheel <= wc.r;
+
+    let pickedHex = null;
+    if (insideWheel && unifiedWheelCv && unifiedWheelCtx) {
+      const nx = ((mLoc.x - (wc.cx - wc.r)) / (wc.r * 2)) * unifiedWheelCv.width;
+      const ny = ((mLoc.y - (wc.cy - wc.r)) / (wc.r * 2)) * unifiedWheelCv.height;
+      const px = Art.clamp(Math.floor(nx), 0, unifiedWheelCv.width - 1);
+      const py = Art.clamp(Math.floor(ny), 0, unifiedWheelCv.height - 1);
+      const d = unifiedWheelCtx.getImageData(px, py, 1, 1).data;
+      if (d[3] > 20) pickedHex = rgbToHexStr(d[0], d[1], d[2]);
+    } else {
+      // Picker left the multicolor circle — sample ANYWHERE on the screen!
+      pickedHex =
+        sampleCanvasAtClientEvent(ev, paletteCanvas, paletteCtx) ||
+        sampleCanvasAtClientEvent(ev, jarCanvas, jarCtx) ||
+        sampleCanvasAtClientEvent(ev, pencilSizeCanvas, pencilSizeCtx) ||
+        sampleCanvasAtClientEvent(ev, lineCanvas, lineCtx) ||
+        sampleCanvasAtClientEvent(ev, paintCanvas, paintCtx) ||
+        sampleCanvasAtClientEvent(ev, bgCanvas, bgCtx);
+
+      if (!pickedHex) {
+        try {
+          const prevPe = movablePickerEl ? movablePickerEl.style.pointerEvents : "";
+          const prevWhPe = unifiedWheelPopupEl ? unifiedWheelPopupEl.style.pointerEvents : "";
+          if (movablePickerEl) movablePickerEl.style.pointerEvents = "none";
+          if (unifiedWheelPopupEl) unifiedWheelPopupEl.style.pointerEvents = "none";
+          let el = document.elementFromPoint(ev.clientX, ev.clientY);
+          if (movablePickerEl) movablePickerEl.style.pointerEvents = prevPe;
+          if (unifiedWheelPopupEl) unifiedWheelPopupEl.style.pointerEvents = prevWhPe;
+          if (el && el.tagName === "CANVAS") {
+            const topCvCtx = el.getContext && el.getContext("2d");
+            const cvHex = sampleCanvasAtClientEvent(ev, el, topCvCtx);
+            if (cvHex) pickedHex = cvHex;
+          }
+          let depth = 0;
+          while (!pickedHex && el && depth < 7) {
+            const cs = window.getComputedStyle(el);
+            const bgHex = parseCssRgbToHex(cs && cs.backgroundColor);
+            if (bgHex) { pickedHex = bgHex; break; }
+            el = el.parentElement;
+            depth++;
+          }
+        } catch (_elErr) {}
+      }
+    }
+
+    if (pickedHex) {
+      fdState.color = pickedHex;
+      fdState.activeSticker = null;
+      if (fdState.tool === "eraser" || fdState.tool === "eyedropper") {
+        fdState.tool = "crayon";
+      }
+      syncMovablePickerSwatchUI(pickedHex, !insideWheel);
+      renderSculptedWoodenPalette();
+      renderSculptedMacheJar();
+      renderSculptedPencilSizeBar();
+      if (playSound) desk.playSoftPaperRustle();
+    } else {
+      syncMovablePickerSwatchUI(fdState.color, !insideWheel);
+    }
+    return { insideWheel: insideWheel, hex: pickedHex };
+  }
+
+  function closeUnifiedColorWheelTool() {
+    fdState.unifiedPickerOpen = false;
+    if (unifiedWheelPopupEl) {
+      unifiedWheelPopupEl.classList.add("hidden");
+      unifiedWheelPopupEl.classList.remove("is-sampling-outside");
+    }
+    if (movablePickerEl) {
+      movablePickerEl.classList.add("hidden");
+      movablePickerEl.classList.remove("is-dragging", "is-outside-wheel", "is-near-top");
+    }
+    renderSculptedWoodenPalette();
+  }
+
+  function openUnifiedColorWheelTool() {
+    if (!unifiedWheelPopupEl || !movablePickerEl) return;
+    ensureUnifiedMulticolorWheelPainted();
+    fdState.unifiedPickerOpen = true;
+    const msz = getLogicalModalSize();
+    const wheelSize = 184;
+    let leftPx = Math.round(msz.w - wheelSize - 30);
+    let topPx = Math.round(msz.h - wheelSize - 24);
+    if (paletteCardEl && !paletteCardEl.classList.contains("hidden")) {
+      const boardTopInModal = boardWrap.offsetTop || 46;
+      const boardLeftInModal = boardWrap.offsetLeft || 6;
+      const pLeft = boardLeftInModal + paletteCardEl.offsetLeft;
+      const pTop = boardTopInModal + paletteCardEl.offsetTop;
+      leftPx = Art.clamp(pLeft - wheelSize + 44, 14, Math.max(14, msz.w - wheelSize - 14));
+      topPx = Art.clamp(pTop - 24, 48, Math.max(48, msz.h - wheelSize - 12));
+    }
+    unifiedWheelPopupEl.style.left = leftPx + "px";
+    unifiedWheelPopupEl.style.top = topPx + "px";
+    unifiedWheelPopupEl.classList.remove("hidden", "is-sampling-outside");
+    movablePickerEl.classList.remove("hidden", "is-outside-wheel");
+    positionMovablePickerAtModalXY(leftPx + wheelSize * 0.62, topPx + wheelSize * 0.38);
+    syncMovablePickerSwatchUI(fdState.color || "#e63946", false);
+    renderSculptedWoodenPalette();
+    desk.playSoftPaperRustle();
+  }
+
+  function toggleUnifiedColorWheelTool() {
+    if (fdState.unifiedPickerOpen) closeUnifiedColorWheelTool();
+    else openUnifiedColorWheelTool();
+  }
+
+  if (unifiedWheelCloseBtn) {
+    unifiedWheelCloseBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeUnifiedColorWheelTool();
+    });
+  }
+
+  (function bindUnifiedColorPickerDrag() {
+    let draggingPicker = false;
+    let activePid = null;
+    let lastInsideWheel = true;
+
+    function startDrag(e, captureTarget) {
+      if (!fdState.unifiedPickerOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      draggingPicker = true;
+      activePid = e.pointerId;
+      if (movablePickerEl) movablePickerEl.classList.add("is-dragging");
+      try { captureTarget.setPointerCapture(e.pointerId); } catch (_err) {}
+      const res = sampleUnifiedColorAtClient(e, false);
+      lastInsideWheel = res.insideWheel;
+    }
+
+    function moveDrag(e) {
+      if (!draggingPicker || (activePid !== null && e.pointerId !== activePid)) return;
+      e.preventDefault();
+      const res = sampleUnifiedColorAtClient(e, false);
+      lastInsideWheel = res.insideWheel;
+    }
+
+    function endDrag(e) {
+      if (!draggingPicker || (activePid !== null && e && e.pointerId !== undefined && e.pointerId !== activePid)) return;
+      draggingPicker = false;
+      activePid = null;
+      if (movablePickerEl) movablePickerEl.classList.remove("is-dragging");
+      if (e && e.type !== "pointercancel") {
+        const res = sampleUnifiedColorAtClient(e, true);
+        lastInsideWheel = res.insideWheel;
+      }
+      // If the child dragged the picker circle OUTSIDE the multicolor wheel to sample a color off the screen,
+      // lock in that screen color and tuck the wheel away automatically so they can draw right away!
+      if (!lastInsideWheel) {
+        closeUnifiedColorWheelTool();
+      } else if (unifiedWheelPopupEl) {
+        unifiedWheelPopupEl.classList.remove("is-sampling-outside");
+      }
+    }
+
+    if (unifiedWheelCv) {
+      unifiedWheelCv.addEventListener("pointerdown", function (e) { startDrag(e, unifiedWheelCv); });
+      unifiedWheelCv.addEventListener("pointermove", moveDrag);
+      unifiedWheelCv.addEventListener("pointerup", endDrag);
+      unifiedWheelCv.addEventListener("pointercancel", endDrag);
+    }
+    if (movablePickerEl) {
+      movablePickerEl.addEventListener("pointerdown", function (e) { startDrag(e, movablePickerEl); });
+      movablePickerEl.addEventListener("pointermove", moveDrag);
+      movablePickerEl.addEventListener("pointerup", endDrag);
+      movablePickerEl.addEventListener("pointercancel", endDrag);
+    }
+  })();
+
   bindSculptedPropInteraction(paletteCardEl, paletteCanvas, function (cx, cy) {
+    if (hitTestPaletteThumbPicker(cx, cy)) {
+      toggleUnifiedColorWheelTool();
+      return;
+    }
     const pickedHex = hitTestPaletteDab(cx, cy);
     if (pickedHex) {
+      if (fdState.unifiedPickerOpen) closeUnifiedColorWheelTool();
       setActiveColor(pickedHex);
     }
   });
@@ -47789,7 +49017,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.customBgHex = null;
     fdState.bg = bgSelect.value;
     renderBackgroundLayer();
-    renderTemplateLayer();
+    if (fdState.template && fdState.template !== "none") {
+      renderTemplateLayer();
+    }
   });
 
   document.getElementById("fdUndoBtn").addEventListener("click", restoreUndoSnapshot);
@@ -47797,6 +49027,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function performUndoableClearAll(alsoClearLines) {
     pushUndoSnapshot();
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    snapshotCpuPaintBackup(false);
     if (fdState.customBgHex) {
       fdState.customBgHex = null;
       renderBackgroundLayer();
@@ -47805,20 +49036,228 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       fdState.template = "none";
       if (templateSelect) templateSelect.value = "none";
       lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+      snapshotCpuLineBackup(false);
     }
     if (!pendingBookReturnCallback) {
       fdState.isPageDirty = false;
     }
     syncOrientLockBadgeUI();
+    syncKidUndoRedoButtonsUI();
     desk.playSoftPaperRustle();
   }
 
-  document.getElementById("fdClearBtn").addEventListener("click", function () {
-    resetZoomFullPage();
-    performUndoableClearAll(false);
-  });
+  // === v98: IndexedDB Paintings & Coloring Pages Folder Store (`KidsDeskPaintFolderDB`) ===
+  const kdPaintFolderStore = (function () {
+    const DB_NAME = "KidsDeskPaintFolderDB";
+    const DB_VER = 1;
+    let dbPromise = null;
+    const memFallback = { paintings: [], coloring_pages: [] };
 
-  document.getElementById("fdSaveBtn").addEventListener("click", function () {
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise(function (resolve) {
+        if (typeof indexedDB === "undefined") { resolve(null); return; }
+        try {
+          const req = indexedDB.open(DB_NAME, DB_VER);
+          req.onupgradeneeded = function (ev) {
+            const db = ev.target.result;
+            if (!db.objectStoreNames.contains("paintings")) {
+              db.createObjectStore("paintings", { keyPath: "id" });
+            }
+            if (!db.objectStoreNames.contains("coloring_pages")) {
+              db.createObjectStore("coloring_pages", { keyPath: "id" });
+            }
+          };
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { resolve(null); };
+        } catch (_e) {
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    function notifyFolderChanged() {
+      try { window.dispatchEvent(new CustomEvent("kd-paint-folder-updated")); } catch (_e) {}
+    }
+
+    function listStore(storeName) {
+      return openDB().then(function (db) {
+        if (!db) {
+          return memFallback[storeName].slice().sort(function (a, b) {
+            return Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0);
+          });
+        }
+        return new Promise(function (resolve) {
+          try {
+            const tx = db.transaction(storeName, "readonly");
+            const st = tx.objectStore(storeName);
+            const req = st.getAll();
+            req.onsuccess = function () {
+              const arr = Array.isArray(req.result) ? req.result : [];
+              arr.sort(function (a, b) {
+                return Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0);
+              });
+              resolve(arr);
+            };
+            req.onerror = function () { resolve([]); };
+          } catch (_e) {
+            resolve([]);
+          }
+        });
+      });
+    }
+
+    function putStore(storeName, item, quiet) {
+      return openDB().then(function (db) {
+        if (!db) {
+          const arr = memFallback[storeName];
+          const idx = arr.findIndex(function (x) { return x.id === item.id; });
+          if (idx >= 0) arr[idx] = item;
+          else arr.push(item);
+          if (!quiet) notifyFolderChanged();
+          return item;
+        }
+        return new Promise(function (resolve) {
+          try {
+            const tx = db.transaction(storeName, "readwrite");
+            tx.objectStore(storeName).put(item);
+            tx.oncomplete = function () {
+              if (!quiet) notifyFolderChanged();
+              resolve(item);
+            };
+            tx.onerror = function () { resolve(item); };
+          } catch (_e) {
+            resolve(item);
+          }
+        });
+      });
+    }
+
+    function deleteStore(storeName, id) {
+      return openDB().then(function (db) {
+        if (!db) {
+          memFallback[storeName] = memFallback[storeName].filter(function (x) { return x.id !== id; });
+          notifyFolderChanged();
+          return true;
+        }
+        return new Promise(function (resolve) {
+          try {
+            const tx = db.transaction(storeName, "readwrite");
+            tx.objectStore(storeName).delete(id);
+            tx.oncomplete = function () {
+              notifyFolderChanged();
+              resolve(true);
+            };
+            tx.onerror = function () { resolve(false); };
+          } catch (_e) {
+            resolve(false);
+          }
+        });
+      });
+    }
+
+    function makeThumbFromSource(sourceElOrUrl, isBwSheet) {
+      return new Promise(function (resolve) {
+        function renderFromEl(el) {
+          const c = document.createElement("canvas");
+          c.width = 440;
+          c.height = 248;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, c.width, c.height);
+          const sw = Math.max(1, el.naturalWidth || el.width || c.width);
+          const sh = Math.max(1, el.naturalHeight || el.height || c.height);
+          const sc = Math.min(c.width / sw, c.height / sh);
+          const dw = Math.round(sw * sc), dh = Math.round(sh * sc);
+          ctx.drawImage(el, Math.round((c.width - dw) * 0.5), Math.round((c.height - dh) * 0.5), dw, dh);
+          resolve(isBwSheet ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.86));
+        }
+        if (typeof sourceElOrUrl === "string") {
+          const im = new Image();
+          im.onload = function () { renderFromEl(im); };
+          im.onerror = function () { resolve(sourceElOrUrl); };
+          im.src = sourceElOrUrl;
+        } else if (sourceElOrUrl) {
+          renderFromEl(sourceElOrUrl);
+        } else {
+          resolve("");
+        }
+      });
+    }
+
+    return {
+      listPaintings: function () { return listStore("paintings"); },
+      listColoringPages: function () { return listStore("coloring_pages"); },
+      savePainting: function (rec) { return putStore("paintings", rec, false); },
+      deletePainting: function (id) { return deleteStore("paintings", id); },
+      saveColoringPage: function (opts) {
+        const o = opts || {};
+        const lineUrl = String(o.lineDataUrl || o.imageDataUrl || "");
+        if (!lineUrl) return Promise.resolve(null);
+        return makeThumbFromSource(lineUrl, true).then(function (thumbUrl) {
+          const item = {
+            id: o.id || ("cp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6)),
+            title: String(o.title || "Coloring Page").slice(0, 60),
+            lineDataUrl: lineUrl,
+            thumbDataUrl: thumbUrl || lineUrl,
+            source: o.source || "parent",
+            isUnread: Boolean(o.isUnread),
+            createdAt: o.createdAt || Date.now(),
+            updatedAt: Date.now()
+          };
+          return putStore("coloring_pages", item, false);
+        });
+      },
+      markAllColoringRead: function () {
+        return listStore("coloring_pages").then(function (items) {
+          const unread = items.filter(function (it) { return it && it.isUnread; });
+          if (!unread.length) return;
+          return Promise.all(unread.map(function (it) {
+            it.isUnread = false;
+            return putStore("coloring_pages", it, true);
+          })).then(notifyFolderChanged);
+        });
+      },
+      deleteColoringPage: function (id) { return deleteStore("coloring_pages", id); },
+      makeThumbFromSource: makeThumbFromSource
+    };
+  })();
+  window.KidsDeskPaintFolder = kdPaintFolderStore;
+
+  let activeSavedPaintingId = null;
+  let parentColoringMakerCallback = null;
+  let activeArtFolderTab = "paintings";
+  let saveToastTimer = null;
+
+  function shareOrDownloadDataUrl(dataUrl, filename) {
+    if (!dataUrl) return;
+    const cleanName = filename || "kidsDesk_art.png";
+    if (navigator.share && navigator.canShare && typeof fetch === "function") {
+      fetch(dataUrl).then(function (r) { return r.blob(); }).then(function (blob) {
+        const file = new File([blob], cleanName, { type: "image/png" });
+        if (navigator.canShare({ files: [file] })) {
+          return navigator.share({ files: [file], title: cleanName }).catch(function () {});
+        }
+        triggerAnchorDownload(dataUrl, cleanName);
+      }).catch(function () {
+        triggerAnchorDownload(dataUrl, cleanName);
+      });
+      return;
+    }
+    triggerAnchorDownload(dataUrl, cleanName);
+  }
+
+  function triggerAnchorDownload(dataUrl, filename) {
+    const link = document.createElement("a");
+    link.download = filename;
+    link.href = dataUrl;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  function buildCompositeCanvas() {
     const out = document.createElement("canvas");
     out.width = bgCanvas.width;
     out.height = bgCanvas.height;
@@ -47826,12 +49265,421 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     octx.drawImage(bgCanvas, 0, 0);
     octx.drawImage(paintCanvas, 0, 0);
     octx.drawImage(lineCanvas, 0, 0);
+    return out;
+  }
 
-    const link = document.createElement("a");
-    const heroName = (desk.state.profile.name || "kidsDesk").replace(/[^a-z0-9]/gi, "_");
-    link.download = heroName + "_artwork.png";
-    link.href = out.toDataURL("image/png");
-    link.click();
+  function saveCurrentPaintingToKidFolder() {
+    verifyAndRecoverFreeDrawCanvases();
+    const comp = buildCompositeCanvas();
+    const now = Date.now();
+    const id = activeSavedPaintingId || ("pt_" + now.toString(36) + "_" + Math.random().toString(36).slice(2, 6));
+    activeSavedPaintingId = id;
+    return kdPaintFolderStore.makeThumbFromSource(comp, false).then(function (thumbUrl) {
+      const rec = {
+        id: id,
+        title: (desk.state && desk.state.profile && desk.state.profile.name ? desk.state.profile.name : "My") + " Painting",
+        thumbDataUrl: thumbUrl,
+        compositeDataUrl: comp.toDataURL("image/png"),
+        paintDataUrl: paintCanvas.toDataURL("image/png"),
+        lineDataUrl: lineCanvas.toDataURL("image/png"),
+        bg: fdState.bg || "parchment",
+        customBgHex: fdState.customBgHex || null,
+        width: paintCanvas.width,
+        height: paintCanvas.height,
+        createdAt: now,
+        updatedAt: now
+      };
+      return kdPaintFolderStore.savePainting(rec).then(function () {
+        desk.playSoftPaperRustle();
+        const folderBtn = document.getElementById("fdFolderBtn");
+        if (folderBtn) {
+          folderBtn.classList.remove("fd-folder-pulse");
+          void folderBtn.offsetWidth;
+          folderBtn.classList.add("fd-folder-pulse");
+        }
+        const toast = document.getElementById("fdKidSaveToast");
+        const toastImg = document.getElementById("fdKidSaveToastImg");
+        if (toast && toastImg) {
+          toastImg.src = thumbUrl;
+          toast.classList.remove("hidden");
+          if (saveToastTimer) clearTimeout(saveToastTimer);
+          saveToastTimer = setTimeout(function () {
+            toast.classList.add("hidden");
+          }, 1950);
+        }
+        return rec;
+      });
+    });
+  }
+
+  function loadSavedPaintingIntoBoard(rec) {
+    if (!rec) return;
+    resetZoomFullPage();
+    pushUndoSnapshot();
+    activeSavedPaintingId = rec.id;
+    fdState.template = "none";
+    if (templateSelect) templateSelect.value = "none";
+    fdState.bg = rec.bg || "parchment";
+    if (bgSelect) bgSelect.value = fdState.bg;
+    fdState.customBgHex = rec.customBgHex || null;
+    renderBackgroundLayer();
+    if (fdState.customBgHex) {
+      bgCtx.fillStyle = fdState.customBgHex;
+      bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+    }
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+
+    let pendingLoads = 0;
+    function finishLayerLoad() {
+      pendingLoads--;
+      if (pendingLoads <= 0) {
+        fdState.hasUserPaintStrokes = true;
+        markPageDirty();
+        snapshotCpuPaintBackup(true);
+        snapshotCpuLineBackup(true);
+        syncKidUndoRedoButtonsUI();
+      }
+    }
+    if (rec.paintDataUrl) {
+      pendingLoads++;
+      const pIm = new Image();
+      pIm.onload = function () {
+        paintCtx.drawImage(pIm, 0, 0, paintCanvas.width, paintCanvas.height);
+        finishLayerLoad();
+      };
+      pIm.onerror = finishLayerLoad;
+      pIm.src = rec.paintDataUrl;
+    }
+    if (rec.lineDataUrl) {
+      pendingLoads++;
+      const lIm = new Image();
+      lIm.onload = function () {
+        lineCtx.drawImage(lIm, 0, 0, lineCanvas.width, lineCanvas.height);
+        finishLayerLoad();
+      };
+      lIm.onerror = finishLayerLoad;
+      lIm.src = rec.lineDataUrl;
+    }
+    if (pendingLoads === 0) finishLayerLoad();
+    desk.playSoftPaperRustle();
+  }
+
+  function loadColoringPageIntoBoard(item) {
+    if (!item || !item.lineDataUrl) return;
+    resetZoomFullPage();
+    pushUndoSnapshot();
+    activeSavedPaintingId = null;
+    fdState.template = "none";
+    if (templateSelect) templateSelect.value = "none";
+    fdState.bg = "white";
+    if (bgSelect) bgSelect.value = "white";
+    fdState.customBgHex = null;
+    renderBackgroundLayer();
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    snapshotCpuPaintBackup(false);
+    drawWhiteToTransparentInkOntoLineLayer(item.lineDataUrl);
+    if (fdState.tool === "eraser") setActiveTool("crayon");
+    markPageDirty();
+    syncKidUndoRedoButtonsUI();
+    desk.playSoftPaperRustle();
+  }
+
+  function syncFolderBadgeCounts() {
+    Promise.all([kdPaintFolderStore.listPaintings(), kdPaintFolderStore.listColoringPages()]).then(function (res) {
+      const paintings = res[0] || [];
+      const coloring = res[1] || [];
+      const pPill = document.getElementById("fdPaintingsCountPill");
+      const cPill = document.getElementById("fdColoringCountPill");
+      if (pPill) pPill.textContent = String(paintings.length);
+      if (cPill) cPill.textContent = String(coloring.length);
+      const unreadCount = coloring.filter(function (x) { return x && x.isUnread; }).length;
+      const badge = document.getElementById("fdFolderUnreadBadge");
+      if (badge) {
+        if (unreadCount > 0) {
+          badge.textContent = String(unreadCount);
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+    });
+  }
+
+  function renderArtFolderModalGrid() {
+    const grid = document.getElementById("fdArtFolderGrid");
+    const tabP = document.getElementById("fdTabPaintingsBtn");
+    const tabC = document.getElementById("fdTabColoringBtn");
+    if (!grid) return;
+    if (tabP) tabP.classList.toggle("active", activeArtFolderTab === "paintings");
+    if (tabC) tabC.classList.toggle("active", activeArtFolderTab === "coloring");
+
+    if (activeArtFolderTab === "coloring") {
+      kdPaintFolderStore.markAllColoringRead();
+    }
+
+    Promise.all([kdPaintFolderStore.listPaintings(), kdPaintFolderStore.listColoringPages()]).then(function (res) {
+      const paintings = res[0] || [];
+      const coloring = res[1] || [];
+      syncFolderBadgeCounts();
+      grid.innerHTML = "";
+
+      if (activeArtFolderTab === "paintings") {
+        // Tile 0: Fresh Blank Page (+) so non-reader kids can start a brand-new painting anytime!
+        const blankTile = document.createElement("div");
+        blankTile.className = "fd-art-tile fd-art-tile-new";
+        blankTile.setAttribute("role", "button");
+        blankTile.setAttribute("aria-label", "Start New Blank Painting");
+        blankTile.innerHTML =
+          '<svg width="58" height="58" viewBox="0 0 58 58" fill="none" aria-hidden="true">' +
+            '<circle cx="29" cy="29" r="25" fill="#dcfce7" stroke="#16a34a" stroke-width="3.2"/>' +
+            '<path d="M29 17V41M17 29H41" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>' +
+          '</svg>';
+        blankTile.addEventListener("click", function () {
+          activeSavedPaintingId = null;
+          resetZoomFullPage();
+          performUndoableClearAll(false);
+          closeArtFolderModal();
+        });
+        grid.appendChild(blankTile);
+
+        paintings.forEach(function (rec) {
+          const tile = document.createElement("div");
+          tile.className = "fd-art-tile" + (activeSavedPaintingId === rec.id ? " active-open" : "");
+          const img = document.createElement("img");
+          img.src = rec.thumbDataUrl || rec.compositeDataUrl || rec.paintDataUrl || "";
+          img.alt = rec.title || "Saved Painting";
+          tile.appendChild(img);
+
+          const actions = document.createElement("div");
+          actions.className = "fd-art-tile-actions";
+
+          const dlBtn = document.createElement("button");
+          dlBtn.type = "button";
+          dlBtn.className = "fd-art-mini-btn";
+          dlBtn.title = "Save or Share Picture";
+          dlBtn.innerHTML =
+            '<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M10 3V13M10 13L6 9M10 13L14 9M4 16.5H16" stroke="#1d4ed8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          dlBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            const heroName = ((desk.state && desk.state.profile && desk.state.profile.name) || "kidsDesk").replace(/[^a-z0-9]/gi, "_");
+            shareOrDownloadDataUrl(rec.compositeDataUrl || rec.thumbDataUrl, heroName + "_painting.png");
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "fd-art-mini-btn";
+          delBtn.title = "Delete Painting";
+          const trashSvg = '<svg width="17" height="17" viewBox="0 0 20 20" fill="none"><path d="M4.5 6H15.5M8 6V4.2H12V6M6.2 6L7 16.2H13L13.8 6" stroke="#b91c1c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+          delBtn.innerHTML = trashSvg;
+          let armDelete = false;
+          let armTimer = null;
+          delBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            if (!armDelete) {
+              armDelete = true;
+              delBtn.classList.add("confirm-del");
+              delBtn.textContent = "✔";
+              armTimer = setTimeout(function () {
+                armDelete = false;
+                delBtn.classList.remove("confirm-del");
+                delBtn.innerHTML = trashSvg;
+              }, 2500);
+              return;
+            }
+            if (armTimer) clearTimeout(armTimer);
+            if (activeSavedPaintingId === rec.id) activeSavedPaintingId = null;
+            kdPaintFolderStore.deletePainting(rec.id).then(renderArtFolderModalGrid);
+          });
+
+          actions.appendChild(dlBtn);
+          actions.appendChild(delBtn);
+          tile.appendChild(actions);
+
+          tile.addEventListener("click", function () {
+            loadSavedPaintingIntoBoard(rec);
+            closeArtFolderModal();
+          });
+          grid.appendChild(tile);
+        });
+      } else {
+        if (!coloring.length) {
+          const emptyBox = document.createElement("div");
+          emptyBox.style.cssText = "grid-column:1/-1;text-align:center;padding:34px 18px;color:#5c3d20;";
+          emptyBox.innerHTML =
+            '<div style="display:inline-flex;align-items:center;justify-content:center;width:82px;height:82px;border-radius:50%;background:#fef3c7;border:3px solid #d97706;margin-bottom:10px;">' +
+              '<svg width="44" height="44" viewBox="0 0 32 32" fill="none"><rect x="5" y="4" width="18" height="24" rx="3" fill="#fff" stroke="#78350f" stroke-width="2.2"/><path d="M14 9L15.6 12.4L19.3 12.9L16.6 15.5L17.3 19.2L14 17.4L10.7 19.2L11.4 15.5L8.7 12.9L12.4 12.4L14 9Z" stroke="#d97706" stroke-width="2"/></svg>' +
+            '</div>' +
+            '<div style="font-weight:900;font-size:1.02rem;color:#451a03;">Coloring Pages Folder</div>' +
+            '<div style="font-size:0.84rem;margin-top:4px;max-width:420px;margin-left:auto;margin-right:auto;">Mom or Dad can add &amp; make coloring pages in <strong>Parent Controls</strong> or send them straight from their paired phone!</div>';
+          grid.appendChild(emptyBox);
+          return;
+        }
+
+        coloring.forEach(function (item) {
+          const tile = document.createElement("div");
+          tile.className = "fd-art-tile";
+          const img = document.createElement("img");
+          img.src = item.thumbDataUrl || item.lineDataUrl;
+          img.alt = item.title || "Coloring Page";
+          tile.appendChild(img);
+
+          if (item.source === "remote") {
+            const star = document.createElement("span");
+            star.className = "fd-art-new-star";
+            star.textContent = "★";
+            tile.appendChild(star);
+          }
+
+          tile.addEventListener("click", function () {
+            loadColoringPageIntoBoard(item);
+            closeArtFolderModal();
+          });
+          grid.appendChild(tile);
+        });
+      }
+    });
+  }
+
+  function openArtFolderModal(initialTab) {
+    if (typeof closeUnifiedColorWheelTool === "function") closeUnifiedColorWheelTool();
+    closeFdPopovers();
+    if (initialTab === "paintings" || initialTab === "coloring") {
+      activeArtFolderTab = initialTab;
+    }
+    const fm = document.getElementById("fdArtFolderModal");
+    if (!fm) return;
+    fm.classList.remove("hidden");
+    renderArtFolderModalGrid();
+  }
+
+  function closeArtFolderModal() {
+    const fm = document.getElementById("fdArtFolderModal");
+    if (fm) fm.classList.add("hidden");
+  }
+
+  const fdFolderBtnEl = document.getElementById("fdFolderBtn");
+  if (fdFolderBtnEl) {
+    fdFolderBtnEl.addEventListener("click", function () {
+      const badge = document.getElementById("fdFolderUnreadBadge");
+      const hasUnreadColoring = Boolean(badge && !badge.classList.contains("hidden"));
+      openArtFolderModal(hasUnreadColoring ? "coloring" : activeArtFolderTab);
+    });
+  }
+  const fdCloseArtFolderBtnEl = document.getElementById("fdCloseArtFolderBtn");
+  if (fdCloseArtFolderBtnEl) fdCloseArtFolderBtnEl.addEventListener("click", closeArtFolderModal);
+  const fdArtFolderModalEl = document.getElementById("fdArtFolderModal");
+  if (fdArtFolderModalEl) {
+    fdArtFolderModalEl.addEventListener("click", function (ev) {
+      if (ev.target === fdArtFolderModalEl) closeArtFolderModal();
+    });
+  }
+  const fdTabPaintingsBtnEl = document.getElementById("fdTabPaintingsBtn");
+  if (fdTabPaintingsBtnEl) {
+    fdTabPaintingsBtnEl.addEventListener("click", function () {
+      activeArtFolderTab = "paintings";
+      renderArtFolderModalGrid();
+    });
+  }
+  const fdTabColoringBtnEl = document.getElementById("fdTabColoringBtn");
+  if (fdTabColoringBtnEl) {
+    fdTabColoringBtnEl.addEventListener("click", function () {
+      activeArtFolderTab = "coloring";
+      renderArtFolderModalGrid();
+    });
+  }
+  window.addEventListener("kd-paint-folder-updated", function () {
+    syncFolderBadgeCounts();
+    const fm = document.getElementById("fdArtFolderModal");
+    if (fm && !fm.classList.contains("hidden")) {
+      renderArtFolderModalGrid();
+    }
+  });
+  setTimeout(syncFolderBadgeCounts, 120);
+
+  function extractCurrentBoardAsColoringDataUrl() {
+    const W = lineCanvas.width, H = lineCanvas.height;
+    const tmp = document.createElement("canvas");
+    tmp.width = W;
+    tmp.height = H;
+    const tctx = tmp.getContext("2d");
+    tctx.fillStyle = "#ffffff";
+    tctx.fillRect(0, 0, W, H);
+    tctx.drawImage(paintCanvas, 0, 0, W, H);
+    tctx.drawImage(lineCanvas, 0, 0, W, H);
+    const imgD = tctx.getImageData(0, 0, W, H);
+    const d = imgD.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3] / 255;
+      const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * a + 255 * (1 - a);
+      const isLine = lum < 228;
+      const v = isLine ? 18 : 255;
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+      d[i + 3] = 255;
+    }
+    tctx.putImageData(imgD, 0, 0);
+    return tmp.toDataURL("image/png");
+  }
+
+  const fdSaveParentColoringBtnEl = document.getElementById("fdSaveParentColoringBtn");
+  if (fdSaveParentColoringBtnEl) {
+    fdSaveParentColoringBtnEl.addEventListener("click", function () {
+      const lineUrl = extractCurrentBoardAsColoringDataUrl();
+      const cb = parentColoringMakerCallback;
+      parentColoringMakerCallback = null;
+      fdSaveParentColoringBtnEl.classList.add("hidden");
+      kdPaintFolderStore.saveColoringPage({
+        title: "Parent Drawn Page",
+        lineDataUrl: lineUrl,
+        source: "parent",
+        isUnread: true
+      }).then(function (savedItem) {
+        performUndoableClearAll(true);
+        modal.classList.add("hidden");
+        window.dispatchEvent(new Event("resize"));
+        if (typeof cb === "function") cb(savedItem);
+      });
+    });
+  }
+
+  desk.openFreeDrawForParentColoringMaker = function (onDone) {
+    parentColoringMakerCallback = typeof onDone === "function" ? onDone : null;
+    openFreeDrawStudio("none");
+    activeSavedPaintingId = null;
+    resetZoomFullPage();
+    fdState.bg = "white";
+    if (bgSelect) bgSelect.value = "white";
+    fdState.customBgHex = null;
+    renderBackgroundLayer();
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    snapshotCpuPaintBackup(false);
+    snapshotCpuLineBackup(false);
+    setActiveTool("pen");
+    fdState.color = "#1e1e1e";
+    renderSculptedWoodenPalette();
+    renderSculptedPencilSizeBar();
+    if (fdSaveParentColoringBtnEl) fdSaveParentColoringBtnEl.classList.remove("hidden");
+    if (stickerHintEl) {
+      stickerHintEl.textContent = "✏️ Draw or stamp a coloring page, then tap '✔ Save Coloring Page' at top right!";
+      stickerHintEl.classList.remove("hidden");
+      setTimeout(function () {
+        if (!fdState.activeSticker && !fdState.activeShape) stickerHintEl.classList.add("hidden");
+      }, 4200);
+    }
+  };
+
+  document.getElementById("fdClearBtn").addEventListener("click", function () {
+    activeSavedPaintingId = null;
+    resetZoomFullPage();
+    performUndoableClearAll(false);
+  });
+
+  document.getElementById("fdSaveBtn").addEventListener("click", function () {
+    saveCurrentPaintingToKidFolder();
   });
 
   const fdZoomOutBtn = document.getElementById("fdZoomOutBtn");
@@ -47872,7 +49720,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           bgCtx.fillStyle = fdState.customBgHex;
           bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
         }
-        if (fdState.template && fdState.template !== "none") {
+      }
+      // Recover `paintCanvas` from JS-Heap CPU backup if iOS WebKit zeroed its GPU backing store!
+      if (fdState.cpuPaintBackup && paintCanvas && paintCtx && !fdState.drawing) {
+        try {
+          const ps0 = paintCtx.getImageData(0, 0, 1, 1).data;
+          if (ps0[3] < 2 && fdState.cpuPaintBackup.width === paintCanvas.width && fdState.cpuPaintBackup.height === paintCanvas.height) {
+            paintCtx.putImageData(fdState.cpuPaintBackup, 0, 0);
+          }
+        } catch (_ep) {}
+      }
+      // Recover `lineCanvas` (Orbie coloring drawings, traces, templates!) from JS-Heap CPU backup if iOS WebKit zeroed its GPU backing store!
+      const orbieAnimRunning = Boolean(window.__kdOrbieDrawAnimState && window.__kdOrbieDrawAnimState.active);
+      if (!orbieAnimRunning && lineCanvas && lineCtx) {
+        if (fdState.cpuLineBackup) {
+          try {
+            const ls0 = lineCtx.getImageData(0, 0, 1, 1).data;
+            if (ls0[3] < 2 && fdState.cpuLineBackup.width === lineCanvas.width && fdState.cpuLineBackup.height === lineCanvas.height) {
+              lineCtx.putImageData(fdState.cpuLineBackup, 0, 0);
+            }
+          } catch (_el) {}
+        } else if (bgPurged && fdState.template && fdState.template !== "none") {
           renderTemplateLayer();
         }
       }
@@ -47905,6 +49773,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   window.addEventListener("pageshow", function () {
     setTimeout(verifyAndRecoverFreeDrawCanvases, 60);
   });
+  window.addEventListener("kidsDesk:orbSpeechState", function () {
+    if (modal && !modal.classList.contains("hidden")) {
+      setTimeout(verifyAndRecoverFreeDrawCanvases, 30);
+      setTimeout(verifyAndRecoverFreeDrawCanvases, 220);
+    }
+  });
+  setInterval(function () {
+    if (!document.hidden && modal && !modal.classList.contains("hidden")) {
+      verifyAndRecoverFreeDrawCanvases();
+    }
+  }, 550);
 
   function clampFocusForZoom(nx, ny, z) {
     if (z <= 1.01) return { nx: 0.5, ny: 0.5 };
@@ -48349,6 +50228,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
       lineCtx.clearRect(0, 0, W, H);
       lineCtx.putImageData(idata, 0, 0);
+      fdState.hasUserPaintStrokes = true;
+      snapshotCpuLineBackup(true);
     };
     img.src = srcDataUrl;
   }
@@ -48433,6 +50314,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         const pImg = new Image();
         pImg.onload = function () {
           paintCtx.drawImage(pImg, 0, 0, paintCanvas.width, paintCanvas.height);
+          fdState.hasUserPaintStrokes = true;
+          snapshotCpuPaintBackup(true);
         };
         pImg.src = opts.paintLayerOnlyUrl;
       }
@@ -48440,6 +50323,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const img = new Image();
       img.onload = function () {
         paintCtx.drawImage(img, 0, 0, paintCanvas.width, paintCanvas.height);
+        fdState.hasUserPaintStrokes = true;
+        snapshotCpuPaintBackup(true);
       };
       img.src = existingDataUrl;
     }
@@ -48463,23 +50348,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   };
 
   document.getElementById("closeFreeDrawBtn").addEventListener("click", function () {
+    if (typeof closeUnifiedColorWheelTool === "function") closeUnifiedColorWheelTool();
+    closeArtFolderModal();
     releaseDrawOrientationLock();
     closeLandscapePhotoModal();
     if (window.KidsDeskMic) window.KidsDeskMic.stop();
+    if (fdSaveParentColoringBtnEl) fdSaveParentColoringBtnEl.classList.add("hidden");
+    if (typeof parentColoringMakerCallback === "function") {
+      const pcb = parentColoringMakerCallback;
+      parentColoringMakerCallback = null;
+      modal.classList.add("hidden");
+      window.dispatchEvent(new Event("resize"));
+      pcb(null);
+      return;
+    }
     if (typeof pendingBookReturnCallback === "function") {
       const cb = pendingBookReturnCallback;
       pendingBookReturnCallback = null;
       if (returnToBookBtn) returnToBookBtn.classList.add("hidden");
       modal.classList.add("hidden");
+      window.dispatchEvent(new Event("resize"));
       cb(null, null);
       return;
     }
     modal.classList.add("hidden");
+    window.dispatchEvent(new Event("resize"));
   });
 
   function openFreeDrawStudio(initialTemplateId) {
     pendingBookReturnCallback = null;
     if (returnToBookBtn) returnToBookBtn.classList.add("hidden");
+    if (typeof closeUnifiedColorWheelTool === "function") closeUnifiedColorWheelTool();
     rebuildTemplateSelect();
     const hasSpecificTpl = Boolean(typeof initialTemplateId === "string" && initialTemplateId && initialTemplateId !== "none");
     if (hasSpecificTpl) {
@@ -48487,46 +50386,45 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (exists) {
         fdState.template = initialTemplateId;
         templateSelect.value = initialTemplateId;
+        fdState.hasUserPaintStrokes = false;
+        snapshotCpuLineBackup(false);
+        snapshotCpuPaintBackup(false);
       }
     }
     modal.classList.remove("hidden");
-    const curNaturalMode = document.body.classList.contains("is-native-portrait") ? "portrait" : "landscape";
+    // Park #kidsDeskCanvas GPU backing store while full-screen Paint Studio is open
+    window.dispatchEvent(new Event("resize"));
+    if (orientChooserEl) orientChooserEl.classList.add("hidden");
+    fdState.lockedOrientation = "landscape";
     const bsz = getLogicalBoardSize();
-    if (Math.min(bsz.w, bsz.h) < 700) {
+    if (Math.min(bsz.w, bsz.h) < 460) {
       if (holderEl) holderEl.classList.add("hidden");
       if (paletteCardEl) paletteCardEl.classList.add("hidden");
     }
-    if (!fdState.hasUserPaintStrokes) {
-      const targetMode = curNaturalMode;
-      fdState.lockedOrientation = targetMode;
-      if (desk && typeof desk.setStudioOrientationLock === "function") {
-        desk.setStudioOrientationLock(targetMode);
-      }
+    if (!fdState.hasUserPaintStrokes && !fdState.cpuLineBackup && !fdState.cpuPaintBackup) {
       requestAnimationFrame(function () {
-        resizeBlankCanvasesToFullBoard(targetMode);
+        resizeBlankCanvasesToFullBoard("landscape");
         syncTopTogglePills();
         syncOrientLockBadgeUI();
+        syncKidUndoRedoButtonsUI();
       });
-      const isTourRunningNow = Boolean(window.__KD_TOUR_ACTIVE__ || (window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning()));
-      if (orientChooserEl) orientChooserEl.classList.toggle("hidden", isTourRunningNow);
     } else {
-      const keepMode = fdState.lockedOrientation || curNaturalMode;
-      fdState.lockedOrientation = keepMode;
-      if (desk && typeof desk.setStudioOrientationLock === "function") {
-        desk.setStudioOrientationLock(keepMode);
-      }
-      if (orientChooserEl) orientChooserEl.classList.add("hidden");
       renderBackgroundLayer();
-      renderTemplateLayer();
+      if (!fdState.cpuLineBackup && fdState.template && fdState.template !== "none") {
+        renderTemplateLayer();
+      }
       fitProportionalPageBox();
-      requestAnimationFrame(fitProportionalPageBox);
+      requestAnimationFrame(function () {
+        fitProportionalPageBox();
+        verifyAndRecoverFreeDrawCanvases();
+      });
     }
     renderSculptedMacheJar();
     renderSculptedWoodenPalette();
     renderSculptedPencilSizeBar();
     syncTopTogglePills();
     syncOrientLockBadgeUI();
-    if (!window.__KD_TOUR_ACTIVE__ && !(window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning())) setTimeout(armPaintStudioVoiceMic, 160);
+    syncKidUndoRedoButtonsUI();
   }
 
   initStickers();
@@ -48868,6 +50766,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
     lineCtx.drawImage(traced, 0, 0, lineCanvas.width, lineCanvas.height);
     fdState._latestTracedCanvas = traced;
+    fdState.hasUserPaintStrokes = true;
+    snapshotCpuLineBackup(true);
   }
 
   let photoModalEl = null;
@@ -49158,6 +51058,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         }
       });
       targetCtx.restore();
+      fdState.hasUserPaintStrokes = true;
+      if (targetCv === lineCanvas) snapshotCpuLineBackup(true);
+      else if (targetCv === paintCanvas) snapshotCpuPaintBackup(true);
     }
 
     if (!ops.length || totalTraceLen < 5) {
@@ -49422,6 +51325,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return null;
   }
 
+  function cleanSpokenOrbieDrawLabel(rawLabel, cat) {
+    const base = String(rawLabel || "drawing")
+      .split("/")[0]
+      .replace(/\s*\([^)]*\)/g, "")
+      .replace(/!+/g, "")
+      .trim();
+    if (!base) return "your picture";
+    if (cat === "letters" || /^(?:Letter|Number|Orbie)\b/i.test(base) || /s$/i.test(base)) {
+      return base;
+    }
+    const article = /^[aeiou]/i.test(base) ? "an " : "a ";
+    return article + base.toLowerCase();
+  }
+
   function askOrbieToDrawOrTracePhrase(rawPhrase, opts) {
     const o = opts || {};
     const raw = String(rawPhrase || "").trim();
@@ -49429,9 +51346,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (!s) return false;
 
     if (window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(raw)) {
-      if (o.speakFeedback && desk && desk.speakText) {
-        desk.speakText("Let's pick something friendly and kid-safe to draw!", { forceSound: true });
-      }
+      const safeMsg = "Let's pick something friendly and kid-safe to draw!";
+      if (o.onSpokenReply) o.onSpokenReply(safeMsg);
+      else if (o.speakFeedback && desk && desk.speakText) desk.speakText(safeMsg, { forceSound: true });
       return true;
     }
 
@@ -49440,24 +51357,25 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return false;
     }
 
-    const hasDrawVerb = Boolean(o.forceDrawIntent || /\b(draw|trace|sketch|outline|coloring\s*page\s*of|make\s+(?:me\s+)?(?:a|an)|paint\s+(?:me\s+)?(?:a|an)|put\s+(?:a|an)|add\s+(?:a|an))\b/.test(s));
+    const hasDrawVerb = Boolean(o.forceDrawIntent || /\b(draw|trace|sketch|outline|coloring\s*page\s*of|make\s+(?:me\s+)?(?:a|an|some)?|paint\s+(?:me\s+)?(?:a|an|some)?|put\s+(?:a|an)|add\s+(?:a|an))\b/.test(s));
     const matchedItem = matchOfflineOrbieDrawSubject(s);
 
-    // Allow bare noun in Free Draw when it matches a catalog item directly (e.g., "a dinosaur", "butterfly")
-    const bareNounMatch = Boolean(matchedItem && /^(?:please\s+)?(?:a\s+|an\s+|the\s+)?[a-z0-9\s-]{2,26}$/.test(s) &&
+    // Allow bare noun in Free Draw when it matches a catalog item directly (e.g., "a dinosaur", "cars", "butterfly")
+    const bareNounMatch = Boolean(matchedItem && /^(?:please\s+)?(?:a\s+|an\s+|the\s+|some\s+)?[a-z0-9\s-]{2,30}$/.test(s) &&
       !/\b(crayon|pencil|brush|marker|eraser|bucket|undo|redo|clear|back|desk|game|book|homework)\b/.test(s));
 
     if (!hasDrawVerb && !bareNounMatch) return false;
 
+    // Strip noun-embedded color words ("goldfish", "orange" fruit, "rose" flower, "forest" leaf) before checking explicit crayon color requests!
+    const colorScanStr = s.replace(/\b(goldfish|oranges?|roses?|forest\s*leaf)\b/g, " ");
     let matchedCol = null;
     for (let i = 0; i < SPOKEN_COLOR_MAP.length; i++) {
-      if (SPOKEN_COLOR_MAP[i].rx.test(s)) { matchedCol = SPOKEN_COLOR_MAP[i]; break; }
+      if (SPOKEN_COLOR_MAP[i].rx.test(colorScanStr)) { matchedCol = SPOKEN_COLOR_MAP[i]; break; }
     }
 
     const wantDotted = Boolean(o.forceDotted || /\b(dotted|dots|dashed|let\s+me\s+trace|trace\s+(?:over|letter|number|the|a|an))\b/.test(s) ||
       (matchedItem && matchedItem.cat === "letters" && /\btrace\b/.test(s)));
     if (matchedItem) {
-      // Always draw crisp black coloring-book line art on `lineCanvas` so the child can fill it in!
       if (matchedCol) desk.paintApi.setColor(matchedCol.hex);
       if (fdState.tool === "eraser") setActiveTool("bucket");
       const outlineInkHex = wantDotted ? "#334155" : "#232323";
@@ -49465,11 +51383,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         useLineLayer: true,
         dotted: wantDotted
       });
+      const naturalName = cleanSpokenOrbieDrawLabel(matchedItem.label, matchedItem.cat);
       const msg = wantDotted
-        ? ("Trace right over my dotted lines for " + matchedItem.label + "!")
-        : ("Here is a coloring page of " + matchedItem.label + " for you to fill right in!");
+        ? ("Trace right over my dotted lines for " + naturalName + "!")
+        : ("Here is " + naturalName + " for you to color in!");
       setTimeout(verifyAndRecoverFreeDrawCanvases, 350);
       setTimeout(verifyAndRecoverFreeDrawCanvases, 1400);
+      setTimeout(verifyAndRecoverFreeDrawCanvases, 2600);
       if (o.onSpokenReply) o.onSpokenReply(msg);
       else if (o.speakFeedback && desk && desk.speakText) desk.speakText(msg, { forceSound: true });
       return true;
@@ -49477,8 +51397,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     // Open-Ended Live AI Vector Sketch Fallback for ANY kid-safe subject not in the 160+ offline library!
     const subjectClean = raw
-      .replace(/^(?:hey\s+orbie[,\s]*|orbie[,\s]*|please\s+|can\s+you\s+|could\s+you\s+)+/i, "")
-      .replace(/^(?:draw|trace|sketch|make|paint|outline|give\s+me|create)\s+(?:me\s+)?(?:a\s+coloring\s+page\s+of\s+|dotted\s+lines\s+for\s+|an?\s+|the\s+)?/i, "")
+      .replace(/^(?:hey\s+orbie[,\s]*|orbie[,\s]*|please\s+|can\s+you\s+|could\s+you\s+|will\s+you\s+|i\s+want\s+(?:to\s+draw\s+)?)+/i, "")
+      .replace(/^(?:draw|trace|sketch|make|paint|outline|give\s+me|create)\s+(?:me\s+)?(?:a\s+coloring\s+page\s+of\s+|dotted\s+lines\s+for\s+|an?\s+|the\s+|some\s+)?/i, "")
+      .replace(/[.!?]+$/g, "")
       .trim()
       .slice(0, 75);
 
@@ -49486,12 +51407,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return false;
     }
 
-    const startReply = "Ooh, let me sketch " + subjectClean + " for you!";
+    const startReply = "Let me draw " + subjectClean + " for you!";
     if (o.onSpokenReply) o.onSpokenReply(startReply);
     else if (o.speakFeedback && desk && desk.speakText) desk.speakText(startReply, { forceSound: true });
 
     if (stickerHintEl) {
-      stickerHintEl.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px;"><span class="kd-short24-inline-mini"><canvas class="kd-loading-short24-canvas" data-kd-loading-short="24"></canvas></span><span>\u2728 Orbie is sketching ' + String(subjectClean).replace(/</g, "&lt;") + '...</span></span>';
+      stickerHintEl.innerHTML = '<span style="display:inline-flex;align-items:center;gap:8px;"><span class="kd-short24-inline-mini"><canvas class="kd-loading-short24-canvas" data-kd-loading-short="24"></canvas></span><span>\u2728 Orbie is drawing ' + String(subjectClean).replace(/</g, "&lt;") + '...</span></span>';
       stickerHintEl.classList.remove("hidden");
     }
 
@@ -49523,10 +51444,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           dotted: wantDotted,
           color: wantDotted ? "#334155" : "#232323"
         });
+        setTimeout(verifyAndRecoverFreeDrawCanvases, 350);
+        setTimeout(verifyAndRecoverFreeDrawCanvases, 1600);
       } else if (/minecraft|creeper|voxel|pickaxe|block/i.test(subjectClean)) {
         desk.paintApi.drawShapeCenter("minecraft", "#232323", { useLineLayer: true, dotted: wantDotted });
       } else {
-        desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true, dotted: wantDotted });
+        openOrbieDrawCatalogModal();
       }
     })();
 
@@ -49913,6 +51836,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     isPageClear: function () {
       return !fdState.isPageDirty;
     },
+    verifyCanvases: function () {
+      verifyAndRecoverFreeDrawCanvases();
+    },
     getCatalogCount: function () {
       return ORBIE_CATALOG_ITEMS.length;
     },
@@ -49961,9 +51887,111 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     },
     zoomStepBack: zoomStepBack,
     resetZoom: resetZoomFullPage,
-    clearAllUndoable: function () { resetZoomFullPage(); performUndoableClearAll(false); },
+    clearAllUndoable: function () { activeSavedPaintingId = null; resetZoomFullPage(); performUndoableClearAll(false); },
     undo: restoreUndoSnapshot,
-    redo: restoreRedoSnapshot
+    redo: restoreRedoSnapshot,
+    openArtFolder: openArtFolderModal,
+    savePaintingToFolder: saveCurrentPaintingToKidFolder,
+    shareOrDownloadDataUrl: shareOrDownloadDataUrl,
+    renderIdeaToColoringCanvas: async function (ideaText, targetCanvas) {
+      if (!targetCanvas) return { ok: false };
+      const ctx = targetCanvas.getContext("2d");
+      const W = targetCanvas.width, H = targetCanvas.height;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      const raw = String(ideaText || "").trim();
+      if (!raw) return { ok: false };
+      const matched = matchOfflineOrbieDrawSubject(raw.toLowerCase());
+      if (matched) {
+        const cx = W * 0.5, cy = H * 0.5;
+        const span = Math.min(W, H) * 0.39;
+        ctx.save();
+        ctx.strokeStyle = "#181818";
+        ctx.fillStyle = "rgba(0,0,0,0)";
+        ctx.lineWidth = 5.2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const proxy = {
+          save: function () { ctx.save(); },
+          restore: function () { ctx.restore(); },
+          beginPath: function () { ctx.beginPath(); },
+          closePath: function () { ctx.closePath(); },
+          moveTo: function (x, y) { ctx.moveTo(x, y); },
+          lineTo: function (x, y) { ctx.lineTo(x, y); },
+          quadraticCurveTo: function (cx1, cy1, x, y) { ctx.quadraticCurveTo(cx1, cy1, x, y); },
+          bezierCurveTo: function (c1x, c1y, c2x, c2y, x, y) { ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x, y); },
+          arc: function (x, y, r, s, e, ccw) { ctx.arc(x, y, r, s, e, ccw); },
+          ellipse: function (x, y, rx, ry, rot, s, e, ccw) { ctx.ellipse(x, y, rx, ry, rot, s, e, ccw); },
+          rect: function (x, y, w, h) { ctx.rect(x, y, w, h); },
+          translate: function (x, y) { ctx.translate(x, y); },
+          rotate: function (a) { ctx.rotate(a); },
+          scale: function (sx, sy) { ctx.scale(sx, sy); },
+          setLineDash: function (d) { ctx.setLineDash(d); },
+          stroke: function () { ctx.strokeStyle = "#181818"; ctx.lineWidth = 5.2; ctx.stroke(); },
+          fill: function () { ctx.strokeStyle = "#181818"; ctx.lineWidth = 5.2; ctx.stroke(); },
+          fillRect: function (x, y, w, h) { ctx.strokeStyle = "#181818"; ctx.lineWidth = 5.2; ctx.strokeRect(x, y, w, h); },
+          strokeRect: function (x, y, w, h) { ctx.strokeStyle = "#181818"; ctx.lineWidth = 5.2; ctx.strokeRect(x, y, w, h); },
+          fillText: function (t, x, y) { ctx.strokeStyle = "#181818"; ctx.lineWidth = 3.5; ctx.strokeText(t, x, y); },
+          strokeText: function (t, x, y) { ctx.strokeStyle = "#181818"; ctx.lineWidth = 3.5; ctx.strokeText(t, x, y); }
+        };
+        Object.defineProperties(proxy, {
+          strokeStyle: { get: function () { return "#181818"; }, set: function () {} },
+          fillStyle: { get: function () { return "rgba(0,0,0,0)"; }, set: function () {} },
+          lineWidth: { get: function () { return 5.2; }, set: function () {} },
+          lineCap: { get: function () { return ctx.lineCap; }, set: function (v) { ctx.lineCap = v; } },
+          lineJoin: { get: function () { return ctx.lineJoin; }, set: function (v) { ctx.lineJoin = v; } },
+          font: { get: function () { return ctx.font; }, set: function (v) { ctx.font = v; } },
+          textAlign: { get: function () { return ctx.textAlign; }, set: function (v) { ctx.textAlign = v; } },
+          textBaseline: { get: function () { return ctx.textBaseline; }, set: function (v) { ctx.textBaseline = v; } }
+        });
+        drawVectorShapeOnto(proxy, matched.id, cx - span, cy - span, cx + span, cy + span, "#181818", 5.2);
+        ctx.restore();
+        return { ok: true, label: cleanSpokenOrbieDrawLabel(matched.label, matched.cat) };
+      }
+
+      const endpoints = (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:") && window.location.hostname)
+        ? ["/api/kids/orbie-sketch-strokes", "https://thekidsdesk.cryptobotman.workers.dev/api/kids/orbie-sketch-strokes"]
+        : ["https://thekidsdesk.cryptobotman.workers.dev/api/kids/orbie-sketch-strokes"];
+      for (let ei = 0; ei < endpoints.length; ei++) {
+        try {
+          const r = await fetch(endpoints[ei], {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ subject: raw.slice(0, 75) })
+          });
+          if (r && r.ok) {
+            const d = await r.json().catch(function () { return null; });
+            if (d && d.ok && Array.isArray(d.strokes) && d.strokes.length) {
+              const box = Math.min(W, H) * 0.84;
+              const ox = (W - box) * 0.5, oy = (H - box) * 0.5;
+              ctx.save();
+              ctx.strokeStyle = "#181818";
+              ctx.lineWidth = 5.2;
+              ctx.lineCap = "round";
+              ctx.lineJoin = "round";
+              d.strokes.forEach(function (st) {
+                const rawPts = Array.isArray(st) ? st : (st && Array.isArray(st.pts) ? st.pts : []);
+                if (rawPts.length < 2) return;
+                ctx.beginPath();
+                rawPts.forEach(function (p, idx) {
+                  const nx = Math.max(0, Math.min(200, Number(Array.isArray(p) ? p[0] : p.x) || 0));
+                  const ny = Math.max(0, Math.min(200, Number(Array.isArray(p) ? p[1] : p.y) || 0));
+                  const px = ox + (nx / 200) * box;
+                  const py = oy + (ny / 200) * box;
+                  if (idx === 0) ctx.moveTo(px, py);
+                  else ctx.lineTo(px, py);
+                });
+                if (st && st.closed && rawPts.length > 2) ctx.closePath();
+                ctx.stroke();
+              });
+              ctx.restore();
+              return { ok: true, label: d.label || raw };
+            }
+          }
+        } catch (_e) {}
+      }
+      return { ok: false };
+    }
   };
 
   desk.addColoringPages = function (pagesArray) {
@@ -65416,13 +67444,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function renderClassroomMiniatureSpines() {
     const all = getCatalogBooks();
-    const drDirtRow = all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(0, 6);
-    const fablesRow = all.filter(function (b) { return b.shelf === "illustrated-kids"; }).slice(0, 6);
-    const classicsRow = all.filter(function (b) { return b.shelf === "classics"; }).slice(0, 6);
+    const drDirtRow = all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(0, 12);
+    const fablesRow = all.filter(function (b) { return b.shelf === "illustrated-kids"; }).slice(0, 12);
+    const classicsRow = all.filter(function (b) { return b.shelf === "classics"; }).slice(0, 12);
     const rowGroups = [
       drDirtRow,
-      fablesRow.length ? fablesRow : all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(6, 12),
-      classicsRow.length ? classicsRow : all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(12, 18)
+      fablesRow.length ? fablesRow : all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(6, 18),
+      classicsRow.length ? classicsRow : all.slice(0, 12)
     ];
 
     [shelfRowTop, shelfRowMid, shelfRowBot].forEach(function (rowEl, rIdx) {
@@ -65434,7 +67462,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         sp.className = "classroom-book-spine" + (bk.category === "dr-dirt" ? " drdirt-spine" : "");
         sp.title = bk.title || "";
         sp.style.height = (98 - ((idx * 2) % 5)) + "%";
-        sp.style.width = (94 / Math.max(6, group.length)).toFixed(2) + "%";
+        sp.style.width = (93.6 / Math.max(12, group.length)).toFixed(2) + "%";
         sp.style.setProperty("--spine-col", bk.spineColor || "#1f4d34");
         sp.style.setProperty("--spine-trim", bk.spineTrim || "#f2c96b");
         sp.style.setProperty("--spine-tilt", (TILT_PATTERN[idx % TILT_PATTERN.length] * 0.45).toFixed(2) + "deg");
@@ -85987,12 +88015,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // POINTER & TOUCH INTERACTION (DRAG, SPIN, TAP, LEVER, PUMP & RAMP)
     // ========================================================================
     function clientToLogical(ev, L) {
-      var rect = canvas.getBoundingClientRect();
-      var cx = (ev.clientX - rect.left);
-      var cy = (ev.clientY - rect.top);
+      var loc = (window.kidsDesk && typeof window.kidsDesk.pointerInElement === "function")
+        ? window.kidsDesk.pointerInElement(ev, canvas)
+        : (function () {
+            var rect = canvas.getBoundingClientRect();
+            return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+          })();
       return {
-        x: (cx - L.ox) / L.scale,
-        y: (cy - L.oy) / L.scale
+        x: (loc.x - L.ox) / L.scale,
+        y: (loc.y - L.oy) / L.scale
       };
     }
 
@@ -86428,9 +88459,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (!stageEl) return;
       var dpr = Math.min(global.devicePixelRatio || 1, 2);
       var r = stageEl.getBoundingClientRect();
+      var rot = Boolean(window.kidsDesk && window.kidsDesk.isAutoRotatedPortrait && window.kidsDesk.isAutoRotatedPortrait());
+      var logW = stageEl.clientWidth || (rot ? r.height : r.width);
+      var logH = stageEl.clientHeight || (rot ? r.width : r.height);
       canvas._logicalDpr = dpr;
-      canvas.width = Math.max(2, Math.round(r.width * dpr));
-      canvas.height = Math.max(2, Math.round(r.height * dpr));
+      canvas.width = Math.max(2, Math.round(logW * dpr));
+      canvas.height = Math.max(2, Math.round(logH * dpr));
       relayoutTargets(getLayout());
     }
     global.addEventListener("resize", resize);
@@ -94482,9 +96516,14 @@ window.ORBIE_MATH_BGS = {
     // COORDINATE MAPPING & UNIFIED POINTER DRAG-AND-DROP
     // ========================================================================
     function clientToStage(ev) {
-      var rect = workshopCanvas.getBoundingClientRect();
-      var cx = ev.clientX - rect.left;
-      var cy = ev.clientY - rect.top;
+      var loc = (window.kidsDesk && typeof window.kidsDesk.pointerInElement === "function")
+        ? window.kidsDesk.pointerInElement(ev, workshopCanvas)
+        : (function () {
+            var rect = workshopCanvas.getBoundingClientRect();
+            return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+          })();
+      var cx = loc.x;
+      var cy = loc.y;
       var L = getLayout();
       return {
         x: (cx - L.ox) / Math.max(0.01, L.scale),
@@ -96754,6 +98793,10 @@ window.ORBIE_MATH_BGS = {
     }
 
     function clientToQuest(ev) {
+      if (window.kidsDesk && typeof window.kidsDesk.pointerInElement === "function") {
+        var loc = window.kidsDesk.pointerInElement(ev, qCanvas);
+        return { x: loc.x, y: loc.y };
+      }
       var rect = qCanvas.getBoundingClientRect();
       return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
     }
@@ -99101,11 +101144,16 @@ window.ORBIE_MATH_BGS = {
     // POINTER DRAG-AND-DROP HANDLERS
     // ========================================================================
     function clientToStage(ev) {
-      var rect = canvas.getBoundingClientRect();
+      var loc = (window.kidsDesk && typeof window.kidsDesk.pointerInElement === "function")
+        ? window.kidsDesk.pointerInElement(ev, canvas)
+        : (function () {
+            var rect = canvas.getBoundingClientRect();
+            return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+          })();
       var L = getLayout();
       return {
-        x: ((ev.clientX - rect.left) - L.ox) / Math.max(0.01, L.scale),
-        y: ((ev.clientY - rect.top) - L.oy) / Math.max(0.01, L.scale),
+        x: (loc.x - L.ox) / Math.max(0.01, L.scale),
+        y: (loc.y - L.oy) / Math.max(0.01, L.scale),
         L: L
       };
     }
@@ -102638,7 +104686,15 @@ window.ORBIE_MATH_BGS = {
   function animateMiniOrbiesLoop(nowTs) {
     const orbSpeakingNow = Boolean(window.KidsDeskOrb && typeof window.KidsDeskOrb.isSpeaking === "function" && window.KidsDeskOrb.isSpeaking());
     if (document.body) {
-      document.body.classList.toggle("kd-orbie-speaking-active", Boolean(orbSpeakingNow && (helperState.listening || helperState.justPushedUntil > (nowTs || 0))));
+      const nextSpkActive = Boolean(orbSpeakingNow && (helperState.listening || helperState.justPushedUntil > (nowTs || 0)));
+      const prevSpkActive = document.body.classList.contains("kd-orbie-speaking-active");
+      if (prevSpkActive !== nextSpkActive) {
+        document.body.classList.toggle("kd-orbie-speaking-active", nextSpkActive);
+        if (!nextSpkActive && desk && desk.paintApi && typeof desk.paintApi.verifyCanvases === "function") {
+          desk.paintApi.verifyCanvases();
+          setTimeout(desk.paintApi.verifyCanvases, 60);
+        }
+      }
     }
     if (document.hidden) { setTimeout(function () { requestAnimationFrame(animateMiniOrbiesLoop); }, 350); return; }
     if (nowTs && nowTs - lastMiniDrawMs < 85) {
@@ -102707,7 +104763,7 @@ window.ORBIE_MATH_BGS = {
   }
 
   function isDedicatedStudioMicRoom(roomName) {
-    return (roomName === "homework" || roomName === "spellercalc" || roomName === "bookmaker" || roomName === "gamebox" || roomName === "bookshelf" || roomName === "orbiesmath" || roomName === "packs" || roomName === "freedraw");
+    return (roomName === "homework" || roomName === "spellercalc" || roomName === "bookmaker" || roomName === "gamebox" || roomName === "bookshelf" || roomName === "orbiesmath" || roomName === "packs");
   }
 
   function yieldGlobalOrbieToStudioRoom() {
@@ -102760,6 +104816,11 @@ window.ORBIE_MATH_BGS = {
     try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
     if (hudRetryBtn) hudRetryBtn.classList.add('hidden');
     spotlightHud.classList.add("hidden");
+    if (desk && desk.paintApi && typeof desk.paintApi.verifyCanvases === "function") {
+      desk.paintApi.verifyCanvases();
+      setTimeout(desk.paintApi.verifyCanvases, 65);
+      setTimeout(desk.paintApi.verifyCanvases, 280);
+    }
     if (shouldRestorePrevMic && roomNow === "gamebox" && window.ArcadeSpeechHost && typeof window.ArcadeSpeechHost.resumeAfterSpotlight === "function") {
       helperState.listening = false;
       helperState.sessionPushed = false;
@@ -103656,7 +105717,7 @@ window.ORBIE_MATH_BGS = {
     }
     desk.stopSpeech();
     const cueByRoom = {
-      freedraw: "\uD83C\uDFA4 Listening — say a color, 'draw a star', or where to go!",
+      freedraw: "\uD83C\uDFA4 Tell me what to draw! (Try 'draw a car' or 'draw a dinosaur')",
       bookshelf: "\uD83C\uDFA4 Listening — say 'read to me', 'next page', a book title, or ask anything!",
       bookmaker: "\uD83C\uDFA4 Listening — say your choice, ask a question, or say where to go!",
       gamebox: "\uD83C\uDFA4 Listening — name a game (Pac-Man, Tetris, Math Kart), say Repeat, or ask anything!",
@@ -103759,20 +105820,25 @@ window.ORBIE_MATH_BGS = {
 
     armSpotlightFollowupIdleTimer(18000);
 
-    // Play the short rotating greeting ("Hi!", "Hello!", "How can I help?", "Whatcha need?")
-    if (desk && typeof desk.speakText === "function") {
-      desk.speakText(snappyGreet, {
-        forceSound: true,
-        onEnd: function () {
-          if (helperState.listening && !helperState.processingCommand) {
-            if (window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
-              window.KidsDeskMic.ensureTurnLoopAlive();
-            }
-            armSpotlightFollowupIdleTimer(18000);
-          }
-        }
-      });
-    }
+    // Zero TTS-over-Mic Collision on iPhone!
+    // Never fire `<audio>` / `audioSession.type = "playback"` right after `webkitSpeechRecognition.start()`,
+    // which mutes or echoes into the live recognizer on iOS Safari!
+    try {
+      if (desk && desk.state && desk.state.settings && desk.state.settings.soundEnabled !== false && typeof audioCtx !== "undefined" && audioCtx && audioCtx.state === "running") {
+        const nowT = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gn = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, nowT);
+        osc.frequency.exponentialRampToValueAtTime(880, nowT + 0.055);
+        gn.gain.setValueAtTime(0.045, nowT);
+        gn.gain.exponentialRampToValueAtTime(0.001, nowT + 0.07);
+        osc.connect(gn);
+        gn.connect(audioCtx.destination);
+        osc.start(nowT);
+        osc.stop(nowT + 0.075);
+      }
+    } catch (_chimeErr) {}
   }
 
   if (hudRetryBtn) {
@@ -103908,6 +105974,13 @@ window.ORBIE_MATH_BGS = {
       window.KidsDeskOrb.unlockAudioNow();
     }
     if (!spotlightHud.classList.contains("hidden")) {
+      if (isOrbieSpeakingAnywhere() && !helperState.listening) {
+        desk.stopSpeech();
+        helperState.navigatedRooms = false;
+        helperState.sessionPushed = false;
+        startSpotlightListenImmediate();
+        return;
+      }
       desk.stopSpeech();
       hideGlobalHud(false);
       return;
@@ -104362,6 +106435,48 @@ window.ORBIE_MATH_BGS = {
       bState.schedule = Object.assign({}, bState.schedule, data.schedule);
       saveBedState();
     }
+    var remoteArtSeq = Number(data.artInboxSeq || 0);
+    var seenArtSeq = Number(bState.lastArtInboxSeq || 0);
+    if (remoteArtSeq > seenArtSeq && !window.__kdPullingRemoteArt && bState.pairId && bState.deviceToken) {
+      window.__kdPullingRemoteArt = true;
+      fetch("/api/kids/parent-remote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "pull_coloring_pages",
+          pairId: bState.pairId,
+          deviceToken: bState.deviceToken,
+          afterSeq: seenArtSeq
+        })
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (artRes) {
+        window.__kdPullingRemoteArt = false;
+        if (!artRes || !artRes.ok) return;
+        var items = Array.isArray(artRes.items) ? artRes.items : [];
+        if (artRes.latestSeq && Number(artRes.latestSeq) > Number(bState.lastArtInboxSeq || 0)) {
+          bState.lastArtInboxSeq = Number(artRes.latestSeq);
+          saveBedState();
+        }
+        if (!items.length || !window.KidsDeskPaintFolder) return;
+        var shouldAnnounce = false;
+        Promise.all(items.map(function (it) {
+          if (it && it.announce !== false) shouldAnnounce = true;
+          return window.KidsDeskPaintFolder.saveColoringPage({
+            title: (it && it.title) || "From Parent",
+            lineDataUrl: it && it.imageDataUrl,
+            source: "remote",
+            isUnread: true
+          });
+        })).then(function () {
+          if (shouldAnnounce && (!bState.sleepLockedUntil || Date.now() >= bState.sleepLockedUntil)) {
+            if (deskRef && typeof deskRef.speakText === "function") {
+              deskRef.speakText("Hey " + getKidName() + "! A brand new coloring page just arrived in your Paint folder!", { forceSound: true });
+            }
+          }
+        });
+      }).catch(function () {
+        window.__kdPullingRemoteArt = false;
+      });
+    }
     var cmd = data.activeCommand;
     if (cmd && cmd.cmdId && cmd.cmdId !== bState.lastHandledCmdId && cmd.status === "pending") {
       bState.lastHandledCmdId = cmd.cmdId;
@@ -104563,24 +106678,408 @@ window.ORBIE_MATH_BGS = {
           try { svgHtml = window.KidsDeskAnthology.buildKdCouchQrSvg(res.remoteUrl, 134); } catch (_e) {}
         }
         qrBox.innerHTML =
-          '<div style="display:flex;align-items:center;gap:12px;padding:10px;background:#fffdf8;border:2px solid #277947;border-radius:12px;">' +
+          '<div style="display:flex;align-items:center;gap:12px;padding:10px;background:#fffdf8;border:2px solid #277947;border-radius:12px;flex-wrap:wrap;">' +
             svgHtml +
-            '<div style="flex:1;min-width:0;font-size:0.8rem;line-height:1.38;color:#1e3f2b;">' +
-              '<div style="font-weight:900;font-size:0.88rem;color:#153d24;">&#128247; Scan With Mom or Dad&rsquo;s Phone Camera</div>' +
-              '<div style="margin-top:3px;color:#4a3520;">Save to your phone&rsquo;s Home Screen to talk through <strong>' + esc(getOrbName()) + '</strong> or trigger <strong>Bedtime</strong> from anywhere in the house!</div>' +
-              '<div style="margin-top:5px;"><a href="' + esc(res.remoteUrl) + '" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:800;word-break:break-all;">Open Parent Remote Link</a></div>' +
+            '<div style="flex:1;min-width:200px;font-size:0.8rem;line-height:1.38;color:#1e3f2b;">' +
+              '<div style="font-weight:900;font-size:0.88rem;color:#153d24;">&#128247; Scan With Your Phone Camera (or Text Link to Yourself)</div>' +
+              '<div style="margin-top:3px;color:#4a3520;">On your phone, tap Share &rarr; <strong>Add to Home Screen</strong> to send <strong>Coloring Pages</strong>, talk through <strong>' + esc(getOrbName()) + '</strong>, or trigger <strong>Bedtime</strong> anytime!</div>' +
+              '<div style="margin-top:7px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">' +
+                '<button type="button" class="studio-action-pill gold" id="kdShareRemoteUrlBtn" style="font-size:0.78rem;padding:5px 10px;">&#128228; Text / Share Link to My Phone</button>' +
+                '<button type="button" class="secondary-wood-btn" id="kdCopyRemoteUrlBtn" style="font-size:0.78rem;padding:5px 10px;">&#128203; Copy Link</button>' +
+                '<a href="' + esc(res.remoteUrl) + '" target="_blank" rel="noopener" style="color:#1d4ed8;font-weight:800;font-size:0.78rem;">Open Link</a>' +
+              '</div>' +
             '</div>' +
           '</div>';
+        var shareUrlBtn = document.getElementById("kdShareRemoteUrlBtn");
+        if (shareUrlBtn) {
+          shareUrlBtn.addEventListener("click", function () {
+            if (navigator.share) {
+              navigator.share({
+                title: getOrbName() + " Parent Remote (" + getKidName() + ")",
+                text: "Open this link on your phone to connect to " + getKidName() + "'s kidsDesk:",
+                url: res.remoteUrl
+              }).catch(function () {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(res.remoteUrl).then(function () {
+                shareUrlBtn.textContent = "✓ Link Copied!";
+              }).catch(function () {});
+            }
+          });
+        }
+        var copyUrlBtn = document.getElementById("kdCopyRemoteUrlBtn");
+        if (copyUrlBtn) {
+          copyUrlBtn.addEventListener("click", function () {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(res.remoteUrl).then(function () {
+                copyUrlBtn.textContent = "✓ Copied!";
+                setTimeout(function () { copyUrlBtn.textContent = "📋 Copy Link"; }, 2200);
+              }).catch(function () {});
+            }
+          });
+        }
       }).catch(function () {
         qrBox.innerHTML = '<div style="color:#991b1b;font-size:0.82rem;">Offline right now — use the direct controls right below!</div>';
       });
     });
   }
 
+  // === v98: Mount "Paint Folder & Coloring Page Maker" inside Parent Desk Controls (#parentModal) ===
+  function ensureParentPaintFolderPanel() {
+    var parentBody = document.querySelector("#parentModal .parent-body");
+    if (!parentBody) return;
+    if (document.getElementById("kdParentPaintFolderCard")) {
+      if (typeof window.__kdRefreshParentArtGallery === "function") window.__kdRefreshParentArtGallery();
+      return;
+    }
+
+    var card = document.createElement("div");
+    card.id = "kdParentPaintFolderCard";
+    card.className = "kd-parent-art-card";
+    card.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+        '<div>' +
+          '<strong style="color:#78350f;font-size:0.98rem;">&#127912; Paint Folder &amp; Coloring Page Maker</strong>' +
+          '<p style="margin:2px 0 0;font-size:0.8rem;color:#5c3d20;">Upload or make coloring pages for your child&rsquo;s Paint folder, or save their finished paintings to your phone.</p>' +
+        '</div>' +
+        '<button type="button" class="studio-action-pill gold" id="kdParentDrawInPaintBtn">&#9999;&#65039; Hand-Draw in Paint</button>' +
+      '</div>' +
+
+      '<div class="kd-parent-art-tabs">' +
+        '<button type="button" class="kd-parent-art-tab active" data-p-art-tab="photo">&#128247; Photo / Image &rarr; Coloring Page</button>' +
+        '<button type="button" class="kd-parent-art-tab" data-p-art-tab="idea">&#10024; Sketch From Idea</button>' +
+        '<button type="button" class="kd-parent-art-tab" data-p-art-tab="gallery">&#128193; Saved Folder (<span id="kdParentFolderTotalBadge">0</span>)</button>' +
+      '</div>' +
+
+      '<div id="kdParentArtPanePhoto" style="margin-top:8px;">' +
+        '<input type="file" id="kdParentColoringFileInp" accept="image/*" class="hidden" />' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+          '<button type="button" class="studio-action-pill gold" id="kdParentPickPhotoBtn">&#128247; Upload Photo or Coloring Sheet</button>' +
+          '<button type="button" class="cv-role-chip active" id="kdParentModeTraceBtn">Trace Outlines</button>' +
+          '<button type="button" class="cv-role-chip" id="kdParentModeExactBtn">Keep Exact B&amp;W Sheet</button>' +
+        '</div>' +
+        '<div id="kdParentThinSliderWrap" style="margin-top:7px;display:flex;align-items:center;gap:8px;font-size:0.8rem;font-weight:800;color:#4a3520;">' +
+          '<span>Line Detail:</span>' +
+          '<input type="range" id="kdParentThinSlider" min="15" max="95" value="68" style="flex:1;max-width:240px;" />' +
+        '</div>' +
+      '</div>' +
+
+      '<div id="kdParentArtPaneIdea" class="hidden" style="margin-top:8px;">' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+          '<input type="text" id="kdParentIdeaInp" maxlength="75" placeholder="Type any subject (e.g. dinosaur, fire truck, fairy castle)..." style="flex:1;min-width:190px;padding:7px 10px;border-radius:9px;border:1.5px solid #bfa57a;" />' +
+          '<button type="button" class="studio-action-pill gold" id="kdParentMakeIdeaBtn">&#10024; Sketch Preview</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">' +
+          '<button type="button" class="cv-role-chip" data-p-quick-idea="dinosaur">&#129430; Dinosaur</button>' +
+          '<button type="button" class="cv-role-chip" data-p-quick-idea="unicorn">&#129412; Unicorn</button>' +
+          '<button type="button" class="cv-role-chip" data-p-quick-idea="fire truck">&#128658; Fire Truck</button>' +
+          '<button type="button" class="cv-role-chip" data-p-quick-idea="castle">&#127984; Castle</button>' +
+          '<button type="button" class="cv-role-chip" data-p-quick-idea="rocket">&#128640; Rocket</button>' +
+          '<button type="button" class="cv-role-chip" data-p-quick-idea="butterfly">&#129419; Butterfly</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div id="kdParentArtMakerPreviewBlock">' +
+        '<div class="kd-parent-art-preview-wrap">' +
+          '<canvas id="kdParentColoringPreviewCv" width="960" height="540"></canvas>' +
+        '</div>' +
+        '<div style="margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+          '<span id="kdParentArtStatusMsg" style="font-size:0.8rem;font-weight:800;color:#15803d;">Pick a photo or type an idea to preview your coloring page.</span>' +
+          '<button type="button" class="studio-action-pill gold" id="kdParentSaveColoringBtn">&#10004; Save to Kid&rsquo;s Coloring Folder</button>' +
+        '</div>' +
+      '</div>' +
+
+      '<div id="kdParentArtPaneGallery" class="hidden" style="margin-top:9px;">' +
+        '<div style="font-size:0.8rem;font-weight:900;color:#78350f;">&#128397;&#65039; Coloring Pages in Kid&rsquo;s Folder (<span id="kdParentColCount">0</span>)</div>' +
+        '<div id="kdParentColoringStrip" class="kd-parent-thumb-strip"></div>' +
+        '<div style="font-size:0.8rem;font-weight:900;color:#15803d;margin-top:9px;">&#127912; Kid&rsquo;s Saved Paintings (<span id="kdParentPaintCount">0</span>)</div>' +
+        '<div id="kdParentPaintingsStrip" class="kd-parent-thumb-strip"></div>' +
+      '</div>';
+
+    var remoteCard = document.getElementById("kdParentOrbieRemoteCard");
+    if (remoteCard && remoteCard.nextSibling) {
+      parentBody.insertBefore(card, remoteCard.nextSibling);
+    } else if (parentBody.firstElementChild) {
+      parentBody.insertBefore(card, parentBody.firstElementChild);
+    } else {
+      parentBody.appendChild(card);
+    }
+
+    var prevCv = document.getElementById("kdParentColoringPreviewCv");
+    var prevCtx = prevCv.getContext("2d");
+    var statusEl = document.getElementById("kdParentArtStatusMsg");
+    var loadedImg = null;
+    var photoTraceMode = "trace";
+    var previewReady = false;
+    var currentTitle = "Coloring Page";
+
+    function drawEmptyPreviewHint() {
+      prevCtx.fillStyle = "#ffffff";
+      prevCtx.fillRect(0, 0, prevCv.width, prevCv.height);
+      prevCtx.save();
+      prevCtx.strokeStyle = "#cbd5e1";
+      prevCtx.lineWidth = 3;
+      prevCtx.setLineDash([10, 8]);
+      prevCtx.strokeRect(24, 24, prevCv.width - 48, prevCv.height - 48);
+      prevCtx.fillStyle = "#64748b";
+      prevCtx.font = "700 24px system-ui, -apple-system, sans-serif";
+      prevCtx.textAlign = "center";
+      prevCtx.fillText("Live Coloring Page Preview", prevCv.width * 0.5, prevCv.height * 0.5 + 8);
+      prevCtx.restore();
+      previewReady = false;
+    }
+    drawEmptyPreviewHint();
+
+    function switchParentArtTab(tabName) {
+      Array.from(card.querySelectorAll("[data-p-art-tab]")).forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-p-art-tab") === tabName);
+      });
+      document.getElementById("kdParentArtPanePhoto").classList.toggle("hidden", tabName !== "photo");
+      document.getElementById("kdParentArtPaneIdea").classList.toggle("hidden", tabName !== "idea");
+      document.getElementById("kdParentArtMakerPreviewBlock").classList.toggle("hidden", tabName === "gallery");
+      document.getElementById("kdParentArtPaneGallery").classList.toggle("hidden", tabName !== "gallery");
+      if (tabName === "gallery") refreshParentGalleryStrips();
+    }
+
+    Array.from(card.querySelectorAll("[data-p-art-tab]")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        switchParentArtTab(b.getAttribute("data-p-art-tab") || "photo");
+      });
+    });
+
+    function renderLoadedPhotoToPreview() {
+      if (!loadedImg) return;
+      var W = prevCv.width, H = prevCv.height;
+      if (photoTraceMode === "trace" && window.KidsDeskBookArt && typeof window.KidsDeskBookArt.traceSourceToColoringLineCanvas === "function") {
+        var thin = Number(document.getElementById("kdParentThinSlider").value || 68);
+        var traced = window.KidsDeskBookArt.traceSourceToColoringLineCanvas(loadedImg, W, H, {
+          thinness: thin,
+          fitMode: "contain",
+          cleanDarkFills: true,
+          transparentBg: false
+        });
+        prevCtx.fillStyle = "#ffffff";
+        prevCtx.fillRect(0, 0, W, H);
+        prevCtx.drawImage(traced, 0, 0, W, H);
+        previewReady = true;
+        statusEl.textContent = "✨ Outlines ready! Adjust Line Detail or tap Save.";
+        return;
+      }
+      prevCtx.fillStyle = "#ffffff";
+      prevCtx.fillRect(0, 0, W, H);
+      var sw = Math.max(1, loadedImg.naturalWidth || loadedImg.width || W);
+      var sh = Math.max(1, loadedImg.naturalHeight || loadedImg.height || H);
+      var sc = Math.min((W * 0.95) / sw, (H * 0.95) / sh);
+      var dw = Math.round(sw * sc), dh = Math.round(sh * sc);
+      prevCtx.drawImage(loadedImg, Math.round((W - dw) * 0.5), Math.round((H - dh) * 0.5), dw, dh);
+      var idata = prevCtx.getImageData(0, 0, W, H);
+      var d = idata.data;
+      for (var i = 0; i < d.length; i += 4) {
+        var a = d[i + 3] / 255;
+        var lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) * a + 255 * (1 - a);
+        var v = lum < 200 ? 16 : 255;
+        d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+      }
+      prevCtx.putImageData(idata, 0, 0);
+      previewReady = true;
+      statusEl.textContent = "📄 Exact black & white coloring sheet ready!";
+    }
+
+    document.getElementById("kdParentPickPhotoBtn").addEventListener("click", function () {
+      document.getElementById("kdParentColoringFileInp").click();
+    });
+    document.getElementById("kdParentColoringFileInp").addEventListener("change", function (ev) {
+      var file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (re) {
+        var im = new Image();
+        im.onload = function () {
+          loadedImg = im;
+          currentTitle = String(file.name || "Photo Coloring Page").replace(/\.[a-z0-9]+$/i, "").slice(0, 48) || "Coloring Page";
+          renderLoadedPhotoToPreview();
+        };
+        im.src = re.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("kdParentModeTraceBtn").addEventListener("click", function () {
+      photoTraceMode = "trace";
+      document.getElementById("kdParentModeTraceBtn").classList.add("active");
+      document.getElementById("kdParentModeExactBtn").classList.remove("active");
+      document.getElementById("kdParentThinSliderWrap").classList.remove("hidden");
+      renderLoadedPhotoToPreview();
+    });
+    document.getElementById("kdParentModeExactBtn").addEventListener("click", function () {
+      photoTraceMode = "exact";
+      document.getElementById("kdParentModeExactBtn").classList.add("active");
+      document.getElementById("kdParentModeTraceBtn").classList.remove("active");
+      document.getElementById("kdParentThinSliderWrap").classList.add("hidden");
+      renderLoadedPhotoToPreview();
+    });
+    document.getElementById("kdParentThinSlider").addEventListener("input", renderLoadedPhotoToPreview);
+
+    function runParentIdeaSketch(ideaStr) {
+      var txt = String(ideaStr || "").trim();
+      if (!txt || !deskRef || !deskRef.paintApi || typeof deskRef.paintApi.renderIdeaToColoringCanvas !== "function") return;
+      statusEl.textContent = "✨ Sketching '" + txt + "'...";
+      deskRef.paintApi.renderIdeaToColoringCanvas(txt, prevCv).then(function (res) {
+        if (res && res.ok) {
+          previewReady = true;
+          currentTitle = String(res.label || txt).slice(0, 48);
+          statusEl.textContent = "✅ '" + currentTitle + "' ready! Tap Save to add to folder.";
+        } else {
+          statusEl.textContent = "Could not sketch that phrase — try another idea or Hand-Draw in Paint!";
+        }
+      });
+    }
+
+    document.getElementById("kdParentMakeIdeaBtn").addEventListener("click", function () {
+      runParentIdeaSketch(document.getElementById("kdParentIdeaInp").value);
+    });
+    Array.from(card.querySelectorAll("[data-p-quick-idea]")).forEach(function (chip) {
+      chip.addEventListener("click", function () {
+        var idea = chip.getAttribute("data-p-quick-idea") || "";
+        document.getElementById("kdParentIdeaInp").value = idea;
+        runParentIdeaSketch(idea);
+      });
+    });
+
+    document.getElementById("kdParentSaveColoringBtn").addEventListener("click", function () {
+      if (!previewReady || !window.KidsDeskPaintFolder) {
+        statusEl.textContent = "Upload a photo or sketch an idea first!";
+        return;
+      }
+      var dataUrl = prevCv.toDataURL("image/png");
+      window.KidsDeskPaintFolder.saveColoringPage({
+        title: currentTitle || "Coloring Page",
+        lineDataUrl: dataUrl,
+        source: "parent",
+        isUnread: true
+      }).then(function () {
+        statusEl.textContent = "✔ Saved to your child's Coloring Pages folder in Paint!";
+        refreshParentGalleryStrips();
+      });
+    });
+
+    document.getElementById("kdParentDrawInPaintBtn").addEventListener("click", function () {
+      if (!deskRef || typeof deskRef.openFreeDrawForParentColoringMaker !== "function") return;
+      var pm = document.getElementById("parentModal");
+      if (pm) pm.classList.add("hidden");
+      deskRef.openFreeDrawForParentColoringMaker(function (savedItem) {
+        if (pm) pm.classList.remove("hidden");
+        ensureParentPaintFolderPanel();
+        if (savedItem) {
+          switchParentArtTab("gallery");
+          statusEl.textContent = "✔ Hand-drawn coloring page saved to Paint folder!";
+        }
+      });
+    });
+
+    function refreshParentGalleryStrips() {
+      if (!window.KidsDeskPaintFolder) return;
+      Promise.all([
+        window.KidsDeskPaintFolder.listColoringPages(),
+        window.KidsDeskPaintFolder.listPaintings()
+      ]).then(function (res) {
+        var cols = res[0] || [];
+        var paints = res[1] || [];
+        var totEl = document.getElementById("kdParentFolderTotalBadge");
+        var cCnt = document.getElementById("kdParentColCount");
+        var pCnt = document.getElementById("kdParentPaintCount");
+        if (totEl) totEl.textContent = String(cols.length + paints.length);
+        if (cCnt) cCnt.textContent = String(cols.length);
+        if (pCnt) pCnt.textContent = String(paints.length);
+
+        var cStrip = document.getElementById("kdParentColoringStrip");
+        var pStrip = document.getElementById("kdParentPaintingsStrip");
+        if (cStrip) {
+          cStrip.innerHTML = cols.length ? "" : '<div style="grid-column:1/-1;font-size:0.78rem;color:#6b4e2e;">No coloring pages saved yet.</div>';
+          cols.forEach(function (it) {
+            var box = document.createElement("div");
+            box.className = "kd-parent-thumb-item";
+            var im = document.createElement("img");
+            im.src = it.thumbDataUrl || it.lineDataUrl;
+            im.alt = it.title || "Coloring Page";
+            box.appendChild(im);
+
+            var btns = document.createElement("div");
+            btns.className = "kd-parent-thumb-btns";
+            var dl = document.createElement("button");
+            dl.type = "button";
+            dl.textContent = "⬇";
+            dl.title = "Save / Share Image";
+            dl.addEventListener("click", function () {
+              if (deskRef && deskRef.paintApi && deskRef.paintApi.shareOrDownloadDataUrl) {
+                deskRef.paintApi.shareOrDownloadDataUrl(it.lineDataUrl, (it.title || "coloring_page").replace(/[^a-z0-9]/gi, "_") + ".png");
+              }
+            });
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.textContent = "✕";
+            rm.title = "Remove";
+            rm.style.color = "#b91c1c";
+            rm.addEventListener("click", function () {
+              window.KidsDeskPaintFolder.deleteColoringPage(it.id).then(refreshParentGalleryStrips);
+            });
+            btns.appendChild(dl);
+            btns.appendChild(rm);
+            box.appendChild(btns);
+            cStrip.appendChild(box);
+          });
+        }
+
+        if (pStrip) {
+          pStrip.innerHTML = paints.length ? "" : '<div style="grid-column:1/-1;font-size:0.78rem;color:#6b4e2e;">No paintings saved by child yet.</div>';
+          paints.forEach(function (pt) {
+            var box = document.createElement("div");
+            box.className = "kd-parent-thumb-item";
+            var im = document.createElement("img");
+            im.src = pt.thumbDataUrl || pt.compositeDataUrl || pt.paintDataUrl;
+            im.alt = pt.title || "Kid Painting";
+            box.appendChild(im);
+
+            var btns = document.createElement("div");
+            btns.className = "kd-parent-thumb-btns";
+            var dl = document.createElement("button");
+            dl.type = "button";
+            dl.textContent = "⬇ Save";
+            dl.title = "Save or Share Painting to Photos";
+            dl.addEventListener("click", function () {
+              if (deskRef && deskRef.paintApi && deskRef.paintApi.shareOrDownloadDataUrl) {
+                deskRef.paintApi.shareOrDownloadDataUrl(pt.compositeDataUrl || pt.thumbDataUrl, "kidsDesk_painting.png");
+              }
+            });
+            var rm = document.createElement("button");
+            rm.type = "button";
+            rm.textContent = "✕";
+            rm.title = "Delete Painting";
+            rm.style.color = "#b91c1c";
+            rm.addEventListener("click", function () {
+              window.KidsDeskPaintFolder.deletePainting(pt.id).then(refreshParentGalleryStrips);
+            });
+            btns.appendChild(dl);
+            btns.appendChild(rm);
+            box.appendChild(btns);
+            pStrip.appendChild(box);
+          });
+        }
+      });
+    }
+
+    window.__kdRefreshParentArtGallery = refreshParentGalleryStrips;
+    window.addEventListener("kd-paint-folder-updated", refreshParentGalleryStrips);
+    refreshParentGalleryStrips();
+  }
+
   ensureParentControlsRemotePanel();
+  ensureParentPaintFolderPanel();
   document.addEventListener("click", function (e) {
     if (e.target && (e.target.id === "menuParentBtn" || e.target.closest && e.target.closest("#menuParentBtn"))) {
-      setTimeout(ensureParentControlsRemotePanel, 60);
+      setTimeout(function () {
+        ensureParentControlsRemotePanel();
+        ensureParentPaintFolderPanel();
+      }, 60);
     }
   });
 

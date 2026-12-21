@@ -4076,7 +4076,9 @@ async function handleParentOrbieRemote(request, env) {
         activeCommand: rec.activeCommand || null,
         schedule: rec.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", offerBedtimeStory: true, fiveMinWarning: true },
         deskStatus: rec.deskStatus || { state: "awake", detail: "Desk ready", updatedAt: rec.updatedAt || Date.now() },
-        sleepLockedUntil: rec.sleepLockedUntil || 0
+        sleepLockedUntil: rec.sleepLockedUntil || 0,
+        artInboxSeq: Number(rec.artInboxSeq || 0),
+        artInboxCount: Number(rec.artInboxCount || 0)
       });
     }
 
@@ -4114,6 +4116,15 @@ async function handleParentOrbieRemote(request, env) {
   .chk-row input{width:19px;height:19px;margin-top:1px;flex-shrink:0;accent-color:#1b5e3a}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .note{font-size:11.8px;color:#6b4e2e;margin-top:6px;line-height:1.35}
+  .art-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  .art-tab{border:1.5px solid #bfa57a;background:#fffdf7;color:#3e2a14;border-radius:10px;padding:8px 6px;font-size:12.5px;font-weight:900;cursor:pointer;text-align:center}
+  .art-tab.active{background:#1b5e3a;color:#fff9eb;border-color:#153d24}
+  .art-pane{display:none;margin-top:8px}
+  .art-pane.active{display:block}
+  .art-prev-box{margin-top:9px;background:#ffffff;border:2px solid #bfa57a;border-radius:12px;overflow:hidden;position:relative;aspect-ratio:16/9;box-shadow:inset 0 2px 6px rgba(0,0,0,0.06)}
+  .art-prev-box canvas{width:100%;height:100%;display:block;touch-action:none}
+  .art-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .hidden-el{display:none !important}
 </style>
 </head>
 <body>
@@ -4139,6 +4150,67 @@ async function handleParentOrbieRemote(request, env) {
         <button type="button" class="chip" data-preset="Heads up! Five more minutes left, so start wrapping up what you're working on.">&#9203; 5-Min Heads-Up</button>
       </div>
       <button type="button" class="btn btn-green" id="sendSpeakBtn">&#128266; Have ${orbName} Say This Now</button>
+    </div>
+
+    <div class="sec" style="background:#fffbeb;border-color:#f59e0b;">
+      <h2 style="color:#78350f;">&#128397;&#65039; Send Coloring Page to ${kidName}&rsquo;s Paint Folder</h2>
+      <div class="note" style="margin-top:0;color:#78350f;font-weight:700;">Make a coloring page right here on your phone and drop it straight into ${kidName}&rsquo;s Paint folder!</div>
+      <div class="art-tabs">
+        <button type="button" class="art-tab active" data-art-tab="photo">&#128247; Photo</button>
+        <button type="button" class="art-tab" data-art-tab="idea">&#10024; Idea</button>
+        <button type="button" class="art-tab" data-art-tab="draw">&#9999;&#65039; Draw</button>
+      </div>
+
+      <div id="rmtPanePhoto" class="art-pane active">
+        <input type="file" id="rmtPhotoInput" accept="image/*" style="display:none" />
+        <button type="button" class="btn btn-amber" id="rmtPickPhotoBtn" style="margin-top:2px;">&#128247; Pick Photo or Coloring Sheet</button>
+        <div id="rmtPhotoControls" class="hidden-el">
+          <div class="art-row" style="justify-content:space-between;">
+            <button type="button" class="chip" id="rmtModeTraceBtn" style="background:#1b5e3a;color:#fff9eb;border-color:#153d24;">&#10024; Trace Photo Outlines</button>
+            <button type="button" class="chip" id="rmtModeExactBtn">&#128196; Exact B&amp;W Sheet</button>
+          </div>
+          <div id="rmtThinRow" class="art-row">
+            <span style="font-size:12.5px;font-weight:800;color:#3e2a14;">Line Detail:</span>
+            <input type="range" id="rmtThinSlider" min="15" max="95" value="66" style="flex:1;accent-color:#1b5e3a;" />
+          </div>
+        </div>
+      </div>
+
+      <div id="rmtPaneIdea" class="art-pane">
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="rmtIdeaInput" maxlength="75" placeholder="Type idea (e.g. baby dragon, monster truck)..." />
+          <button type="button" class="btn btn-green" id="rmtSketchIdeaBtn" style="width:auto;margin-top:0;padding:10px 14px;white-space:nowrap;">&#10024; Make</button>
+        </div>
+        <div class="chips">
+          <button type="button" class="chip" data-art-idea="friendly T-Rex dinosaur">&#129430; T-Rex</button>
+          <button type="button" class="chip" data-art-idea="magical unicorn with stars">&#129412; Unicorn</button>
+          <button type="button" class="chip" data-art-idea="big monster truck">&#128666; Truck</button>
+          <button type="button" class="chip" data-art-idea="fairy tale castle">&#127984; Castle</button>
+          <button type="button" class="chip" data-art-idea="cute puppy dog">&#128054; Puppy</button>
+        </div>
+      </div>
+
+      <div id="rmtPaneDraw" class="art-pane">
+        <div class="art-row" style="justify-content:space-between;">
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="chip" id="rmtPenMedBtn" style="background:#1b5e3a;color:#fff9eb;">&#9999;&#65039; Marker</button>
+            <button type="button" class="chip" id="rmtPenThickBtn">&#128396;&#65039; Bold</button>
+            <button type="button" class="chip" id="rmtEraserBtn">&#129533; Eraser</button>
+          </div>
+          <button type="button" class="chip" id="rmtClearCanvasBtn">&#128465;&#65039; Clear</button>
+        </div>
+        <div class="note">Draw lines, shapes, mazes, or practice words with your finger below!</div>
+      </div>
+
+      <div class="art-prev-box">
+        <canvas id="rmtColoringCanvas" width="960" height="540"></canvas>
+      </div>
+      <input type="text" id="rmtArtTitleInp" maxlength="50" placeholder="Optional label (e.g. Puppy Coloring Page)" style="margin-top:8px;font-size:13.5px;padding:8px 10px;" />
+      <label class="chk-row">
+        <input type="checkbox" id="rmtAnnounceArtChk" checked />
+        <span>Have ${orbName} tell ${kidName} a new coloring page arrived</span>
+      </label>
+      <button type="button" class="btn btn-green" id="rmtSendColoringBtn">&#128228; Send to ${kidName}&rsquo;s Paint Folder</button>
     </div>
 
     <div class="sec" style="background:#eef2ff;border-color:#93c5fd;">
@@ -4259,13 +4331,322 @@ async function handleParentOrbieRemote(request, env) {
         if (cmd && cmd.status === "acknowledged") {
           stBox.textContent = "✅ " + (d.kidName || "Child") + " heard Orbie & tapped 'Okay, Orbie!' (" + (cmd.ackLabel || "Confirmed") + ")";
         } else if (cmd && cmd.status === "pending") {
-          stBox.textContent = "🔊 Waiting for desk to speak: \"" + String(cmd.message || cmd.kind || "").slice(0, 68) + "\"...";
+          stBox.textContent = "🔊 Waiting for desk to speak: '" + String(cmd.message || cmd.kind || "").slice(0, 68) + "'...";
         } else if (ds.detail) {
           stBox.textContent = ds.detail;
         }
       }).catch(function(){});
   }
   setInterval(refreshStatus, 2600);
+
+  // === Parent Phone Coloring Page Maker & Sender ===
+  var artCv = document.getElementById("rmtColoringCanvas");
+  var artCtx = artCv.getContext("2d");
+  var activeArtTab = "photo";
+  var loadedPhotoImg = null;
+  var photoMode = "trace";
+  var hasPreviewContent = false;
+  var drawTool = "med";
+  var isFingerDrawing = false;
+  var lastPt = null;
+
+  function clearArtCanvasWhite() {
+    artCtx.fillStyle = "#ffffff";
+    artCtx.fillRect(0, 0, artCv.width, artCv.height);
+    hasPreviewContent = false;
+  }
+  function drawPlaceholderHint() {
+    clearArtCanvasWhite();
+    artCtx.save();
+    artCtx.strokeStyle = "#cbd5e1";
+    artCtx.lineWidth = 3;
+    artCtx.setLineDash([10, 8]);
+    artCtx.strokeRect(26, 26, artCv.width - 52, artCv.height - 52);
+    artCtx.fillStyle = "#64748b";
+    artCtx.font = "700 24px system-ui, -apple-system, sans-serif";
+    artCtx.textAlign = "center";
+    artCtx.fillText("Coloring Page Preview (Pick a Photo, Idea, or Draw!)", artCv.width * 0.5, artCv.height * 0.5 + 8);
+    artCtx.restore();
+    hasPreviewContent = false;
+  }
+  drawPlaceholderHint();
+
+  Array.from(document.querySelectorAll("[data-art-tab]")).forEach(function(btn){
+    btn.addEventListener("click", function(){
+      activeArtTab = btn.getAttribute("data-art-tab") || "photo";
+      Array.from(document.querySelectorAll("[data-art-tab]")).forEach(function(b){
+        b.classList.toggle("active", b === btn);
+      });
+      document.getElementById("rmtPanePhoto").classList.toggle("active", activeArtTab === "photo");
+      document.getElementById("rmtPaneIdea").classList.toggle("active", activeArtTab === "idea");
+      document.getElementById("rmtPaneDraw").classList.toggle("active", activeArtTab === "draw");
+      if (activeArtTab === "draw" && !hasPreviewContent) {
+        clearArtCanvasWhite();
+      }
+    });
+  });
+
+  function renderPhotoToColoringCanvas() {
+    if (!loadedPhotoImg) return;
+    var W = artCv.width, H = artCv.height;
+    var work = document.createElement("canvas");
+    work.width = W; work.height = H;
+    var wctx = work.getContext("2d");
+    wctx.fillStyle = "#ffffff";
+    wctx.fillRect(0, 0, W, H);
+    var sw = Math.max(1, loadedPhotoImg.naturalWidth || loadedPhotoImg.width || W);
+    var sh = Math.max(1, loadedPhotoImg.naturalHeight || loadedPhotoImg.height || H);
+    var scale = Math.min((W * 0.94) / sw, (H * 0.94) / sh);
+    var dw = Math.round(sw * scale), dh = Math.round(sh * scale);
+    wctx.drawImage(loadedPhotoImg, Math.round((W - dw) * 0.5), Math.round((H - dh) * 0.5), dw, dh);
+    var src = wctx.getImageData(0, 0, W, H).data;
+    var outImg = artCtx.createImageData(W, H);
+    var dst = outImg.data;
+    var total = W * H;
+
+    if (photoMode === "exact") {
+      for (var i = 0, p = 0; i < total; i++, p += 4) {
+        var a = src[p + 3] / 255;
+        var lum = (0.299 * src[p] + 0.587 * src[p + 1] + 0.114 * src[p + 2]) * a + 255 * (1 - a);
+        var v = lum < 195 ? 20 : 255;
+        dst[p] = v; dst[p + 1] = v; dst[p + 2] = v; dst[p + 3] = 255;
+      }
+      artCtx.putImageData(outImg, 0, 0);
+      hasPreviewContent = true;
+      return;
+    }
+
+    var thin = Number(document.getElementById("rmtThinSlider").value || 66);
+    var lumArr = new Float32Array(total);
+    for (var j = 0, q = 0; j < total; j++, q += 4) {
+      var al = src[q + 3] / 255;
+      lumArr[j] = (0.299 * src[q] + 0.587 * src[q + 1] + 0.114 * src[q + 2]) * al + 255 * (1 - al);
+    }
+    var sm = new Float32Array(total);
+    for (var y = 1; y < H - 1; y++) {
+      var row = y * W;
+      for (var x = 1; x < W - 1; x++) {
+        var idx = row + x;
+        sm[idx] = (
+          lumArr[idx - W - 1] + 2 * lumArr[idx - W] + lumArr[idx - W + 1] +
+          2 * lumArr[idx - 1] + 4 * lumArr[idx] + 2 * lumArr[idx + 1] +
+          lumArr[idx + W - 1] + 2 * lumArr[idx + W] + lumArr[idx + W + 1]
+        ) * 0.0625;
+      }
+    }
+    var edgeThresh = 18 + (thin * 0.62);
+    for (var k = 0; k < total; k++) {
+      var kp = k * 4;
+      dst[kp] = 255; dst[kp + 1] = 255; dst[kp + 2] = 255; dst[kp + 3] = 255;
+    }
+    for (var yy = 1; yy < H - 1; yy++) {
+      var rw = yy * W;
+      for (var xx = 1; xx < W - 1; xx++) {
+        var ii = rw + xx;
+        var gx = -sm[ii - W - 1] + sm[ii - W + 1] - 2 * sm[ii - 1] + 2 * sm[ii + 1] - sm[ii + W - 1] + sm[ii + W + 1];
+        var gy = -sm[ii - W - 1] - 2 * sm[ii - W] - sm[ii - W + 1] + sm[ii + W - 1] + 2 * sm[ii + W] + sm[ii + W + 1];
+        var mag = Math.sqrt(gx * gx + gy * gy);
+        var isInk = mag > edgeThresh || (sm[ii] < 48 && mag > edgeThresh * 0.45);
+        if (isInk) {
+          var pp = ii * 4;
+          dst[pp] = 18; dst[pp + 1] = 18; dst[pp + 2] = 18; dst[pp + 3] = 255;
+        }
+      }
+    }
+    artCtx.putImageData(outImg, 0, 0);
+    hasPreviewContent = true;
+  }
+
+  document.getElementById("rmtPickPhotoBtn").addEventListener("click", function(){
+    document.getElementById("rmtPhotoInput").click();
+  });
+  document.getElementById("rmtPhotoInput").addEventListener("change", function(ev){
+    var file = ev.target && ev.target.files && ev.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(re){
+      var img = new Image();
+      img.onload = function(){
+        loadedPhotoImg = img;
+        document.getElementById("rmtPhotoControls").classList.remove("hidden-el");
+        var tInp = document.getElementById("rmtArtTitleInp");
+        if (tInp && !tInp.value) {
+          tInp.value = String(file.name || "Coloring Page").replace(/\\.[a-z0-9]+$/i, "").slice(0, 42);
+        }
+        renderPhotoToColoringCanvas();
+      };
+      img.src = re.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById("rmtModeTraceBtn").addEventListener("click", function(){
+    photoMode = "trace";
+    document.getElementById("rmtModeTraceBtn").style.background = "#1b5e3a";
+    document.getElementById("rmtModeTraceBtn").style.color = "#fff9eb";
+    document.getElementById("rmtModeExactBtn").style.background = "#fffdf7";
+    document.getElementById("rmtModeExactBtn").style.color = "#3e2a14";
+    document.getElementById("rmtThinRow").classList.remove("hidden-el");
+    renderPhotoToColoringCanvas();
+  });
+  document.getElementById("rmtModeExactBtn").addEventListener("click", function(){
+    photoMode = "exact";
+    document.getElementById("rmtModeExactBtn").style.background = "#1b5e3a";
+    document.getElementById("rmtModeExactBtn").style.color = "#fff9eb";
+    document.getElementById("rmtModeTraceBtn").style.background = "#fffdf7";
+    document.getElementById("rmtModeTraceBtn").style.color = "#3e2a14";
+    document.getElementById("rmtThinRow").classList.add("hidden-el");
+    renderPhotoToColoringCanvas();
+  });
+  document.getElementById("rmtThinSlider").addEventListener("input", renderPhotoToColoringCanvas);
+
+  function sketchIdeaOnRemote(subjectText) {
+    var subj = String(subjectText || "").trim();
+    if (!subj) return;
+    stBox.textContent = "✨ Sketching '" + subj + "' coloring page...";
+    fetch("/api/kids/orbie-sketch-strokes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subject: subj })
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok || !Array.isArray(d.strokes) || !d.strokes.length) {
+        stBox.textContent = "⚠️ Could not sketch that idea right now — try another phrase or Photo/Draw!";
+        return;
+      }
+      clearArtCanvasWhite();
+      var W = artCv.width, H = artCv.height;
+      var box = Math.min(W, H) * 0.84;
+      var ox = (W - box) * 0.5, oy = (H - box) * 0.5;
+      artCtx.save();
+      artCtx.strokeStyle = "#141414";
+      artCtx.lineWidth = 5.4;
+      artCtx.lineCap = "round";
+      artCtx.lineJoin = "round";
+      d.strokes.forEach(function(st){
+        var rawPts = Array.isArray(st) ? st : (st && Array.isArray(st.pts) ? st.pts : []);
+        if (rawPts.length < 2) return;
+        artCtx.beginPath();
+        rawPts.forEach(function(p, idx){
+          var nx = Math.max(0, Math.min(200, Number(Array.isArray(p) ? p[0] : p.x) || 0));
+          var ny = Math.max(0, Math.min(200, Number(Array.isArray(p) ? p[1] : p.y) || 0));
+          var px = ox + (nx / 200) * box;
+          var py = oy + (ny / 200) * box;
+          if (idx === 0) artCtx.moveTo(px, py);
+          else artCtx.lineTo(px, py);
+        });
+        if (st && st.closed && rawPts.length > 2) artCtx.closePath();
+        artCtx.stroke();
+      });
+      artCtx.restore();
+      hasPreviewContent = true;
+      var tInp = document.getElementById("rmtArtTitleInp");
+      if (tInp) tInp.value = (d.label || subj).slice(0, 46);
+      stBox.textContent = "✅ Coloring page ready! Tap 'Send to Paint Folder' below.";
+    }).catch(function(){
+      stBox.textContent = "⚠️ Network hiccup while sketching — please try again.";
+    });
+  }
+
+  document.getElementById("rmtSketchIdeaBtn").addEventListener("click", function(){
+    sketchIdeaOnRemote(document.getElementById("rmtIdeaInput").value);
+  });
+  Array.from(document.querySelectorAll("[data-art-idea]")).forEach(function(b){
+    b.addEventListener("click", function(){
+      var idea = b.getAttribute("data-art-idea") || "";
+      document.getElementById("rmtIdeaInput").value = idea;
+      sketchIdeaOnRemote(idea);
+    });
+  });
+
+  function setDrawToolButton(mode) {
+    drawTool = mode;
+    ["rmtPenMedBtn", "rmtPenThickBtn", "rmtEraserBtn"].forEach(function(id){
+      var el = document.getElementById(id);
+      var on = (id === "rmtPenMedBtn" && mode === "med") || (id === "rmtPenThickBtn" && mode === "thick") || (id === "rmtEraserBtn" && mode === "erase");
+      el.style.background = on ? "#1b5e3a" : "#fffdf7";
+      el.style.color = on ? "#fff9eb" : "#3e2a14";
+    });
+  }
+  document.getElementById("rmtPenMedBtn").addEventListener("click", function(){ setDrawToolButton("med"); });
+  document.getElementById("rmtPenThickBtn").addEventListener("click", function(){ setDrawToolButton("thick"); });
+  document.getElementById("rmtEraserBtn").addEventListener("click", function(){ setDrawToolButton("erase"); });
+  document.getElementById("rmtClearCanvasBtn").addEventListener("click", function(){ clearArtCanvasWhite(); });
+
+  function getCvPoint(e) {
+    var r = artCv.getBoundingClientRect();
+    var touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || e;
+    return {
+      x: ((touch.clientX - r.left) / Math.max(1, r.width)) * artCv.width,
+      y: ((touch.clientY - r.top) / Math.max(1, r.height)) * artCv.height
+    };
+  }
+  artCv.addEventListener("pointerdown", function(e){
+    if (activeArtTab !== "draw") return;
+    e.preventDefault();
+    if (!hasPreviewContent) clearArtCanvasWhite();
+    isFingerDrawing = true;
+    hasPreviewContent = true;
+    lastPt = getCvPoint(e);
+    try { artCv.setPointerCapture(e.pointerId); } catch(_e){}
+  });
+  artCv.addEventListener("pointermove", function(e){
+    if (!isFingerDrawing || activeArtTab !== "draw") return;
+    e.preventDefault();
+    var pt = getCvPoint(e);
+    artCtx.save();
+    artCtx.lineCap = "round";
+    artCtx.lineJoin = "round";
+    artCtx.strokeStyle = drawTool === "erase" ? "#ffffff" : "#141414";
+    artCtx.lineWidth = drawTool === "erase" ? 28 : (drawTool === "thick" ? 10 : 5.5);
+    artCtx.beginPath();
+    artCtx.moveTo(lastPt.x, lastPt.y);
+    artCtx.lineTo(pt.x, pt.y);
+    artCtx.stroke();
+    artCtx.restore();
+    lastPt = pt;
+  });
+  function stopFingerDraw() { isFingerDrawing = false; lastPt = null; }
+  artCv.addEventListener("pointerup", stopFingerDraw);
+  artCv.addEventListener("pointercancel", stopFingerDraw);
+
+  function exportCleanBwColoringPng() {
+    var out = document.createElement("canvas");
+    out.width = artCv.width; out.height = artCv.height;
+    var octx = out.getContext("2d");
+    octx.drawImage(artCv, 0, 0);
+    var imgD = octx.getImageData(0, 0, out.width, out.height);
+    var d = imgD.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      var v = lum < 200 ? 0 : 255;
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
+    }
+    octx.putImageData(imgD, 0, 0);
+    return out.toDataURL("image/png");
+  }
+
+  document.getElementById("rmtSendColoringBtn").addEventListener("click", function(){
+    if (!hasPreviewContent) {
+      stBox.textContent = "🖍️ Pick a Photo, sketch an Idea, or Draw a picture first!";
+      return;
+    }
+    var pngUrl = exportCleanBwColoringPng();
+    var titleVal = String(document.getElementById("rmtArtTitleInp").value || "From Parent").trim().slice(0, 50) || "From Parent";
+    var announceVal = document.getElementById("rmtAnnounceArtChk").checked;
+    var btn = document.getElementById("rmtSendColoringBtn");
+    btn.disabled = true;
+    postRemote({
+      action: "push_coloring_page",
+      title: titleVal,
+      imageDataUrl: pngUrl,
+      announce: announceVal
+    }, "📤 Sending coloring page to Paint folder...").then(function(res){
+      btn.disabled = false;
+      if (res && res.ok) {
+        stBox.textContent = "✅ Sent '" + titleVal + "' straight into Paint's Coloring Pages folder!";
+      }
+    });
+  });
 })();
 </script>
 </body>
@@ -4441,6 +4822,70 @@ async function handleParentOrbieRemote(request, env) {
     rec.updatedAt = Date.now();
     await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
     return jsonResponse({ ok: true });
+  }
+
+  if (action === "push_coloring_page") {
+    if (!isParent && !isDevice) return jsonResponse({ ok: false, error: "Unauthorized." }, 403);
+    const title = String(body.title || "Coloring Page").replace(/\s+/g, " ").trim().slice(0, 60) || "Coloring Page";
+    const imageDataUrl = String(body.imageDataUrl || "").trim();
+    if (!/^data:image\/(png|jpeg|webp);base64,/i.test(imageDataUrl)) {
+      return jsonResponse({ ok: false, error: "Invalid coloring page image format." }, 400);
+    }
+    if (imageDataUrl.length > 520000) {
+      return jsonResponse({ ok: false, error: "Coloring page image is too large. Try slightly thinner lines." }, 400);
+    }
+    const artKey = `kd_parent_remote_art:${pairId}`;
+    let inbox = await kv.get(artKey, "json").catch(() => null);
+    if (!Array.isArray(inbox)) inbox = [];
+    const nextSeq = Number(rec.artInboxSeq || 0) + 1;
+    const item = {
+      id: "rcp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      seq: nextSeq,
+      title,
+      imageDataUrl,
+      announce: body.announce !== false,
+      createdAt: Date.now()
+    };
+    inbox.push(item);
+    if (inbox.length > 14) inbox = inbox.slice(inbox.length - 14);
+    await kv.put(artKey, JSON.stringify(inbox), { expirationTtl: TTL_90D });
+
+    rec.artInboxSeq = nextSeq;
+    rec.artInboxCount = inbox.length;
+    rec.deskStatus = {
+      state: rec.deskStatus ? rec.deskStatus.state : "awake",
+      detail: `🖍️ Sent "${title}" to ${rec.kidName || "Child"}'s Paint folder!`,
+      updatedAt: Date.now()
+    };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, seq: nextSeq, itemId: item.id });
+  }
+
+  if (action === "pull_coloring_pages") {
+    const afterSeq = Math.max(0, Number(body.afterSeq || 0) || 0);
+    const artKey = `kd_parent_remote_art:${pairId}`;
+    let inbox = await kv.get(artKey, "json").catch(() => null);
+    if (!Array.isArray(inbox)) inbox = [];
+    const fresh = inbox.filter((it) => it && Number(it.seq || 0) > afterSeq);
+    if (fresh.length && isDevice) {
+      const maxDelivered = fresh.reduce((m, it) => Math.max(m, Number(it.seq || 0)), afterSeq);
+      const remaining = inbox.filter((it) => it && Number(it.seq || 0) > maxDelivered);
+      await kv.put(artKey, JSON.stringify(remaining), { expirationTtl: TTL_90D });
+      rec.artInboxCount = remaining.length;
+      rec.deskStatus = {
+        state: rec.deskStatus ? rec.deskStatus.state : "awake",
+        detail: `✅ Added ${fresh.length} new coloring page${fresh.length > 1 ? "s" : ""} into ${rec.kidName || "Child"}'s Paint folder!`,
+        updatedAt: Date.now()
+      };
+      rec.updatedAt = Date.now();
+      await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    }
+    return jsonResponse({
+      ok: true,
+      latestSeq: Number(rec.artInboxSeq || 0),
+      items: fresh
+    });
   }
 
   return jsonResponse({ ok: false, error: "Unknown parent-remote action." }, 400);
@@ -8211,7 +8656,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v96-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v98-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -8227,7 +8672,7 @@ export default {
         start_url: "/",
         scope: "/",
         display: "fullscreen",
-        orientation: "any",
+        orientation: "landscape",
         background_color: "#d7ba93",
         theme_color: "#ead8b8",
         icons: [
