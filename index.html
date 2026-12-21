@@ -19,14 +19,19 @@
     document.title = "kidsDesk";
     (function () {
       try {
+        var bootQp = new URLSearchParams(window.location.search || "");
+        var rawBootName = (bootQp.get("name") || bootQp.get("kid") || bootQp.get("n") || "").trim();
+        if (rawBootName) window.__KD_RAW_URL_NAME__ = rawBootName;
+      } catch (_bqp) {}
+      try {
         var isStandalonePwa = Boolean((window.navigator && window.navigator.standalone === true) || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
         if (isStandalonePwa) {
           var vm = document.getElementById("kdViewportMeta");
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "89";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v89-sync";
+        var TARGET_VER = "90";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v90-namelink";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +57,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k.indexOf("v89-sync") === -1) {
+                if (k.indexOf("v90-namelink") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -64,7 +69,7 @@
               navigator.serviceWorker.getRegistrations().then(function (regs) {
                 regs.forEach(function (r) {
                   var sUrl = (r && r.active && r.active.scriptURL) || "";
-                  if (sUrl.indexOf("v=89") === -1) {
+                  if (sUrl.indexOf("v=90") === -1) {
                     try { r.update(); } catch (_ru) {}
                   }
                 });
@@ -24264,12 +24269,135 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
   white-space: nowrap;
 }
 
+
+/* v90 Personalized Name-Tag Link Share Modal & Entry Pills */
+.kd-share-desk-drawer-pill {
+  margin-top: 6px !important;
+  background: linear-gradient(180deg, #276743 0%, #19472d 100%) !important;
+  color: #fff9eb !important;
+  border: 1.5px solid #e7c26a !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22) !important;
+}
+.kd-share-desk-drawer-pill:active {
+  transform: scale(0.98);
+}
+#kdShareDeskLinkModal .kd-share-card {
+  width: min(470px, calc(var(--lw, 100vw) - 20px)) !important;
+  max-width: calc(var(--lw, 100vw) - 20px) !important;
+  max-height: calc(var(--lh, 100dvh) - 14px) !important;
+  padding: 10px 14px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  overflow-y: auto !important;
+}
+#kdShareDeskLinkModal .kd-share-preview-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(58, 36, 16, 0.08);
+  border: 1px solid rgba(110, 77, 41, 0.28);
+  border-radius: 12px;
+  padding: 6px 8px;
+}
+#kdShareLinkPreviewCanvas {
+  width: min(380px, 100%);
+  height: auto;
+  max-height: 118px;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px rgba(34, 18, 5, 0.22);
+  display: block;
+}
+#kdSharePreviewCaption {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #214a32;
+  text-align: center;
+}
+.kd-share-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.kd-share-input-wrap input {
+  width: 100%;
+  padding: 8px 34px 8px 11px !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  border: 1.5px solid #8c6a43 !important;
+  background: #fffdf8 !important;
+  color: #1c3626 !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+}
+.kd-share-clear-btn {
+  position: absolute;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(92, 62, 32, 0.16);
+  color: #4a2e14;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.kd-share-url-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: #3d2814;
+  background: rgba(255, 252, 244, 0.86);
+  border: 1px dashed rgba(120, 86, 48, 0.45);
+  border-radius: 8px;
+  padding: 5px 8px;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
+}
+.kd-share-reassure-note {
+  margin: 0;
+  font-size: 11px;
+  color: #5c4024;
+  text-align: center;
+  line-height: 1.25;
+}
+#kdShareDeskLinkModal .card-footer {
+  display: flex !important;
+  gap: 8px !important;
+  justify-content: space-between !important;
+  margin-top: 2px !important;
+}
+#kdShareDeskLinkModal .card-footer button {
+  flex: 1 1 0 !important;
+  min-height: 38px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+body.tight-landscape-vh #kdShareDeskLinkModal .kd-share-card,
+body.compact-landscape-vh #kdShareDeskLinkModal .kd-share-card {
+  width: min(560px, calc(var(--lw, 100vw) - 18px)) !important;
+  padding: 7px 12px 9px !important;
+  gap: 5px !important;
+}
+body.tight-landscape-vh #kdShareLinkPreviewCanvas,
+body.compact-landscape-vh #kdShareLinkPreviewCanvas {
+  max-height: 86px !important;
+  width: auto !important;
+}
+
 </style>
 </head>
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = "kidsdesk-pwa-v88-smooth";
+    var TARGET_CACHE = "kidsdesk-pwa-v90-namelink";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -24395,6 +24523,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 
         <div class="drawer-section-label">Desk &amp; Parent Tools</div>
         <button id="menuMeetJoshBtn" class="meet-josh-drawer-pill" type="button">&#128075; Meet Josh (The Creator)</button>
+        <button id="menuShareNameLinkBtn" class="meet-josh-drawer-pill kd-share-desk-drawer-pill" type="button">&#127991;&#65039; Send Desk Link with Any Name</button>
         <div class="drawer-tools-row">
           <button id="menuReplayTourBtn" data-replay-orbie-tour="1" class="drawer-tool-pill gold-tour-pill" type="button">&#127916; Orbie Desk Tour</button>
           <button id="menuTidyBtn" class="drawer-tool-pill" type="button">&#10024; Tidy Up Desk</button>
@@ -24508,8 +24637,38 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         </label>
       </div>
       <div class="card-footer">
-        <button id="resetPropsBtn" class="secondary-wood-btn" type="button">Tidy Up Desk Props</button>
+        <button id="resetPropsBtn" class="secondary-wood-btn" type="button">Tidy Up Desk</button>
+        <button id="openShareNameLinkFromTagBtn" class="secondary-wood-btn" type="button">&#128233; Send Link w/ Name</button>
         <button id="saveNameTagBtn" class="primary-forest-btn" type="button">Save Hero &amp; Name Tag</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- v90 SEND PERSONALIZED DESK LINK MODAL (creates custom Name-Tag link + iMessage preview without overwriting sender's desk!) -->
+  <div id="kdShareDeskLinkModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="kdShareDeskLinkTitle">
+    <div class="parchment-card kd-share-card">
+      <div class="card-header">
+        <h2 id="kdShareDeskLinkTitle">&#127991;&#65039; Send a Personalized Desk</h2>
+        <div class="header-btn-group">
+          <button id="closeShareDeskLinkBtn" class="close-card-btn" type="button" aria-label="Close">&times;</button>
+        </div>
+      </div>
+      <div class="kd-share-preview-box">
+        <canvas id="kdShareLinkPreviewCanvas" width="440" height="148"></canvas>
+        <div id="kdSharePreviewCaption">Message preview: Leo&rsquo;s Desk &mdash; kidsDesk</div>
+      </div>
+      <label class="field-block" style="margin:0;">
+        <span>Name to Put on Their Desk Name Tag</span>
+        <div class="kd-share-input-wrap">
+          <input id="kdShareKidNameInput" type="text" maxlength="16" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Type a name (e.g. Maya)" />
+          <button id="kdShareClearNameBtn" class="kd-share-clear-btn" type="button" title="Clear name" aria-label="Clear name">&times;</button>
+        </div>
+      </label>
+      <div id="kdShareUrlDisplay" class="kd-share-url-pill">https://thekidsdesk.cryptobotman.workers.dev/?name=Maya</div>
+      <p id="kdShareStatusNote" class="kd-share-reassure-note">Opens with this name on their phone &mdash; won&rsquo;t change your own desk.</p>
+      <div class="card-footer">
+        <button id="kdCopyNameLinkBtn" class="secondary-wood-btn" type="button">&#128203; Copy Link</button>
+        <button id="kdSendNameLinkBtn" class="primary-forest-btn" type="button">&#128228; Text / Share Link</button>
       </div>
     </div>
   </div>
@@ -29914,7 +30073,61 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  function sanitizePersonalizedLinkKidName(rawVal) {
+    if (!rawVal) return "";
+    let s = String(rawVal || "")
+      .replace(/[\u0000-\u001F\u007F<>`"\\]/g, " ")
+      .replace(/[^A-Za-z0-9 '\u2019\u02BB.\-&!]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!s) return "";
+    if (s.length > 16) s = s.slice(0, 16).trim();
+    if (window.KidSafeShield) {
+      if (typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(s)) return "";
+      if (typeof window.KidSafeShield.sanitizeInputText === "function") {
+        s = String(window.KidSafeShield.sanitizeInputText(s, "") || "").trim();
+      }
+      if (!s || (typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(s))) return "";
+    }
+    if (s === s.toLowerCase() && /[a-z]/.test(s)) {
+      s = s.replace(/(^|[\s\-'])([a-z])/g, function (_, p1, p2) { return p1 + p2.toUpperCase(); });
+    }
+    return s.slice(0, 16).trim();
+  }
+
+  function formatPossessiveDeskLabel(kidName) {
+    const clean = String(kidName || "").trim();
+    if (!clean) return "kidsDesk";
+    return clean + (/s$/i.test(clean) ? "\u2019 Desk" : "\u2019s Desk");
+  }
+
+  const incomingUrlKidName = (function () {
+    try {
+      let rawCandidate = window.__KD_RAW_URL_NAME__ || "";
+      if (!rawCandidate) {
+        const qp = new URLSearchParams(window.location.search || "");
+        rawCandidate = qp.get("name") || qp.get("kid") || qp.get("n") || "";
+      }
+      return sanitizePersonalizedLinkKidName(rawCandidate);
+    } catch (_eUrlName) {
+      return "";
+    }
+  })();
+
+  if (incomingUrlKidName) {
+    window.__KD_INCOMING_LINK_NAME__ = incomingUrlKidName;
+    try {
+      document.title = formatPossessiveDeskLabel(incomingUrlKidName) + " \u2014 kidsDesk";
+      const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleTitleMeta) appleTitleMeta.setAttribute("content", formatPossessiveDeskLabel(incomingUrlKidName));
+    } catch (_dtErr) {}
+  }
+
   const persisted = loadSavedState();
+  if (incomingUrlKidName && persisted && persisted.profile) {
+    persisted.profile.name = incomingUrlKidName;
+    persisted.profile.updatedAt = Date.now() + 15000;
+  }
 
 
   // ---------------- INDEXEDDB UNLIMITED BOOK & ARTWORK VAULT ----------------
@@ -30101,11 +30314,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             if (idbProfTs > curProfTs || (curIsDefaultLeo && idbIdentity.profile.name && idbIdentity.profile.name !== "Leo")) {
               const keepAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
               state.profile = Object.assign({}, DEFAULT_STATE.profile, state.profile || {}, idbIdentity.profile);
+              if (incomingUrlKidName) {
+                state.profile.name = incomingUrlKidName;
+                state.profile.updatedAt = Date.now() + 15000;
+              }
               if (state.profile.heroAnchorUrl === "__idb_hero_anchor__") {
                 state.profile.heroAnchorUrl = keepAnchor;
                 if (!keepAnchor) state.profile._hydrateHeroAnchorFromIdb = true;
               }
               identityRestored = true;
+            } else if (incomingUrlKidName && state.profile) {
+              state.profile.name = incomingUrlKidName;
             }
           }
           if (idbIdentity.orbFace && typeof idbIdentity.orbFace === "object" && idbIdentity.orbFace.layers) {
@@ -32396,6 +32615,350 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     nameTagModal.classList.add("hidden");
   });
 
+  // v90 Persist incoming ?name= immediately to device storage & tidy URL bar so later Hero Creator edits stick
+  if (incomingUrlKidName) {
+    try {
+      state.profile.name = incomingUrlKidName;
+      state.profile.updatedAt = Date.now() + 15000;
+      const heroInpBoot = document.getElementById("inputHeroName");
+      if (heroInpBoot) heroInpBoot.value = incomingUrlKidName;
+      saveState({ propsOnly: true });
+      persistProfileAssetsToIDB(undefined, undefined);
+      setTimeout(function () {
+        try {
+          if (window.history && typeof window.history.replaceState === "function" && window.location.search) {
+            const cleanQp = new URLSearchParams(window.location.search);
+            let stripped = false;
+            ["name", "kid", "n"].forEach(function (k) {
+              if (cleanQp.has(k)) { cleanQp.delete(k); stripped = true; }
+            });
+            if (stripped) {
+              const qs = cleanQp.toString();
+              const nextUrl = window.location.pathname + (qs ? ("?" + qs) : "") + (window.location.hash || "");
+              window.history.replaceState(null, "", nextUrl);
+            }
+          }
+        } catch (_urlCleanErr) {}
+      }, 1500);
+    } catch (_incSaveErr) {}
+  }
+
+  // ---------------- v90 SEND PERSONALIZED DESK LINK MODAL ----------------
+  (function initSharePersonalizedDeskLinkModal() {
+    const shareModal = document.getElementById("kdShareDeskLinkModal");
+    const openFromMenuBtn = document.getElementById("menuShareNameLinkBtn");
+    const openFromTagBtn = document.getElementById("openShareNameLinkFromTagBtn");
+    const closeShareBtn = document.getElementById("closeShareDeskLinkBtn");
+    const shareInput = document.getElementById("kdShareKidNameInput");
+    const clearShareInputBtn = document.getElementById("kdShareClearNameBtn");
+    const previewCanvas = document.getElementById("kdShareLinkPreviewCanvas");
+    const previewCaption = document.getElementById("kdSharePreviewCaption");
+    const urlDisplay = document.getElementById("kdShareUrlDisplay");
+    const statusNote = document.getElementById("kdShareStatusNote");
+    const copyBtn = document.getElementById("kdCopyNameLinkBtn");
+    const sendBtn = document.getElementById("kdSendNameLinkBtn");
+    if (!shareModal || !shareInput) return;
+
+    let lastDraftShareName = "";
+
+    function getPublicDeskBaseOrigin() {
+      try {
+        if (window.location && (window.location.protocol === "https:" || window.location.protocol === "http:") && window.location.host && window.location.hostname !== "localhost") {
+          return window.location.origin;
+        }
+      } catch (_oErr) {}
+      return "https://thekidsdesk.cryptobotman.workers.dev";
+    }
+
+    function getCleanDraftKidName() {
+      const typed = sanitizePersonalizedLinkKidName(shareInput.value || "");
+      return typed;
+    }
+
+    function buildPersonalizedShareUrl(cleanName) {
+      const base = getPublicDeskBaseOrigin();
+      if (!cleanName) return base + "/";
+      return base + "/?name=" + encodeURIComponent(cleanName);
+    }
+
+    function renderMiniShareNameTagCard(cleanName) {
+      if (!previewCanvas) return;
+      const ctx = previewCanvas.getContext("2d");
+      if (!ctx) return;
+      const W = previewCanvas.width, H = previewCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Chalkboard top strip
+      const chG = ctx.createLinearGradient(0, 0, 0, 34);
+      chG.addColorStop(0, "#183e2a");
+      chG.addColorStop(1, "#225238");
+      ctx.fillStyle = chG;
+      ctx.fillRect(0, 0, W, 34);
+      ctx.fillStyle = "#6e4622";
+      ctx.fillRect(0, 34, W, 6);
+
+      // Golden oak desk surface + groove
+      const dkG = ctx.createLinearGradient(0, 40, 0, H);
+      dkG.addColorStop(0, "#d9ac72");
+      dkG.addColorStop(1, "#ae7c48");
+      ctx.fillStyle = dkG;
+      ctx.fillRect(0, 40, W, H - 40);
+      ctx.fillStyle = "rgba(74, 43, 16, 0.34)";
+      ctx.fillRect(0, 52, W, 4);
+
+      // Header label
+      ctx.fillStyle = "#fdf3d2";
+      ctx.font = "bold 12px 'Trebuchet MS', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("kidsDesk  \u2022  Custom Message Link Preview", W * 0.5, 17);
+
+      // Cheerful mini Orbie on left
+      const ox = 72, oy = 96, orad = 30;
+      ctx.fillStyle = "rgba(38, 19, 5, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(ox, oy + 29, 25, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const orbG = ctx.createRadialGradient(ox - 10, oy - 12, 3, ox, oy, orad);
+      orbG.addColorStop(0, "#b8fff0");
+      orbG.addColorStop(0.45, "#37ccb8");
+      orbG.addColorStop(1, "#12757c");
+      ctx.fillStyle = orbG;
+      ctx.beginPath();
+      ctx.arc(ox, oy, orad, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbie eyes & smile
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(ox - 9.5, oy - 4.5, 5, 0, Math.PI * 2);
+      ctx.arc(ox + 9.5, oy - 4.5, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#132c26";
+      ctx.beginPath();
+      ctx.arc(ox - 8.5, oy - 4, 2.8, 0, Math.PI * 2);
+      ctx.arc(ox + 10.5, oy - 4, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#132e24";
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.arc(ox, oy + 2, 8.5, 0.18 * Math.PI, 0.82 * Math.PI);
+      ctx.stroke();
+
+      // Mini 3D A-frame cardstock Name Tag Tent
+      const tx = 262, ty = 95, tw = 252, th = 78;
+      const topHW = tw * 0.455, botHW = tw * 0.50;
+      const rY = ty - th * 0.50, bY = ty + th * 0.50;
+
+      ctx.fillStyle = "rgba(38, 18, 4, 0.30)";
+      ctx.beginPath();
+      ctx.moveTo(tx - botHW + 5, bY + 3);
+      ctx.lineTo(tx + botHW + 10, bY + 3);
+      ctx.lineTo(tx + topHW + 16, ty + 14);
+      ctx.lineTo(tx - topHW + 10, ty + 10);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#2b1708";
+      ctx.beginPath();
+      ctx.moveTo(tx + topHW, rY + 1);
+      ctx.lineTo(tx + topHW + 13, ty + 11);
+      ctx.lineTo(tx + botHW - 1, bY - 1);
+      ctx.closePath();
+      ctx.fill();
+
+      const cardG = ctx.createLinearGradient(tx - topHW, rY, tx + botHW * 0.4, bY);
+      cardG.addColorStop(0, "#ffffff");
+      cardG.addColorStop(0.25, "#fdf6e6");
+      cardG.addColorStop(1, "#e5d4ae");
+      ctx.fillStyle = cardG;
+      ctx.beginPath();
+      ctx.moveTo(tx - topHW, rY);
+      ctx.lineTo(tx + topHW, rY);
+      ctx.lineTo(tx + botHW, bY);
+      ctx.lineTo(tx - botHW, bY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#8f6f44";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Penmanship lines
+      const l1 = rY + (bY - rY) * 0.24;
+      const lm = rY + (bY - rY) * 0.52;
+      const l2 = rY + (bY - rY) * 0.80;
+      ctx.strokeStyle = "rgba(68, 130, 196, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(tx - topHW * 0.88, l1);
+      ctx.lineTo(tx + topHW * 0.88, l1);
+      ctx.moveTo(tx - botHW * 0.88, l2);
+      ctx.lineTo(tx + botHW * 0.88, l2);
+      ctx.stroke();
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(210, 84, 74, 0.42)";
+      ctx.beginPath();
+      ctx.moveTo(tx - topHW * 0.88, lm);
+      ctx.lineTo(tx + topHW * 0.88, lm);
+      ctx.stroke();
+      ctx.restore();
+
+      const display = cleanName || "Type a Name";
+      ctx.fillStyle = cleanName ? "#183826" : "rgba(24, 56, 38, 0.42)";
+      let fSize = 31;
+      ctx.font = "bold " + fSize + "px Georgia, serif";
+      while (ctx.measureText(display).width > tw * 0.80 && fSize > 15) {
+        fSize -= 1.5;
+        ctx.font = "bold " + fSize + "px Georgia, serif";
+      }
+      ctx.fillText(display, tx, (l1 + l2) * 0.5 + 1);
+    }
+
+    function updateShareModalPreview() {
+      const clean = getCleanDraftKidName();
+      if (clean) lastDraftShareName = clean;
+      const url = buildPersonalizedShareUrl(clean);
+      if (urlDisplay) urlDisplay.textContent = url;
+      const titlePreview = clean
+        ? (formatPossessiveDeskLabel(clean) + " \u2014 kidsDesk")
+        : "Type a kid\u2019s name above to personalize the link";
+      if (previewCaption) {
+        previewCaption.textContent = clean ? ("Message bubble preview: " + titlePreview) : titlePreview;
+      }
+      if (clearShareInputBtn) {
+        clearShareInputBtn.style.display = shareInput.value ? "flex" : "none";
+      }
+      renderMiniShareNameTagCard(clean);
+    }
+
+    function flashShareStatus(msg, isHighlight) {
+      if (!statusNote) return;
+      statusNote.textContent = msg;
+      statusNote.style.color = isHighlight ? "#175e34" : "#5c4024";
+      statusNote.style.fontWeight = isHighlight ? "800" : "400";
+    }
+
+    async function copyTextFallback(str) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          await navigator.clipboard.writeText(str);
+          return true;
+        }
+      } catch (_ce) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = str;
+        ta.setAttribute("readonly", "readonly");
+        ta.style.cssText = "position:fixed;top:-999px;left:-999px;opacity:0;";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, str.length);
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return Boolean(ok);
+      } catch (_ee) {
+        return false;
+      }
+    }
+
+    function openSharePersonalizedDeskModal() {
+      closeHamburgerMenu();
+      if (nameTagModal && !nameTagModal.classList.contains("hidden")) {
+        clearTimeout(_nameTagLiveSaveTimer);
+        commitLiveNameTagFormToState(true);
+        nameTagModal.classList.add("hidden");
+      }
+      if (!shareInput.value && lastDraftShareName) {
+        shareInput.value = lastDraftShareName;
+      }
+      flashShareStatus("Opens with this name on their phone \u2014 won\u2019t change your own desk.", false);
+      updateShareModalPreview();
+      shareModal.classList.remove("hidden");
+      setTimeout(function () {
+        try { shareInput.focus(); shareInput.select(); } catch (_fe) {}
+      }, 60);
+    }
+
+    function closeSharePersonalizedDeskModal() {
+      shareModal.classList.add("hidden");
+    }
+
+    if (openFromMenuBtn) openFromMenuBtn.addEventListener("click", openSharePersonalizedDeskModal);
+    if (openFromTagBtn) openFromTagBtn.addEventListener("click", openSharePersonalizedDeskModal);
+    if (closeShareBtn) closeShareBtn.addEventListener("click", closeSharePersonalizedDeskModal);
+    shareModal.addEventListener("click", function (ev) {
+      if (ev.target === shareModal) closeSharePersonalizedDeskModal();
+    });
+
+    shareInput.addEventListener("input", function () {
+      flashShareStatus("Opens with this name on their phone \u2014 won\u2019t change your own desk.", false);
+      updateShareModalPreview();
+    });
+
+    if (clearShareInputBtn) {
+      clearShareInputBtn.addEventListener("click", function () {
+        shareInput.value = "";
+        lastDraftShareName = "";
+        updateShareModalPreview();
+        flashShareStatus("Ready for the next name! Type a name and tap Text / Share Link.", false);
+        try { shareInput.focus(); } catch (_fe) {}
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async function () {
+        const clean = getCleanDraftKidName();
+        if (!clean) {
+          flashShareStatus("Type a name first so we can put it on their Name Tag!", true);
+          try { shareInput.focus(); } catch (_fe) {}
+          return;
+        }
+        const url = buildPersonalizedShareUrl(clean);
+        const copied = await copyTextFallback(url);
+        if (copied) {
+          const orig = copyBtn.innerHTML;
+          copyBtn.innerHTML = "&#10004; Copied!";
+          flashShareStatus("Copied link for " + clean + "! Paste it into any text or message.", true);
+          setTimeout(function () { copyBtn.innerHTML = orig; }, 1800);
+        } else {
+          flashShareStatus("Tap and hold the link box above to copy.", true);
+        }
+      });
+    }
+
+    if (sendBtn) {
+      sendBtn.addEventListener("click", async function () {
+        const clean = getCleanDraftKidName();
+        if (!clean) {
+          flashShareStatus("Type a name first so we can put it on their Name Tag!", true);
+          try { shareInput.focus(); } catch (_fe) {}
+          return;
+        }
+        const url = buildPersonalizedShareUrl(clean);
+        const shareTitle = formatPossessiveDeskLabel(clean) + " \u2014 kidsDesk";
+        if (navigator.share && typeof navigator.share === "function") {
+          try {
+            // Pass title + url (no extra text body) so iMessage & SMS render the full custom Name Tag preview card cleanly!
+            await navigator.share({ title: shareTitle, url: url });
+            flashShareStatus("Ready to send another? Tap \u00D7 to enter the next name!", true);
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === "AbortError") return;
+          }
+        }
+        const copied = await copyTextFallback(url);
+        if (copied) {
+          flashShareStatus("Copied link for " + clean + "! Paste it into any text message.", true);
+        }
+      });
+    }
+
+    window.openKidsDeskShareLinkModal = openSharePersonalizedDeskModal;
+  })();
+
   // ---------------- PARENT CONTROLS MODAL ----------------
   const parentModal = document.getElementById("parentModal");
   const toggleShowGameBox = document.getElementById("toggleShowGameBox");
@@ -32753,7 +33316,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   hydrateCreatedBooksFromIDB();
   if ("serviceWorker" in navigator && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
     window.addEventListener("load", function () {
-      (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : navigator.serviceWorker.register("/sw.js?v=86", { scope: "/", updateViaCache: "none" })))
+      (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : navigator.serviceWorker.register("/sw.js?v=90", { scope: "/", updateViaCache: "none" })))
         .catch(function () {});
     });
     // NEVER trigger mid-session page reloads (prevents unexpected studio/math exits!)
@@ -33328,6 +33891,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (rTs > lTs || (localUntouchedDefault && (rTs > 0 || remoteProf.name !== "Leo"))) {
         const keepAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
         state.profile = Object.assign({}, DEFAULT_STATE.profile, state.profile || {}, remoteProf);
+        if (incomingUrlKidName) {
+          state.profile.name = incomingUrlKidName;
+          state.profile.updatedAt = Date.now() + 15000;
+        }
         if (!state.profile.heroAnchorUrl || state.profile.heroAnchorUrl === "__idb_hero_anchor__") {
           state.profile.heroAnchorUrl = keepAnchor;
         }
@@ -33371,7 +33938,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   window.kidsDesk = {
-    version: "v89-compbook-unfreeze-sync",
+    version: "v90-personalized-namelink",
     state: state,
     saveState: saveState,
     getIdentitySyncPayload: getIdentitySyncPayload,
@@ -105978,16 +106545,17 @@ window.ORBIE_MATH_BGS = {
     const sEl = document.getElementById("orbiePermSub");
 
     prefetchUpcomingTourLines(0, 4);
+    const welcomeKidName = (window.__KD_INCOMING_LINK_NAME__ || ((desk && desk.state && desk.state.profile && Number(desk.state.profile.updatedAt || 0) > 0 && desk.state.profile.name) ? desk.state.profile.name : "")).trim();
     if (!alreadySeen) {
       startupTourWanted = true;
-      if (tEl) tEl.textContent = "Hi, welcome to kidsDesk!";
+      if (tEl) tEl.textContent = welcomeKidName ? ("Hi " + welcomeKidName + "! Welcome to Your Desk!") : "Hi, welcome to kidsDesk!";
       if (sEl) sEl.textContent = "Tap once to allow Microphone & Listening so we can talk anywhere on your desk without asking again!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Start Orbie&rsquo;s Desk Tour";
       if (permSkipBtn) permSkipBtn.textContent = "Enable Mic & Go Straight to Desk";
       showFirstThingPermissionGate();
     } else {
       startupTourWanted = false;
-      if (tEl) tEl.textContent = "Ready to Talk with " + cName + "?";
+      if (tEl) tEl.textContent = welcomeKidName ? ("Hi " + welcomeKidName + "! Ready to Talk with " + cName + "?") : ("Ready to Talk with " + cName + "?");
       if (sEl) sEl.textContent = "Tap once to turn on Voice, Microphone & Always-On Listening for your whole session!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#127908; Enable Mic &amp; Start";
       if (permSkipBtn) permSkipBtn.textContent = "Replay Guided Tour";
