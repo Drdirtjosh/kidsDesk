@@ -99,7 +99,7 @@ function isMasterCreatorEmail(em) {
 // Flexible Binding Resolvers (works out-of-the-box across kidsDesk & withYou bindings)
 function getD1(env) { return (env && (env.KIDSDESK_DB || env.WITHYOU_DB || env.DB)) || null; }
 function getR2(env) { return (env && (env.KIDSDESK_R2 || env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) || null; }
-function getKV(env) { return (env && (env.KIDSDESK_KV || env.WITHYOU_KV || env.KV)) || null; }
+function getKV(env) { return (env && (env.MEET_JOSH_KV || env.KIDSDESK_KV || env.WITHYOU_KV || env.KV)) || null; }
 function getGeminiKey(env) {
   if (!env || typeof env !== "object") return "";
   const direct = env.GEMINI_API_KEY || env.GOOGLE_AI_API_KEY || env.GOOGLE_API_KEY || env.GEMINI_KEY || env.API_KEY;
@@ -151,7 +151,7 @@ function corsHeaders(extra = {}) {
   return Object.assign({
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email"
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email, X-Creator-Pin"
   }, extra);
 }
 
@@ -7074,6 +7074,278 @@ async function handleLegacyGenerateIllustration(request, env) {
 // ============================================================================
 // MAIN CLOUDFLARE PAGES + WORKERS FETCH ROUTER
 // ============================================================================
+
+// === MEET JOSH (THE CREATOR) & CUSTOM WORK KV INBOX ROUTES ===
+const MJ_REQ_KEY = "meet_josh:custom_requests_v1";
+const MJ_IDEA_KEY = "meet_josh:free_ideas_v1";
+const mjMemFallback = { [MJ_REQ_KEY]: [], [MJ_IDEA_KEY]: [] };
+
+async function mjLoadList(env, key) {
+  const kv = getKV(env);
+  if (kv) {
+    try {
+      const raw = await kv.get(key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_e) { return []; }
+  }
+  return Array.isArray(mjMemFallback[key]) ? mjMemFallback[key] : [];
+}
+
+async function mjSaveList(env, key, list) {
+  const capped = Array.isArray(list) ? list.slice(0, 250) : [];
+  const kv = getKV(env);
+  if (kv) {
+    await kv.put(key, JSON.stringify(capped));
+    return true;
+  }
+  mjMemFallback[key] = capped;
+  return false;
+}
+
+function mjCheckCreatorPin(request, env) {
+  const expected = String((env && env.CREATOR_PIN) || "1234").trim();
+  const provided = String(request.headers.get("X-Creator-Pin") || "").trim();
+  return Boolean(provided && provided === expected);
+}
+
+
+// === ORBIE'S SPELLER & SOLAR BLOCK CALCULATOR v7 LUNA TTS & WHISPER STT ===
+const ORBIE_LUNA_MODEL = "@cf/deepgram/aura-2-en";
+const ORBIE_LUNA_SPEAKER = "luna";
+const ORBIE_SPELLING_STT_PROMPT =
+  "A child or parent speaking a single English spelling word clearly with full vowels, " +
+  "such as bad, bed, bat, bag, dad, sad, mad, had, pad, cat, dog, pig, sun, run, red, " +
+  "mom, look, book, apple, happy, school.";
+
+function ocCleanSpeechText(raw) {
+  return String(raw || "")
+    .replace(/\bOr[-\s]*bee['\u2019]s\b/gi, "Orby's")
+    .replace(/\bOr[-\s]*bee\b/gi, "Orby")
+    .replace(/\bOrbie['\u2019]s\b/gi, "Orby's")
+    .replace(/\bOrbie\b/gi, "Orby")
+    .replace(/\bkidsDesk\b/gi, "kids desk")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 320);
+}
+
+async function ocSha256Hex(input) {
+  const data = new TextEncoder().encode(String(input || ""));
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function ocBase64ToUint8Array(b64) {
+  const clean = String(b64 || "").replace(/^data:[^;]+;base64,/, "").trim();
+  const bin = atob(clean);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function ocExtractWorkersAiAudio(aiRes) {
+  if (!aiRes) return null;
+  if (aiRes instanceof Response) return await aiRes.arrayBuffer();
+  if (typeof ReadableStream !== "undefined" && aiRes instanceof ReadableStream) {
+    return await new Response(aiRes).arrayBuffer();
+  }
+  if (aiRes instanceof ArrayBuffer) return aiRes;
+  if (ArrayBuffer.isView(aiRes)) {
+    return aiRes.buffer.slice(aiRes.byteOffset, aiRes.byteOffset + aiRes.byteLength);
+  }
+  if (aiRes.audio && typeof aiRes.audio === "string") {
+    return ocBase64ToUint8Array(aiRes.audio).buffer;
+  }
+  if (typeof aiRes.getReader === "function") {
+    return await new Response(aiRes).arrayBuffer();
+  }
+  return null;
+}
+
+async function handleOrbieLunaTts(request, env, ctx) {
+  const body = await request.json().catch(() => ({}));
+  const text = ocCleanSpeechText(body.text);
+  if (!text) return jsonResponse({ ok: false, error: "Missing text" }, 400);
+
+  const normText = text.toLowerCase();
+  const hash = await ocSha256Hex(`v7-luna-native|aura2|${ORBIE_LUNA_SPEAKER}|${normText}`);
+  const r2Key = `tts/v7-luna-native/aura2/${ORBIE_LUNA_SPEAKER}/${hash}.mp3`;
+
+  const edgeCache = (typeof caches !== "undefined" && caches.default) ? caches.default : null;
+  const cacheUrl = new URL(request.url);
+  cacheUrl.pathname = `/_luna_speller_tts_v7/${hash}.mp3`;
+  cacheUrl.search = "";
+  const cacheReq = new Request(cacheUrl.toString(), { method: "GET" });
+
+  if (edgeCache) {
+    const hit = await edgeCache.match(cacheReq).catch(() => null);
+    if (hit && hit.ok) {
+      const buf = await hit.arrayBuffer();
+      if (buf && buf.byteLength > 100) {
+        return new Response(buf, {
+          status: 200,
+          headers: Object.assign(corsHeaders(), {
+            "Content-Type": "audio/mpeg",
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-Luna-Cache": "HIT-EDGE"
+          })
+        });
+      }
+    }
+  }
+
+  const r2 = (env && (env.KIDSDESK_R2 || env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2)) || null;
+  if (r2) {
+    try {
+      const obj = await r2.get(r2Key);
+      if (obj && obj.body) {
+        const buf = await new Response(obj.body).arrayBuffer();
+        if (buf && buf.byteLength > 100) {
+          if (edgeCache) {
+            const p = edgeCache.put(cacheReq, new Response(buf.slice(0), {
+              status: 200,
+              headers: { "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" }
+            })).catch(() => {});
+            if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+          }
+          return new Response(buf, {
+            status: 200,
+            headers: Object.assign(corsHeaders(), {
+              "Content-Type": "audio/mpeg",
+              "Cache-Control": "public, max-age=31536000, immutable",
+              "X-Luna-Cache": "HIT-R2"
+            })
+          });
+        }
+      }
+    } catch (_) {}
+  }
+
+  let audioBuf = null;
+  let sourceTag = "workers-ai-luna";
+
+  if (env && env.AI && typeof env.AI.run === "function") {
+    try {
+      const aiRes = await env.AI.run(ORBIE_LUNA_MODEL, { text, speaker: ORBIE_LUNA_SPEAKER, encoding: "mp3" });
+      const ab = await ocExtractWorkersAiAudio(aiRes);
+      if (ab && ab.byteLength > 100) audioBuf = ab;
+    } catch (_) {}
+    if (!audioBuf) {
+      try {
+        const aiRes1 = await env.AI.run("@cf/deepgram/aura-1", { text, speaker: ORBIE_LUNA_SPEAKER });
+        const ab1 = await ocExtractWorkersAiAudio(aiRes1);
+        if (ab1 && ab1.byteLength > 100) audioBuf = ab1;
+      } catch (_) {}
+    }
+  }
+
+  if (!audioBuf) {
+    const reqHost = new URL(request.url).hostname.toLowerCase();
+    const lunaUpstreams = [
+      "https://alongwithyou.app/api/free-tts",
+      "https://can-help-studio.pages.dev/api/free-tts"
+    ].filter((u) => !reqHost || !u.includes(reqHost));
+
+    for (const upUrl of lunaUpstreams) {
+      try {
+        const uRes = await fetch(upUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, speaker: ORBIE_LUNA_SPEAKER, voiceId: ORBIE_LUNA_SPEAKER })
+        });
+        const ct = (uRes.headers.get("content-type") || "").toLowerCase();
+        if (uRes.ok && (ct.includes("audio") || ct.includes("octet-stream"))) {
+          const ab = await uRes.arrayBuffer();
+          if (ab && ab.byteLength > 100) {
+            audioBuf = ab;
+            sourceTag = "upstream-luna";
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (!audioBuf || audioBuf.byteLength < 100) {
+    return jsonResponse({ ok: false, error: "Luna TTS unavailable" }, 503);
+  }
+
+  const mime = (new Uint8Array(audioBuf, 0, 4)[0] === 0x52) ? "audio/wav" : "audio/mpeg";
+  if (r2) {
+    const p = r2.put(r2Key, audioBuf, { httpMetadata: { contentType: mime } }).catch(() => {});
+    if (ctx && ctx.waitUntil) ctx.waitUntil(p);
+  }
+  if (edgeCache) {
+    const ep = edgeCache.put(cacheReq, new Response(audioBuf.slice(0), {
+      status: 200,
+      headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000, immutable" }
+    })).catch(() => {});
+    if (ctx && ctx.waitUntil) ctx.waitUntil(ep);
+  }
+
+  return new Response(audioBuf, {
+    status: 200,
+    headers: Object.assign(corsHeaders(), {
+      "Content-Type": mime,
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Luna-Cache": "MISS-CACHED",
+      "X-Luna-Source": sourceTag
+    })
+  });
+}
+
+function ocLooksLikeVowellessAcronym(tx) {
+  const clean = String(tx || "").toLowerCase().replace(/[^a-z]/g, "");
+  return clean.length >= 2 && clean.length <= 4 && !/[aeiouy]/.test(clean);
+}
+
+async function handleOrbieSpellerStt(request, env) {
+  const rawBodyText = await request.text().catch(() => "{}");
+  let body = {};
+  try { body = JSON.parse(rawBodyText); } catch (_) {}
+  const audioB64 = String(body.audioBase64 || "").replace(/^data:[^;]+;base64,/, "").trim();
+  if (!audioB64 || audioB64.length < 160) {
+    return jsonResponse({ ok: false, transcript: "", error: "Empty audio clip" }, 400);
+  }
+  const hintPrompt = String(body.hint || ORBIE_SPELLING_STT_PROMPT).replace(/\s+/g, " ").trim().slice(0, 220);
+  let whisperFallbackTx = "";
+
+  if (env && env.AI && typeof env.AI.run === "function") {
+    try {
+      const wRes = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+        audio: audioB64,
+        language: "en",
+        initial_prompt: hintPrompt.slice(0, 180)
+      });
+      if (wRes && typeof wRes.text === "string" && wRes.text.trim()) {
+        const wTx = wRes.text.trim();
+        if (!ocLooksLikeVowellessAcronym(wTx)) {
+          return jsonResponse({ ok: true, transcript: wTx, engine: "cf-whisper" });
+        }
+        whisperFallbackTx = wTx;
+      }
+    } catch (_) {}
+  }
+
+  if (typeof handleKidsSpeechToText === "function") {
+    try {
+      const delegatedReq = new Request(request.url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: rawBodyText
+      });
+      const kdRes = await handleKidsSpeechToText(delegatedReq, env);
+      if (kdRes && kdRes.ok) return kdRes;
+    } catch (_) {}
+  }
+
+  if (whisperFallbackTx) {
+    return jsonResponse({ ok: true, transcript: whisperFallbackTx, engine: "cf-whisper-raw" });
+  }
+  return jsonResponse({ ok: false, transcript: "", error: "Speech transcription unavailable" }, 503);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -7081,6 +7353,101 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
+
+    // Orbie's Speller & Solar Block Calculator v7 Pure Luna TTS & Spelling STT
+    if (url.pathname === "/api/luna-tts" && request.method === "POST") {
+      return handleOrbieLunaTts(request, env, ctx);
+    }
+    if (url.pathname === "/api/stt" && request.method === "POST") {
+      return handleOrbieSpellerStt(request, env);
+    }
+
+
+    // Meet Josh & Custom Work API Endpoints
+    if (url.pathname === "/api/custom-request" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const parentName = String(body.parentName || "").trim().slice(0, 120);
+        const contact = String(body.contact || "").trim().slice(0, 160);
+        const notes = String(body.notes || "").trim().slice(0, 4000);
+        if (!parentName || !contact || !notes) return jsonResponse({ ok: false, error: "Missing required fields." }, 400);
+        const rawPhotos = Array.isArray(body.photos) ? body.photos.slice(0, 3) : [];
+        const safePhotos = rawPhotos
+          .filter(p => p && typeof p.dataUrl === "string" && p.dataUrl.startsWith("data:image/"))
+          .map(p => ({ name: String(p.name || "photo.jpg").slice(0, 60), dataUrl: p.dataUrl.slice(0, 900000) }));
+        const entry = {
+          id: String(body.id || ("req_" + Date.now().toString(36))),
+          createdAt: new Date().toISOString(),
+          status: "New",
+          projectType: String(body.projectType || "book").slice(0, 32),
+          projectLabel: String(body.projectLabel || "Custom Book ($49.99)").slice(0, 140),
+          wantPaperback: Boolean(body.wantPaperback),
+          wantHardback99: Boolean(body.wantHardback99),
+          parentName,
+          contact,
+          allowCall: Boolean(body.allowCall),
+          kidInfo: String(body.kidInfo || "").trim().slice(0, 200),
+          timeline: String(body.timeline || "").trim().slice(0, 160),
+          notes,
+          photos: safePhotos,
+          photosWipedAt: ""
+        };
+        const list = await mjLoadList(env, MJ_REQ_KEY);
+        list.unshift(entry);
+        const kvConnected = await mjSaveList(env, MJ_REQ_KEY, list);
+        return jsonResponse({ ok: true, kvConnected });
+      } catch (_e) { return jsonResponse({ ok: false, error: "Could not save request." }, 500); }
+    }
+    if (url.pathname === "/api/free-idea" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const details = String(body.details || "").trim().slice(0, 4000);
+        if (!details) return jsonResponse({ ok: false, error: "Missing idea details." }, 400);
+        const entry = {
+          id: String(body.id || ("idea_" + Date.now().toString(36))),
+          createdAt: new Date().toISOString(),
+          topic: String(body.topic || "Orbie / kidsDesk Game Idea").slice(0, 100),
+          details,
+          author: String(body.author || "").trim().slice(0, 120),
+          contact: String(body.contact || "").trim().slice(0, 160)
+        };
+        const list = await mjLoadList(env, MJ_IDEA_KEY);
+        list.unshift(entry);
+        const kvConnected = await mjSaveList(env, MJ_IDEA_KEY, list);
+        return jsonResponse({ ok: true, kvConnected });
+      } catch (_e) { return jsonResponse({ ok: false, error: "Could not save idea." }, 500); }
+    }
+    if (url.pathname === "/api/creator-inbox" && request.method === "GET") {
+      if (!mjCheckCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      const requests = await mjLoadList(env, MJ_REQ_KEY);
+      const ideas = await mjLoadList(env, MJ_IDEA_KEY);
+      return jsonResponse({ ok: true, kvConnected: Boolean(getKV(env)), requests, ideas });
+    }
+    if (url.pathname === "/api/creator-wipe-photos" && request.method === "POST") {
+      if (!mjCheckCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      try {
+        const body = await request.json();
+        const targetId = String(body.id || "");
+        const stamp = new Date().toISOString().slice(0, 10);
+        const list = await mjLoadList(env, MJ_REQ_KEY);
+        const updated = list.map(r => (r && r.id === targetId ? { ...r, photos: [], photosWipedAt: stamp } : r));
+        await mjSaveList(env, MJ_REQ_KEY, updated);
+        return jsonResponse({ ok: true });
+      } catch (_e) { return jsonResponse({ ok: false }, 500); }
+    }
+    if (url.pathname === "/api/creator-status" && request.method === "POST") {
+      if (!mjCheckCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      try {
+        const body = await request.json();
+        const targetId = String(body.id || "");
+        const nextStatus = String(body.status || "Talking").slice(0, 32);
+        const list = await mjLoadList(env, MJ_REQ_KEY);
+        const updated = list.map(r => (r && r.id === targetId ? { ...r, status: nextStatus } : r));
+        await mjSaveList(env, MJ_REQ_KEY, updated);
+        return jsonResponse({ ok: true });
+      } catch (_e) { return jsonResponse({ ok: false }, 500); }
+    }
+
 
     if (url.pathname === "/api/health" && request.method === "GET") {
       const k = getGeminiKey(env);
@@ -7280,7 +7647,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v82-packdesk\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v84-solarcalc\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {

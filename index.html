@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "76";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v77-packdesk";
+        var TARGET_VER = "84";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v84-solarcalc";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k.indexOf("v76-packdesk") === -1) {
+                if (k.indexOf("v84-solarcalc") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -64,7 +64,7 @@
               navigator.serviceWorker.getRegistrations().then(function (regs) {
                 regs.forEach(function (r) {
                   var sUrl = (r && r.active && r.active.scriptURL) || "";
-                  if (sUrl.indexOf("v=76") === -1) {
+                  if (sUrl.indexOf("v=84") === -1) {
                     try { r.update(); } catch (_ru) {}
                   }
                 });
@@ -24081,7 +24081,80 @@ body.is-native-portrait #bookMakerModal .kd-bm-builder-single:has(.kd-bm-walkthr
   }
 }
 
-  </style>
+  
+#appLandscapeRoot #hamburgerDrawer.parchment-drawer {
+  overflow-y: auto !important;
+}
+#hamburgerDrawer .meet-josh-drawer-pill {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 8px 14px !important;
+  border-radius: 11px !important;
+  border: 2px solid #d4a64a !important;
+  background: linear-gradient(180deg, #2a603d 0%, #193d26 100%) !important;
+  color: #fffdf6 !important;
+  font-family: inherit !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.01em !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 12px rgba(25, 61, 38, 0.28) !important;
+  transition: filter 0.14s ease, transform 0.12s ease !important;
+}
+body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pill {
+  padding: 9.5px 14px !important;
+  font-size: 13.5px !important;
+}
+#hamburgerDrawer .meet-josh-drawer-pill:hover {
+  filter: brightness(1.07) !important;
+}
+#hamburgerDrawer .meet-josh-drawer-pill:active {
+  transform: translateY(1px) !important;
+}
+.kd-meet-josh-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000 !important;
+  background: #fcf6e8;
+  display: flex;
+  flex-direction: column;
+}
+.kd-meet-josh-modal.hidden {
+  display: none !important;
+}
+.kd-meet-josh-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #fcf6e8;
+}
+
+
+.kd-orbie-calc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 2147482900 !important;
+  background: #4e2f12;
+  display: flex;
+  flex-direction: column;
+}
+.kd-orbie-calc-modal.hidden {
+  display: none !important;
+}
+.kd-orbie-calc-frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  background: #4e2f12;
+}
+
+</style>
 </head>
 <body>
   <script>
@@ -24184,7 +24257,7 @@ body.is-native-portrait #bookMakerModal .kd-bm-builder-single:has(.kd-bm-walkthr
             <span class="jump-ico">&#128290;</span>
             <span>
               <strong>Calculator</strong>
-              <small>Solar Math &amp; Blocks</small>
+              <small>Solar Blocks &amp; ABC Speller</small>
             </span>
           </button>
           <button id="menuJumpGames" class="drawer-jump-btn" data-jump="gamebox" type="button">
@@ -24204,6 +24277,7 @@ body.is-native-portrait #bookMakerModal .kd-bm-builder-single:has(.kd-bm-walkthr
         </div>
 
         <div class="drawer-section-label">Desk &amp; Parent Tools</div>
+        <button id="menuMeetJoshBtn" class="meet-josh-drawer-pill" type="button">&#128075; Meet Josh (The Creator)</button>
         <div class="drawer-tools-row">
           <button id="menuReplayTourBtn" data-replay-orbie-tour="1" class="drawer-tool-pill gold-tour-pill" type="button">&#127916; Orbie Desk Tour</button>
           <button id="menuTidyBtn" class="drawer-tool-pill" type="button">&#10024; Tidy Up Desk</button>
@@ -31018,6 +31092,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (window.KidsDeskPacks && window.KidsDeskPacks.isOpen && window.KidsDeskPacks.isOpen()) {
       window.KidsDeskPacks.close();
     }
+    if (targetStudioKey !== 'orbiecalc' && window.KidsDeskOrbieCalc && window.KidsDeskOrbieCalc.isOpen && window.KidsDeskOrbieCalc.isOpen()) {
+      window.KidsDeskOrbieCalc.close();
+    }
+    if (window.KidsDeskMeetJosh && window.KidsDeskMeetJosh.close) {
+      window.KidsDeskMeetJosh.close();
+    }
     const orbM = document.getElementById("orbFaceModal");
     if (orbM && !orbM.classList.contains("hidden")) {
       const ocb = orbM.querySelector("[data-close-orb]");
@@ -31093,7 +31173,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     state.glass.parkedProp = null;
     saveState();
     if (chosenProp === "crayons") { launchStudio("freedraw"); return true; }
-    if (chosenProp === "calculator") { launchStudio("homework", "helper"); return true; }
+    if (chosenProp === "calculator") { if (window.KidsDeskOrbieCalc) window.KidsDeskOrbieCalc.open("calc"); else launchStudio("homework", "calc"); return true; }
     if (chosenProp === "smallBook") { launchStudio("bookshelf"); return true; }
     if (chosenProp === "gameBox") { launchStudio("gamebox"); return true; }
     if (chosenProp === "hackySack") { launchStudio("orbiesmath"); return true; }
@@ -31409,7 +31489,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       } else if (target === "homework") {
         launchStudio("homework", "helper");
       } else if (target === "calculator") {
-        launchStudio("homework", "calc");
+        if (window.KidsDeskOrbieCalc) window.KidsDeskOrbieCalc.open("calc"); else launchStudio("homework", "calc");
       } else if (target === "gamebox") {
         if (state.parent.showGameBox) launchStudio("gamebox");
       }
@@ -32262,7 +32342,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   hydrateCreatedBooksFromIDB();
   if ("serviceWorker" in navigator && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
     window.addEventListener("load", function () {
-      (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : navigator.serviceWorker.register("/sw.js?v=77", { scope: "/", updateViaCache: "none" })))
+      (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : navigator.serviceWorker.register("/sw.js?v=84", { scope: "/", updateViaCache: "none" })))
         .catch(function () {});
     });
     // NEVER trigger mid-session page reloads (prevents unexpected studio/math exits!)
@@ -53150,6 +53230,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   });
 
   function switchHwTab(tabName) {
+    if (tabName === "calc" && window.KidsDeskOrbieCalc && typeof window.KidsDeskOrbieCalc.open === "function") {
+      hwState.evaluatingNow = false;
+      clearBetweenTurnPause();
+      clearTimeout(hwState.ttsGuardTimer);
+      clearTimeout(hwState.phaseTimer);
+      clearTimeout(hwState.interimConfirmTimer);
+      desk.stopSpeech();
+      releaseMicSession();
+      hwState.open = false;
+      modal.classList.add("hidden");
+      window.KidsDeskOrbieCalc.open("calc");
+      return;
+    }
     hwState.activeTab = tabName === "calc" ? "calc" : "helper";
     tabHelperBtn.classList.toggle("active", hwState.activeTab === "helper");
     tabCalcBtn.classList.toggle("active", hwState.activeTab === "calc");
@@ -53334,6 +53427,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       companionCaptionEl.textContent = "Tap " + ((desk && typeof desk.getCompanionName === "function" && desk.getCompanionName()) || "Orbie") + " anytime to pause or talk!";
     },
     demoCalculatorEquationQuietly: function (aVal, opKey, bVal) {
+      if (window.KidsDeskOrbieCalc && typeof window.KidsDeskOrbieCalc.openDemoQuietly === "function") {
+        clearTimeout(hwState.phaseTimer);
+        releaseMicSession();
+        hwState.open = false;
+        modal.classList.add("hidden");
+        window.KidsDeskOrbieCalc.openDemoQuietly(3, "+", 3);
+        return;
+      }
       hwState.open = true;
       hwState.paused = true;
       clearTimeout(hwState.phaseTimer);
@@ -64811,7 +64912,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const prevBtn = document.getElementById("bsPrevPageBtn");
     const nextBtn = document.getElementById("bsNextPageBtn");
     if (prevBtn) prevBtn.disabled = Boolean(disablePrev);
-    const isBedtimeNoQuiz = Boolean(bk && bk._bedtimeNoQuiz);
+    const _curBk = (typeof bk !== "undefined" && bk) ? bk : (readerState && readerState.book); const isBedtimeNoQuiz = Boolean(_curBk && _curBk._bedtimeNoQuiz);
     if (nextBtn) {
       nextBtn.disabled = false;
       nextBtn.dataset.quizTrigger = (!isBedtimeNoQuiz && atLastStoryPage) ? "1" : "";
@@ -100560,6 +100661,12 @@ window.ORBIE_MATH_BGS = {
     if (window.KidsDeskPacks && window.KidsDeskPacks.isOpen && window.KidsDeskPacks.isOpen()) {
       window.KidsDeskPacks.close();
     }
+    if (targetStudioKey !== 'orbiecalc' && window.KidsDeskOrbieCalc && window.KidsDeskOrbieCalc.isOpen && window.KidsDeskOrbieCalc.isOpen()) {
+      window.KidsDeskOrbieCalc.close();
+    }
+    if (window.KidsDeskMeetJosh && window.KidsDeskMeetJosh.close) {
+      window.KidsDeskMeetJosh.close();
+    }
     ["freeDrawModal", "bookshelfModal", "bookMakerModal", "gameBoxModal", "orbiesMathModal", "homeworkModal", "orbFaceModal"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el && !el.classList.contains("hidden")) {
@@ -101782,7 +101889,7 @@ window.ORBIE_MATH_BGS = {
   window.KidsDeskGlobalOrbie = {
     openSpotlight: toggleGlobalOrbieSpotlight,
     closeSpotlight: hideGlobalHud,
-    yieldToStudioRoom: yieldGlobalOrbieToStudioRoom,
+    yieldToStudioRoom: typeof yieldGlobalOrbieToStudioRoom === "function" ? yieldGlobalOrbieToStudioRoom : (typeof pauseAllDeskActivitiesForOrbie === "function" ? pauseAllDeskActivitiesForOrbie : function(){}),
     ensureAmbientListening: ensureAmbientAlwaysListening,
     runCommand: routeGlobalOrbieCommand,
     pickNextGreetingForTest: pickNextSnappyOrbieGreeting,
@@ -102445,7 +102552,7 @@ window.ORBIE_MATH_BGS = {
     finishBedtimeStoryWithGoodnight: finishBedtimeStoryWithGoodnight,
     completeBedtimeStoryToSleep: finishBedtimeStoryWithGoodnight,
     wakeDeskNow: wakeDeskNow,
-    yieldToStudioRoom: yieldGlobalOrbieToStudioRoom,
+    yieldToStudioRoom: typeof yieldGlobalOrbieToStudioRoom === "function" ? yieldGlobalOrbieToStudioRoom : (typeof pauseAllDeskActivitiesForOrbie === "function" ? pauseAllDeskActivitiesForOrbie : function(){}),
     isBedtimeStoryActive: function () { return Boolean(bState.bedtimeStoryActive); },
     isBedtimePendingSleep: function () { return Boolean(bState.pendingSleepAfterStory || bState.bedtimeStoryActive); },
     isSleepingNow: function () { return Boolean(bState.sleepLockedUntil && Date.now() < bState.sleepLockedUntil); },
@@ -103763,6 +103870,12 @@ window.ORBIE_MATH_BGS = {
     }
     if (window.KidsDeskPackMyDesk && typeof window.KidsDeskPackMyDesk.close === "function") {
       try { window.KidsDeskPackMyDesk.close(); } catch (_pmdErr) {}
+    }
+    if (window.KidsDeskOrbieCalc && typeof window.KidsDeskOrbieCalc.close === "function") {
+      try { window.KidsDeskOrbieCalc.close(); } catch (_ocErr) {}
+    }
+    if (window.KidsDeskMeetJosh && typeof window.KidsDeskMeetJosh.close === "function") {
+      try { window.KidsDeskMeetJosh.close(); } catch (_mjErr) {}
     }
 
     [
@@ -119994,5 +120107,236 @@ window.NintendoGames = {
 
   </script>
   <script>if(window.kidsDesk&&window.kidsDesk.studios){window.kidsDesk.studios._gameboxRealLoaded=true;}</script>
+
+  <div id="meetJoshCreatorModal" class="kd-meet-josh-modal hidden" role="dialog" aria-modal="true" aria-label="Meet Josh (The Creator)">
+    <iframe id="meetJoshCreatorFrame" class="kd-meet-josh-frame" title="Meet Josh — Creator of kidsDesk"></iframe>
+  </div>
+  <script>
+  (function () {
+    var MJ_GZIP_B64 = "";
+    var mjDecodedCache = "";
+
+    async function ensureMeetJoshDecodedHtml() {
+      if (mjDecodedCache) return mjDecodedCache;
+      try {
+        if (typeof DecompressionStream !== "undefined") {
+          var bin = atob(MJ_GZIP_B64);
+          var u8 = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          var ds = new DecompressionStream("gzip");
+          var stream = new Blob([u8]).stream().pipeThrough(ds);
+          mjDecodedCache = await new Response(stream).text();
+        }
+      } catch (_e) {}
+      return mjDecodedCache;
+    }
+
+    function closeHamburgerDrawerIfOpen() {
+      var hbBackdrop = document.getElementById("hamburgerBackdrop");
+      if (hbBackdrop) hbBackdrop.classList.add("hidden");
+      var hbBtn = document.getElementById("hamburgerBtn");
+      if (hbBtn) hbBtn.setAttribute("aria-expanded", "false");
+      var legacyDrawer = document.getElementById("deskMenuDrawer");
+      if (legacyDrawer) legacyDrawer.classList.add("hidden");
+    }
+
+    function quietDeskForMeetJosh() {
+      try {
+        if (window.kidsDesk) {
+          if (typeof window.kidsDesk.pauseOrbieEverywhereNow === "function") window.kidsDesk.pauseOrbieEverywhereNow();
+          else if (typeof window.kidsDesk.stopSpeech === "function") window.kidsDesk.stopSpeech();
+        }
+        if (window.KidsDeskGlobalHelper && typeof window.KidsDeskGlobalHelper.yieldToStudioRoom === "function") {
+          window.KidsDeskGlobalHelper.yieldToStudioRoom();
+        }
+      } catch (_qe) {}
+    }
+
+    async function openMeetJoshModal() {
+      var modal = document.getElementById("meetJoshCreatorModal");
+      var frame = document.getElementById("meetJoshCreatorFrame");
+      if (!modal || !frame) return;
+      closeHamburgerDrawerIfOpen();
+      quietDeskForMeetJosh();
+      modal.classList.remove("hidden");
+
+      if (!frame.getAttribute("data-loaded")) {
+        var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
+                         window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
+        if (isLiveHttp) {
+          frame.src = "meet-josh.html?embed=1&v=83";
+          frame.setAttribute("data-loaded", "1");
+        } else {
+          var htmlDoc = await ensureMeetJoshDecodedHtml();
+          if (htmlDoc) {
+            frame.srcdoc = htmlDoc;
+            frame.setAttribute("data-loaded", "1");
+          } else {
+            frame.src = "meet-josh.html?embed=1&v=83";
+            frame.setAttribute("data-loaded", "1");
+          }
+        }
+      }
+    }
+
+    function closeMeetJoshModal() {
+      var modal = document.getElementById("meetJoshCreatorModal");
+      if (modal) modal.classList.add("hidden");
+    }
+
+    var btn = document.getElementById("menuMeetJoshBtn");
+    if (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openMeetJoshModal();
+      });
+    }
+
+    window.addEventListener("message", function (ev) {
+      var d = ev && ev.data;
+      if (d && d.type === "kidsDesk:closeMeetJosh") {
+        closeMeetJoshModal();
+      }
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") {
+        var modal = document.getElementById("meetJoshCreatorModal");
+        if (modal && !modal.classList.contains("hidden")) closeMeetJoshModal();
+      }
+    });
+
+    window.KidsDeskMeetJosh = { open: openMeetJoshModal, close: closeMeetJoshModal };
+  })();
+  </script>
+
+
+  <div id="orbieCalcStudioModal" class="kd-orbie-calc-modal hidden" role="dialog" aria-modal="true" aria-label="Orbie's Speller and Solar Block Calculator">
+    <iframe id="orbieCalcStudioFrame" class="kd-orbie-calc-frame" allow="microphone; autoplay; fullscreen" title="Orbie's Speller &amp; Solar Block Calculator"></iframe>
+  </div>
+  <script>
+  (function () {
+    var pendingPostLoadMsg = null;
+
+    function getDeskMasterVolume() {
+      try {
+        if (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.settings) {
+          var s = window.kidsDesk.state.settings;
+          if (s.soundEnabled === false) return 0;
+          if (typeof s.volume === "number" && isFinite(s.volume)) return s.volume;
+        }
+      } catch (_e) {}
+      return 1.0;
+    }
+
+    function postToCalcFrame(payload) {
+      var frame = document.getElementById("orbieCalcStudioFrame");
+      if (frame && frame.contentWindow) {
+        try { frame.contentWindow.postMessage(payload, "*"); } catch (_e) {}
+      }
+    }
+
+    function closeHamburgerIfOpen() {
+      var hbBackdrop = document.getElementById("hamburgerBackdrop");
+      if (hbBackdrop) hbBackdrop.classList.add("hidden");
+      var hbBtn = document.getElementById("hamburgerBtn");
+      if (hbBtn) hbBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function quietDeskForOrbieCalc() {
+      try {
+        if (window.kidsDesk) {
+          if (typeof window.kidsDesk.pauseOrbieEverywhereNow === "function") window.kidsDesk.pauseOrbieEverywhereNow();
+          else if (typeof window.kidsDesk.stopSpeech === "function") window.kidsDesk.stopSpeech();
+        }
+        if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.yieldToStudioRoom === "function") {
+          window.KidsDeskGlobalOrbie.yieldToStudioRoom();
+        }
+        if (window.KidsDeskGlobalHelper && typeof window.KidsDeskGlobalHelper.yieldToStudioRoom === "function") {
+          window.KidsDeskGlobalHelper.yieldToStudioRoom();
+        }
+      } catch (_qe) {}
+    }
+
+    async function openOrbieCalcModal(mode, extraMsg) {
+      var targetMode = mode === "speller" ? "speller" : "calc";
+      var modal = document.getElementById("orbieCalcStudioModal");
+      var frame = document.getElementById("orbieCalcStudioFrame");
+      if (!modal || !frame) return;
+
+      closeHamburgerIfOpen();
+      if (!extraMsg || extraMsg.type !== "kidsDesk:demoCalcEquation") {
+        quietDeskForOrbieCalc();
+      }
+      modal.classList.remove("hidden");
+
+      var vol = getDeskMasterVolume();
+      if (!frame.getAttribute("data-loaded")) {
+        pendingPostLoadMsg = extraMsg || { type: "kidsDesk:setCalcMode", mode: targetMode };
+        frame.addEventListener("load", function onFirstLoad() {
+          frame.removeEventListener("load", onFirstLoad);
+          postToCalcFrame({ type: "kidsDesk:syncVolume", volume: getDeskMasterVolume() });
+          if (pendingPostLoadMsg) {
+            postToCalcFrame(pendingPostLoadMsg);
+            pendingPostLoadMsg = null;
+          }
+        });
+
+        frame.src = "orbie-calculator.html?mode=" + encodeURIComponent(targetMode) + "&embed=1&v=84";
+        frame.setAttribute("data-loaded", "1");
+      } else {
+        postToCalcFrame({ type: "kidsDesk:syncVolume", volume: vol });
+        if (extraMsg) {
+          postToCalcFrame(extraMsg);
+        } else {
+          postToCalcFrame({ type: "kidsDesk:setCalcMode", mode: targetMode });
+        }
+      }
+    }
+
+    function closeOrbieCalcModal() {
+      var modal = document.getElementById("orbieCalcStudioModal");
+      if (modal && !modal.classList.contains("hidden")) {
+        postToCalcFrame({ type: "kidsDesk:pauseOrbieCalc" });
+        modal.classList.add("hidden");
+      }
+    }
+
+    function isOrbieCalcOpen() {
+      var modal = document.getElementById("orbieCalcStudioModal");
+      return Boolean(modal && !modal.classList.contains("hidden"));
+    }
+
+    window.addEventListener("message", function (ev) {
+      var d = ev && ev.data;
+      if (d && d.type === "kidsDesk:closeOrbieCalc") {
+        closeOrbieCalcModal();
+      }
+    });
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && isOrbieCalcOpen()) {
+        closeOrbieCalcModal();
+      }
+    });
+
+    window.KidsDeskOrbieCalc = {
+      open: function (mode) { return openOrbieCalcModal(mode || "calc", null); },
+      openSpeller: function () { return openOrbieCalcModal("speller", null); },
+      openDemoQuietly: function (a, op, b) {
+        return openOrbieCalcModal("calc", { type: "kidsDesk:demoCalcEquation", a: a != null ? a : 3, op: op || "+", b: b != null ? b : 3 });
+      },
+      close: closeOrbieCalcModal,
+      isOpen: isOrbieCalcOpen
+    };
+
+    if (window.kidsDesk && window.kidsDesk.studios) {
+      window.kidsDesk.studios.calculator = function (mode) {
+        return openOrbieCalcModal(mode || "calc", null);
+      };
+    }
+  })();
+  </script>
+
 </body>
 </html>
