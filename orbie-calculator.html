@@ -3166,7 +3166,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var cx = cw * 0.5;
     var cy = ch * 0.48 + Math.sin(timeSec * 2.2) * 2.0;
     var R = Math.min(cw, ch) * 0.41;
-    var theme = ORBIE_OCEAN_THEME;
+    var parentOrb = null;
+    try {
+      if (window.parent && window.parent !== window && window.parent.KidsDeskOrb) {
+        parentOrb = window.parent.KidsDeskOrb;
+      }
+    } catch (_poErr) {}
+    var theme = (parentOrb && typeof parentOrb.getActiveTheme === "function" && parentOrb.getActiveTheme()) || ORBIE_OCEAN_THEME;
 
     if (isListening || speakingNow) {
       var pulse = 0.65 + 0.35 * Math.sin(timeSec * (isListening ? 8.4 : 5.2));
@@ -3244,14 +3250,19 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     ctx.lineWidth = Math.max(1.8, R * 0.05);
     ctx.stroke();
 
-    drawOrbieFace(ctx, R / 82, {
+    var faceExpr = {
       gazeX: gazeTargetX !== null ? gazeTargetX : (4.5 + Math.sin(timeSec * 1.1) * 2.4),
       gazeY: Math.cos(timeSec * 0.9) * 1.5,
       blink: organicBlink(timeSec, 3.77),
       browLift: isListening ? 4.8 : 2.6,
       mouth: isListening ? "o" : "big_smile",
       jawOpen: jawVal
-    });
+    };
+    if (parentOrb && typeof parentOrb.renderCustomFaceFeatures === "function") {
+      parentOrb.renderCustomFaceFeatures(ctx, R / 82, faceExpr);
+    } else {
+      drawOrbieFace(ctx, R / 82, faceExpr);
+    }
 
     ctx.restore();
     ctx.restore();

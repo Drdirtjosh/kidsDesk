@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "86";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v86-deskprops";
+        var TARGET_VER = "89";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v89-sync";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k.indexOf("v86-deskprops") === -1) {
+                if (k.indexOf("v89-sync") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -64,7 +64,7 @@
               navigator.serviceWorker.getRegistrations().then(function (regs) {
                 regs.forEach(function (r) {
                   var sUrl = (r && r.active && r.active.scriptURL) || "";
-                  if (sUrl.indexOf("v=86") === -1) {
+                  if (sUrl.indexOf("v=89") === -1) {
                     try { r.update(); } catch (_ru) {}
                   }
                 });
@@ -24193,6 +24193,77 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
   display: none !important;
 }
 
+
+.hw-curiosity-progress-pill {
+  background: rgba(254, 243, 199, 0.96);
+  border: 1.5px solid #d97706;
+  color: #78350f;
+  font-size: clamp(12px, 1.8vw, 14px);
+  font-weight: 800;
+  padding: 5px 14px;
+  border-radius: 999px;
+  max-width: min(92vw, 560px);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 3px 10px rgba(60, 35, 10, 0.10);
+}
+.hw-problem-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.hw-problem-talk-btn {
+  border: 2px solid #1e5a3a;
+  background: linear-gradient(180deg, #2d8653, #1e623b);
+  color: #fffdf6;
+  font-weight: 800;
+  font-size: clamp(13px, 2vw, 15px);
+  padding: 9px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(20, 64, 38, 0.24);
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+.hw-problem-talk-btn.is-listening {
+  border-color: #16a34a;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.24), 0 4px 12px rgba(20, 64, 38, 0.22);
+}
+.hw-problem-talk-btn:active {
+  transform: scale(0.96);
+}
+.hw-inline-answer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: min(92vw, 410px);
+  margin-top: 2px;
+}
+.hw-inline-answer-inp {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 2px solid #b58d59;
+  background: #fffdf8;
+  color: #1f2e23;
+  font-size: 16px;
+  font-weight: 700;
+}
+.hw-inline-go-btn {
+  padding: 9px 15px !important;
+  border-radius: 12px !important;
+  font-size: 14.5px !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+}
+
 </style>
 </head>
 <body>
@@ -24726,8 +24797,9 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <button id="hwWakeMicBtn" class="primary-forest-btn hw-wake-btn hidden" type="button">&#127908; Tap to Start Talking with Orbie!</button>
         </div>
 
-        <!-- PHASE B: Pure Minimalist Equation Stage (ONLY the big equation until/unless a small hint is needed!) -->
+        <!-- PHASE B: Pure Minimalist Equation Stage (with responsive Push-to-Talk + optional Type bar so it NEVER freezes!) -->
         <div id="hwProblemStage" class="hw-problem-stage faded-out">
+          <div id="hwCuriosityProgressPill" class="hw-curiosity-progress-pill hidden"></div>
           <div id="hwProblemText" class="hw-problem-headline pure-giant"></div>
 
           <!-- Small Visual & Verbal Hint (Hidden on fresh questions; appears gently ONLY after a slip!) -->
@@ -24736,7 +24808,15 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
             <div id="hwHintText" class="hw-hint-note"></div>
           </div>
 
-
+          <div id="hwProblemActionRow" class="hw-problem-action-row">
+            <button id="hwProblemTalkBtn" class="hw-problem-talk-btn" type="button">&#127908; Tap to Answer or Ask</button>
+            <button id="hwToggleTypeBtn" class="hw-ghost-pill hw-type-toggle-btn" type="button">&#9000;&#65039; Type</button>
+            <button id="hwSkipProblemBtn" class="hw-ghost-pill hw-skip-btn" type="button">Next &#8594;</button>
+          </div>
+          <div id="hwInlineAnswerBar" class="hw-inline-answer-bar hidden">
+            <input id="hwInlineAnswerInput" class="hw-inline-answer-inp" type="text" inputmode="text" autocomplete="off" placeholder="Type answer or question..." />
+            <button id="hwInlineAnswerGoBtn" class="primary-forest-btn hw-inline-go-btn" type="button">Check &#10003;</button>
+          </div>
         </div>
       </div>
 
@@ -29469,6 +29549,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   const Art = window.KidsDeskArt;
   const STORAGE_KEY = "withYou_kidsDesk_v1";
+  const IDENTITY_STORAGE_KEY = "kd_identity_profile_orb_v1";
 
   const SKIN_TONES = ["#f7d6b8", "#f1c29b", "#d99b6c", "#a86b43", "#6b3f25"];
   const HAIR_COLORS = ["#2b1d14", "#5c381c", "#a65e2e", "#d8a24a", "#b83b2b"];
@@ -29676,12 +29757,36 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     customVoices: []
   };
 
+  function readDedicatedIdentitySnapshot() {
+    try {
+      const rawId = localStorage.getItem(IDENTITY_STORAGE_KEY);
+      if (!rawId) return null;
+      const pId = JSON.parse(rawId);
+      return (pId && typeof pId === "object") ? pId : null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
   function loadSavedState() {
     try {
+      const idSnap = readDedicatedIdentitySnapshot();
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-      const parsed = JSON.parse(raw);
-      const prof = Object.assign({}, DEFAULT_STATE.profile, parsed.profile || {});
+      if (!raw && !idSnap) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const parsed = raw ? (JSON.parse(raw) || {}) : {};
+      const mainProf = (parsed.profile && typeof parsed.profile === "object") ? parsed.profile : {};
+      const snapProf = (idSnap && idSnap.profile && typeof idSnap.profile === "object") ? idSnap.profile : null;
+      const chosenProfSrc = (snapProf && Number(snapProf.updatedAt || idSnap.profileUpdatedAt || 0) >= Number(mainProf.updatedAt || 0))
+        ? Object.assign({}, mainProf, snapProf)
+        : Object.assign({}, snapProf || {}, mainProf);
+      const mainOrb = (parsed.orbFace && typeof parsed.orbFace === "object" && parsed.orbFace.layers) ? parsed.orbFace : null;
+      const snapOrb = (idSnap && idSnap.orbFace && typeof idSnap.orbFace === "object" && idSnap.orbFace.layers) ? idSnap.orbFace : null;
+      if (snapOrb && (!mainOrb || Number(snapOrb.updatedAt || idSnap.orbFaceUpdatedAt || 0) >= Number(mainOrb.updatedAt || 0))) {
+        parsed.orbFace = snapOrb;
+      } else if (mainOrb) {
+        parsed.orbFace = mainOrb;
+      }
+      const prof = Object.assign({}, DEFAULT_STATE.profile, chosenProfSrc);
       const normalizeSavedVoice = function (v) {
         const s = String(v || "").trim();
         if (s.indexOf("custom_el_") === 0 && s.length > 10) return s;
@@ -29837,6 +29942,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   const PROFILE_ASSETS_IDB_KEY = "__kd_profile_assets__";
   const SAVED_HEROES_IDB_KEY = "__kd_saved_heroes_assets__";
+  const IDENTITY_IDB_KEY = "__kd_identity_v1__";
   let idbHydrationComplete = false;
   let queuedBooksForIdb = null;
   let queuedHeroAnchorForIdb = undefined;
@@ -29937,6 +30043,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (Array.isArray(fullSavedHeroes)) {
         store.put({ id: SAVED_HEROES_IDB_KEY, savedHeroes: fullSavedHeroes.slice(0, 24), updatedAt: Date.now() });
       }
+      const idProfCopy = Object.assign({}, (state && state.profile) || {});
+      if (typeof idProfCopy.heroAnchorUrl === "string" && idProfCopy.heroAnchorUrl.indexOf("data:image/") === 0) {
+        idProfCopy.heroAnchorUrl = "__idb_hero_anchor__";
+      }
+      delete idProfCopy._hydrateHeroAnchorFromIdb;
+      store.put({
+        id: IDENTITY_IDB_KEY,
+        profile: idProfCopy,
+        orbFace: (state && state.orbFace) ? JSON.parse(JSON.stringify(state.orbFace)) : null,
+        profileUpdatedAt: Number(idProfCopy.updatedAt || 0),
+        orbFaceUpdatedAt: Number((state && state.orbFace && state.orbFace.updatedAt) || 0),
+        updatedAt: Date.now()
+      });
     } catch (_e) {}
   }
 
@@ -29971,6 +30090,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         const rows = Array.isArray(rq.result) ? rq.result : [];
         const byId = {};
         rows.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
+
+        const idbIdentity = byId[IDENTITY_IDB_KEY];
+        if (idbIdentity && typeof idbIdentity === "object") {
+          let identityRestored = false;
+          if (idbIdentity.profile && typeof idbIdentity.profile === "object") {
+            const idbProfTs = Number(idbIdentity.profile.updatedAt || idbIdentity.profileUpdatedAt || 0);
+            const curProfTs = Number((state.profile && state.profile.updatedAt) || 0);
+            const curIsDefaultLeo = !curProfTs && state.profile && state.profile.name === "Leo";
+            if (idbProfTs > curProfTs || (curIsDefaultLeo && idbIdentity.profile.name && idbIdentity.profile.name !== "Leo")) {
+              const keepAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
+              state.profile = Object.assign({}, DEFAULT_STATE.profile, state.profile || {}, idbIdentity.profile);
+              if (state.profile.heroAnchorUrl === "__idb_hero_anchor__") {
+                state.profile.heroAnchorUrl = keepAnchor;
+                if (!keepAnchor) state.profile._hydrateHeroAnchorFromIdb = true;
+              }
+              identityRestored = true;
+            }
+          }
+          if (idbIdentity.orbFace && typeof idbIdentity.orbFace === "object" && idbIdentity.orbFace.layers) {
+            const idbOrbTs = Number(idbIdentity.orbFace.updatedAt || idbIdentity.orbFaceUpdatedAt || 0);
+            const curOrbTs = Number((state.orbFace && state.orbFace.updatedAt) || 0);
+            if (!state.orbFace || !state.orbFace.layers || idbOrbTs > curOrbTs) {
+              state.orbFace = JSON.parse(JSON.stringify(idbIdentity.orbFace));
+              identityRestored = true;
+            }
+          }
+          if (identityRestored) {
+            try { syncCompanionNameUI(); } catch (_scErr) {}
+            try { writeDedicatedIdentitySnapshotSync(); } catch (_wiErr) {}
+          }
+        }
 
         const profAssets = byId[PROFILE_ASSETS_IDB_KEY];
         if (state.profile) {
@@ -30388,8 +30538,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     _cachedLiteBooksLen = books.length;
     _cachedLiteBooksVal = liteBooks;
 
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    writeDedicatedIdentitySnapshotSync(liteProfile, state.orbFace || null);
+    const fullStoragePayload = {
         orbNameMigratedV10: true,
         paidPreviewOpenedV19: true,
         signedOutZeroCreditsMigratedV42: true,
@@ -30420,9 +30570,62 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         settings: state.settings,
         props: state.props,
         createdBooks: liteBooks
-      }));
-    } catch (_e) {}
+      };
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(fullStoragePayload));
+    } catch (_eQuota) {
+      try {
+        // QuotaExceededError safeguard: full books live in IndexedDB, so NEVER let book size prevent saving profile & orbFace!
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, fullStoragePayload, { createdBooks: [] })));
+      } catch (_e2) {}
+    }
   }
+
+  let _identityCloudPushTimer = 0;
+  function writeDedicatedIdentitySnapshotSync(liteProfOverride, orbOverride) {
+    try {
+      const pSnap = Object.assign({}, liteProfOverride || (state && state.profile) || {});
+      delete pSnap._hydrateHeroAnchorFromIdb;
+      if (isInlineDataImage(pSnap.heroAnchorUrl)) pSnap.heroAnchorUrl = "__idb_hero_anchor__";
+      const oSnap = (orbOverride !== undefined ? orbOverride : (state && state.orbFace)) || null;
+      localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify({
+        profile: pSnap,
+        orbFace: oSnap,
+        profileUpdatedAt: Number(pSnap.updatedAt || 0),
+        orbFaceUpdatedAt: Number((oSnap && oSnap.updatedAt) || 0),
+        savedAt: Date.now()
+      }));
+    } catch (_eId) {}
+  }
+
+  function scheduleCloudIdentityPush() {
+    writeDedicatedIdentitySnapshotSync();
+    clearTimeout(_identityCloudPushTimer);
+    _identityCloudPushTimer = setTimeout(function () {
+      if (window.KidsDeskAuth && typeof window.KidsDeskAuth.syncIdentityToCloud === "function") {
+        window.KidsDeskAuth.syncIdentityToCloud();
+      }
+    }, 380);
+  }
+
+  window.addEventListener("pagehide", function () {
+    try {
+      if (nameTagModal && !nameTagModal.classList.contains("hidden")) {
+        commitLiveNameTagFormToState(false);
+      }
+      writeDedicatedIdentitySnapshotSync();
+    } catch (_phE) {}
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      try {
+        if (nameTagModal && !nameTagModal.classList.contains("hidden")) {
+          commitLiveNameTagFormToState(false);
+        }
+        writeDedicatedIdentitySnapshotSync();
+      } catch (_vcE) {}
+    }
+  });
 
   const state = {
     profile: persisted.profile,
@@ -32041,9 +32244,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       btn.style.backgroundColor = col;
       btn.addEventListener("click", function () {
         state.profile[propKey] = col;
+        state.profile.updatedAt = Date.now();
         Array.from(el.children).forEach(function (ch) { ch.classList.remove("active"); });
         btn.classList.add("active");
         renderHeroPreviewCard();
+        saveState({ propsOnly: true });
+        persistProfileAssetsToIDB(undefined, undefined);
+        scheduleCloudIdentityPush();
       });
       el.appendChild(btn);
     });
@@ -32133,16 +32340,54 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     nameTagModal.classList.remove("hidden");
   }
 
+  let _nameTagLiveSaveTimer = 0;
+  function commitLiveNameTagFormToState(triggerCloud) {
+    const prevAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
+    const snap = getFormProfileSnapshot();
+    snap.heroAnchorUrl = snap.heroAnchorUrl || prevAnchor;
+    snap.updatedAt = Date.now();
+    state.profile = snap;
+    saveState({ propsOnly: true });
+    persistProfileAssetsToIDB(undefined, undefined);
+    syncCompanionNameUI();
+    if (triggerCloud !== false) scheduleCloudIdentityPush();
+  }
+
   ["inputHeroName", "inputFriendName", "inputHeroGrade", "inputHeroAge", "inputHairStyle", "inputAccessory", "inputVoiceBuddy", "inputSidekickName", "inputFavoriteHobby"].forEach(function (id) {
-    document.getElementById(id).addEventListener("input", renderHeroPreviewCard);
-    document.getElementById(id).addEventListener("change", renderHeroPreviewCard);
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", function () {
+      renderHeroPreviewCard();
+      clearTimeout(_nameTagLiveSaveTimer);
+      _nameTagLiveSaveTimer = setTimeout(function () {
+        commitLiveNameTagFormToState(true);
+      }, 220);
+    });
+    el.addEventListener("change", function () {
+      renderHeroPreviewCard();
+      clearTimeout(_nameTagLiveSaveTimer);
+      commitLiveNameTagFormToState(true);
+    });
   });
 
   document.getElementById("saveNameTagBtn").addEventListener("click", function () {
-    state.profile = getFormProfileSnapshot();
+    clearTimeout(_nameTagLiveSaveTimer);
+    commitLiveNameTagFormToState(true);
     saveState();
-    syncCompanionNameUI();
     nameTagModal.classList.add("hidden");
+  });
+
+  Array.from(nameTagModal.querySelectorAll("[data-close], [data-close-modal], .close-card-btn")).forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      clearTimeout(_nameTagLiveSaveTimer);
+      commitLiveNameTagFormToState(true);
+    });
+  });
+  nameTagModal.addEventListener("click", function (ev) {
+    if (ev.target === nameTagModal) {
+      clearTimeout(_nameTagLiveSaveTimer);
+      commitLiveNameTagFormToState(true);
+    }
   });
 
   document.getElementById("resetPropsBtn").addEventListener("click", function () {
@@ -33037,9 +33282,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ? (window.KidSafeShield.sanitizeInputText(rawClean, state.profile.name || "Leo") || "Leo")
       : rawClean;
     state.profile.name = clean;
+    state.profile.updatedAt = Date.now();
     const inpEl = document.getElementById("inputHeroName");
     if (inpEl) inpEl.value = clean;
-    if (!skipSave) saveState();
+    if (!skipSave) {
+      saveState();
+      scheduleCloudIdentityPush();
+    }
     try {
       window.dispatchEvent(new CustomEvent("kidsDesk:heroNameUpdated", { detail: { name: clean } }));
     } catch (_e) {}
@@ -33050,15 +33299,84 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const rawClean = String(newName || "").trim().slice(0, 18) || "Orbie";
     const clean = (window.KidSafeShield && window.KidSafeShield.sanitizeInputText) ? (window.KidSafeShield.sanitizeInputText(rawClean, "Orbie") || "Orbie") : rawClean;
     state.profile.sidekickName = clean;
-    if (!skipSave) saveState();
+    state.profile.updatedAt = Date.now();
+    if (!skipSave) {
+      saveState();
+      scheduleCloudIdentityPush();
+    }
     syncCompanionNameUI();
     return clean;
   }
 
+  function getIdentitySyncPayload() {
+    const p = Object.assign({}, state.profile || {});
+    delete p._hydrateHeroAnchorFromIdb;
+    if (isInlineDataImage(p.heroAnchorUrl)) delete p.heroAnchorUrl;
+    const o = (state.orbFace && state.orbFace.layers) ? JSON.parse(JSON.stringify(state.orbFace)) : null;
+    return {
+      kidDeskProfile: p,
+      kidOrbFace: o
+    };
+  }
+
+  function applyCloudIdentitySnapshot(remoteProf, remoteOrb) {
+    let changed = false;
+    if (remoteProf && typeof remoteProf === "object" && remoteProf.name) {
+      const rTs = Number(remoteProf.updatedAt || 0);
+      const lTs = Number((state.profile && state.profile.updatedAt) || 0);
+      const localUntouchedDefault = (!lTs && (!state.profile || state.profile.name === "Leo"));
+      if (rTs > lTs || (localUntouchedDefault && (rTs > 0 || remoteProf.name !== "Leo"))) {
+        const keepAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
+        state.profile = Object.assign({}, DEFAULT_STATE.profile, state.profile || {}, remoteProf);
+        if (!state.profile.heroAnchorUrl || state.profile.heroAnchorUrl === "__idb_hero_anchor__") {
+          state.profile.heroAnchorUrl = keepAnchor;
+        }
+        const inpEl = document.getElementById("inputHeroName");
+        if (inpEl && document.activeElement !== inpEl) inpEl.value = state.profile.name;
+        syncCompanionNameUI();
+        changed = true;
+      }
+    }
+    if (remoteOrb && typeof remoteOrb === "object" && remoteOrb.layers) {
+      const roTs = Number(remoteOrb.updatedAt || 0);
+      const loTs = Number((state.orbFace && state.orbFace.updatedAt) || 0);
+      if (!state.orbFace || !state.orbFace.layers || roTs > loTs || (!loTs && roTs > 0)) {
+        state.orbFace = JSON.parse(JSON.stringify(remoteOrb));
+        if (state.profile && remoteOrb.voiceId) {
+          state.profile.voiceBuddy = remoteOrb.voiceId;
+        }
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveState({ propsOnly: true });
+      persistProfileAssetsToIDB(undefined, undefined);
+      if (window.KidsDeskOrb && typeof window.KidsDeskOrb.refreshHomeScreenIcon === "function") {
+        setTimeout(window.KidsDeskOrb.refreshHomeScreenIcon, 400);
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("kidsDesk:identitySynced", { detail: getIdentitySyncPayload() }));
+      } catch (_evE) {}
+    }
+    return changed;
+  }
+
+  function notifyOrbFaceEdited() {
+    if (state.orbFace) {
+      state.orbFace.updatedAt = Date.now();
+    }
+    saveState({ propsOnly: true });
+    persistProfileAssetsToIDB(undefined, undefined);
+    scheduleCloudIdentityPush();
+  }
+
   window.kidsDesk = {
-    version: "v1-build64-piece2",
+    version: "v89-compbook-unfreeze-sync",
     state: state,
     saveState: saveState,
+    getIdentitySyncPayload: getIdentitySyncPayload,
+    applyCloudIdentitySnapshot: applyCloudIdentitySnapshot,
+    notifyOrbFaceEdited: notifyOrbFaceEdited,
     getAudioContext: getAudioContext,
     getMasterGainNode: getMasterGainNode,
     ensureHealthyHackySackProp: ensureHealthyHackySackProp,
@@ -33329,6 +33647,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 (function () {
   "use strict";
 
+  var desk = window.kidsDesk;
   var AUTH_STORAGE_KEY = "withYou_kidsDesk_auth_v1";
   var WY_PUBLIC_STORAGE_KEY = "withyou_public_v14";
   var MASTER_CREATOR_EMAIL = "joshtheworstdad@gmail.com";
@@ -34066,6 +34385,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (cloudScrubbed && typeof syncCreatedBooksToCloud === "function") setTimeout(syncCreatedBooksToCloud, 400);
       }
     }
+      var desk = window.kidsDesk;
+      if (desk && typeof desk.applyCloudIdentitySnapshot === "function") {
+        let srvKidProf = (profile.kidDeskProfile && typeof profile.kidDeskProfile === "object") ? profile.kidDeskProfile : null;
+        let srvKidOrb = (profile.kidOrbFace && typeof profile.kidOrbFace === "object") ? profile.kidOrbFace : null;
+        // Fallback carrier inside savedHeroes / kidsDeskEntitlements if upstream stripped top-level unknown keys
+        if ((!srvKidProf || !srvKidOrb) && profile.kidsDeskEntitlements && typeof profile.kidsDeskEntitlements === "object") {
+          if (!srvKidProf && profile.kidsDeskEntitlements.kidDeskProfile) srvKidProf = profile.kidsDeskEntitlements.kidDeskProfile;
+          if (!srvKidOrb && profile.kidsDeskEntitlements.kidOrbFace) srvKidOrb = profile.kidsDeskEntitlements.kidOrbFace;
+        }
+        desk.applyCloudIdentitySnapshot(srvKidProf, srvKidOrb);
+      }
     extractPacksFromPurchasedBooks();
     }
     authState.lastSyncedAt = Date.now();
@@ -34146,8 +34476,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     authState.simulateCustomerView = false;
     applyServerProfilePayload(resp.data.profile || {}, resp.data.user || { email: cleanEmail }, resp.data.token);
 
-    // Push any locally unlocked packs so nothing earned on device is lost
-    if (authState.unlockedPacks.length || authState.parentUploaderUnlocked || getActiveCustomVoicesSnapshot().length) {
+    // Push any locally unlocked packs OR newer local Hero Name / Orbie drawing so nothing customized before sign-in is lost!
+    var localIdNow = (window.kidsDesk && typeof window.kidsDesk.getIdentitySyncPayload === "function")
+      ? window.kidsDesk.getIdentitySyncPayload()
+      : null;
+    var hasCustomLocalIdentity = Boolean(
+      localIdNow && (
+        (localIdNow.kidDeskProfile && Number(localIdNow.kidDeskProfile.updatedAt || 0) > 0) ||
+        (localIdNow.kidOrbFace && Number(localIdNow.kidOrbFace.updatedAt || 0) > 0)
+      )
+    );
+    if (hasCustomLocalIdentity || authState.unlockedPacks.length || authState.parentUploaderUnlocked || getActiveCustomVoicesSnapshot().length) {
       pushProfilePatchToWithYou({});
     }
     return { ok: true, user: authState.user, credits: getSharedVoiceCredits() };
@@ -34173,6 +34512,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     clearKdClaimedTickets(resp.data);
     authState.lastSyncedAt = Date.now();
     applyServerProfilePayload(resp.data.profile || {}, resp.data.user || { name: cleanName, email: cleanEmail }, resp.data.token);
+    pushProfilePatchToWithYou({});
     return { ok: true, user: authState.user, credits: getSharedVoiceCredits() };
   }
 
@@ -34234,7 +34574,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (!authState.token) return Promise.resolve(false);
 
     var voicesToSync = getActiveCustomVoicesSnapshot();
+    var idPayload = (window.kidsDesk && typeof window.kidsDesk.getIdentitySyncPayload === "function")
+      ? window.kidsDesk.getIdentitySyncPayload()
+      : { kidDeskProfile: null, kidOrbFace: null };
     var patch = Object.assign({
+      kidDeskProfile: idPayload.kidDeskProfile || undefined,
+      kidOrbFace: idPayload.kidOrbFace || undefined,
       unlockedKidsPacks: uniqueStrings(authState.unlockedPacks),
       customSpellingWords: authState.customSpellingWords.slice(),
       savedHeroes: getCloudSafeSavedHeroesSnapshot(),
@@ -34275,6 +34620,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             if (resp.ok && resp.data) {
               clearKdClaimedTickets(resp.data);
               authState.lastSyncedAt = Number(resp.data.syncedAt || Date.now());
+              var spBack = resp.data.serverProfile || resp.data.profile;
+              if (spBack && window.kidsDesk && typeof window.kidsDesk.applyCloudIdentitySnapshot === "function") {
+                window.kidsDesk.applyCloudIdentitySnapshot(spBack.kidDeskProfile || null, spBack.kidOrbFace || null);
+              }
               writeLocalAuthAndWithYouBridge();
               renderParentSettingsAccountCard();
               resolve(true);
@@ -34995,6 +35344,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     redeemGiftCode: redeemGiftCode,
     syncCreatedBooksToCloud: syncCreatedBooksToCloud,
     syncCustomVoicesToCloud: syncCustomVoicesToCloud,
+    syncIdentityToCloud: function () {
+      if (!isSignedIn()) return Promise.resolve(false);
+      return pushProfilePatchToWithYou({});
+    },
     deleteCustomVoice: deleteCustomVoiceById,
     tombstoneDeletedBook: tombstoneDeletedBook,
     getCustomSpellingWords: function () { return authState.customSpellingWords.slice(); },
@@ -38093,12 +38446,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const pRate = (mediaTapeRate && isFinite(mediaTapeRate) && mediaTapeRate > 0.7 && mediaTapeRate < 1.2) ? mediaTapeRate : 1.0;
     if (myTok !== speakToken || !payload || !payload.blob) return false;
     cleanupActiveMediaAudio();
-    if (IS_IOS_FIXED_MEDIA_VOL && (Date.now() - lastIosRecognizerAbortAt) < 390) {
-      const waitMs = Math.max(80, Math.min(350, 390 - (Date.now() - lastIosRecognizerAbortAt)));
+    // Abort any live speech recognizer FIRST, then give iOS CoreAudio 155ms to switch cleanly from play-and-record before el.play()!
+    const hadLiveRecBeforePlay = Boolean(typeof micCtrl !== "undefined" && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive));
+    forceIosSpeakerPlaybackSession();
+    if (IS_IOS_FIXED_MEDIA_VOL && (hadLiveRecBeforePlay || (Date.now() - lastIosRecognizerAbortAt) < 220)) {
+      const waitMs = hadLiveRecBeforePlay ? 155 : Math.max(60, Math.min(200, 220 - (Date.now() - lastIosRecognizerAbortAt)));
       await new Promise(function (r) { setTimeout(r, waitMs); });
       if (myTok !== speakToken) return false;
     }
-    forceIosSpeakerPlaybackSession();
 
     const scheduleAllSpans = function (scaleRatio) {
       if (typeof onBoundary !== "function" || !Array.isArray(payload.wordSpans)) return;
@@ -40007,7 +40362,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     // HAIR LAYER (Spring-Physics Sway & Bounce Anchored at Top Crown!)
-    const hairStrokes = [];
+    const hairStrokes = Array.isArray(face.layers && face.layers.hair) ? face.layers.hair : [];
     if (hairStrokes.length) {
       const sway = freezeMotion ? 0 : puppet.hairAngle;
       const bounce = freezeMotion ? 0 : puppet.hairBounceY;
@@ -41958,7 +42313,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         b.style.background = "radial-gradient(circle at 32% 30%, #ffffff, " + oc.core + " 55%, " + oc.deep + ")";
         b.title = oc.id;
         b.addEventListener("click", function () {
-          if (editor.workingFace) editor.workingFace.orbColor = oc.id;
+          if (editor.workingFace) {
+            editor.workingFace.orbColor = oc.id;
+            commitWorkingOrbFaceNow();
+          }
           Array.from(orbThemeRow.children).forEach(function (c) { c.classList.remove("active"); });
           b.classList.add("active");
         });
@@ -41993,6 +42351,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           b.addEventListener("click", function () {
             if (!editor.workingFace) return;
             editor.workingFace.eyewear = (editor.workingFace.eyewear === item.id && item.id !== "none") ? "none" : item.id;
+            commitWorkingOrbFaceNow();
             triggerInstantBlink(false);
             renderPremadeChoicesForActiveLayer();
           });
@@ -42015,6 +42374,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             if (item.id !== "none") {
               puppet.hairBounceVel -= 2.8;
             }
+            commitWorkingOrbFaceNow();
             triggerInstantBlink(false);
             renderPremadeChoicesForActiveLayer();
           });
@@ -42036,6 +42396,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               if (!Array.isArray(editor.workingFace.stickers)) editor.workingFace.stickers = [];
               if (editor.workingFace.stickers.length >= 8) editor.workingFace.stickers.shift();
               editor.workingFace.stickers.push({ icon: st.icon, x: st.x, y: st.y });
+              commitWorkingOrbFaceNow();
               triggerInstantBlink(false);
             }
             renderPremadeChoicesForActiveLayer();
@@ -42060,6 +42421,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           editor.workingFace.isStarterLayer[lyr] = false;
           const bid = "preset_" + Date.now();
           editor.workingFace.layers[lyr] = (preset.strokes() || []).map(function (st) { return Object.assign({}, st, { batchId: bid }); });
+          commitWorkingOrbFaceNow();
           triggerInstantBlink(true);
           if (lyr === "hair") {
             puppet.hairBounceVel -= 3.6;
@@ -42188,11 +42550,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         }
         editor.drawing = false;
         puppet.drawingActive = false;
+        commitWorkingOrbFaceNow();
         triggerInstantBlink(false);
         return;
       }
       if (editor.erasing) {
         eraseNearestInLayer(pt);
+        commitWorkingOrbFaceNow();
         return;
       }
 
@@ -42260,6 +42624,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
     });
 
+    function commitWorkingOrbFaceNow() {
+      if (!editor.workingFace || !desk || !desk.state) return;
+      editor.workingFace.updatedAt = Date.now();
+      desk.state.orbFace = cloneFace(editor.workingFace);
+      if (desk.state.profile && editor.workingFace.voiceId) {
+        desk.state.profile.voiceBuddy = editor.workingFace.voiceId;
+      }
+      if (typeof desk.notifyOrbFaceEdited === "function") {
+        desk.notifyOrbFaceEdited();
+      } else if (typeof desk.saveState === "function") {
+        desk.saveState();
+      }
+    }
+
     function finishOrbStroke() {
       if (!editor.drawing) return;
       if (editor.currentStroke && Array.isArray(editor.currentStroke.pts) && editor.currentStroke.pts.length === 1) {
@@ -42269,6 +42647,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       editor.drawing = false;
       editor.currentStroke = null;
       puppet.drawingActive = false;
+      commitWorkingOrbFaceNow();
       triggerInstantBlink(false);
       if (editor.activeLayer === "hair") {
         puppet.hairBounceVel -= 3.2;
@@ -42283,6 +42662,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (editor.activeLayer === "glasses") {
         if (editor.workingFace.funGear && editor.workingFace.funGear !== "none") editor.workingFace.funGear = "none";
         else editor.workingFace.eyewear = "none";
+        commitWorkingOrbFaceNow();
         renderPremadeChoicesForActiveLayer();
         return;
       }
@@ -42294,6 +42674,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           arr.pop();
         }
       }
+      commitWorkingOrbFaceNow();
     });
 
     clearPartBtn.addEventListener("click", function () {
@@ -42307,6 +42688,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       } else {
         editor.workingFace.layers[editor.activeLayer] = [];
       }
+      commitWorkingOrbFaceNow();
     });
 
     resetHappyBtn.addEventListener("click", function () {
@@ -42315,6 +42697,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       editor.workingFace = createDefaultHappyFace();
       editor.workingFace.voiceId = keepVoice;
       editor.workingFace.orbColor = keepColor;
+      commitWorkingOrbFaceNow();
       buildEditorSwatches();
       triggerInstantBlink(true);
       desk.playSoftPaperRustle();
@@ -42379,17 +42762,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     saveFaceBtn.addEventListener("click", function () {
       if (editor.workingFace) {
-        desk.state.orbFace = cloneFace(editor.workingFace);
-        if (desk.state.profile) desk.state.profile.voiceBuddy = editor.workingFace.voiceId;
+        commitWorkingOrbFaceNow();
         desk.saveState();
         populateVoiceDropdowns();
       }
-      setTimeout(refreshLiveOrbieHomeScreenIcons, 2200);
+      setTimeout(refreshLiveOrbieHomeScreenIcons, 1200);
       closeOrbEditor();
       playCelebrationChime();
     });
 
     function closeOrbEditor() {
+      if (editor.open && editor.workingFace) {
+        commitWorkingOrbFaceNow();
+      }
       editor.open = false;
       puppet.drawingActive = false;
       modal.classList.add("hidden");
@@ -42606,6 +42991,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const s = Math.max(0.08, Number(unitScale82) || 0.5);
     const face = ensureOrbFaceData();
     const layers = (face && face.layers) || {};
+    const hairStrokes = Array.isArray(layers.hair) ? layers.hair : [];
     const eyeStrokes = Array.isArray(layers.eyes) ? layers.eyes : [];
     const noseStrokes = Array.isArray(layers.nose) ? layers.nose : [];
     const mouthStrokes = (Array.isArray(layers.mouth) ? layers.mouth : []).filter(function (st) {
@@ -42621,6 +43007,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     ctx.save();
     ctx.scale(s, s);
+
+    // 0. Kid's exact drawn HAIR
+    if (hairStrokes.length && f.allowAccessories !== false) {
+      ctx.save();
+      paintStrokeList(ctx, hairStrokes, null);
+      ctx.restore();
+    }
 
     // 1. Soft rosy cheeks
     const blushA = f.blush !== undefined ? Art.clamp(Number(f.blush) || 0, 0, 0.65) : 0.28;
@@ -50341,11 +50734,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   const wakeMicBtn = document.getElementById("hwWakeMicBtn");
 
   const problemStageEl = document.getElementById("hwProblemStage");
+  const curiosityProgressPillEl = document.getElementById("hwCuriosityProgressPill");
   const problemHeadlineEl = document.getElementById("hwProblemText");
   const smallHintWrapEl = document.getElementById("hwSmallHintWrap");
   const scratchCanvas = document.getElementById("hwScratchCanvas");
   const scratchCtx = scratchCanvas ? scratchCanvas.getContext("2d") : null;
   const hintTextEl = document.getElementById("hwHintText");
+  const problemTalkBtn = document.getElementById("hwProblemTalkBtn");
+  const toggleTypeBtn = document.getElementById("hwToggleTypeBtn");
+  const skipProblemBtn = document.getElementById("hwSkipProblemBtn");
+  const inlineAnswerBarEl = document.getElementById("hwInlineAnswerBar");
+  const inlineAnswerInputEl = document.getElementById("hwInlineAnswerInput");
+  const inlineAnswerGoBtn = document.getElementById("hwInlineAnswerGoBtn");
 
   const mathWorkRowEl = null;
   const answerInputEl = null;
@@ -51580,12 +51980,43 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
-  function showOrbSpeaking(spokenText, captionText, onDone) {
+  function syncCuriosityProgressBanner() {
+    if (!curiosityProgressPillEl) return;
+    const br = hwState.pendingCuriosityBridge;
+    if (!br) {
+      curiosityProgressPillEl.classList.add("hidden");
+      curiosityProgressPillEl.textContent = "";
+      return;
+    }
+    const stepNow = Math.min(Number(br.needed || 2), Number(br.solved || 0) + 1);
+    const totalNeeded = Math.max(1, Number(br.needed || 2));
+    curiosityProgressPillEl.textContent = '\uD83D\uDD0E Looking up "' + (br.repeatedQ || br.question || 'your question') + '" \u2022 Question ' + stepNow + ' of ' + totalNeeded;
+    curiosityProgressPillEl.classList.remove("hidden");
+  }
+
+  function syncProblemTalkButtonUi(isListening, customLabel) {
+    if (!problemTalkBtn) return;
+    problemTalkBtn.classList.toggle("is-listening", Boolean(isListening));
+    if (isListening) {
+      problemTalkBtn.textContent = (customLabel && customLabel.indexOf('"') !== -1)
+        ? customLabel
+        : "\uD83C\uDFA4 Listening... Say Answer or Ask!";
+    } else {
+      problemTalkBtn.textContent = "\uD83C\uDFA4 Tap to Answer or Ask";
+    }
+  }
+
+  function showOrbSpeaking(spokenText, captionText, onDone, speakOpts) {
     if (settingsDrawerEl) settingsDrawerEl.classList.add("hidden");
     clearBetweenTurnPause();
     clearTimeout(hwState.phaseTimer);
     clearTimeout(hwState.interimConfirmTimer);
     clearTimeout(hwState.ttsGuardTimer);
+    const mySeq = (hwState.speakSeq = (hwState.speakSeq || 0) + 1);
+    const opts = speakOpts || {};
+    if (opts.disableBargeIn && window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
+      window.KidsDeskMic.setFastMode(false, false);
+    }
     hwState.lastSpokenLine = spokenText;
     problemStageEl.classList.add("faded-out");
     companionStageEl.classList.remove("vanished");
@@ -51594,31 +52025,51 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     let finished = false;
     const finishSpeak = function () {
-      if (finished) return;
+      if (finished || mySeq !== hwState.speakSeq) return;
+      if (hwState.paused) {
+        // Re-check gently so pausing NEVER strands the onDone transition!
+        hwState.ttsGuardTimer = setTimeout(finishSpeak, 600);
+        return;
+      }
       finished = true;
+      hwState.activeSpeakFinishFn = null;
       clearTimeout(hwState.ttsGuardTimer);
       if (typeof onDone === "function") onDone();
-      if (hwState.open && !hwState.paused && window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+      if (hwState.open && !hwState.paused && !hwState.betweenTurnTimer && window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
         setTimeout(function () {
-          if (hwState.open && !hwState.paused) window.KidsDeskMic.ensureTurnLoopAlive();
-        }, 220);
+          if (hwState.open && !hwState.paused && !hwState.betweenTurnTimer) window.KidsDeskMic.ensureTurnLoopAlive();
+        }, 180);
       }
     };
-    const maxWait = Math.min(20000, Math.max(4200, String(spokenText || "").length * 92));
+    hwState.activeSpeakFinishFn = typeof onDone === "function" ? finishSpeak : null;
+    const maxWait = Math.min(18000, Math.max(3800, String(spokenText || "").length * 85));
     hwState.ttsGuardTimer = setTimeout(finishSpeak, maxWait);
 
     desk.speakText(spokenText, {
       forceSound: true,
       onEnd: finishSpeak,
-      onCancel: function () { clearTimeout(hwState.ttsGuardTimer); }
+      onCancel: function () {
+        clearTimeout(hwState.ttsGuardTimer);
+        // CRITICAL UNFREEZE FIX: If speech was interrupted WITHOUT a newer showOrbSpeaking or room close,
+        // still complete the stage transition so Homework NEVER freezes on an intermediate caption!
+        if (!finished && mySeq === hwState.speakSeq && hwState.open && hwState.activeTab === "helper") {
+          hwState.ttsGuardTimer = setTimeout(finishSpeak, 140);
+        }
+      }
     });
   }
 
   function fadeToCleanEquation(qObj, tinyHintOverride) {
     clearTimeout(hwState.phaseTimer);
     if (!tinyHintOverride) hwState.questionAskedAt = Date.now();
+    syncCuriosityProgressBanner();
     problemHeadlineEl.textContent = qObj.q;
     if (answerInputEl) answerInputEl.value = "";
+    if (inlineAnswerInputEl) {
+      inlineAnswerInputEl.value = "";
+      inlineAnswerInputEl.inputMode = (qObj && qObj.isNumeric && qObj.answerKind !== "fraction") ? "decimal" : "text";
+      inlineAnswerInputEl.placeholder = (qObj && qObj.isNumeric) ? "Type number or question..." : "Type answer or question...";
+    }
     if (window.KidsDeskMic && typeof window.KidsDeskMic.setHint === "function") {
       window.KidsDeskMic.setHint("Math or reading practice (" + String(qObj.q || "") + "), spoken number or word answer, or a child asking a curiosity question starting with Why, How, or What.");
     }
@@ -51643,9 +52094,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
       window.KidsDeskMic.setFastMode(Boolean(qObj && qObj.isNumeric), Boolean(qObj && qObj.isNumeric));
     }
+    syncProblemTalkButtonUi(Boolean(window.KidsDeskMic && window.KidsDeskMic.isActive && window.KidsDeskMic.isActive()));
     companionStageEl.classList.add("vanished");
     hwState.phaseTimer = setTimeout(function () {
       problemStageEl.classList.remove("faded-out");
+      if (hwState.open && !hwState.paused) {
+        ensurePersistentMicSession();
+      }
     }, 25);
   }
 
@@ -52144,17 +52599,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           hwState.deepDiveDepth = 1;
           hwState.deepDiveHistory = [{ d: 1, q: bridge.question, a: safeAns }];
           hwState.questionsAnsweredCount = (hwState.questionsAnsweredCount || 0) + 1;
-          showOrbSpeaking(answerSpeech, answerCaption, function () {
-            if (!hwState.open || hwState.activeTab !== "helper" || hwState.paused) return;
-            pauseBetweenSpeechBeats(1050, function () {
-              if (!hwState.open || hwState.activeTab !== "helper" || hwState.paused) return;
-              const moreSpeech = "Here's another one! " + nextQ.speak;
-              showOrbSpeaking(moreSpeech, nextQ.speak, function () {
-                if (!hwState.open || hwState.activeTab !== "helper") return;
-                fadeToCleanEquation(nextQ, "");
-              });
-            });
-          });
+          syncCuriosityProgressBanner();
+          const fullEarnedSpeech = answerSpeech + " Ready for another one? " + String((nextQ && (nextQ.speak || nextQ.q)) || "");
+          showOrbSpeaking(fullEarnedSpeech, answerCaption, function () {
+            if (!hwState.open || hwState.activeTab !== "helper") return;
+            fadeToCleanEquation(nextQ, "");
+          }, { disableBargeIn: true });
         });
       });
     });
@@ -52190,7 +52640,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
 
-    if (depth === 1 && !isDirectSpokenCalcOrJoke) {
+    const practiceGateEnabled = !(desk && desk.state && desk.state.parent && desk.state.parent.curiosityPracticeGate === false);
+    if (depth === 1 && !isDirectSpokenCalcOrJoke && practiceGateEnabled) {
       hwState.awaitingDeepDiveChoice = false;
       if (hwState.flowMode !== "practice" || !hwState.currentQ || hwState.answeredCurrent) {
         hwState.flowMode = "practice";
@@ -52200,9 +52651,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         prepareQueuedNextQuestion();
         syncLobbyChipsVisibility();
       }
-      const activeQ = hwState.currentQ;
+      const activeQ = hwState.currentQ || pickNextQuestion();
+      hwState.currentQ = activeQ;
       const neededCount = getNextCuriosityLadderCount();
-      const neededWord = spokenWordForLadderCount(neededCount);
       const repeatedQ = formatRepeatedKidQuestion(trimmedQ);
       const bridgeObj = {
         question: trimmedQ,
@@ -52214,29 +52665,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       };
       bridgeObj.promise = fetchOrbieBrainReply(trimmedQ, "curiosity", 1, []).then(function (ans) {
         bridgeObj.answerText = ans || "";
-        if (ans && window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
-          window.KidsDeskOrb.prefetchPhrases([ans], true);
-        }
         return ans;
       }).catch(function () { return ""; });
       hwState.pendingCuriosityBridge = bridgeObj;
+      syncCuriosityProgressBanner();
 
-      if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function" && activeQ && activeQ.speak) {
-        window.KidsDeskOrb.prefetchPhrases([activeQ.speak], true);
-      }
-      const repeatIntroSpeech = "Good question, let's answer some other questions while I look that up.";
-      const repeatIntroCaption = "Good question, let's answer some other questions while I look that up.";
-      showOrbSpeaking(repeatIntroSpeech, repeatIntroCaption, function () {
-        if (!hwState.open || hwState.activeTab !== "helper" || hwState.paused) return;
-        pauseBetweenSpeechBeats(780, function () {
-          if (!hwState.open || hwState.activeTab !== "helper" || hwState.paused) return;
-          const q1Cap = activeQ.q || activeQ.speak;
-          showOrbSpeaking(activeQ.speak, q1Cap, function () {
-            if (!hwState.open || hwState.activeTab !== "helper") return;
-            fadeToCleanEquation(activeQ, hwState.attemptsOnCurrent > 0 ? (activeQ.shortHint || "") : "");
-          });
-        });
-      });
+      // Single stitched speech turn: prevents mid-turn mic spin-up, aborted activeQ prefetch, and iOS 2nd-play deadlock!
+      const qSpeakText = String((activeQ && (activeQ.speak || activeQ.q)) || "What is 2 plus 3?");
+      const qVisualText = String((activeQ && (activeQ.q || activeQ.speak)) || qSpeakText);
+      const combinedGateSpeech = "Good question! Let's answer some quick questions while I look that up. " + qSpeakText;
+      const combinedGateCaption = "Good question! Solving " + neededCount + (neededCount === 1 ? " quick question" : " quick questions") + " while I look that up • First: " + qVisualText;
+
+      showOrbSpeaking(combinedGateSpeech, combinedGateCaption, function () {
+        if (!hwState.open || hwState.activeTab !== "helper") return;
+        fadeToCleanEquation(activeQ, hwState.attemptsOnCurrent > 0 ? (activeQ.shortHint || "") : "");
+      }, { disableBargeIn: true });
       return;
     }
     hwState.problemsSinceCuriosity = 0;
@@ -52528,6 +52971,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       allowBargeIn: (hwState.flowMode === "practice" && !hwState.awaitingDeepDiveChoice),
       onStatus: function (stateKey, label) {
         hwState.micActive = (stateKey === "listening");
+        syncProblemTalkButtonUi(stateKey === "listening", label || "");
         if (micBadgeEl) {
           micBadgeEl.textContent = label || "\uD83C\uDFA4 Tap to Talk";
           micBadgeEl.classList.toggle("listening", stateKey === "listening");
@@ -52916,22 +53360,86 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
+  function wakeHomeworkVoiceFromDirectTap() {
+    if (!hwState.open || hwState.activeTab !== "helper") return;
+    if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) window.KidsDeskOrb.unlockAudioNow();
+    if (hwState.paused) setHomeworkPaused(false);
+    const pendingFinish = hwState.activeSpeakFinishFn;
+    if (desk && typeof desk.stopSpeech === "function") desk.stopSpeech();
+    if (typeof pendingFinish === "function") {
+      pendingFinish();
+    }
+    if (desk && typeof desk.requestAppMicPermissionOnce === "function" && !desk.hasAppMicPermission()) {
+      desk.requestAppMicPermissionOnce(function () { ensurePersistentMicSession(); });
+    } else {
+      ensurePersistentMicSession();
+    }
+  }
+
   if (buddyCanvas) {
     buddyCanvas.style.cursor = "pointer";
     buddyCanvas.addEventListener("click", function () {
       if (!hwState.open || hwState.activeTab !== "helper") return;
       if (window.KidsDeskOrb && window.KidsDeskOrb.blinkNow) window.KidsDeskOrb.blinkNow(true);
-      const speakingNow = Boolean(window.KidsDeskOrb && window.KidsDeskOrb.isSpeaking && window.KidsDeskOrb.isSpeaking());
-      if (speakingNow) {
-        setHomeworkPaused(true);
-      } else if (hwState.paused) {
-        setHomeworkPaused(false);
-      } else {
-        if (desk && typeof desk.requestAppMicPermissionOnce === "function" && !desk.hasAppMicPermission()) {
-          desk.requestAppMicPermissionOnce(function () { ensurePersistentMicSession(); });
-        } else {
-          ensurePersistentMicSession();
-        }
+      wakeHomeworkVoiceFromDirectTap();
+    });
+  }
+
+  if (problemTalkBtn) {
+    problemTalkBtn.addEventListener("click", function () {
+      wakeHomeworkVoiceFromDirectTap();
+    });
+  }
+
+  if (toggleTypeBtn && inlineAnswerBarEl) {
+    toggleTypeBtn.addEventListener("click", function () {
+      const nowHidden = inlineAnswerBarEl.classList.toggle("hidden");
+      if (!nowHidden && inlineAnswerInputEl) {
+        try { inlineAnswerInputEl.focus(); } catch (_fe) {}
+      }
+    });
+  }
+
+  if (skipProblemBtn) {
+    skipProblemBtn.addEventListener("click", function () {
+      if (!hwState.open || hwState.activeTab !== "helper") return;
+      if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) window.KidsDeskOrb.unlockAudioNow();
+      askFreshQuestion();
+    });
+  }
+
+  function submitInlineHomeworkText() {
+    if (!inlineAnswerInputEl) return;
+    const val = String(inlineAnswerInputEl.value || "").trim();
+    if (!val) return;
+    inlineAnswerInputEl.value = "";
+    const Brain = window.KidsDeskOrbieBrain;
+    if (Brain && typeof Brain.detectNavigationOrTopicIntent === "function") {
+      const nav = Brain.detectNavigationOrTopicIntent(val);
+      if (nav && !(hwState.flowMode === "practice" && hwState.currentQ && isCorrectCandidate(val, hwState.currentQ))) {
+        if (executeVoiceNavigationIntent(nav)) return;
+      }
+    }
+    if (tryReplyWithRemainingGateCount(val)) return;
+    if (Brain && typeof Brain.looksLikeOpenQuestion === "function" && Brain.looksLikeOpenQuestion(val) && !(hwState.currentQ && isCorrectCandidate(val, hwState.currentQ))) {
+      handleSpontaneousOpenQuestion(val, 1);
+      return;
+    }
+    if (hwState.flowMode !== "practice" || !hwState.currentQ) {
+      handleSpontaneousOpenQuestion(val, 1);
+      return;
+    }
+    evaluateAnswer(val);
+  }
+
+  if (inlineAnswerGoBtn) {
+    inlineAnswerGoBtn.addEventListener("click", submitInlineHomeworkText);
+  }
+  if (inlineAnswerInputEl) {
+    inlineAnswerInputEl.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        submitInlineHomeworkText();
       }
     });
   }
@@ -100918,6 +101426,9 @@ window.ORBIE_MATH_BGS = {
       helperState.sessionPushed = false;
       try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
       spotlightHud.classList.add("hidden");
+      if (isDedicatedStudioMicRoom(getActiveRoomName()) && window.KidsDeskMic && typeof window.KidsDeskMic.popSession === "function" && window.KidsDeskMic.popSession()) {
+        return;
+      }
       if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
         window.KidsDeskMic.stop();
       }

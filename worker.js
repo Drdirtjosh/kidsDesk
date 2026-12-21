@@ -869,7 +869,19 @@ async function resolveVerifiedAccount(request, body, env) {
   const db = await ensureD1Schema(env);
 
   if (db) {
-    const row = await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE token = ?").bind(tok).first().catch(() => null);
+    let row = await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE token = ?").bind(tok).first().catch(() => null);
+    if (!row && kv) {
+      const sRaw = await kv.get(`session:${tok}`).catch(() => null);
+      if (sRaw) {
+        try {
+          const sObj = JSON.parse(sRaw);
+          const sEm = String((sObj && sObj.email) || "").trim().toLowerCase();
+          if (sEm) {
+            row = await db.prepare("SELECT email, profile_json, is_admin, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(sEm).first().catch(() => null);
+          }
+        } catch (_se) {}
+      }
+    }
     if (row && row.email) {
       const em = String(row.email).trim().toLowerCase();
       const rawAdmin = isMasterCreatorEmail(em) || Boolean(row.is_admin);
@@ -2083,9 +2095,11 @@ function parseLooseJsonObject(rawTxt) {
   return null;
 }
 
+let _geminiBillingCooldownUntil = 0;
 async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null, fastVoiceOpts = null) {
   const apiKey = getGeminiKey(env);
   if (!apiKey) return null;
+  if (Date.now() < _geminiBillingCooldownUntil) return null;
   if (await isKidsDeskWalletGuardTripped(env)) return null;
   bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
   const isFast = Boolean(fastVoiceOpts && fastVoiceOpts.fast);
@@ -2102,6 +2116,9 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
     if (is25) genCfg.thinkingConfig = { thinkingBudget: 0 };
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const gemCtrl = new AbortController();
+    const gemTimeoutMs = isFast ? 3800 : 12000;
+    const gemTid = setTimeout(() => gemCtrl.abort(), gemTimeoutMs);
     let resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -2109,8 +2126,18 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: [{ role: "user", parts: userParts }],
         generationConfig: genCfg
-      })
+      }),
+      signal: gemCtrl.signal
     }).catch(() => null);
+    clearTimeout(gemTid);
+
+    // Fast-fail immediately to Cloudflare Workers AI Llama when Google Cloud Billing / API key returns 401, 403, or 429!
+    if (resp && (resp.status === 401 || resp.status === 403 || resp.status === 429)) {
+      if (resp.status === 401 || resp.status === 403) {
+        _geminiBillingCooldownUntil = Date.now() + 60000;
+      }
+      return null;
+    }
 
     // Fallback without thinkingConfig/responseSchema if an endpoint rejects optional config fields
     if (resp && resp.status === 400 && (is25 || responseSchema)) {
@@ -6213,6 +6240,151 @@ function sanitizeAndMergeServerSavedHeroes(prevList, incList) {
   return Array.from(byId.values()).sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0)).slice(0, 24);
 }
 
+
+function sanitizeServerKidDeskProfile(prevProf, incProf) {
+  if (!incProf || typeof incProf !== "object") return prevProf || undefined;
+  const incTs = Math.max(0, Math.floor(Number(incProf.updatedAt || 0)));
+  const prevTs = Math.max(0, Math.floor(Number((prevProf && prevProf.updatedAt) || 0)));
+  if (prevProf && prevTs > 0 && incTs > 0 && incTs < prevTs) return prevProf;
+  if (prevProf && prevTs > 0 && incTs === 0) return prevProf;
+  const cleanStr = (v, maxLen, fb = "") => {
+    const s = String(v !== undefined && v !== null ? v : fb).trim();
+    return s ? s.slice(0, maxLen) : fb;
+  };
+  const out = {
+    name: cleanStr(incProf.name, 24, (prevProf && prevProf.name) || "Leo"),
+    friendName: cleanStr(incProf.friendName, 24, ""),
+    grade: cleanStr(incProf.grade, 12, "3"),
+    age: cleanStr(incProf.age, 8, "8"),
+    skin: cleanStr(incProf.skin, 16, "#f1c29b"),
+    hairStyle: cleanStr(incProf.hairStyle, 24, "tousled"),
+    hairColor: cleanStr(incProf.hairColor, 16, "#5c381c"),
+    shirtColor: cleanStr(incProf.shirtColor, 16, "#2c6b45"),
+    accessory: cleanStr(incProf.accessory, 24, "cap"),
+    voiceBuddy: cleanStr(incProf.voiceBuddy, 64, "KCQ1wApH6YWfIiTbVTjf"),
+    sidekickName: cleanStr(incProf.sidekickName, 20, "Orbie"),
+    hobby: cleanStr(incProf.hobby, 80, "Exploring outside"),
+    updatedAt: incTs || Date.now()
+  };
+  if (incProf.characterDNA && typeof incProf.characterDNA === "object" && JSON.stringify(incProf.characterDNA).length <= 4096) {
+    out.characterDNA = incProf.characterDNA;
+  } else if (prevProf && prevProf.characterDNA) {
+    out.characterDNA = prevProf.characterDNA;
+  }
+  return out;
+}
+
+function sanitizeServerKidOrbFace(prevOrb, incOrb) {
+  if (!incOrb || typeof incOrb !== "object" || !incOrb.layers || typeof incOrb.layers !== "object") {
+    return prevOrb || undefined;
+  }
+  const incTs = Math.max(0, Math.floor(Number(incOrb.updatedAt || 0)));
+  const prevTs = Math.max(0, Math.floor(Number((prevOrb && prevOrb.updatedAt) || 0)));
+  if (prevOrb && prevTs > 0 && incTs > 0 && incTs < prevTs) return prevOrb;
+  if (prevOrb && prevTs > 0 && incTs === 0) return prevOrb;
+  const cleanStrokes = (arr, maxStrokes) => {
+    if (!Array.isArray(arr)) return [];
+    return arr.slice(0, maxStrokes).map((st) => {
+      if (!st || typeof st !== "object" || !Array.isArray(st.pts)) return null;
+      const pts = st.pts.slice(0, 140).map((p) => (
+        Array.isArray(p) && p.length >= 2
+          ? [Math.round(Number(p[0] || 0) * 10) / 10, Math.round(Number(p[1] || 0) * 10) / 10]
+          : null
+      )).filter(Boolean);
+      if (!pts.length) return null;
+      const o = {
+        color: String(st.color || "#141414").slice(0, 20),
+        size: Math.max(1, Math.min(28, Number(st.size) || 6.5)),
+        pts
+      };
+      if (st.fill) o.fill = true;
+      if (st.batchId) o.batchId = String(st.batchId).slice(0, 36);
+      return o;
+    }).filter(Boolean);
+  };
+  const stickers = Array.isArray(incOrb.stickers)
+    ? incOrb.stickers.slice(0, 10).map((s) => (
+        s && s.icon ? { icon: String(s.icon).slice(0, 12), x: Math.round(Number(s.x || 0) * 10) / 10, y: Math.round(Number(s.y || 0) * 10) / 10 } : null
+      )).filter(Boolean)
+    : [];
+  const sl = (incOrb.isStarterLayer && typeof incOrb.isStarterLayer === "object") ? incOrb.isStarterLayer : {};
+  return {
+    orbColor: String(incOrb.orbColor || "ocean").slice(0, 20),
+    voiceId: String(incOrb.voiceId || "KCQ1wApH6YWfIiTbVTjf").slice(0, 64),
+    eyewear: String(incOrb.eyewear || "none").slice(0, 24),
+    funGear: String(incOrb.funGear || "none").slice(0, 24),
+    isStarterLayer: {
+      eyes: Boolean(sl.eyes),
+      nose: Boolean(sl.nose),
+      mouth: Boolean(sl.mouth),
+      hair: Boolean(sl.hair)
+    },
+    stickers,
+    layers: {
+      hair: cleanStrokes(incOrb.layers.hair, 14),
+      eyes: cleanStrokes(incOrb.layers.eyes, 14),
+      nose: cleanStrokes(incOrb.layers.nose, 8),
+      mouth: cleanStrokes(incOrb.layers.mouth, 8)
+    },
+    updatedAt: incTs || Date.now()
+  };
+}
+
+async function loadCloudIdentityByEmail(env, rawEmail) {
+  const email = String(rawEmail || "").trim().toLowerCase();
+  if (!email) return null;
+  const kv = getEdgeKV(env);
+  if (kv) {
+    const hit = await kv.get(`kd_identity_v89:${email}`, "json").catch(() => null);
+    if (hit && typeof hit === "object") return hit;
+  }
+  const r2 = getR2(env);
+  if (r2) {
+    const emHash = await sha256Hex(`kd_id_v89:${email}`);
+    const obj = await r2.get(`accounts/identity/${emHash}.json`).catch(() => null);
+    if (obj) {
+      const data = await obj.json().catch(() => null);
+      if (data && typeof data === "object") return data;
+    }
+  }
+  return null;
+}
+
+async function saveCloudIdentityByEmail(env, rawEmail, kidDeskProfile, kidOrbFace) {
+  const email = String(rawEmail || "").trim().toLowerCase();
+  if (!email || (!kidDeskProfile && !kidOrbFace)) return null;
+  const existing = (await loadCloudIdentityByEmail(env, email)) || {};
+  const merged = {
+    kidDeskProfile: kidDeskProfile ? sanitizeServerKidDeskProfile(existing.kidDeskProfile, kidDeskProfile) : existing.kidDeskProfile,
+    kidOrbFace: kidOrbFace ? sanitizeServerKidOrbFace(existing.kidOrbFace, kidOrbFace) : existing.kidOrbFace,
+    updatedAt: Date.now()
+  };
+  const jsonStr = JSON.stringify(merged);
+  const kv = getEdgeKV(env);
+  if (kv) {
+    await kv.put(`kd_identity_v89:${email}`, jsonStr).catch(() => {});
+  }
+  const r2 = getR2(env);
+  if (r2) {
+    const emHash = await sha256Hex(`kd_id_v89:${email}`);
+    await r2.put(`accounts/identity/${emHash}.json`, jsonStr, {
+      httpMetadata: { contentType: "application/json" }
+    }).catch(() => {});
+  }
+  return merged;
+}
+
+function attachStoredIdentityToProfile(profObj, storedId) {
+  if (!profObj || typeof profObj !== "object" || !storedId) return profObj;
+  if (storedId.kidDeskProfile) {
+    profObj.kidDeskProfile = sanitizeServerKidDeskProfile(profObj.kidDeskProfile, storedId.kidDeskProfile);
+  }
+  if (storedId.kidOrbFace) {
+    profObj.kidOrbFace = sanitizeServerKidOrbFace(profObj.kidOrbFace, storedId.kidOrbFace);
+  }
+  return profObj;
+}
+
 function sanitizeAndClampIncomingProfile(existingProf, incomingProf, isCreatorAcct) {
   const prev = Object.assign({ minutesBalance: 0, voiceCredits: 0 }, existingProf || {});
   const inc = (incomingProf && typeof incomingProf === "object") ? incomingProf : {};
@@ -6232,6 +6404,12 @@ function sanitizeAndClampIncomingProfile(existingProf, incomingProf, isCreatorAc
   }
   if (Array.isArray(inc.savedHeroes)) {
     next.savedHeroes = sanitizeAndMergeServerSavedHeroes(prev.savedHeroes, inc.savedHeroes);
+  }
+  if (inc.kidDeskProfile && typeof inc.kidDeskProfile === "object") {
+    next.kidDeskProfile = sanitizeServerKidDeskProfile(prev.kidDeskProfile, inc.kidDeskProfile);
+  }
+  if (inc.kidOrbFace && typeof inc.kidOrbFace === "object") {
+    next.kidOrbFace = sanitizeServerKidOrbFace(prev.kidOrbFace, inc.kidOrbFace);
   }
   if (inc.kidsParentUploaderUnlocked) next.kidsParentUploaderUnlocked = true;
 
@@ -6403,6 +6581,8 @@ async function handleAuthRoutes(request, env, pathname) {
           const token = "kdtok_" + (await sha256Hex(`${email}:${Date.now()}:${Math.random()}`)).slice(0, 40);
           await db.prepare("UPDATE kidsdesk_accounts SET token = ?, updated_at = ? WHERE email = ?").bind(token, Date.now(), email).run();
           const prof = row.profile_json ? JSON.parse(row.profile_json) : { minutesBalance: isCreator ? 500 : 30, voiceCredits: isCreator ? 500 : 30 };
+          const storedId = await loadCloudIdentityByEmail(env, email);
+          attachStoredIdentityToProfile(prof, storedId);
           const userObj = { name: row.name || (isCreator ? "Josh (Creator)" : "Parent"), email, isAdmin: Boolean(isCreator || row.is_admin), isVip: Boolean(isCreator || row.is_vip), isMilitary: Boolean(row.is_military) };
           await kv.put(`session:${token}`, JSON.stringify({ email, user: userObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
           return jsonResponse({ ok: true, token, user: userObj, profile: prof });
@@ -6435,7 +6615,9 @@ async function handleAuthRoutes(request, env, pathname) {
         if (upData && upData.token) {
           const uObj = Object.assign({ email, name: "Parent" }, upData.user || {});
           const uEm = String(uObj.email || email).trim().toLowerCase();
-          const uProf = (upData.profile || upData.serverProfile || { minutesBalance: 30, voiceCredits: 30 });
+          const uProf = Object.assign({}, upData.profile || upData.serverProfile || { minutesBalance: 30, voiceCredits: 30 });
+          const storedUpId = await loadCloudIdentityByEmail(env, uEm);
+          attachStoredIdentityToProfile(uProf, storedUpId);
           const uAdmin = isMasterCreatorEmail(uEm) || Boolean(uObj.isAdmin);
           uObj.email = uEm;
           uObj.isAdmin = uAdmin;
@@ -6443,6 +6625,14 @@ async function handleAuthRoutes(request, env, pathname) {
             await kv.put(`session:${upData.token}`, JSON.stringify({ email: uEm, user: uObj }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
           }
           if (db) {
+            const prevD1 = await db.prepare("SELECT profile_json, created_at FROM kidsdesk_accounts WHERE email = ?").bind(uEm).first().catch(() => null);
+            if (prevD1 && prevD1.profile_json) {
+              try {
+                const prevP = JSON.parse(prevD1.profile_json);
+                if (prevP && prevP.kidDeskProfile) uProf.kidDeskProfile = sanitizeServerKidDeskProfile(uProf.kidDeskProfile, prevP.kidDeskProfile);
+                if (prevP && prevP.kidOrbFace) uProf.kidOrbFace = sanitizeServerKidOrbFace(uProf.kidOrbFace, prevP.kidOrbFace);
+              } catch (_pe) {}
+            }
             await db.prepare(
               `INSERT OR REPLACE INTO kidsdesk_accounts (email, name, password_hash, token, is_admin, is_vip, is_military, profile_json, created_at, updated_at)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
@@ -6455,11 +6645,11 @@ async function handleAuthRoutes(request, env, pathname) {
               (uAdmin || uObj.isVip) ? 1 : 0,
               uObj.isMilitary ? 1 : 0,
               JSON.stringify(uProf),
-              Date.now(),
+              Number((prevD1 && prevD1.created_at) || Date.now()),
               Date.now()
             ).run().catch(() => {});
           }
-          return jsonResponse(Object.assign({}, upData, { user: uObj, profile: uProf }));
+          return jsonResponse(Object.assign({}, upData, { user: uObj, profile: uProf, serverProfile: uProf }));
         }
       }
     } catch (_e) {}
@@ -6487,18 +6677,39 @@ async function handleAuthRoutes(request, env, pathname) {
 
   if (pathname === "/api/account/sync") {
     if (!bearer) return jsonResponse({ ok: false, error: "Missing session token." }, 401);
+    let sessionEmailHint = "";
+    if (kv) {
+      const sRaw = await kv.get(`session:${bearer}`).catch(() => null);
+      if (sRaw) {
+        try {
+          const sParsed = JSON.parse(sRaw);
+          sessionEmailHint = String((sParsed && sParsed.email) || "").trim().toLowerCase();
+        } catch (_se2) {}
+      }
+    }
     if (db) {
-      const row = await db.prepare("SELECT * FROM kidsdesk_accounts WHERE token = ?").bind(bearer).first().catch(() => null);
+      let row = await db.prepare("SELECT * FROM kidsdesk_accounts WHERE token = ?").bind(bearer).first().catch(() => null);
+      if (!row && sessionEmailHint) {
+        row = await db.prepare("SELECT * FROM kidsdesk_accounts WHERE email = ?").bind(sessionEmailHint).first().catch(() => null);
+      }
       if (row) {
         const isCreator = row.email === MASTER_CREATOR_EMAIL || Boolean(row.is_admin);
         let prof = row.profile_json ? JSON.parse(row.profile_json) : { minutesBalance: 30, voiceCredits: 30 };
+        const storedId = await loadCloudIdentityByEmail(env, row.email);
+        attachStoredIdentityToProfile(prof, storedId);
         if (body && body.profile && typeof body.profile === "object") {
           prof = sanitizeAndClampIncomingProfile(prof, body.profile, isCreator);
+          if (prof.kidDeskProfile || prof.kidOrbFace) {
+            await saveCloudIdentityByEmail(env, row.email, prof.kidDeskProfile, prof.kidOrbFace);
+          }
           await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
             .bind(JSON.stringify(prof), Date.now(), row.email).run().catch(() => {});
+          if (bearer.indexOf("kdtok_") !== 0) {
+            pushUpstreamWithYouProfilePatch(bearer, body.profile, env).catch(() => {});
+          }
         }
         const userObj = { name: row.name || "Parent", email: row.email, isAdmin: isCreator, isVip: Boolean(isCreator || row.is_vip), isMilitary: Boolean(row.is_military) };
-        return jsonResponse({ ok: true, user: userObj, profile: prof });
+        return jsonResponse({ ok: true, user: userObj, profile: prof, serverProfile: prof });
       }
     }
     // Direct shared WITHYOU_KV spine sync when WITHYOU_KV is bound to kidsDesk!
@@ -6546,6 +6757,15 @@ async function handleAuthRoutes(request, env, pathname) {
             }
             if (Array.isArray(incoming.savedHeroes)) {
               uRec.profile.savedHeroes = sanitizeAndMergeServerSavedHeroes(uRec.profile.savedHeroes, incoming.savedHeroes);
+            }
+            if (incoming.kidDeskProfile && typeof incoming.kidDeskProfile === "object") {
+              uRec.profile.kidDeskProfile = sanitizeServerKidDeskProfile(uRec.profile.kidDeskProfile, incoming.kidDeskProfile);
+            }
+            if (incoming.kidOrbFace && typeof incoming.kidOrbFace === "object") {
+              uRec.profile.kidOrbFace = sanitizeServerKidOrbFace(uRec.profile.kidOrbFace, incoming.kidOrbFace);
+            }
+            if (uRec.profile.kidDeskProfile || uRec.profile.kidOrbFace) {
+              await saveCloudIdentityByEmail(env, uEmail, uRec.profile.kidDeskProfile, uRec.profile.kidOrbFace);
             }
             if (Array.isArray(incoming.customVoices) || Array.isArray(incoming.clonedVoices) || Array.isArray(incoming.deletedVoiceIds)) {
               const mergedDelVoicesKv = Array.from(new Set([
@@ -6660,6 +6880,8 @@ async function handleAuthRoutes(request, env, pathname) {
             uRec.updatedAt = Date.now();
             await kv.put(`user:${uEmail}`, JSON.stringify(uRec));
           }
+          const storedKvId = await loadCloudIdentityByEmail(env, uEmail);
+          attachStoredIdentityToProfile(uRec.profile, storedKvId);
           const isCreator = uEmail === MASTER_CREATOR_EMAIL || Boolean(uRec.isAdmin);
           return jsonResponse({
             claimedGiftTickets,
@@ -6687,6 +6909,23 @@ async function handleAuthRoutes(request, env, pathname) {
         if (upRes && upRes.ok) {
           const upData = await upRes.json().catch(() => null);
           if (upData && upData.ok !== false) {
+            const upEmail = String((upData.user && upData.user.email) || sessionEmailHint || "").trim().toLowerCase();
+            if (upEmail) {
+              if (kv && !sessionEmailHint) {
+                await kv.put(`session:${bearer}`, JSON.stringify({ email: upEmail, user: upData.user || { email: upEmail } }), { expirationTtl: 60 * 60 * 24 * 60 }).catch(() => {});
+              }
+              const incP = (body && body.profile && typeof body.profile === "object") ? body.profile : null;
+              let latestId = null;
+              if (incP && (incP.kidDeskProfile || incP.kidOrbFace)) {
+                latestId = await saveCloudIdentityByEmail(env, upEmail, incP.kidDeskProfile, incP.kidOrbFace);
+              } else {
+                latestId = await loadCloudIdentityByEmail(env, upEmail);
+              }
+              const targetProf = upData.serverProfile || upData.profile;
+              if (targetProf && typeof targetProf === "object" && latestId) {
+                attachStoredIdentityToProfile(targetProf, latestId);
+              }
+            }
             return jsonResponse(upData);
           }
         }
@@ -7654,7 +7893,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v86-deskprops\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v89-sync\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
