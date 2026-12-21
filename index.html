@@ -19,19 +19,14 @@
     document.title = "kidsDesk";
     (function () {
       try {
-        var bootQp = new URLSearchParams(window.location.search || "");
-        var rawBootName = (bootQp.get("name") || bootQp.get("kid") || bootQp.get("n") || "").trim();
-        if (rawBootName) window.__KD_RAW_URL_NAME__ = rawBootName;
-      } catch (_bqp) {}
-      try {
         var isStandalonePwa = Boolean((window.navigator && window.navigator.standalone === true) || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
         if (isStandalonePwa) {
           var vm = document.getElementById("kdViewportMeta");
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "90";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v90-namelink";
+        var TARGET_VER = "91";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v91-namelink";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -57,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k.indexOf("v90-namelink") === -1) {
+                if (k.indexOf("v91-namelink") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -69,7 +64,7 @@
               navigator.serviceWorker.getRegistrations().then(function (regs) {
                 regs.forEach(function (r) {
                   var sUrl = (r && r.active && r.active.scriptURL) || "";
-                  if (sUrl.indexOf("v=90") === -1) {
+                  if (sUrl.indexOf("v=91") === -1) {
                     try { r.update(); } catch (_ru) {}
                   }
                 });
@@ -24199,197 +24194,142 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 }
 
 
-.hw-curiosity-progress-pill {
-  background: rgba(254, 243, 199, 0.96);
-  border: 1.5px solid #d97706;
-  color: #78350f;
-  font-size: clamp(12px, 1.8vw, 14px);
+.share-namelink-drawer-pill {
+  width: 100%;
+  margin: 0 0 8px 0;
+  padding: 11px 14px;
+  border-radius: 13px;
+  border: 2px solid #2b6e47;
+  background: linear-gradient(180deg, #effaf2 0%, #d8f0df 100%);
+  color: #163d28;
   font-weight: 800;
-  padding: 5px 14px;
-  border-radius: 999px;
-  max-width: min(92vw, 560px);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 3px 10px rgba(60, 35, 10, 0.10);
-}
-.hw-problem-action-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 6px;
-}
-.hw-problem-talk-btn {
-  border: 2px solid #1e5a3a;
-  background: linear-gradient(180deg, #2d8653, #1e623b);
-  color: #fffdf6;
-  font-weight: 800;
-  font-size: clamp(13px, 2vw, 15px);
-  padding: 9px 18px;
-  border-radius: 999px;
+  font-size: 14.5px;
+  text-align: left;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(20, 64, 38, 0.24);
-  transition: transform 0.12s ease, box-shadow 0.15s ease;
-}
-.hw-problem-talk-btn.is-listening {
-  border-color: #16a34a;
-  background: linear-gradient(180deg, #22c55e, #15803d);
-  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.24), 0 4px 12px rgba(20, 64, 38, 0.22);
-}
-.hw-problem-talk-btn:active {
-  transform: scale(0.96);
-}
-.hw-inline-answer-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  width: min(92vw, 410px);
-  margin-top: 2px;
+  box-shadow: 0 3px 9px rgba(22, 61, 40, 0.14);
+  transition: transform 0.12s ease, box-shadow 0.14s ease;
 }
-.hw-inline-answer-inp {
-  flex: 1;
-  min-width: 0;
-  padding: 9px 13px;
-  border-radius: 12px;
-  border: 2px solid #b58d59;
-  background: #fffdf8;
-  color: #1f2e23;
-  font-size: 16px;
-  font-weight: 700;
-}
-.hw-inline-go-btn {
-  padding: 9px 15px !important;
-  border-radius: 12px !important;
-  font-size: 14.5px !important;
-  font-weight: 800 !important;
-  white-space: nowrap;
-}
-
-
-/* v90 Personalized Name-Tag Link Share Modal & Entry Pills */
-.kd-share-desk-drawer-pill {
-  margin-top: 6px !important;
-  background: linear-gradient(180deg, #276743 0%, #19472d 100%) !important;
-  color: #fff9eb !important;
-  border: 1.5px solid #e7c26a !important;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22) !important;
-}
-.kd-share-desk-drawer-pill:active {
+.share-namelink-drawer-pill:active {
   transform: scale(0.98);
 }
-#kdShareDeskLinkModal .kd-share-card {
-  width: min(470px, calc(var(--lw, 100vw) - 20px)) !important;
-  max-width: calc(var(--lw, 100vw) - 20px) !important;
-  max-height: calc(var(--lh, 100dvh) - 14px) !important;
-  padding: 10px 14px 12px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 8px !important;
-  overflow-y: auto !important;
+.kd-share-tag-footer-btn {
+  border-color: #2b6e47 !important;
+  color: #163d28 !important;
+  font-weight: 800 !important;
 }
-#kdShareDeskLinkModal .kd-share-preview-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  background: rgba(58, 36, 16, 0.08);
-  border: 1px solid rgba(110, 77, 41, 0.28);
-  border-radius: 12px;
-  padding: 6px 8px;
+.kd-share-link-card {
+  max-width: 470px;
+  width: min(94vw, 470px);
+  padding: 16px 18px 18px;
+}
+.kd-share-link-sub {
+  margin: 4px 0 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #4a3520;
+  font-weight: 600;
+}
+.kd-share-preview-frame {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #b8915d;
+  background: #cfa26c;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 14px rgba(52, 28, 8, 0.16);
+  margin-bottom: 11px;
 }
 #kdShareLinkPreviewCanvas {
-  width: min(380px, 100%);
-  height: auto;
-  max-height: 118px;
-  border-radius: 9px;
-  box-shadow: 0 3px 10px rgba(34, 18, 5, 0.22);
   display: block;
-}
-#kdSharePreviewCaption {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #214a32;
-  text-align: center;
+  width: 100%;
+  height: auto;
 }
 .kd-share-input-wrap {
+  margin-bottom: 9px;
+}
+.kd-share-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #3f2b17;
+  margin-bottom: 5px;
+}
+.kd-share-input-row {
   position: relative;
   display: flex;
   align-items: center;
 }
-.kd-share-input-wrap input {
+#kdShareKidNameInput {
   width: 100%;
-  padding: 8px 34px 8px 11px !important;
-  font-size: 15px !important;
-  font-weight: 700 !important;
-  border-radius: 10px !important;
-  border: 1.5px solid #8c6a43 !important;
-  background: #fffdf8 !important;
-  color: #1c3626 !important;
-  user-select: text !important;
-  -webkit-user-select: text !important;
+  padding: 11px 40px 11px 13px;
+  border-radius: 12px;
+  border: 2px solid #8c6239;
+  background: #fffdf8;
+  color: #163d28;
+  font-size: 17px;
+  font-weight: 800;
+  font-family: Georgia, "Times New Roman", serif;
+  box-sizing: border-box;
+}
+#kdShareKidNameInput:focus {
+  outline: none;
+  border-color: #1f6b43;
+  box-shadow: 0 0 0 3px rgba(31, 107, 67, 0.18);
 }
 .kd-share-clear-btn {
   position: absolute;
-  right: 6px;
-  width: 24px;
-  height: 24px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   border: none;
-  background: rgba(92, 62, 32, 0.16);
-  color: #4a2e14;
-  font-size: 15px;
+  background: rgba(92, 62, 34, 0.14);
+  color: #4a3219;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  cursor: pointer;
+}
+.kd-share-clear-btn.hidden {
+  display: none !important;
 }
 .kd-share-url-pill {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-  color: #3d2814;
-  background: rgba(255, 252, 244, 0.86);
-  border: 1px dashed rgba(120, 86, 48, 0.45);
-  border-radius: 8px;
-  padding: 5px 8px;
+  font-size: 12px;
+  color: #2f4f3a;
+  background: rgba(255, 252, 244, 0.88);
+  border: 1.5px dashed #b49368;
+  border-radius: 10px;
+  padding: 7px 10px;
   word-break: break-all;
-  user-select: all;
-  -webkit-user-select: all;
+  margin-bottom: 6px;
 }
-.kd-share-reassure-note {
-  margin: 0;
-  font-size: 11px;
-  color: #5c4024;
+.kd-share-status-toast {
+  min-height: 19px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1b6b3e;
   text-align: center;
-  line-height: 1.25;
+  margin-bottom: 6px;
 }
-#kdShareDeskLinkModal .card-footer {
-  display: flex !important;
-  gap: 8px !important;
-  justify-content: space-between !important;
-  margin-top: 2px !important;
+.kd-share-actions-row {
+  display: flex;
+  gap: 10px;
+  justify-content: stretch;
 }
-#kdShareDeskLinkModal .card-footer button {
-  flex: 1 1 0 !important;
-  min-height: 38px !important;
-  font-size: 13px !important;
+.kd-share-act-btn {
+  flex: 1;
+  justify-content: center;
+  text-align: center;
+  padding: 11px 12px !important;
+  font-size: 14.5px !important;
   font-weight: 800 !important;
-}
-body.tight-landscape-vh #kdShareDeskLinkModal .kd-share-card,
-body.compact-landscape-vh #kdShareDeskLinkModal .kd-share-card {
-  width: min(560px, calc(var(--lw, 100vw) - 18px)) !important;
-  padding: 7px 12px 9px !important;
-  gap: 5px !important;
-}
-body.tight-landscape-vh #kdShareLinkPreviewCanvas,
-body.compact-landscape-vh #kdShareLinkPreviewCanvas {
-  max-height: 86px !important;
-  width: auto !important;
+  border-radius: 12px !important;
 }
 
 </style>
@@ -24397,7 +24337,7 @@ body.compact-landscape-vh #kdShareLinkPreviewCanvas {
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = "kidsdesk-pwa-v90-namelink";
+    var TARGET_CACHE = "kidsdesk-pwa-v91-namelink";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -24522,8 +24462,8 @@ body.compact-landscape-vh #kdShareLinkPreviewCanvas {
         </div>
 
         <div class="drawer-section-label">Desk &amp; Parent Tools</div>
+        <button id="menuShareNameLinkBtn" class="share-namelink-drawer-pill" type="button">&#128140; Send Desk Link with Any Name</button>
         <button id="menuMeetJoshBtn" class="meet-josh-drawer-pill" type="button">&#128075; Meet Josh (The Creator)</button>
-        <button id="menuShareNameLinkBtn" class="meet-josh-drawer-pill kd-share-desk-drawer-pill" type="button">&#127991;&#65039; Send Desk Link with Any Name</button>
         <div class="drawer-tools-row">
           <button id="menuReplayTourBtn" data-replay-orbie-tour="1" class="drawer-tool-pill gold-tour-pill" type="button">&#127916; Orbie Desk Tour</button>
           <button id="menuTidyBtn" class="drawer-tool-pill" type="button">&#10024; Tidy Up Desk</button>
@@ -24637,38 +24577,38 @@ body.compact-landscape-vh #kdShareLinkPreviewCanvas {
         </label>
       </div>
       <div class="card-footer">
-        <button id="resetPropsBtn" class="secondary-wood-btn" type="button">Tidy Up Desk</button>
-        <button id="openShareNameLinkFromTagBtn" class="secondary-wood-btn" type="button">&#128233; Send Link w/ Name</button>
+        <button id="resetPropsBtn" class="secondary-wood-btn" type="button">Tidy Up Desk Props</button>
+        <button id="openShareNameLinkFromTagBtn" class="secondary-wood-btn kd-share-tag-footer-btn" type="button">&#128140; Send Link w/ Name</button>
         <button id="saveNameTagBtn" class="primary-forest-btn" type="button">Save Hero &amp; Name Tag</button>
       </div>
     </div>
   </div>
 
-  <!-- v90 SEND PERSONALIZED DESK LINK MODAL (creates custom Name-Tag link + iMessage preview without overwriting sender's desk!) -->
+  <!-- SEND PERSONALIZED DESK LINK MODAL (Any Name on Name Tag + Message Link Preview, without altering sender's desk!) -->
   <div id="kdShareDeskLinkModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="kdShareDeskLinkTitle">
-    <div class="parchment-card kd-share-card">
+    <div class="parchment-card kd-share-link-card">
       <div class="card-header">
-        <h2 id="kdShareDeskLinkTitle">&#127991;&#65039; Send a Personalized Desk</h2>
+        <h2 id="kdShareDeskLinkTitle">&#128140; Send a Personalized Desk Link</h2>
         <div class="header-btn-group">
-          <button id="closeShareDeskLinkBtn" class="close-card-btn" type="button" aria-label="Close">&times;</button>
+          <button id="kdCloseShareLinkModalBtn" class="close-card-btn" type="button" aria-label="Close">&times;</button>
         </div>
       </div>
-      <div class="kd-share-preview-box">
-        <canvas id="kdShareLinkPreviewCanvas" width="440" height="148"></canvas>
-        <div id="kdSharePreviewCaption">Message preview: Leo&rsquo;s Desk &mdash; kidsDesk</div>
+      <p class="kd-share-link-sub">Type any child&rsquo;s name below. Their text message preview and their 3D desk Name Tag will open with that name &mdash; without changing your own desk.</p>
+      <div class="kd-share-preview-frame">
+        <canvas id="kdShareLinkPreviewCanvas" width="480" height="196"></canvas>
       </div>
-      <label class="field-block" style="margin:0;">
-        <span>Name to Put on Their Desk Name Tag</span>
-        <div class="kd-share-input-wrap">
-          <input id="kdShareKidNameInput" type="text" maxlength="16" autocapitalize="words" autocomplete="off" spellcheck="false" placeholder="Type a name (e.g. Maya)" />
-          <button id="kdShareClearNameBtn" class="kd-share-clear-btn" type="button" title="Clear name" aria-label="Clear name">&times;</button>
+      <div class="kd-share-input-wrap">
+        <label class="kd-share-label" for="kdShareKidNameInput">Name on Their Desk Name Tag</label>
+        <div class="kd-share-input-row">
+          <input id="kdShareKidNameInput" type="text" maxlength="22" autocomplete="off" spellcheck="false" placeholder="Type a name (e.g. Maya, Lucas)..." />
+          <button id="kdShareClearNameBtn" class="kd-share-clear-btn hidden" type="button" aria-label="Clear name">&times;</button>
         </div>
-      </label>
-      <div id="kdShareUrlDisplay" class="kd-share-url-pill">https://thekidsdesk.cryptobotman.workers.dev/?name=Maya</div>
-      <p id="kdShareStatusNote" class="kd-share-reassure-note">Opens with this name on their phone &mdash; won&rsquo;t change your own desk.</p>
-      <div class="card-footer">
-        <button id="kdCopyNameLinkBtn" class="secondary-wood-btn" type="button">&#128203; Copy Link</button>
-        <button id="kdSendNameLinkBtn" class="primary-forest-btn" type="button">&#128228; Text / Share Link</button>
+      </div>
+      <div id="kdShareUrlPreviewBox" class="kd-share-url-pill">https://thekidsdesk.cryptobotman.workers.dev/</div>
+      <div id="kdShareStatusToast" class="kd-share-status-toast" aria-live="polite"></div>
+      <div class="kd-share-actions-row">
+        <button id="kdShareCopyLinkBtn" class="secondary-wood-btn kd-share-act-btn" type="button">&#128279; Copy Link</button>
+        <button id="kdShareNativeBtn" class="primary-forest-btn kd-share-act-btn" type="button">&#128241; Text / Share Link</button>
       </div>
     </div>
   </div>
@@ -24956,9 +24896,8 @@ body.compact-landscape-vh #kdShareLinkPreviewCanvas {
           <button id="hwWakeMicBtn" class="primary-forest-btn hw-wake-btn hidden" type="button">&#127908; Tap to Start Talking with Orbie!</button>
         </div>
 
-        <!-- PHASE B: Pure Minimalist Equation Stage (with responsive Push-to-Talk + optional Type bar so it NEVER freezes!) -->
+        <!-- PHASE B: Pure Minimalist Equation Stage (ONLY the big equation until/unless a small hint is needed!) -->
         <div id="hwProblemStage" class="hw-problem-stage faded-out">
-          <div id="hwCuriosityProgressPill" class="hw-curiosity-progress-pill hidden"></div>
           <div id="hwProblemText" class="hw-problem-headline pure-giant"></div>
 
           <!-- Small Visual & Verbal Hint (Hidden on fresh questions; appears gently ONLY after a slip!) -->
@@ -24967,15 +24906,7 @@ body.compact-landscape-vh #kdShareLinkPreviewCanvas {
             <div id="hwHintText" class="hw-hint-note"></div>
           </div>
 
-          <div id="hwProblemActionRow" class="hw-problem-action-row">
-            <button id="hwProblemTalkBtn" class="hw-problem-talk-btn" type="button">&#127908; Tap to Answer or Ask</button>
-            <button id="hwToggleTypeBtn" class="hw-ghost-pill hw-type-toggle-btn" type="button">&#9000;&#65039; Type</button>
-            <button id="hwSkipProblemBtn" class="hw-ghost-pill hw-skip-btn" type="button">Next &#8594;</button>
-          </div>
-          <div id="hwInlineAnswerBar" class="hw-inline-answer-bar hidden">
-            <input id="hwInlineAnswerInput" class="hw-inline-answer-inp" type="text" inputmode="text" autocomplete="off" placeholder="Type answer or question..." />
-            <button id="hwInlineAnswerGoBtn" class="primary-forest-btn hw-inline-go-btn" type="button">Check &#10003;</button>
-          </div>
+
         </div>
       </div>
 
@@ -28731,6 +28662,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  function commitDecodedPropSprite(key, img) {
+    if (!img || !(img.naturalWidth > 32 && img.naturalHeight > 32)) return;
+    if (!_hdPropCanvasCache[key + "_desk"]) {
+      _hdPropCanvasCache[key + "_desk"] = buildPrebakedPropCanvas(img, 1.0);
+      _hdPropCanvasCache[key + "_cubby"] = buildPrebakedPropCanvas(img, 0.87);
+    }
+  }
+
   function getHdDeskPropSprite(key, uri, inCubby) {
     const cacheKey = key + (inCubby ? "_cubby" : "_desk");
     if (_hdPropCanvasCache[cacheKey]) return _hdPropCanvasCache[cacheKey];
@@ -28738,20 +28677,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (!img) {
       if (typeof Image === "undefined") return null;
       img = new Image();
-      img.decoding = "async";
       img.onload = function () {
-        if (img.naturalWidth > 16) {
-          _hdPropCanvasCache[key + "_desk"] = buildPrebakedPropCanvas(img, 1.0);
-          _hdPropCanvasCache[key + "_cubby"] = buildPrebakedPropCanvas(img, 0.87);
-        }
+        commitDecodedPropSprite(key, img);
       };
       img.src = uri;
+      if (typeof img.decode === "function") {
+        img.decode().then(function () {
+          commitDecodedPropSprite(key, img);
+        }).catch(function () {});
+      }
       _hdPropImageCache[key] = img;
     }
-    if (img.complete && img.naturalWidth > 16) {
-      _hdPropCanvasCache[key + "_desk"] = buildPrebakedPropCanvas(img, 1.0);
-      _hdPropCanvasCache[key + "_cubby"] = buildPrebakedPropCanvas(img, 0.87);
-      return _hdPropCanvasCache[cacheKey];
+    if (img.complete && img.naturalWidth > 32 && img.naturalHeight > 32) {
+      commitDecodedPropSprite(key, img);
+      return _hdPropCanvasCache[cacheKey] || null;
     }
     return null;
   }
@@ -28761,17 +28700,32 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function drawProceduralNoPencilCalcUnderbody(ctx, isLit) {
     ctx.save();
+    ctx.rotate(-0.14);
     applyLitBorder(ctx, isLit);
-    roundedRectPath(ctx, -33, -34, 66, 76, 11);
-    ctx.fillStyle = "#1c2b38";
+    roundedRectPath(ctx, -31, -35, 62, 72, 10);
+    ctx.fillStyle = "#1b3a44";
     ctx.fill();
-    roundedRectPath(ctx, -34, -40, 65, 76, 11);
-    const bodyG = ctx.createLinearGradient(-34, -40, 31, 36);
-    bodyG.addColorStop(0, "#54718a");
-    bodyG.addColorStop(1, "#273848");
+    roundedRectPath(ctx, -32, -39, 62, 72, 10);
+    const bodyG = ctx.createLinearGradient(-32, -39, 30, 33);
+    bodyG.addColorStop(0, "#3b7584");
+    bodyG.addColorStop(1, "#214954");
     ctx.fillStyle = bodyG;
     ctx.fill();
     strokeLitOutline(ctx, isLit);
+    roundedRectPath(ctx, -24, -31, 46, 14, 4);
+    ctx.fillStyle = "#b7d3b0";
+    ctx.fill();
+    ctx.fillStyle = "#203b28";
+    ctx.font = "bold 9px monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("2+3=5", 19, -21);
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        roundedRectPath(ctx, -24 + c * 12, -11 + r * 12, 9.5, 8.5, 2.2);
+        ctx.fillStyle = (c === 3 && r === 2) ? "#e68a2e" : "#efe5cf";
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
@@ -28827,11 +28781,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function drawProceduralCompBookUnderbody(ctx, isLit) {
     ctx.save();
+    ctx.rotate(-0.14);
     applyLitBorder(ctx, isLit);
-    roundedRectPath(ctx, -34, -38, 66, 78, 7);
-    ctx.fillStyle = "#1a1b1e";
+    roundedRectPath(ctx, -31, -36, 63, 75, 7);
+    ctx.fillStyle = "#f2ead8";
+    ctx.fill();
+    roundedRectPath(ctx, -33, -39, 62, 75, 7);
+    ctx.fillStyle = "#22252a";
     ctx.fill();
     strokeLitOutline(ctx, isLit);
+    ctx.fillStyle = "#111317";
+    ctx.fillRect(-33, -39, 9, 75);
+    roundedRectPath(ctx, -17, -25, 36, 22, 3.5);
+    ctx.fillStyle = "#fbf7ec";
+    ctx.fill();
+    ctx.strokeStyle = "#4b5563";
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    ctx.fillStyle = "#1f2937";
+    ctx.font = "bold 5.5px Georgia, serif";
+    ctx.textAlign = "center";
+    ctx.fillText("COMPOSITION", 1, -16);
+    ctx.fillStyle = "#6b7280";
+    ctx.fillRect(-11, -11, 24, 1);
+    ctx.fillRect(-11, -7, 24, 1);
     ctx.restore();
   }
 
@@ -28916,7 +28889,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const sp = getHdDeskPropSprite("letterBlocks", LETTER_BLOCKS_PROP_URI, inCubby);
     if (sp) {
       ctx.save();
-        if (isLit) {
+      if (isLit) {
         ctx.shadowColor = "rgba(255, 224, 112, 0.94)";
         ctx.shadowBlur = 14;
       }
@@ -28924,6 +28897,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const drawH = 76.4;
       ctx.drawImage(sp, -drawW * 0.5, -drawH * 0.5 - 1, drawW, drawH);
       ctx.restore();
+    } else {
+      const blocks = [
+        { bx: -21, by: 2, ch: "A", col: "#9e2a2b" },
+        { bx: 5, by: 3, ch: "C", col: "#2a6f97" },
+        { bx: -9, by: -20, ch: "B", col: "#2d6a4f" }
+      ];
+      ctx.font = "bold 13px Georgia, serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let bi = 0; bi < blocks.length; bi++) {
+        const b = blocks[bi];
+        roundedRectPath(ctx, b.bx, b.by, 22, 22, 3.5);
+        ctx.fillStyle = "#dfb885";
+        ctx.fill();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "#8c5a2b";
+        ctx.stroke();
+        ctx.fillStyle = b.col;
+        ctx.fillText(b.ch, b.bx + 11, b.by + 11.5);
+      }
     }
 
     ctx.restore();
@@ -29710,6 +29703,79 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   const STORAGE_KEY = "withYou_kidsDesk_v1";
   const IDENTITY_STORAGE_KEY = "kd_identity_profile_orb_v1";
 
+  function sanitizeIncomingSharedDeskName(rawVal) {
+    if (rawVal === undefined || rawVal === null) return "";
+    let s = String(rawVal);
+    try { s = decodeURIComponent(s); } catch (_e) {}
+    s = s.replace(/[_+]+/g, " ")
+         .replace(/[^A-Za-z0-9 '\-\.]/g, " ")
+         .replace(/\s+/g, " ")
+         .trim();
+    if (!s) return "";
+    if (s.length > 22) s = s.slice(0, 22).trim();
+    if (!/[A-Za-z]/.test(s)) return "";
+    const shield = (typeof window !== "undefined" && window.KidSafeShield) || null;
+    if (shield) {
+      if (typeof shield.hasProfanity === "function" && shield.hasProfanity(s)) return "";
+      const toks = s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+      for (let ti = 0; ti < toks.length; ti++) {
+        if (typeof shield.isDirtyToken === "function" && shield.isDirtyToken(toks[ti])) return "";
+      }
+    }
+    const lowerCheck = s.toLowerCase();
+    const blockedFallback = ["fuck","shit","bitch","ass","asshole","dick","cock","pussy","cunt","slut","whore","nigger","nigga","fag","faggot","porn","sex","penis","vagina","boob","boobs","tit","tits","damn","hell","crap","bastard","piss"];
+    const partsCheck = lowerCheck.split(/[^a-z0-9]+/).filter(Boolean);
+    for (let bi = 0; bi < partsCheck.length; bi++) {
+      if (blockedFallback.indexOf(partsCheck[bi]) !== -1) return "";
+    }
+    // Smart Title-Case if user typed all-lowercase or all-uppercase, preserving mixed case like McKenna
+    if (s === s.toLowerCase() || (s.length > 2 && s === s.toUpperCase())) {
+      s = s.split(" ").map(function (w) {
+        return w.split("-").map(function (seg) {
+          return seg ? (seg.charAt(0).toUpperCase() + seg.slice(1).toLowerCase()) : "";
+        }).join("-");
+      }).join(" ");
+    } else if (/^[a-z]/.test(s)) {
+      s = s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    return s;
+  }
+
+  function extractBootSharedNameFromUrl() {
+    if (typeof window === "undefined" || !window.location) return "";
+    try {
+      const sp = new URLSearchParams(window.location.search || "");
+      const rawParam = sp.get("name") || sp.get("kid") || sp.get("n") || "";
+      if (!rawParam) return "";
+      const clean = sanitizeIncomingSharedDeskName(rawParam);
+      // Clean ?name= / ?kid= / ?n= from the URL bar so future Hero Creator edits stick cleanly!
+      if (window.history && typeof window.history.replaceState === "function") {
+        sp.delete("name");
+        sp.delete("kid");
+        sp.delete("n");
+        const nextQs = sp.toString();
+        const nextUrl = window.location.pathname + (nextQs ? ("?" + nextQs) : "") + (window.location.hash || "");
+        window.history.replaceState(null, "", nextUrl);
+      }
+      return clean;
+    } catch (_uErr) {
+      return "";
+    }
+  }
+
+  const BOOT_SHARED_LINK_NAME = extractBootSharedNameFromUrl();
+
+  function syncDeskBrowserTitlesForKid(kidName) {
+    const clean = String(kidName || "").trim();
+    const label = (clean && clean !== "Leo") ? (clean + "'s Desk") : "kidsDesk";
+    try {
+      // Keep static <title>index</title> in HTML file while updating live tab & Add-to-Home-Screen label!
+      document.title = (clean && clean !== "Leo") ? (clean + "'s Desk — kidsDesk") : "kidsDesk";
+      const appleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleMeta) appleMeta.setAttribute("content", label);
+    } catch (_tErr) {}
+  }
+
   const SKIN_TONES = ["#f7d6b8", "#f1c29b", "#d99b6c", "#a86b43", "#6b3f25"];
   const HAIR_COLORS = ["#2b1d14", "#5c381c", "#a65e2e", "#d8a24a", "#b83b2b"];
   const SHIRT_COLORS = ["#2c6b45", "#2b5c8f", "#c84b31", "#8a4baf", "#d98a2b", "#2a8c82"];
@@ -29927,11 +29993,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  function applyBootSharedNameIfPresent(stObj) {
+    if (!BOOT_SHARED_LINK_NAME || !stObj) return stObj;
+    stObj.profile = Object.assign({}, DEFAULT_STATE.profile, stObj.profile || {}, {
+      name: BOOT_SHARED_LINK_NAME,
+      updatedAt: Date.now() + 50,
+      _fromSharedNameLink: true
+    });
+    return stObj;
+  }
+
   function loadSavedState() {
     try {
       const idSnap = readDedicatedIdentitySnapshot();
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (!raw && !idSnap) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      if (!raw && !idSnap) {
+        return applyBootSharedNameIfPresent(JSON.parse(JSON.stringify(DEFAULT_STATE)));
+      }
       const parsed = raw ? (JSON.parse(raw) || {}) : {};
       const mainProf = (parsed.profile && typeof parsed.profile === "object") ? parsed.profile : {};
       const snapProf = (idSnap && idSnap.profile && typeof idSnap.profile === "object") ? idSnap.profile : null;
@@ -29946,6 +30024,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         parsed.orbFace = mainOrb;
       }
       const prof = Object.assign({}, DEFAULT_STATE.profile, chosenProfSrc);
+      if (BOOT_SHARED_LINK_NAME) {
+        prof.name = BOOT_SHARED_LINK_NAME;
+        prof.updatedAt = Date.now() + 50;
+        prof._fromSharedNameLink = true;
+      }
       const normalizeSavedVoice = function (v) {
         const s = String(v || "").trim();
         if (s.indexOf("custom_el_") === 0 && s.length > 10) return s;
@@ -30073,61 +30156,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
-  function sanitizePersonalizedLinkKidName(rawVal) {
-    if (!rawVal) return "";
-    let s = String(rawVal || "")
-      .replace(/[\u0000-\u001F\u007F<>`"\\]/g, " ")
-      .replace(/[^A-Za-z0-9 '\u2019\u02BB.\-&!]/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!s) return "";
-    if (s.length > 16) s = s.slice(0, 16).trim();
-    if (window.KidSafeShield) {
-      if (typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(s)) return "";
-      if (typeof window.KidSafeShield.sanitizeInputText === "function") {
-        s = String(window.KidSafeShield.sanitizeInputText(s, "") || "").trim();
-      }
-      if (!s || (typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(s))) return "";
-    }
-    if (s === s.toLowerCase() && /[a-z]/.test(s)) {
-      s = s.replace(/(^|[\s\-'])([a-z])/g, function (_, p1, p2) { return p1 + p2.toUpperCase(); });
-    }
-    return s.slice(0, 16).trim();
-  }
-
-  function formatPossessiveDeskLabel(kidName) {
-    const clean = String(kidName || "").trim();
-    if (!clean) return "kidsDesk";
-    return clean + (/s$/i.test(clean) ? "\u2019 Desk" : "\u2019s Desk");
-  }
-
-  const incomingUrlKidName = (function () {
-    try {
-      let rawCandidate = window.__KD_RAW_URL_NAME__ || "";
-      if (!rawCandidate) {
-        const qp = new URLSearchParams(window.location.search || "");
-        rawCandidate = qp.get("name") || qp.get("kid") || qp.get("n") || "";
-      }
-      return sanitizePersonalizedLinkKidName(rawCandidate);
-    } catch (_eUrlName) {
-      return "";
-    }
-  })();
-
-  if (incomingUrlKidName) {
-    window.__KD_INCOMING_LINK_NAME__ = incomingUrlKidName;
-    try {
-      document.title = formatPossessiveDeskLabel(incomingUrlKidName) + " \u2014 kidsDesk";
-      const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-      if (appleTitleMeta) appleTitleMeta.setAttribute("content", formatPossessiveDeskLabel(incomingUrlKidName));
-    } catch (_dtErr) {}
-  }
-
   const persisted = loadSavedState();
-  if (incomingUrlKidName && persisted && persisted.profile) {
-    persisted.profile.name = incomingUrlKidName;
-    persisted.profile.updatedAt = Date.now() + 15000;
-  }
 
 
   // ---------------- INDEXEDDB UNLIMITED BOOK & ARTWORK VAULT ----------------
@@ -30304,27 +30333,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         const byId = {};
         rows.forEach(function (r) { if (r && r.id) byId[r.id] = r; });
 
+        // If opened via ?name=..., persist the shared name straight into IDB + localStorage so IDB never clobbers it!
+        if (BOOT_SHARED_LINK_NAME && state.profile && state.profile.name === BOOT_SHARED_LINK_NAME) {
+          try { writeDedicatedIdentitySnapshotSync(); } catch (_bs1) {}
+          try { persistProfileAssetsToIDB(undefined, undefined); } catch (_bs2) {}
+        }
         const idbIdentity = byId[IDENTITY_IDB_KEY];
         if (idbIdentity && typeof idbIdentity === "object") {
           let identityRestored = false;
-          if (idbIdentity.profile && typeof idbIdentity.profile === "object") {
+          if (!BOOT_SHARED_LINK_NAME && idbIdentity.profile && typeof idbIdentity.profile === "object") {
             const idbProfTs = Number(idbIdentity.profile.updatedAt || idbIdentity.profileUpdatedAt || 0);
             const curProfTs = Number((state.profile && state.profile.updatedAt) || 0);
             const curIsDefaultLeo = !curProfTs && state.profile && state.profile.name === "Leo";
             if (idbProfTs > curProfTs || (curIsDefaultLeo && idbIdentity.profile.name && idbIdentity.profile.name !== "Leo")) {
               const keepAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
               state.profile = Object.assign({}, DEFAULT_STATE.profile, state.profile || {}, idbIdentity.profile);
-              if (incomingUrlKidName) {
-                state.profile.name = incomingUrlKidName;
-                state.profile.updatedAt = Date.now() + 15000;
-              }
               if (state.profile.heroAnchorUrl === "__idb_hero_anchor__") {
                 state.profile.heroAnchorUrl = keepAnchor;
                 if (!keepAnchor) state.profile._hydrateHeroAnchorFromIdb = true;
               }
               identityRestored = true;
-            } else if (incomingUrlKidName && state.profile) {
-              state.profile.name = incomingUrlKidName;
             }
           }
           if (idbIdentity.orbFace && typeof idbIdentity.orbFace === "object" && idbIdentity.orbFace.layers) {
@@ -30794,7 +30822,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       localStorage.setItem(STORAGE_KEY, JSON.stringify(fullStoragePayload));
     } catch (_eQuota) {
       try {
-        // QuotaExceededError safeguard: full books live in IndexedDB, so NEVER let book size prevent saving profile & orbFace!
         localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, fullStoragePayload, { createdBooks: [] })));
       } catch (_e2) {}
     }
@@ -30825,6 +30852,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         window.KidsDeskAuth.syncIdentityToCloud();
       }
     }, 380);
+  }
+
+  if (BOOT_SHARED_LINK_NAME) {
+    try {
+      saveState({ propsOnly: true });
+      persistProfileAssetsToIDB(undefined, undefined);
+      syncDeskBrowserTitlesForKid(BOOT_SHARED_LINK_NAME);
+    } catch (_bsSaveErr) {}
   }
 
   window.addEventListener("pagehide", function () {
@@ -32463,6 +32498,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       btn.style.backgroundColor = col;
       btn.addEventListener("click", function () {
         state.profile[propKey] = col;
+        delete state.profile._fromSharedNameLink;
         state.profile.updatedAt = Date.now();
         Array.from(el.children).forEach(function (ch) { ch.classList.remove("active"); });
         btn.classList.add("active");
@@ -32564,6 +32600,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const prevAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
     const snap = getFormProfileSnapshot();
     snap.heroAnchorUrl = snap.heroAnchorUrl || prevAnchor;
+    delete snap._fromSharedNameLink;
     snap.updatedAt = Date.now();
     state.profile = snap;
     saveState({ propsOnly: true });
@@ -32614,350 +32651,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     saveState();
     nameTagModal.classList.add("hidden");
   });
-
-  // v90 Persist incoming ?name= immediately to device storage & tidy URL bar so later Hero Creator edits stick
-  if (incomingUrlKidName) {
-    try {
-      state.profile.name = incomingUrlKidName;
-      state.profile.updatedAt = Date.now() + 15000;
-      const heroInpBoot = document.getElementById("inputHeroName");
-      if (heroInpBoot) heroInpBoot.value = incomingUrlKidName;
-      saveState({ propsOnly: true });
-      persistProfileAssetsToIDB(undefined, undefined);
-      setTimeout(function () {
-        try {
-          if (window.history && typeof window.history.replaceState === "function" && window.location.search) {
-            const cleanQp = new URLSearchParams(window.location.search);
-            let stripped = false;
-            ["name", "kid", "n"].forEach(function (k) {
-              if (cleanQp.has(k)) { cleanQp.delete(k); stripped = true; }
-            });
-            if (stripped) {
-              const qs = cleanQp.toString();
-              const nextUrl = window.location.pathname + (qs ? ("?" + qs) : "") + (window.location.hash || "");
-              window.history.replaceState(null, "", nextUrl);
-            }
-          }
-        } catch (_urlCleanErr) {}
-      }, 1500);
-    } catch (_incSaveErr) {}
-  }
-
-  // ---------------- v90 SEND PERSONALIZED DESK LINK MODAL ----------------
-  (function initSharePersonalizedDeskLinkModal() {
-    const shareModal = document.getElementById("kdShareDeskLinkModal");
-    const openFromMenuBtn = document.getElementById("menuShareNameLinkBtn");
-    const openFromTagBtn = document.getElementById("openShareNameLinkFromTagBtn");
-    const closeShareBtn = document.getElementById("closeShareDeskLinkBtn");
-    const shareInput = document.getElementById("kdShareKidNameInput");
-    const clearShareInputBtn = document.getElementById("kdShareClearNameBtn");
-    const previewCanvas = document.getElementById("kdShareLinkPreviewCanvas");
-    const previewCaption = document.getElementById("kdSharePreviewCaption");
-    const urlDisplay = document.getElementById("kdShareUrlDisplay");
-    const statusNote = document.getElementById("kdShareStatusNote");
-    const copyBtn = document.getElementById("kdCopyNameLinkBtn");
-    const sendBtn = document.getElementById("kdSendNameLinkBtn");
-    if (!shareModal || !shareInput) return;
-
-    let lastDraftShareName = "";
-
-    function getPublicDeskBaseOrigin() {
-      try {
-        if (window.location && (window.location.protocol === "https:" || window.location.protocol === "http:") && window.location.host && window.location.hostname !== "localhost") {
-          return window.location.origin;
-        }
-      } catch (_oErr) {}
-      return "https://thekidsdesk.cryptobotman.workers.dev";
-    }
-
-    function getCleanDraftKidName() {
-      const typed = sanitizePersonalizedLinkKidName(shareInput.value || "");
-      return typed;
-    }
-
-    function buildPersonalizedShareUrl(cleanName) {
-      const base = getPublicDeskBaseOrigin();
-      if (!cleanName) return base + "/";
-      return base + "/?name=" + encodeURIComponent(cleanName);
-    }
-
-    function renderMiniShareNameTagCard(cleanName) {
-      if (!previewCanvas) return;
-      const ctx = previewCanvas.getContext("2d");
-      if (!ctx) return;
-      const W = previewCanvas.width, H = previewCanvas.height;
-      ctx.clearRect(0, 0, W, H);
-
-      // Chalkboard top strip
-      const chG = ctx.createLinearGradient(0, 0, 0, 34);
-      chG.addColorStop(0, "#183e2a");
-      chG.addColorStop(1, "#225238");
-      ctx.fillStyle = chG;
-      ctx.fillRect(0, 0, W, 34);
-      ctx.fillStyle = "#6e4622";
-      ctx.fillRect(0, 34, W, 6);
-
-      // Golden oak desk surface + groove
-      const dkG = ctx.createLinearGradient(0, 40, 0, H);
-      dkG.addColorStop(0, "#d9ac72");
-      dkG.addColorStop(1, "#ae7c48");
-      ctx.fillStyle = dkG;
-      ctx.fillRect(0, 40, W, H - 40);
-      ctx.fillStyle = "rgba(74, 43, 16, 0.34)";
-      ctx.fillRect(0, 52, W, 4);
-
-      // Header label
-      ctx.fillStyle = "#fdf3d2";
-      ctx.font = "bold 12px 'Trebuchet MS', system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("kidsDesk  \u2022  Custom Message Link Preview", W * 0.5, 17);
-
-      // Cheerful mini Orbie on left
-      const ox = 72, oy = 96, orad = 30;
-      ctx.fillStyle = "rgba(38, 19, 5, 0.28)";
-      ctx.beginPath();
-      ctx.ellipse(ox, oy + 29, 25, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      const orbG = ctx.createRadialGradient(ox - 10, oy - 12, 3, ox, oy, orad);
-      orbG.addColorStop(0, "#b8fff0");
-      orbG.addColorStop(0.45, "#37ccb8");
-      orbG.addColorStop(1, "#12757c");
-      ctx.fillStyle = orbG;
-      ctx.beginPath();
-      ctx.arc(ox, oy, orad, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Orbie eyes & smile
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(ox - 9.5, oy - 4.5, 5, 0, Math.PI * 2);
-      ctx.arc(ox + 9.5, oy - 4.5, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#132c26";
-      ctx.beginPath();
-      ctx.arc(ox - 8.5, oy - 4, 2.8, 0, Math.PI * 2);
-      ctx.arc(ox + 10.5, oy - 4, 2.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#132e24";
-      ctx.lineWidth = 2.2;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.arc(ox, oy + 2, 8.5, 0.18 * Math.PI, 0.82 * Math.PI);
-      ctx.stroke();
-
-      // Mini 3D A-frame cardstock Name Tag Tent
-      const tx = 262, ty = 95, tw = 252, th = 78;
-      const topHW = tw * 0.455, botHW = tw * 0.50;
-      const rY = ty - th * 0.50, bY = ty + th * 0.50;
-
-      ctx.fillStyle = "rgba(38, 18, 4, 0.30)";
-      ctx.beginPath();
-      ctx.moveTo(tx - botHW + 5, bY + 3);
-      ctx.lineTo(tx + botHW + 10, bY + 3);
-      ctx.lineTo(tx + topHW + 16, ty + 14);
-      ctx.lineTo(tx - topHW + 10, ty + 10);
-      ctx.closePath();
-      ctx.fill();
-
-      ctx.fillStyle = "#2b1708";
-      ctx.beginPath();
-      ctx.moveTo(tx + topHW, rY + 1);
-      ctx.lineTo(tx + topHW + 13, ty + 11);
-      ctx.lineTo(tx + botHW - 1, bY - 1);
-      ctx.closePath();
-      ctx.fill();
-
-      const cardG = ctx.createLinearGradient(tx - topHW, rY, tx + botHW * 0.4, bY);
-      cardG.addColorStop(0, "#ffffff");
-      cardG.addColorStop(0.25, "#fdf6e6");
-      cardG.addColorStop(1, "#e5d4ae");
-      ctx.fillStyle = cardG;
-      ctx.beginPath();
-      ctx.moveTo(tx - topHW, rY);
-      ctx.lineTo(tx + topHW, rY);
-      ctx.lineTo(tx + botHW, bY);
-      ctx.lineTo(tx - botHW, bY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = "#8f6f44";
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Penmanship lines
-      const l1 = rY + (bY - rY) * 0.24;
-      const lm = rY + (bY - rY) * 0.52;
-      const l2 = rY + (bY - rY) * 0.80;
-      ctx.strokeStyle = "rgba(68, 130, 196, 0.45)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(tx - topHW * 0.88, l1);
-      ctx.lineTo(tx + topHW * 0.88, l1);
-      ctx.moveTo(tx - botHW * 0.88, l2);
-      ctx.lineTo(tx + botHW * 0.88, l2);
-      ctx.stroke();
-      ctx.save();
-      ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = "rgba(210, 84, 74, 0.42)";
-      ctx.beginPath();
-      ctx.moveTo(tx - topHW * 0.88, lm);
-      ctx.lineTo(tx + topHW * 0.88, lm);
-      ctx.stroke();
-      ctx.restore();
-
-      const display = cleanName || "Type a Name";
-      ctx.fillStyle = cleanName ? "#183826" : "rgba(24, 56, 38, 0.42)";
-      let fSize = 31;
-      ctx.font = "bold " + fSize + "px Georgia, serif";
-      while (ctx.measureText(display).width > tw * 0.80 && fSize > 15) {
-        fSize -= 1.5;
-        ctx.font = "bold " + fSize + "px Georgia, serif";
-      }
-      ctx.fillText(display, tx, (l1 + l2) * 0.5 + 1);
-    }
-
-    function updateShareModalPreview() {
-      const clean = getCleanDraftKidName();
-      if (clean) lastDraftShareName = clean;
-      const url = buildPersonalizedShareUrl(clean);
-      if (urlDisplay) urlDisplay.textContent = url;
-      const titlePreview = clean
-        ? (formatPossessiveDeskLabel(clean) + " \u2014 kidsDesk")
-        : "Type a kid\u2019s name above to personalize the link";
-      if (previewCaption) {
-        previewCaption.textContent = clean ? ("Message bubble preview: " + titlePreview) : titlePreview;
-      }
-      if (clearShareInputBtn) {
-        clearShareInputBtn.style.display = shareInput.value ? "flex" : "none";
-      }
-      renderMiniShareNameTagCard(clean);
-    }
-
-    function flashShareStatus(msg, isHighlight) {
-      if (!statusNote) return;
-      statusNote.textContent = msg;
-      statusNote.style.color = isHighlight ? "#175e34" : "#5c4024";
-      statusNote.style.fontWeight = isHighlight ? "800" : "400";
-    }
-
-    async function copyTextFallback(str) {
-      try {
-        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-          await navigator.clipboard.writeText(str);
-          return true;
-        }
-      } catch (_ce) {}
-      try {
-        const ta = document.createElement("textarea");
-        ta.value = str;
-        ta.setAttribute("readonly", "readonly");
-        ta.style.cssText = "position:fixed;top:-999px;left:-999px;opacity:0;";
-        document.body.appendChild(ta);
-        ta.select();
-        ta.setSelectionRange(0, str.length);
-        const ok = document.execCommand("copy");
-        ta.remove();
-        return Boolean(ok);
-      } catch (_ee) {
-        return false;
-      }
-    }
-
-    function openSharePersonalizedDeskModal() {
-      closeHamburgerMenu();
-      if (nameTagModal && !nameTagModal.classList.contains("hidden")) {
-        clearTimeout(_nameTagLiveSaveTimer);
-        commitLiveNameTagFormToState(true);
-        nameTagModal.classList.add("hidden");
-      }
-      if (!shareInput.value && lastDraftShareName) {
-        shareInput.value = lastDraftShareName;
-      }
-      flashShareStatus("Opens with this name on their phone \u2014 won\u2019t change your own desk.", false);
-      updateShareModalPreview();
-      shareModal.classList.remove("hidden");
-      setTimeout(function () {
-        try { shareInput.focus(); shareInput.select(); } catch (_fe) {}
-      }, 60);
-    }
-
-    function closeSharePersonalizedDeskModal() {
-      shareModal.classList.add("hidden");
-    }
-
-    if (openFromMenuBtn) openFromMenuBtn.addEventListener("click", openSharePersonalizedDeskModal);
-    if (openFromTagBtn) openFromTagBtn.addEventListener("click", openSharePersonalizedDeskModal);
-    if (closeShareBtn) closeShareBtn.addEventListener("click", closeSharePersonalizedDeskModal);
-    shareModal.addEventListener("click", function (ev) {
-      if (ev.target === shareModal) closeSharePersonalizedDeskModal();
-    });
-
-    shareInput.addEventListener("input", function () {
-      flashShareStatus("Opens with this name on their phone \u2014 won\u2019t change your own desk.", false);
-      updateShareModalPreview();
-    });
-
-    if (clearShareInputBtn) {
-      clearShareInputBtn.addEventListener("click", function () {
-        shareInput.value = "";
-        lastDraftShareName = "";
-        updateShareModalPreview();
-        flashShareStatus("Ready for the next name! Type a name and tap Text / Share Link.", false);
-        try { shareInput.focus(); } catch (_fe) {}
-      });
-    }
-
-    if (copyBtn) {
-      copyBtn.addEventListener("click", async function () {
-        const clean = getCleanDraftKidName();
-        if (!clean) {
-          flashShareStatus("Type a name first so we can put it on their Name Tag!", true);
-          try { shareInput.focus(); } catch (_fe) {}
-          return;
-        }
-        const url = buildPersonalizedShareUrl(clean);
-        const copied = await copyTextFallback(url);
-        if (copied) {
-          const orig = copyBtn.innerHTML;
-          copyBtn.innerHTML = "&#10004; Copied!";
-          flashShareStatus("Copied link for " + clean + "! Paste it into any text or message.", true);
-          setTimeout(function () { copyBtn.innerHTML = orig; }, 1800);
-        } else {
-          flashShareStatus("Tap and hold the link box above to copy.", true);
-        }
-      });
-    }
-
-    if (sendBtn) {
-      sendBtn.addEventListener("click", async function () {
-        const clean = getCleanDraftKidName();
-        if (!clean) {
-          flashShareStatus("Type a name first so we can put it on their Name Tag!", true);
-          try { shareInput.focus(); } catch (_fe) {}
-          return;
-        }
-        const url = buildPersonalizedShareUrl(clean);
-        const shareTitle = formatPossessiveDeskLabel(clean) + " \u2014 kidsDesk";
-        if (navigator.share && typeof navigator.share === "function") {
-          try {
-            // Pass title + url (no extra text body) so iMessage & SMS render the full custom Name Tag preview card cleanly!
-            await navigator.share({ title: shareTitle, url: url });
-            flashShareStatus("Ready to send another? Tap \u00D7 to enter the next name!", true);
-            return;
-          } catch (shareErr) {
-            if (shareErr && shareErr.name === "AbortError") return;
-          }
-        }
-        const copied = await copyTextFallback(url);
-        if (copied) {
-          flashShareStatus("Copied link for " + clean + "! Paste it into any text message.", true);
-        }
-      });
-    }
-
-    window.openKidsDeskShareLinkModal = openSharePersonalizedDeskModal;
-  })();
 
   // ---------------- PARENT CONTROLS MODAL ----------------
   const parentModal = document.getElementById("parentModal");
@@ -33316,7 +33009,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   hydrateCreatedBooksFromIDB();
   if ("serviceWorker" in navigator && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
     window.addEventListener("load", function () {
-      (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : navigator.serviceWorker.register("/sw.js?v=90", { scope: "/", updateViaCache: "none" })))
+      (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : (window.__KD_VIDEO_STUDIO_EMBED__ ? Promise.resolve(null) : navigator.serviceWorker.register("/sw.js?v=86", { scope: "/", updateViaCache: "none" })))
         .catch(function () {});
     });
     // NEVER trigger mid-session page reloads (prevents unexpected studio/math exits!)
@@ -33763,6 +33456,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function syncCompanionNameUI() {
+    syncDeskBrowserTitlesForKid(state && state.profile && state.profile.name);
     const cName = getCompanionName();
     const cEsc = escapeCompanionHtml(cName);
     const ofTitle = document.getElementById("orbFaceModalTitle");
@@ -33845,9 +33539,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ? (window.KidSafeShield.sanitizeInputText(rawClean, state.profile.name || "Leo") || "Leo")
       : rawClean;
     state.profile.name = clean;
+    delete state.profile._fromSharedNameLink;
     state.profile.updatedAt = Date.now();
     const inpEl = document.getElementById("inputHeroName");
     if (inpEl) inpEl.value = clean;
+    syncDeskBrowserTitlesForKid(clean);
     if (!skipSave) {
       saveState();
       scheduleCloudIdentityPush();
@@ -33862,6 +33558,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const rawClean = String(newName || "").trim().slice(0, 18) || "Orbie";
     const clean = (window.KidSafeShield && window.KidSafeShield.sanitizeInputText) ? (window.KidSafeShield.sanitizeInputText(rawClean, "Orbie") || "Orbie") : rawClean;
     state.profile.sidekickName = clean;
+    delete state.profile._fromSharedNameLink;
     state.profile.updatedAt = Date.now();
     if (!skipSave) {
       saveState();
@@ -33872,9 +33569,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function getIdentitySyncPayload() {
-    const p = Object.assign({}, state.profile || {});
-    delete p._hydrateHeroAnchorFromIdb;
-    if (isInlineDataImage(p.heroAnchorUrl)) delete p.heroAnchorUrl;
+    const rawProf = state.profile || {};
+    let p = null;
+    // CRITICAL SHARED-LINK GUARD: Never overwrite a signed-in sender's cloud profile just because they opened a ?name= test link!
+    if (!rawProf._fromSharedNameLink) {
+      p = Object.assign({}, rawProf);
+      delete p._hydrateHeroAnchorFromIdb;
+      delete p._fromSharedNameLink;
+      if (isInlineDataImage(p.heroAnchorUrl)) delete p.heroAnchorUrl;
+    }
     const o = (state.orbFace && state.orbFace.layers) ? JSON.parse(JSON.stringify(state.orbFace)) : null;
     return {
       kidDeskProfile: p,
@@ -33884,17 +33587,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function applyCloudIdentitySnapshot(remoteProf, remoteOrb) {
     let changed = false;
-    if (remoteProf && typeof remoteProf === "object" && remoteProf.name) {
+    // If this tab just booted from a personalized ?name= link, keep that link's name on the desk!
+    if (!BOOT_SHARED_LINK_NAME && !(state.profile && state.profile._fromSharedNameLink) && remoteProf && typeof remoteProf === "object" && remoteProf.name) {
       const rTs = Number(remoteProf.updatedAt || 0);
       const lTs = Number((state.profile && state.profile.updatedAt) || 0);
       const localUntouchedDefault = (!lTs && (!state.profile || state.profile.name === "Leo"));
       if (rTs > lTs || (localUntouchedDefault && (rTs > 0 || remoteProf.name !== "Leo"))) {
         const keepAnchor = (state.profile && state.profile.heroAnchorUrl) || "";
         state.profile = Object.assign({}, DEFAULT_STATE.profile, state.profile || {}, remoteProf);
-        if (incomingUrlKidName) {
-          state.profile.name = incomingUrlKidName;
-          state.profile.updatedAt = Date.now() + 15000;
-        }
         if (!state.profile.heroAnchorUrl || state.profile.heroAnchorUrl === "__idb_hero_anchor__") {
           state.profile.heroAnchorUrl = keepAnchor;
         }
@@ -33938,9 +33638,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   window.kidsDesk = {
-    version: "v90-personalized-namelink",
+    version: "v91-personalized-namelink",
     state: state,
     saveState: saveState,
+    sanitizeIncomingSharedDeskName: sanitizeIncomingSharedDeskName,
     getIdentitySyncPayload: getIdentitySyncPayload,
     applyCloudIdentitySnapshot: applyCloudIdentitySnapshot,
     notifyOrbFaceEdited: notifyOrbFaceEdited,
@@ -34956,7 +34657,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (desk && typeof desk.applyCloudIdentitySnapshot === "function") {
         let srvKidProf = (profile.kidDeskProfile && typeof profile.kidDeskProfile === "object") ? profile.kidDeskProfile : null;
         let srvKidOrb = (profile.kidOrbFace && typeof profile.kidOrbFace === "object") ? profile.kidOrbFace : null;
-        // Fallback carrier inside savedHeroes / kidsDeskEntitlements if upstream stripped top-level unknown keys
         if ((!srvKidProf || !srvKidOrb) && profile.kidsDeskEntitlements && typeof profile.kidsDeskEntitlements === "object") {
           if (!srvKidProf && profile.kidsDeskEntitlements.kidDeskProfile) srvKidProf = profile.kidsDeskEntitlements.kidDeskProfile;
           if (!srvKidOrb && profile.kidsDeskEntitlements.kidOrbFace) srvKidOrb = profile.kidsDeskEntitlements.kidOrbFace;
@@ -35043,7 +34743,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     authState.simulateCustomerView = false;
     applyServerProfilePayload(resp.data.profile || {}, resp.data.user || { email: cleanEmail }, resp.data.token);
 
-    // Push any locally unlocked packs OR newer local Hero Name / Orbie drawing so nothing customized before sign-in is lost!
     var localIdNow = (window.kidsDesk && typeof window.kidsDesk.getIdentitySyncPayload === "function")
       ? window.kidsDesk.getIdentitySyncPayload()
       : null;
@@ -39013,7 +38712,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const pRate = (mediaTapeRate && isFinite(mediaTapeRate) && mediaTapeRate > 0.7 && mediaTapeRate < 1.2) ? mediaTapeRate : 1.0;
     if (myTok !== speakToken || !payload || !payload.blob) return false;
     cleanupActiveMediaAudio();
-    // Abort any live speech recognizer FIRST, then give iOS CoreAudio 155ms to switch cleanly from play-and-record before el.play()!
     const hadLiveRecBeforePlay = Boolean(typeof micCtrl !== "undefined" && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive));
     forceIosSpeakerPlaybackSession();
     if (IS_IOS_FIXED_MEDIA_VOL && (hadLiveRecBeforePlay || (Date.now() - lastIosRecognizerAbortAt) < 220)) {
@@ -51301,18 +50999,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   const wakeMicBtn = document.getElementById("hwWakeMicBtn");
 
   const problemStageEl = document.getElementById("hwProblemStage");
-  const curiosityProgressPillEl = document.getElementById("hwCuriosityProgressPill");
   const problemHeadlineEl = document.getElementById("hwProblemText");
   const smallHintWrapEl = document.getElementById("hwSmallHintWrap");
   const scratchCanvas = document.getElementById("hwScratchCanvas");
   const scratchCtx = scratchCanvas ? scratchCanvas.getContext("2d") : null;
   const hintTextEl = document.getElementById("hwHintText");
-  const problemTalkBtn = document.getElementById("hwProblemTalkBtn");
-  const toggleTypeBtn = document.getElementById("hwToggleTypeBtn");
-  const skipProblemBtn = document.getElementById("hwSkipProblemBtn");
-  const inlineAnswerBarEl = document.getElementById("hwInlineAnswerBar");
-  const inlineAnswerInputEl = document.getElementById("hwInlineAnswerInput");
-  const inlineAnswerGoBtn = document.getElementById("hwInlineAnswerGoBtn");
 
   const mathWorkRowEl = null;
   const answerInputEl = null;
@@ -52547,32 +52238,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
-  function syncCuriosityProgressBanner() {
-    if (!curiosityProgressPillEl) return;
-    const br = hwState.pendingCuriosityBridge;
-    if (!br) {
-      curiosityProgressPillEl.classList.add("hidden");
-      curiosityProgressPillEl.textContent = "";
-      return;
-    }
-    const stepNow = Math.min(Number(br.needed || 2), Number(br.solved || 0) + 1);
-    const totalNeeded = Math.max(1, Number(br.needed || 2));
-    curiosityProgressPillEl.textContent = '\uD83D\uDD0E Looking up "' + (br.repeatedQ || br.question || 'your question') + '" \u2022 Question ' + stepNow + ' of ' + totalNeeded;
-    curiosityProgressPillEl.classList.remove("hidden");
-  }
-
-  function syncProblemTalkButtonUi(isListening, customLabel) {
-    if (!problemTalkBtn) return;
-    problemTalkBtn.classList.toggle("is-listening", Boolean(isListening));
-    if (isListening) {
-      problemTalkBtn.textContent = (customLabel && customLabel.indexOf('"') !== -1)
-        ? customLabel
-        : "\uD83C\uDFA4 Listening... Say Answer or Ask!";
-    } else {
-      problemTalkBtn.textContent = "\uD83C\uDFA4 Tap to Answer or Ask";
-    }
-  }
-
   function showOrbSpeaking(spokenText, captionText, onDone, speakOpts) {
     if (settingsDrawerEl) settingsDrawerEl.classList.add("hidden");
     clearBetweenTurnPause();
@@ -52594,7 +52259,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const finishSpeak = function () {
       if (finished || mySeq !== hwState.speakSeq) return;
       if (hwState.paused) {
-        // Re-check gently so pausing NEVER strands the onDone transition!
         hwState.ttsGuardTimer = setTimeout(finishSpeak, 600);
         return;
       }
@@ -52617,8 +52281,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       onEnd: finishSpeak,
       onCancel: function () {
         clearTimeout(hwState.ttsGuardTimer);
-        // CRITICAL UNFREEZE FIX: If speech was interrupted WITHOUT a newer showOrbSpeaking or room close,
-        // still complete the stage transition so Homework NEVER freezes on an intermediate caption!
         if (!finished && mySeq === hwState.speakSeq && hwState.open && hwState.activeTab === "helper") {
           hwState.ttsGuardTimer = setTimeout(finishSpeak, 140);
         }
@@ -52629,14 +52291,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function fadeToCleanEquation(qObj, tinyHintOverride) {
     clearTimeout(hwState.phaseTimer);
     if (!tinyHintOverride) hwState.questionAskedAt = Date.now();
-    syncCuriosityProgressBanner();
     problemHeadlineEl.textContent = qObj.q;
     if (answerInputEl) answerInputEl.value = "";
-    if (inlineAnswerInputEl) {
-      inlineAnswerInputEl.value = "";
-      inlineAnswerInputEl.inputMode = (qObj && qObj.isNumeric && qObj.answerKind !== "fraction") ? "decimal" : "text";
-      inlineAnswerInputEl.placeholder = (qObj && qObj.isNumeric) ? "Type number or question..." : "Type answer or question...";
-    }
     if (window.KidsDeskMic && typeof window.KidsDeskMic.setHint === "function") {
       window.KidsDeskMic.setHint("Math or reading practice (" + String(qObj.q || "") + "), spoken number or word answer, or a child asking a curiosity question starting with Why, How, or What.");
     }
@@ -52661,7 +52317,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
       window.KidsDeskMic.setFastMode(Boolean(qObj && qObj.isNumeric), Boolean(qObj && qObj.isNumeric));
     }
-    syncProblemTalkButtonUi(Boolean(window.KidsDeskMic && window.KidsDeskMic.isActive && window.KidsDeskMic.isActive()));
     companionStageEl.classList.add("vanished");
     hwState.phaseTimer = setTimeout(function () {
       problemStageEl.classList.remove("faded-out");
@@ -53166,8 +52821,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           hwState.deepDiveDepth = 1;
           hwState.deepDiveHistory = [{ d: 1, q: bridge.question, a: safeAns }];
           hwState.questionsAnsweredCount = (hwState.questionsAnsweredCount || 0) + 1;
-          syncCuriosityProgressBanner();
-          const fullEarnedSpeech = answerSpeech + " Ready for another one? " + String((nextQ && (nextQ.speak || nextQ.q)) || "");
+          const fullEarnedSpeech = answerSpeech + " Here's another one! " + String((nextQ && (nextQ.speak || nextQ.q)) || "");
           showOrbSpeaking(fullEarnedSpeech, answerCaption, function () {
             if (!hwState.open || hwState.activeTab !== "helper") return;
             fadeToCleanEquation(nextQ, "");
@@ -53235,15 +52889,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         return ans;
       }).catch(function () { return ""; });
       hwState.pendingCuriosityBridge = bridgeObj;
-      syncCuriosityProgressBanner();
 
-      // Single stitched speech turn: prevents mid-turn mic spin-up, aborted activeQ prefetch, and iOS 2nd-play deadlock!
+      // Single stitched iOS-safe speech turn while keeping locked secret-count caption 100% pure!
       const qSpeakText = String((activeQ && (activeQ.speak || activeQ.q)) || "What is 2 plus 3?");
-      const qVisualText = String((activeQ && (activeQ.q || activeQ.speak)) || qSpeakText);
-      const combinedGateSpeech = "Good question! Let's answer some quick questions while I look that up. " + qSpeakText;
-      const combinedGateCaption = "Good question! Solving " + neededCount + (neededCount === 1 ? " quick question" : " quick questions") + " while I look that up • First: " + qVisualText;
+      const combinedGateSpeech = "Good question, let's answer some other questions while I look that up. " + qSpeakText;
+      const repeatIntroCaption = "Good question, let's answer some other questions while I look that up.";
 
-      showOrbSpeaking(combinedGateSpeech, combinedGateCaption, function () {
+      showOrbSpeaking(combinedGateSpeech, repeatIntroCaption, function () {
         if (!hwState.open || hwState.activeTab !== "helper") return;
         fadeToCleanEquation(activeQ, hwState.attemptsOnCurrent > 0 ? (activeQ.shortHint || "") : "");
       }, { disableBargeIn: true });
@@ -53538,7 +53190,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       allowBargeIn: (hwState.flowMode === "practice" && !hwState.awaitingDeepDiveChoice),
       onStatus: function (stateKey, label) {
         hwState.micActive = (stateKey === "listening");
-        syncProblemTalkButtonUi(stateKey === "listening", label || "");
         if (micBadgeEl) {
           micBadgeEl.textContent = label || "\uD83C\uDFA4 Tap to Talk";
           micBadgeEl.classList.toggle("listening", stateKey === "listening");
@@ -53949,65 +53600,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (!hwState.open || hwState.activeTab !== "helper") return;
       if (window.KidsDeskOrb && window.KidsDeskOrb.blinkNow) window.KidsDeskOrb.blinkNow(true);
       wakeHomeworkVoiceFromDirectTap();
-    });
-  }
-
-  if (problemTalkBtn) {
-    problemTalkBtn.addEventListener("click", function () {
-      wakeHomeworkVoiceFromDirectTap();
-    });
-  }
-
-  if (toggleTypeBtn && inlineAnswerBarEl) {
-    toggleTypeBtn.addEventListener("click", function () {
-      const nowHidden = inlineAnswerBarEl.classList.toggle("hidden");
-      if (!nowHidden && inlineAnswerInputEl) {
-        try { inlineAnswerInputEl.focus(); } catch (_fe) {}
-      }
-    });
-  }
-
-  if (skipProblemBtn) {
-    skipProblemBtn.addEventListener("click", function () {
-      if (!hwState.open || hwState.activeTab !== "helper") return;
-      if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) window.KidsDeskOrb.unlockAudioNow();
-      askFreshQuestion();
-    });
-  }
-
-  function submitInlineHomeworkText() {
-    if (!inlineAnswerInputEl) return;
-    const val = String(inlineAnswerInputEl.value || "").trim();
-    if (!val) return;
-    inlineAnswerInputEl.value = "";
-    const Brain = window.KidsDeskOrbieBrain;
-    if (Brain && typeof Brain.detectNavigationOrTopicIntent === "function") {
-      const nav = Brain.detectNavigationOrTopicIntent(val);
-      if (nav && !(hwState.flowMode === "practice" && hwState.currentQ && isCorrectCandidate(val, hwState.currentQ))) {
-        if (executeVoiceNavigationIntent(nav)) return;
-      }
-    }
-    if (tryReplyWithRemainingGateCount(val)) return;
-    if (Brain && typeof Brain.looksLikeOpenQuestion === "function" && Brain.looksLikeOpenQuestion(val) && !(hwState.currentQ && isCorrectCandidate(val, hwState.currentQ))) {
-      handleSpontaneousOpenQuestion(val, 1);
-      return;
-    }
-    if (hwState.flowMode !== "practice" || !hwState.currentQ) {
-      handleSpontaneousOpenQuestion(val, 1);
-      return;
-    }
-    evaluateAnswer(val);
-  }
-
-  if (inlineAnswerGoBtn) {
-    inlineAnswerGoBtn.addEventListener("click", submitInlineHomeworkText);
-  }
-  if (inlineAnswerInputEl) {
-    inlineAnswerInputEl.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        submitInlineHomeworkText();
-      }
     });
   }
 
@@ -106545,17 +106137,16 @@ window.ORBIE_MATH_BGS = {
     const sEl = document.getElementById("orbiePermSub");
 
     prefetchUpcomingTourLines(0, 4);
-    const welcomeKidName = (window.__KD_INCOMING_LINK_NAME__ || ((desk && desk.state && desk.state.profile && Number(desk.state.profile.updatedAt || 0) > 0 && desk.state.profile.name) ? desk.state.profile.name : "")).trim();
     if (!alreadySeen) {
       startupTourWanted = true;
-      if (tEl) tEl.textContent = welcomeKidName ? ("Hi " + welcomeKidName + "! Welcome to Your Desk!") : "Hi, welcome to kidsDesk!";
+      if (tEl) tEl.textContent = "Hi, welcome to kidsDesk!";
       if (sEl) sEl.textContent = "Tap once to allow Microphone & Listening so we can talk anywhere on your desk without asking again!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Start Orbie&rsquo;s Desk Tour";
       if (permSkipBtn) permSkipBtn.textContent = "Enable Mic & Go Straight to Desk";
       showFirstThingPermissionGate();
     } else {
       startupTourWanted = false;
-      if (tEl) tEl.textContent = welcomeKidName ? ("Hi " + welcomeKidName + "! Ready to Talk with " + cName + "?") : ("Ready to Talk with " + cName + "?");
+      if (tEl) tEl.textContent = "Ready to Talk with " + cName + "?";
       if (sEl) sEl.textContent = "Tap once to turn on Voice, Microphone & Always-On Listening for your whole session!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#127908; Enable Mic &amp; Start";
       if (permSkipBtn) permSkipBtn.textContent = "Replay Guided Tour";
@@ -121455,7 +121046,7 @@ window.NintendoGames = {
         var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
                          window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
         if (isLiveHttp) {
-          frame.src = "meet-josh.html?embed=1&v=88";
+          frame.src = "meet-josh.html?embed=1&v=91";
           frame.setAttribute("data-loaded", "1");
         } else {
           var htmlDoc = await ensureMeetJoshDecodedHtml();
@@ -121463,7 +121054,7 @@ window.NintendoGames = {
             frame.srcdoc = htmlDoc;
             frame.setAttribute("data-loaded", "1");
           } else {
-            frame.src = "meet-josh.html?embed=1&v=88";
+            frame.src = "meet-josh.html?embed=1&v=91";
             frame.setAttribute("data-loaded", "1");
           }
         }
@@ -121474,6 +121065,438 @@ window.NintendoGames = {
       var modal = document.getElementById("meetJoshCreatorModal");
       if (modal) modal.classList.add("hidden");
     }
+
+
+  // =========================================================================
+  // v91 PERSONALIZED NAME-TAG LINK BUILDER & LIVE MINI DESK PREVIEW CONTROLLER
+  // =========================================================================
+  (function initPersonalizedDeskShareModal() {
+    var modal = document.getElementById("kdShareDeskLinkModal");
+    var closeBtn = document.getElementById("kdCloseShareLinkModalBtn");
+    var menuOpenBtn = document.getElementById("menuShareNameLinkBtn");
+    var tagOpenBtn = document.getElementById("openShareNameLinkFromTagBtn");
+    var nameInp = document.getElementById("kdShareKidNameInput");
+    var clearBtn = document.getElementById("kdShareClearNameBtn");
+    var urlBox = document.getElementById("kdShareUrlPreviewBox");
+    var toastEl = document.getElementById("kdShareStatusToast");
+    var copyBtn = document.getElementById("kdShareCopyLinkBtn");
+    var shareBtn = document.getElementById("kdShareNativeBtn");
+    var previewCv = document.getElementById("kdShareLinkPreviewCanvas");
+    if (!modal || !nameInp || !previewCv) return;
+
+    var PROD_BASE_URL = "https://thekidsdesk.cryptobotman.workers.dev";
+    var toastTimer = 0;
+
+    function getShareBaseOrigin() {
+      try {
+        var loc = window.location;
+        if (loc && (loc.protocol === "https:" || loc.protocol === "http:") &&
+            loc.hostname && loc.hostname !== "127.0.0.1" && loc.hostname !== "localhost" &&
+            loc.hostname.indexOf("googleusercontent") === -1) {
+          return loc.origin;
+        }
+      } catch (_e) {}
+      return PROD_BASE_URL;
+    }
+
+    function cleanShareName(val) {
+      if (window.kidsDesk && typeof window.kidsDesk.sanitizeIncomingSharedDeskName === "function") {
+        return window.kidsDesk.sanitizeIncomingSharedDeskName(val);
+      }
+      return String(val || "").replace(/[^A-Za-z0-9 '\-\.]/g, " ").replace(/\s+/g, " ").trim().slice(0, 22);
+    }
+
+    function buildPersonalizedUrl(rawVal) {
+      var base = getShareBaseOrigin() + "/";
+      var clean = cleanShareName(rawVal);
+      if (!clean) return base;
+      return base + "?name=" + encodeURIComponent(clean);
+    }
+
+    function drawMiniSharePreview(displayName) {
+      var ctx = previewCv.getContext("2d");
+      if (!ctx) return;
+      var W = previewCv.width;
+      var H = previewCv.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Warm classroom wood floor top strip + sunlit golden oak desk surface
+      var floorG = ctx.createLinearGradient(0, 0, 0, 36);
+      floorG.addColorStop(0, "#d4b48c");
+      floorG.addColorStop(1, "#c19d72");
+      ctx.fillStyle = floorG;
+      ctx.fillRect(0, 0, W, 36);
+      ctx.strokeStyle = "rgba(110, 72, 34, 0.22)";
+      ctx.lineWidth = 1.2;
+      for (var px = 38; px < W; px += 76) {
+        ctx.beginPath();
+        ctx.moveTo(px, 0);
+        ctx.lineTo(px - 10, 36);
+        ctx.stroke();
+      }
+
+      var deskG = ctx.createLinearGradient(0, 28, 0, H);
+      deskG.addColorStop(0, "#cb9c64");
+      deskG.addColorStop(0.55, "#be8c52");
+      deskG.addColorStop(1, "#9f6e38");
+      ctx.fillStyle = deskG;
+      ctx.beginPath();
+      ctx.moveTo(16, 28);
+      ctx.lineTo(W - 16, 28);
+      ctx.lineTo(W + 8, H);
+      ctx.lineTo(-8, H);
+      ctx.closePath();
+      ctx.fill();
+
+      // Top oak bevel + recessed pencil groove
+      ctx.fillStyle = "#dfb580";
+      ctx.fillRect(16, 27, W - 32, 3.5);
+      ctx.fillStyle = "#6c421b";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(44, 54, W - 88, 10, 5);
+      else ctx.rect(44, 54, W - 88, 10);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 226, 184, 0.35)";
+      ctx.fillRect(48, 63, W - 96, 1.5);
+
+      // Subtle horizontal oak grain lines
+      ctx.strokeStyle = "rgba(92, 53, 19, 0.14)";
+      ctx.lineWidth = 1;
+      [96, 134, 170].forEach(function (gy) {
+        ctx.beginPath();
+        ctx.moveTo(8, gy);
+        ctx.lineTo(W - 8, gy);
+        ctx.stroke();
+      });
+
+      // 2. 3D Standing Cardstock Name Tag Tent (matching main desk drawNameTagTent!)
+      var cx = W * 0.43;
+      var cy = 78;
+      var tw = 228;
+      var th = 84;
+      var topHalfW = tw * 0.45;
+      var botHalfW = tw * 0.50;
+      var ridgeY = cy - th * 0.54;
+      var frontBotY = cy + th * 0.46;
+      var backFootX = cx + topHalfW + 15;
+      var backFootY = cy + th * 0.15;
+
+      // Cast shadow
+      ctx.fillStyle = "rgba(42, 21, 5, 0.32)";
+      ctx.beginPath();
+      ctx.moveTo(cx - botHalfW + 6, frontBotY + 3);
+      ctx.lineTo(cx + botHalfW, frontBotY + 3);
+      ctx.lineTo(backFootX + 12, backFootY + 13);
+      ctx.lineTo(cx - topHalfW + 14, backFootY + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dark A-frame tunnel cavity
+      ctx.fillStyle = "#2b1708";
+      ctx.beginPath();
+      ctx.moveTo(cx + topHalfW, ridgeY + 2);
+      ctx.lineTo(backFootX - 2, backFootY);
+      ctx.lineTo(cx + botHalfW - 2, frontBotY - 1);
+      ctx.closePath();
+      ctx.fill();
+
+      // Back cardstock flap
+      var flapG = ctx.createLinearGradient(cx + topHalfW, ridgeY, backFootX, backFootY);
+      flapG.addColorStop(0, "#d8c49e");
+      flapG.addColorStop(1, "#9f8760");
+      ctx.fillStyle = flapG;
+      ctx.beginPath();
+      ctx.moveTo(cx + topHalfW - 1, ridgeY);
+      ctx.lineTo(backFootX, backFootY);
+      ctx.lineTo(backFootX - 4, backFootY + 2);
+      ctx.lineTo(cx + topHalfW - 3, ridgeY + 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Bottom contact edge
+      ctx.fillStyle = "rgba(25, 12, 3, 0.58)";
+      ctx.fillRect(cx - botHalfW + 2, frontBotY, botHalfW * 2 - 2, 3.2);
+      ctx.fillStyle = "#cbb58d";
+      ctx.fillRect(cx - botHalfW, frontBotY - 2.4, botHalfW * 2, 2.6);
+
+      // Sloped cream cardstock front face
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW, ridgeY);
+      ctx.lineTo(cx + topHalfW, ridgeY);
+      ctx.lineTo(cx + botHalfW, frontBotY - 2);
+      ctx.lineTo(cx - botHalfW, frontBotY - 2);
+      ctx.closePath();
+      var cardG = ctx.createLinearGradient(cx - topHalfW, ridgeY, cx + botHalfW * 0.6, frontBotY);
+      cardG.addColorStop(0, "#fffdf6");
+      cardG.addColorStop(0.55, "#f6ebd4");
+      cardG.addColorStop(1, "#e5d3b0");
+      ctx.fillStyle = cardG;
+      ctx.fill();
+      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = "#b89f74";
+      ctx.stroke();
+
+      // Primary school handwriting lines (top blue, pink dashed midline, bottom blue)
+      var topLineY = ridgeY + th * 0.25;
+      var midLineY = ridgeY + th * 0.53;
+      var botLineY = ridgeY + th * 0.80;
+      ctx.strokeStyle = "rgba(96, 146, 196, 0.52)";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW + 10, topLineY);
+      ctx.lineTo(cx + topHalfW - 10, topLineY);
+      ctx.moveTo(cx - botHalfW + 12, botLineY);
+      ctx.lineTo(cx + botHalfW - 12, botLineY);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = "rgba(214, 114, 124, 0.55)";
+      ctx.beginPath();
+      ctx.moveTo(cx - topHalfW + 11, midLineY);
+      ctx.lineTo(cx + topHalfW - 11, midLineY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Handwritten-style serif name centered on the baseline!
+      var shownName = displayName || "Your Name";
+      var maxTextW = tw * 0.82;
+      var fontPx = shownName.length > 13 ? 25 : (shownName.length > 9 ? 30 : 35);
+      ctx.font = "bold " + fontPx + "px Georgia, 'Times New Roman', serif";
+      while (fontPx > 17 && ctx.measureText(shownName).width > maxTextW) {
+        fontPx -= 1;
+        ctx.font = "bold " + fontPx + "px Georgia, 'Times New Roman', serif";
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = displayName ? "#163d28" : "rgba(22, 61, 40, 0.38)";
+      ctx.fillText(shownName, cx, botLineY - 2);
+
+      // 3. Cheerful 3D Ocean-Blue Orbie sitting right beside the Name Tag Tent!
+      var ox = cx + botHalfW + 56;
+      var oy = cy + 2;
+      var orad = 34;
+
+      // Desk shadow under Orbie
+      ctx.fillStyle = "rgba(38, 19, 5, 0.34)";
+      ctx.beginPath();
+      ctx.ellipse(ox + 3, oy + orad - 2, orad * 0.88, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden glow rim + 3D ocean sphere gradient
+      ctx.beginPath();
+      ctx.arc(ox, oy, orad + 2, 0, Math.PI * 2);
+      ctx.fillStyle = "#f4d57e";
+      ctx.fill();
+
+      var orbG = ctx.createRadialGradient(ox - orad * 0.34, oy - orad * 0.36, 3, ox, oy, orad);
+      orbG.addColorStop(0, "#aee7ff");
+      orbG.addColorStop(0.28, "#389fd6");
+      orbG.addColorStop(0.74, "#19679c");
+      orbG.addColorStop(1, "#0e3f66");
+      ctx.beginPath();
+      ctx.arc(ox, oy, orad, 0, Math.PI * 2);
+      ctx.fillStyle = orbG;
+      ctx.fill();
+
+      // Specular highlight
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(ox - 11, oy - 14, 9, 5.5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rosy cheeks
+      ctx.fillStyle = "rgba(244, 143, 177, 0.34)";
+      ctx.beginPath();
+      ctx.ellipse(ox - 15, oy + 6, 5.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(ox + 15, oy + 6, 5.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Two sparkling eyes
+      [-10.5, 10.5].forEach(function (exOff) {
+        ctx.fillStyle = "#101820";
+        ctx.beginPath();
+        ctx.ellipse(ox + exOff, oy - 3, 4.4, 5.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(ox + exOff - 1.3, oy - 4.8, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Cute nose & happy smile
+      ctx.strokeStyle = "#101820";
+      ctx.lineCap = "round";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(ox, oy + 2.5, 2.4, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(ox, oy + 5.5, 10.5, 0.16 * Math.PI, 0.84 * Math.PI);
+      ctx.stroke();
+
+      // Caption pill at bottom of preview
+      var capLabel = displayName
+        ? ('Message preview & desk will open with "' + displayName + '"')
+        : "Type a child's name below to personalize their link";
+      ctx.fillStyle = "rgba(28, 16, 5, 0.62)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(24, H - 34, W - 48, 24, 12);
+      else ctx.rect(24, H - 34, W - 48, 24);
+      ctx.fill();
+      ctx.fillStyle = "#fff9ec";
+      ctx.font = "700 12.5px system-ui, -apple-system, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(capLabel, W * 0.5, H - 22);
+    }
+
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg || "";
+      clearTimeout(toastTimer);
+      if (msg) {
+        toastTimer = setTimeout(function () {
+          toastEl.textContent = "";
+        }, 3600);
+      }
+    }
+
+    function refreshShareModalUi() {
+      var raw = nameInp.value || "";
+      var clean = cleanShareName(raw);
+      if (clearBtn) {
+        clearBtn.classList.toggle("hidden", !raw.length);
+      }
+      var targetUrl = buildPersonalizedUrl(clean);
+      if (urlBox) urlBox.textContent = targetUrl;
+      drawMiniSharePreview(clean);
+    }
+
+    function openShareModal() {
+      // Close hamburger drawer if open so modal sits cleanly in front
+      var drawer = document.getElementById("deskHamburgerDrawer");
+      if (drawer) drawer.classList.add("hidden");
+      var backdrop = document.getElementById("hamburgerBackdrop");
+      if (backdrop) backdrop.classList.add("hidden");
+      var ntModal = document.getElementById("nameTagModal");
+      if (ntModal && !ntModal.classList.contains("hidden")) {
+        ntModal.classList.add("hidden");
+      }
+      modal.classList.remove("hidden");
+      showToast("");
+      refreshShareModalUi();
+      setTimeout(function () {
+        try { nameInp.focus(); nameInp.select(); } catch (_e) {}
+      }, 60);
+    }
+
+    function closeShareModal() {
+      modal.classList.add("hidden");
+    }
+
+    async function copyPersonalizedLinkToClipboard() {
+      var clean = cleanShareName(nameInp.value || "");
+      var targetUrl = buildPersonalizedUrl(clean);
+      var copied = false;
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(targetUrl);
+          copied = true;
+        } catch (_ce) {}
+      }
+      if (!copied) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = targetUrl;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          document.body.removeChild(ta);
+        } catch (_fe) {}
+      }
+      showToast(clean ? ("\u2713 Copied link for " + clean + "!") : "\u2713 Copied kidsDesk link!");
+      return { url: targetUrl, clean: clean, copied: copied };
+    }
+
+    if (menuOpenBtn) {
+      menuOpenBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openShareModal();
+      });
+    }
+    if (tagOpenBtn) {
+      tagOpenBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        openShareModal();
+      });
+    }
+    if (closeBtn) {
+      closeBtn.addEventListener("click", closeShareModal);
+    }
+    modal.addEventListener("click", function (ev) {
+      if (ev.target === modal) closeShareModal();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !modal.classList.contains("hidden")) {
+        closeShareModal();
+      }
+    });
+
+    nameInp.addEventListener("input", function () {
+      showToast("");
+      refreshShareModalUi();
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener("click", function () {
+        nameInp.value = "";
+        showToast("");
+        refreshShareModalUi();
+        try { nameInp.focus(); } catch (_e) {}
+      });
+    }
+
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        copyPersonalizedLinkToClipboard();
+      });
+    }
+
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async function () {
+        var clean = cleanShareName(nameInp.value || "");
+        var targetUrl = buildPersonalizedUrl(clean);
+        var shareTitle = clean ? (clean + "'s Desk") : "kidsDesk";
+        var shareText = clean
+          ? ("I set up " + clean + "'s own desk with Orbie! Tap to open:")
+          : "Tap to open kidsDesk with Orbie!";
+        if (navigator.share && typeof navigator.share === "function") {
+          try {
+            await navigator.share({
+              title: shareTitle,
+              text: shareText,
+              url: targetUrl
+            });
+            showToast(clean ? ("\u2713 Ready to send another? Tap \u00d7 to type a new name!") : "\u2713 Shared link!");
+            return;
+          } catch (err) {
+            if (err && err.name === "AbortError") return;
+          }
+        }
+        await copyPersonalizedLinkToClipboard();
+      });
+    }
+
+    if (window.kidsDesk) {
+      window.kidsDesk.openShareNameLinkModal = openShareModal;
+    }
+  })();
 
     var btn = document.getElementById("menuMeetJoshBtn");
     if (btn) {
@@ -121596,7 +121619,7 @@ window.NintendoGames = {
             pendingMsg = null;
           }
         });
-        frame.src = "orbie-calculator.html?inpanel=1&mode=" + cleanMode + "&only=" + cleanMode + "&voice=" + encodeURIComponent(activeVid) + "&v=88";
+        frame.src = "orbie-calculator.html?inpanel=1&mode=" + cleanMode + "&only=" + cleanMode + "&voice=" + encodeURIComponent(activeVid) + "&v=91";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -121691,7 +121714,7 @@ window.NintendoGames = {
           return;
         }
         var activeVid = getDeskUniversalVoiceId();
-        frame.src = "orbie-calculator.html?inpanel=1&mode=calc&only=calc&voice=" + encodeURIComponent(activeVid) + "&v=88";
+        frame.src = "orbie-calculator.html?inpanel=1&mode=calc&only=calc&voice=" + encodeURIComponent(activeVid) + "&v=91";
         frame.setAttribute("data-loaded", "1");
       } catch (_e) {}
     }, 5500);

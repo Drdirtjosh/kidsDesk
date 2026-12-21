@@ -1,5 +1,5 @@
 // === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v90-namelink";
+const CACHE_NAME = "kidsdesk-pwa-v91-namelink";
 const BASE_SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -133,13 +133,8 @@ self.addEventListener("fetch", (event) => {
         isHtmlNav ? 15000 : 8000
       );
       if (netRes && netRes.status === 200) {
-        if (isHtmlNav && /[?&](name|kid|n)=/i.test(u.search || "")) {
-          const existingShell = await cache.match("/index.html", { ignoreSearch: true });
-          if (!existingShell) cache.put("/index.html", netRes.clone()).catch(() => {});
-        } else {
-          const keyToStore = isHtmlNav ? "/index.html" : (isCatalogOrChunk ? u.pathname : req);
-          cache.put(keyToStore, netRes.clone()).catch(() => {});
-        }
+        const keyToStore = isHtmlNav ? "/index.html" : (isCatalogOrChunk ? u.pathname : req);
+        cache.put(keyToStore, netRes.clone()).catch(() => {});
       }
       return netRes;
     } catch (_err) {
