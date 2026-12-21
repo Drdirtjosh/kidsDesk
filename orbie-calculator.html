@@ -1789,6 +1789,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         window.indexedDB.deleteDatabase("kd_luna_speller_v2");
         window.indexedDB.deleteDatabase("kd_luna_speller_v6");
         window.indexedDB.deleteDatabase("kd_luna_speller_v7");
+        window.indexedDB.deleteDatabase("kd_orbie_universal_v87");
       }
     } catch (_e) {}
 
@@ -1924,7 +1925,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       dbPromise = new Promise(function (resolve) {
         try {
           if (!window.indexedDB) { resolve(null); return; }
-          var req = window.indexedDB.open("kd_orbie_universal_v87", 1);
+          var req = window.indexedDB.open("kd_orbie_universal_v92", 1);
           req.onupgradeneeded = function () {
             var db = req.result;
             if (!db.objectStoreNames.contains("clips")) db.createObjectStore("clips");
