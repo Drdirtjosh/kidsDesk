@@ -1919,23 +1919,31 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       return sharedOfflineDec;
     }
 
+    var _calcDecodeChain = Promise.resolve();
     function safeDecodeAudioData(ctx, arrayBuf) {
-      return new Promise(function (resolve) {
-        if (!ctx || !arrayBuf || arrayBuf.byteLength < 48) { resolve(null); return; }
-        var copyBuf = arrayBuf.slice(0);
-        var doneOnce = false;
-        function done(res) {
-          if (doneOnce) return;
-          doneOnce = true;
-          resolve(res || null);
-        }
-        try {
-          var ret = ctx.decodeAudioData(copyBuf, done, function () { done(null); });
-          if (ret && typeof ret.then === "function") ret.then(done).catch(function () { done(null); });
-        } catch (_e) {
-          done(null);
-        }
-      });
+      var runOne = function () {
+        return new Promise(function (resolve) {
+          if (!ctx || !arrayBuf || arrayBuf.byteLength < 48) { resolve(null); return; }
+          var copyBuf = arrayBuf.slice(0);
+          var doneOnce = false;
+          var timer = setTimeout(function () { done(null); }, 900);
+          function done(res) {
+            if (doneOnce) return;
+            doneOnce = true;
+            clearTimeout(timer);
+            resolve(res || null);
+          }
+          try {
+            var ret = ctx.decodeAudioData(copyBuf, done, function () { done(null); });
+            if (ret && typeof ret.then === "function") ret.then(done).catch(function () { done(null); });
+          } catch (_e) {
+            done(null);
+          }
+        });
+      };
+      var next = _calcDecodeChain.then(runOne, runOne);
+      _calcDecodeChain = next.then(function () {}, function () {});
+      return next;
     }
 
     async function decodeBytesNative(bytes) {
@@ -4098,31 +4106,45 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     if (!b64) return "";
 
     if (voice.canCallSameOriginApi()) {
+      var c1 = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var t1 = c1 ? setTimeout(function () { try { c1.abort(); } catch (_a) {} }, 4500) : 0;
       try {
         var localSttUrl = String(window.location.origin || "").replace(/\/$/, "") + "/api/stt";
         var res = await fetch(localSttUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ audioBase64: b64, mimeType: mimeType, hint: STT_SPELLING_HINT })
+          body: JSON.stringify({ audioBase64: b64, mimeType: mimeType, hint: STT_SPELLING_HINT }),
+          signal: c1 ? c1.signal : undefined
         });
+        if (t1) clearTimeout(t1);
         if (res.ok) {
           var j = await res.json();
           if (j && j.transcript) return String(j.transcript).trim();
         }
-      } catch (_e) {}
+      } catch (_e) {
+        if (t1) clearTimeout(t1);
+      }
     }
 
-    try {
-      var upRes = await fetch("https://kidsdesk.alongwithyou.app/api/kids/stt", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audioBase64: b64, mimeType: mimeType, hint: STT_SPELLING_HINT })
-      });
-      if (upRes.ok) {
-        var uj = await upRes.json();
-        if (uj && uj.transcript) return String(uj.transcript).trim();
+    if (!window.location || String(window.location.hostname || "").toLowerCase() !== "kidsdesk.alongwithyou.app") {
+      var c2 = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var t2 = c2 ? setTimeout(function () { try { c2.abort(); } catch (_a) {} }, 4500) : 0;
+      try {
+        var upRes = await fetch("https://kidsdesk.alongwithyou.app/api/kids/stt", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audioBase64: b64, mimeType: mimeType, hint: STT_SPELLING_HINT }),
+          signal: c2 ? c2.signal : undefined
+        });
+        if (t2) clearTimeout(t2);
+        if (upRes.ok) {
+          var uj = await upRes.json();
+          if (uj && uj.transcript) return String(uj.transcript).trim();
+        }
+      } catch (_e) {
+        if (t2) clearTimeout(t2);
       }
-    } catch (_e) {}
+    }
 
     return "";
   }
@@ -6101,7 +6123,16 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   }
 
   var lastAnimMs = performance.now();
+  var panelPaused = false;
+  var calcRafId = 0;
+  function kickCalcAnimLoop() {
+    if (panelPaused || document.hidden || calcRafId) return;
+    lastAnimMs = performance.now();
+    calcRafId = requestAnimationFrame(animateLoop);
+  }
   function animateLoop(nowMs) {
+    calcRafId = 0;
+    if (panelPaused || document.hidden) return;
     var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastAnimMs) / 1000));
     lastAnimMs = nowMs;
     var tSec = nowMs / 1000;
@@ -6122,8 +6153,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       renderCalcBlocksStage(dt, tSec);
     }
 
-    requestAnimationFrame(animateLoop);
+    calcRafId = requestAnimationFrame(animateLoop);
   }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (calcRafId) {
+        cancelAnimationFrame(calcRafId);
+        calcRafId = 0;
+      }
+    } else {
+      kickCalcAnimLoop();
+    }
+  });
 
   function syncInitialModeVisibility() {
     appStage.classList.toggle("hidden", activeViewMode !== "speller");
@@ -6153,6 +6194,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "kidsDesk:pauseOrbieCalc") {
+      panelPaused = true;
+      if (calcRafId) {
+        cancelAnimationFrame(calcRafId);
+        calcRafId = 0;
+      }
       quietEverythingInCalcStudio();
     } else if (d.type === "kidsDesk:syncVolume") {
       if (typeof d.volume === "number" && isFinite(d.volume)) {
@@ -6161,6 +6207,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     } else if (d.type === "kidsDesk:syncVoice") {
       if (d.voiceId) voice.setVoiceId(d.voiceId);
     } else if (d.type === "kidsDesk:pushOrbieListen") {
+      panelPaused = false;
+      kickCalcAnimLoop();
       sfx.unlock();
       voice.unlock(true);
       if (activeViewMode === "calc") {
@@ -6174,7 +6222,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         }
       }
     } else if (d.type === "kidsDesk:activateCalcPanel") {
+      panelPaused = false;
       quietEverythingInCalcStudio();
+      kickCalcAnimLoop();
       if (d.voiceId) voice.setVoiceId(d.voiceId);
       if (typeof d.volume === "number" && isFinite(d.volume)) {
         window.__KD_CALC_VOLUME__ = d.volume;
@@ -6197,7 +6247,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         if (activeViewMode === "speller") recomputeMaxLetterSizes();
       }, 90);
     } else if (d.type === "kidsDesk:demoCalcEquation") {
+      panelPaused = false;
       quietEverythingInCalcStudio();
+      kickCalcAnimLoop();
       activeViewMode = "calc";
       applyLockedSingleModeClass("calc");
       syncInitialModeVisibility();
@@ -6223,7 +6275,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   applyLandscapeViewportLock();
   renderSpellingBoard();
   syncInitialModeVisibility();
-  requestAnimationFrame(animateLoop);
+  kickCalcAnimLoop();
 
   voice.probeServerHealth().then(function (available) {
     var isEmbeddedPage = (window.location.pathname || "").indexOf("orbie-calculator") !== -1 || Boolean(_initParams && _initParams.get("inpanel") === "1");

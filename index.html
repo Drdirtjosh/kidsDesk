@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "120";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v120-stable";
+        var TARGET_VER = "123";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v123-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v120") === -1) {
+                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v123") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -25972,7 +25972,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v120-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v123-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -33909,6 +33909,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (m && !m.classList.contains("hidden")) {
         if (k === "bookshelf" && window.kidsDesk && window.kidsDesk.libraryApi && typeof window.kidsDesk.libraryApi.closeToDesk === "function") {
           window.kidsDesk.libraryApi.closeToDesk();
+        } else if (k === "orbiesmath" && window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.close === "function") {
+          window.KidsDeskOrbiesMath.close();
         } else {
           const cb = document.getElementById(map[k].closeId) || m.querySelector(".studio-back-btn");
           if (cb) cb.click();
@@ -35361,7 +35363,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=120", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=123", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -35544,7 +35546,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   const FULLSCREEN_MODAL_IDS = [
     "bookshelfModal", "bookMakerModal", "homeworkModal",
-    "freeDrawModal", "gameBoxModal", "orbiesMathModal", "kdPacksStudioModal", "kdPacksModal", "orbFaceModal", "orbEditorModal", "packMyDeskModal", "kdOrbieGameCartridgeModal"
+    "freeDrawModal", "gameBoxModal", "orbiesMathModal", "orbieSpellerCalcModal", "parentModal", "meetJoshCreatorModal", "kdPacksStudioModal", "kdPacksModal", "orbFaceModal", "orbEditorModal", "packMyDeskModal", "kdOrbieGameCartridgeModal"
   ];
   function isDeskCoveredByFullscreenStudio() {
     if (document.hidden) return true;
@@ -38798,7 +38800,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v120-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v123-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -38937,7 +38939,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v120-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v123-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -40456,27 +40458,38 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return null;
   }
 
+  let sharedOfflineDecodeCtx = null;
   function createFreshDecodeAudioContext() {
+    if (sharedOfflineDecodeCtx) return sharedOfflineDecodeCtx;
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     if (OAC) {
-      try { return new OAC(1, 1200, 24000); } catch (_oe) {}
+      try {
+        sharedOfflineDecodeCtx = new OAC(1, 1200, 24000);
+        return sharedOfflineDecodeCtx;
+      } catch (_oe) {}
     }
     return (desk && desk.getAudioContext) ? desk.getAudioContext() : null;
   }
 
-  // Fresh OfflineAudioContext MP3 decoder -> Float32 PCM + expressive 50Hz syllable lip-sync envelope!
+  // Shared OfflineAudioContext MP3 decoder -> Float32 PCM + expressive 50Hz syllable lip-sync envelope (single-settlement guarded for iOS WebKit)!
   function extractEnvelopeFast(rawBytes) {
     return new Promise(function (resolve) {
-      const timer = setTimeout(function () { resolve(null); }, 1800);
+      let settled = false;
+      const done = function (val) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(val);
+      };
+      const timer = setTimeout(function () { done(null); }, 1500);
       try {
         const decoderCtx = createFreshDecodeAudioContext();
         if (!decoderCtx) {
-          clearTimeout(timer);
-          return resolve(null);
+          return done(null);
         }
         const onDecoded = function (audioBuf) {
-          clearTimeout(timer);
-          if (!audioBuf) return resolve(null);
+          if (settled) return;
+          if (!audioBuf) return done(null);
           const ch0 = audioBuf.getChannelData(0);
           const pcmCopy = new Float32Array(ch0.length);
           pcmCopy.set(ch0);
@@ -40495,19 +40508,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             rawEnv[f] = Art.clamp((rms - 0.010) * 6.5, 0, 1);
           }
           const env = sharpenSyllableEnvelope(rawEnv);
-          resolve({ env: env, dur: audioBuf.duration, pcmFloat: pcmCopy, sampleRate: sr, audioBuf: audioBuf });
+          done({ env: env, dur: audioBuf.duration, pcmFloat: pcmCopy, sampleRate: sr, audioBuf: audioBuf });
         };
         const onDecodeErr = function () {
-          clearTimeout(timer);
-          resolve(null);
+          done(null);
         };
         const p = decoderCtx.decodeAudioData(rawBytes.slice(0), onDecoded, onDecodeErr);
         if (p && typeof p.then === "function") {
           p.then(onDecoded).catch(onDecodeErr);
         }
       } catch (_e) {
-        clearTimeout(timer);
-        resolve(null);
+        done(null);
       }
     });
   }
@@ -40649,7 +40660,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (externalAbortCtrl && externalAbortCtrl.signal) {
         externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
       }
-      const tid = setTimeout(function () { ctrl.abort(); }, ep.indexOf("/") === 0 ? 14500 : 16500);
+      const tid = setTimeout(function () { ctrl.abort(); }, ep.indexOf("/") === 0 ? 5500 : 7500);
       try {
         const resp = await fetch(ep, {
           method: "POST",
@@ -40666,11 +40677,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (externalAbortCtrl && externalAbortCtrl.signal) {
           externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
         }
-        if (resp && ep.indexOf("/") === 0 && (resp.status === 404 || resp.status === 405 || ((resp.headers.get("content-type") || "").toLowerCase().indexOf("text/html") !== -1))) {
-          localTtsRetryAfterTs = Date.now() + 60000;
-          continue;
-        }
-        if (resp && ep.indexOf("/") === 0 && resp.status === 503) {
+        if (resp && ep.indexOf("/") === 0 && (resp.status === 404 || resp.status === 405 || resp.status === 503 || ((resp.headers.get("content-type") || "").toLowerCase().indexOf("text/html") !== -1))) {
+          localTtsRetryAfterTs = Date.now() + 120000;
           continue;
         }
         if (resp && resp.ok && (resp.headers.get("content-type") || "").toLowerCase().indexOf("audio") !== -1) {
@@ -40700,9 +40708,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     for (let i = 0; i < AUTHOR_TTS_ENDPOINTS.length; i++) {
       const ep = AUTHOR_TTS_ENDPOINTS[i];
-      if (ep.indexOf("/") === 0 && (window.location.protocol === "file:" || localEndpointUnavailable)) continue;
+      if (ep.indexOf("/") === 0 && (window.location.protocol === "file:" || localEndpointUnavailable || Date.now() < localTtsRetryAfterTs)) continue;
       const ctrl = new AbortController();
-      const tid = setTimeout(function () { ctrl.abort(); }, ep.indexOf("/") === 0 ? 14500 : 16500);
+      const tid = setTimeout(function () { ctrl.abort(); }, ep.indexOf("/") === 0 ? 5500 : 7500);
       try {
         const resp = await fetch(ep, {
           method: "POST",
@@ -43605,7 +43613,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       try {
         const vadAc = getSharedVadAudioContext();
         if (vadAc) {
-          if (vadAc.state === "suspended") { try { vadAc.resume(); } catch (_vr) {} }
+          if (vadAc.state === "suspended" || vadAc.state === "interrupted") {
+            try {
+              const sb = vadAc.createBuffer(1, 1, vadAc.sampleRate || 24000);
+              const ss = vadAc.createBufferSource();
+              ss.buffer = sb;
+              ss.connect(vadAc.destination);
+              ss.start(0);
+            } catch (_sbErr) {}
+            try { vadAc.resume(); } catch (_vr) {}
+          }
           vadSourceNode = vadAc.createMediaStreamSource(stream);
           vadAnalyser = vadAc.createAnalyser();
           vadAnalyser.fftSize = 512;
@@ -43652,17 +43669,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             }
             // CRITICAL iOS 26 SAFARI FIX: If iOS suspended `vadAc` after `<audio>` playback so `vadAnalyser` outputs flat 0.0000,
             // stop cleanly after a natural turn window (2,150ms for short math answers, 3,400ms for open questions) and let `/api/kids/stt` transcribe!
-            const blindWindowMs = openQuestionExpected ? 3400 : (micCtrl.fastAnswerMode ? 1650 : 2250);
+            const blindWindowMs = openQuestionExpected ? 2350 : (micCtrl.fastAnswerMode ? 1350 : 1750);
             if (!vadDeliveredLiveSamples && elapsed > blindWindowMs) {
               try { if (mr.state === "recording") mr.stop(); } catch (_stBlind) {}
               return;
             }
             const spokenSpanMs = heardSpeech ? Math.max(0, lastVoiceAt - (firstVoiceAt || startedAt)) : 0;
-            // Adaptive endpointing: 380ms snappy trigger on short 1-2 word answers ("21!", "Acorn!"),
-            // automatically expanding to 1,150ms-1,400ms whenever the child keeps speaking a multi-word question!
+            // Adaptive endpointing: 320ms snappy trigger on short 1-2 word answers ("21!", "Acorn!"),
+            // expanding smoothly to 780ms-920ms on multi-word questions without multi-second dead air!
             const silenceTailMs = openQuestionExpected
-              ? 1350
-              : (spokenSpanMs >= 800 ? 1150 : (micCtrl.fastAnswerMode ? 380 : 540));
+              ? 920
+              : (spokenSpanMs >= 800 ? 780 : (micCtrl.fastAnswerMode ? 320 : 440));
             const minElapsedMs = (openQuestionExpected || spokenSpanMs >= 800) ? 700 : 280;
             if (heardSpeech && (now - lastVoiceAt) > silenceTailMs && elapsed > minElapsedMs) {
               try { if (mr.state === "recording") mr.stop(); } catch (_st) {}
@@ -43719,15 +43736,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             return;
           }
           const b64 = await blobToBase64(blob);
-          const resp = await fetch("/api/kids/stt", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              audioBase64: b64,
-              mimeType: recMime,
-              hint: String(micCtrl.sttHint || micCtrl.hint || "").slice(0, 220)
-            })
-          });
+          const sttCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+          const sttTid = sttCtrl ? setTimeout(function () { try { sttCtrl.abort(); } catch (_a) {} }, 4500) : 0;
+          let resp = null;
+          try {
+            resp = await fetch("/api/kids/stt", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                audioBase64: b64,
+                mimeType: recMime,
+                hint: String(micCtrl.sttHint || micCtrl.hint || "").slice(0, 220)
+              }),
+              signal: sttCtrl ? sttCtrl.signal : undefined
+            });
+          } finally {
+            if (sttTid) clearTimeout(sttTid);
+          }
           const data = resp.ok ? await resp.json().catch(function () { return null; }) : null;
           if (myServerTurnEpoch !== micCtrl.sessionEpoch || micCtrl.mode === "idle" || micCtrl.pausedByButton) {
             return;
@@ -43834,13 +43859,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function computeAdaptiveInterimSettleMs(rawStr) {
-    if (looksLikeMultiWordOrQuestionUtterance(rawStr)) return 1280;
     const s = String(rawStr || "").trim().toLowerCase();
-    // If ending on a round tens word ("twenty".."ninety", "hundred"), allow 480ms so "twenty... four" stays together!
-    if (/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|20|30|40|50|60|70|80|90|100)$/.test(s)) {
-      return 480;
+    const wordCount = s ? s.split(/\s+/).filter(Boolean).length : 0;
+    if (wordCount >= 2 && wordCount <= 5 && /^(open|go\s+to|take\s+me\s+to|switch\s+to|play|launch|start)\b/.test(s)) {
+      return 520;
     }
-    return micCtrl.fastAnswerMode ? 310 : 450;
+    if (looksLikeMultiWordOrQuestionUtterance(rawStr)) return 820;
+    // If ending on a round tens word ("twenty".."ninety", "hundred"), allow 460ms so "twenty... four" stays together!
+    if (/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|20|30|40|50|60|70|80|90|100)$/.test(s)) {
+      return 460;
+    }
+    return micCtrl.fastAnswerMode ? 290 : 410;
   }
 
   function spawnFreshRecognizerTurn() {
@@ -51403,10 +51432,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   });
   setInterval(function () {
-    if (!document.hidden && modal && !modal.classList.contains("hidden")) {
+    if (!document.hidden && !fdState.drawing && modal && !modal.classList.contains("hidden")) {
       verifyAndRecoverFreeDrawCanvases();
     }
-  }, 550);
+  }, 2200);
 
   function clampFocusForZoom(nx, ny, z) {
     if (z <= 1.01) return { nx: 0.5, ny: 0.5 };
@@ -53046,17 +53075,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     (async function () {
+      const isMainHost = Boolean(window.location && String(window.location.hostname || "").toLowerCase() === "kidsdesk.alongwithyou.app");
       const endpoints = (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:") && window.location.hostname)
-        ? ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"]
+        ? (isMainHost ? ["/api/kids/orbie-sketch-strokes"] : ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"])
         : ["https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"];
       let sketchRes = null;
       for (let ei = 0; ei < endpoints.length; ei++) {
+        const skCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const skTid = skCtrl ? setTimeout(function () { try { skCtrl.abort(); } catch (_a) {} }, 5500) : 0;
         try {
           const r = await fetch(endpoints[ei], {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ subject: subjectClean })
+            body: JSON.stringify({ subject: subjectClean }),
+            signal: skCtrl ? skCtrl.signal : undefined
           });
+          if (skTid) clearTimeout(skTid);
           if (r && r.ok) {
             const d = await r.json().catch(function () { return null; });
             if (d && d.ok && Array.isArray(d.strokes) && d.strokes.length) {
@@ -53064,7 +53098,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               break;
             }
           }
-        } catch (_fe) {}
+        } catch (_fe) {
+          if (skTid) clearTimeout(skTid);
+        }
       }
       if (stickerHintEl) stickerHintEl.classList.add("hidden");
       if (matchedCol) desk.paintApi.setColor(matchedCol.hex);
@@ -53578,16 +53614,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         return { ok: true, label: cleanSpokenOrbieDrawLabel(matched.label, matched.cat) };
       }
 
+      const isMainHost2 = Boolean(window.location && String(window.location.hostname || "").toLowerCase() === "kidsdesk.alongwithyou.app");
       const endpoints = (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:") && window.location.hostname)
-        ? ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"]
+        ? (isMainHost2 ? ["/api/kids/orbie-sketch-strokes"] : ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"])
         : ["https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"];
       for (let ei = 0; ei < endpoints.length; ei++) {
+        const skCtrl2 = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const skTid2 = skCtrl2 ? setTimeout(function () { try { skCtrl2.abort(); } catch (_a) {} }, 5500) : 0;
         try {
           const r = await fetch(endpoints[ei], {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ subject: raw.slice(0, 75) })
+            body: JSON.stringify({ subject: raw.slice(0, 75) }),
+            signal: skCtrl2 ? skCtrl2.signal : undefined
           });
+          if (skTid2) clearTimeout(skTid2);
           if (r && r.ok) {
             const d = await r.json().catch(function () { return null; });
             if (d && d.ok && Array.isArray(d.strokes) && d.strokes.length) {
@@ -61919,7 +61960,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     var fullStoryText = swappedPages.map(function (t, i) { return "[Page " + (i + 1) + "] " + t; }).join("\n").slice(0, 4200);
 
     var ctrl = new AbortController();
-    var tid = setTimeout(function () { ctrl.abort(); }, 1850);
+    var tid = setTimeout(function () { ctrl.abort(); }, 2900);
 
     return fetch("/api/kids/check-comprehension", {
       method: "POST",
@@ -65456,6 +65497,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   var lastPropSig = "";
   function syncRetinaDeskBookProp() {
+    if (document.hidden || (document.body && document.body.classList.contains("studio-modal-open"))) {
+      if (deskPropEl) deskPropEl.classList.add("hidden");
+      setTimeout(function () {
+        deskPropRaf = requestAnimationFrame(syncRetinaDeskBookProp);
+      }, 250);
+      return;
+    }
     var d = getDesk();
     var stage = document.getElementById("deskStage");
     if (!d || !stage || typeof d.getDeskPropLogicalRect !== "function") {
@@ -77482,6 +77530,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             goToStep("paid_method", true, false);
             return;
           }
+          const peekGuestPassTicket = function (wantTier) {
+            try {
+              const ordArr = JSON.parse(localStorage.getItem("kd_pending_order_tickets") || "[]");
+              if (Array.isArray(ordArr) && ordArr.length) {
+                const exact = ordArr.find(function (x) { return x && typeof x === "object" && x.ticket && (x.tier === wantTier || (wantTier !== "tier2_699" && x.tier === "tier2_699")); });
+                const anyObj = exact || ordArr.find(function (x) { return x && (typeof x === "string" || x.ticket); });
+                if (anyObj) return typeof anyObj === "string" ? anyObj : String(anyObj.ticket || "");
+              }
+              const giftArr = JSON.parse(localStorage.getItem("kd_pending_gift_tickets") || "[]");
+              if (Array.isArray(giftArr) && giftArr.length) return String(giftArr[0] || "");
+            } catch (_e) {}
+            return "";
+          };
           const tok = getAuthBearerToken();
           const mth = (approvalInfo && approvalInfo.method === "bypass")
             ? "creator_bypass"
@@ -77496,6 +77557,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               explicitSpendMethod: true,
               simulateCustomerView: isCustomerSimulationOn(),
               email: getSignedInEmail(),
+              claimTicket: mth === "prepaid_pass" ? ((approvalInfo && approvalInfo.orderClaimTicket) || peekGuestPassTicket(bmState.paidTier)) : "",
               creditCost: mth === "voice_credits" ? neededNow : 0,
               token: tok
             })
@@ -77602,6 +77664,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               email: getSignedInEmail(),
               creditCost: chargeAmount,
               previousSpendPassToken: validExisting ? (bmState.spendPassToken || "") : "",
+              claimTicket: activeMethod === "prepaid_pass" ? (function (wantT) {
+                try {
+                  const ordArr = JSON.parse(localStorage.getItem("kd_pending_order_tickets") || "[]");
+                  if (Array.isArray(ordArr) && ordArr.length) {
+                    const exact = ordArr.find(function (x) { return x && typeof x === "object" && x.ticket && (x.tier === wantT || (wantT !== "tier2_699" && x.tier === "tier2_699")); });
+                    const anyObj = exact || ordArr.find(function (x) { return x && (typeof x === "string" || x.ticket); });
+                    if (anyObj) return typeof anyObj === "string" ? anyObj : String(anyObj.ticket || "");
+                  }
+                  const giftArr = JSON.parse(localStorage.getItem("kd_pending_gift_tickets") || "[]");
+                  if (Array.isArray(giftArr) && giftArr.length) return String(giftArr[0] || "");
+                } catch (_e) {}
+                return "";
+              })(bmState.paidTier) : "",
               promoPassToken: bmState.promoPassToken || "",
               promoCode: activeMethod === "promo_code" ? (bmState.promoSavedCode || "") : "",
               token: getAuthBearerToken() || tok
@@ -77874,11 +77949,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         for (let i = 0; i < validPhotos.length; i++) validPhotos[i] = "";
         validPhotos.length = 0;
 
+        const dnaCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const dnaTid = dnaCtrl ? setTimeout(function () { try { dnaCtrl.abort(); } catch (_a) {} }, 18000) : 0;
         fetch("/api/kids/extract-character-dna", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: reqBody
-        }).then(function (r) { return r.json().catch(function () { return null; }); })
+          body: reqBody,
+          signal: dnaCtrl ? dnaCtrl.signal : undefined
+        }).then(function (r) { if (dnaTid) clearTimeout(dnaTid); return r.json().catch(function () { return null; }); })
           .then(function (res) {
             bmState.photoBusy = false;
             if (res && res.ok && res.characterDNA) {
@@ -77914,9 +77992,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               renderOpenBookWizardStage();
             }
           }).catch(function () {
+            if (dnaTid) clearTimeout(dnaTid);
             bmState.photoBusy = false;
             bmState.photoErr = true;
-            bmState.photoStatus = "Offline right now — tap Back and use Character Walkthrough!";
+            bmState.photoStatus = "Connection timed out — try again or tap Back and use Character Walkthrough!";
             renderOpenBookWizardStage();
           });
       };
@@ -78514,6 +78593,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       bmState.orbieRailBusy = true;
       renderOpenBookWizardStage();
 
+      const coCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const coTid = coCtrl ? setTimeout(function () { try { coCtrl.abort(); } catch (_a) {} }, 4200) : 0;
       fetch("/api/kids/story-coauthor-turn", {
         method: "POST",
         headers: buildAuthHeaders(bmState.spendPassToken),
@@ -78524,8 +78605,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           slotKind: slotLabel,
           kidIdea: rail.clean,
           wasRedirected: rail.redirected
-        })
-      }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (res) {
+        }),
+        signal: coCtrl ? coCtrl.signal : undefined
+      }).then(function (r) { if (coTid) clearTimeout(coTid); return r.ok ? r.json() : null; }).catch(function () { if (coTid) clearTimeout(coTid); return null; }).then(function (res) {
         bmState.orbieRailBusy = false;
         if (res && res.cleanSlot && qIdxNow !== 1) {
           syncPaidStoryFieldFromInput(res.cleanSlot);
@@ -87769,42 +87851,50 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
     }
 
-    // Universal Promise + legacy callback wrapper for iOS Safari WebKit decodeAudioData
+    // Serialized + 900ms-timed wrapper for iOS Safari WebKit decodeAudioData so rapid phonics/letter clips NEVER wedge!
+    var _soundsDecodeChain = Promise.resolve();
     function safeDecodeAudioData(ctx, arrayBuf) {
-      return new Promise(function (resolve) {
-        if (!ctx || !arrayBuf || arrayBuf.byteLength < 48) {
-          resolve(null);
-          return;
-        }
-        var wavParsed = parseWavPcmSamples(arrayBuf);
-        if (wavParsed && wavParsed.pcm) {
-          try {
-            var ab = ctx.createBuffer(1, wavParsed.pcm.length, wavParsed.sampleRate);
-            ab.getChannelData(0).set(wavParsed.pcm);
-            resolve(ab);
+      var runOne = function () {
+        return new Promise(function (resolve) {
+          if (!ctx || !arrayBuf || arrayBuf.byteLength < 48) {
+            resolve(null);
             return;
-          } catch (_e) {}
-        }
-        var targetBuf = (wavParsed && wavParsed.repairedWav) ? wavParsed.repairedWav : arrayBuf.slice(0);
-        var settled = false;
-        function done(res) {
-          if (settled) return;
-          settled = true;
-          resolve(res || null);
-        }
-        try {
-          var ret = ctx.decodeAudioData(
-            targetBuf,
-            function (decoded) { done(decoded); },
-            function () { done(null); }
-          );
-          if (ret && typeof ret.then === "function") {
-            ret.then(done).catch(function () { done(null); });
           }
-        } catch (_e) {
-          done(null);
-        }
-      });
+          var wavParsed = parseWavPcmSamples(arrayBuf);
+          if (wavParsed && wavParsed.pcm) {
+            try {
+              var ab = ctx.createBuffer(1, wavParsed.pcm.length, wavParsed.sampleRate);
+              ab.getChannelData(0).set(wavParsed.pcm);
+              resolve(ab);
+              return;
+            } catch (_e) {}
+          }
+          var targetBuf = (wavParsed && wavParsed.repairedWav) ? wavParsed.repairedWav : arrayBuf.slice(0);
+          var settled = false;
+          var timer = setTimeout(function () { done(null); }, 900);
+          function done(res) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(res || null);
+          }
+          try {
+            var ret = ctx.decodeAudioData(
+              targetBuf,
+              function (decoded) { done(decoded); },
+              function () { done(null); }
+            );
+            if (ret && typeof ret.then === "function") {
+              ret.then(done).catch(function () { done(null); });
+            }
+          } catch (_e) {
+            done(null);
+          }
+        });
+      };
+      var next = _soundsDecodeChain.then(runOne, runOne);
+      _soundsDecodeChain = next.then(function () {}, function () {});
+      return next;
     }
 
     function openDb() {
@@ -91291,8 +91381,25 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return w ? w.split("") : [];
   }
 
+  var STANDALONE_UNSAFE_SPELL_RE = /^(?:fuck(?:s|ed|er|ers|ing)?|shit(?:s|ty|ted|ting)?|bitch(?:es|y|ing)?|cunt(?:s)?|dick(?:s|head)?|cock(?:s)?|puss(?:y|ies)|ass|asses|asshole(?:s)?|bastard(?:s)?|slut(?:s|ty)?|whore(?:s)?|piss(?:ed|ing)?|fag(?:s|got|gots)?|nigg(?:er|ers|a|as)|retard(?:s|ed)?|porn|sex|penis|vagina|boob(?:s|ies)?|tit(?:s|ties)?|damn|hell)$/i;
+
+  function isUnsafeSpellBlend(wordStr, partsArr) {
+    var joined = String(wordStr || ((partsArr && partsArr.length) ? partsArr.join("") : "") || "").toLowerCase().replace(/[^a-z]/g, "");
+    if (!joined) return false;
+    if (STANDALONE_UNSAFE_SPELL_RE.test(joined)) return true;
+    var shield = (typeof global !== "undefined" && global.KidSafeShield) || (typeof window !== "undefined" && window.KidSafeShield) || null;
+    if (shield && typeof shield.hasProfanity === "function") {
+      if (shield.hasProfanity(joined)) return true;
+      if (partsArr && partsArr.length) {
+        var spaced = partsArr.join(" ").toLowerCase();
+        if (spaced.replace(/\s+/g, "").length >= 3 && shield.hasProfanity(spaced.replace(/\s+/g, ""))) return true;
+      }
+    }
+    return false;
+  }
+
   function canOrbieBuildWord(w, isLetterMode) {
-    if (!w || !isRealWord(w)) return false;
+    if (!w || isUnsafeSpellBlend(w) || !isRealWord(w)) return false;
     if (isLetterMode) {
       var ltrs = segmentWordToLetters(w);
       if (!ltrs.length || ltrs.length > 8) return false;
@@ -91339,6 +91446,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         .replace(/\b(?:ah|a|at)[\s\-]+choo\b/g, "achoo")
         .replace(/\bb\*{2,4}(?![a-z])/g, "bum");
       var wordsInRaw = raw.split(/[^a-z]+/).filter(Boolean);
+      var collapsedLettersOnly = wordsInRaw.every(function (tk) { return tk.length === 1; }) && wordsInRaw.length >= 3
+        ? wordsInRaw.join("")
+        : "";
+      if (isUnsafeSpellBlend(raw) || (collapsedLettersOnly && isUnsafeSpellBlend(collapsedLettersOnly)) || wordsInRaw.some(function (tk) { return isUnsafeSpellBlend(tk); })) {
+        return {
+          ok: false,
+          blocked: true,
+          reason: "Oops! Let's build a kind, kid-safe word!"
+        };
+      }
 
       if (wordsInRaw.length === 1) {
         var single = resolveCarouselHomophone(wordsInRaw[0], useLetters);
@@ -91560,6 +91677,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     EXPLICIT_SEGMENTS: EXPLICIT_SEGMENTS,
     isRealWord: isRealWord,
     canOrbieBuildWord: canOrbieBuildWord,
+    isUnsafeSpellBlend: isUnsafeSpellBlend,
     extractSpokenWordForOrbie: extractSpokenWordForOrbie,
     segmentWordToUnits: segmentWordToUnits,
     segmentWordToLetters: segmentWordToLetters,
@@ -92264,6 +92382,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           ? D.resolveContextualUnitsForParts(bParts)
           : bParts.map(function (id) { return D.UNIT_BY_ID[id]; });
         var candWord = bParts.join("");
+        if (D.isUnsafeSpellBlend && D.isUnsafeSpellBlend(candWord, bParts)) {
+          st.funnelItems = [];
+          st.boxScreenText = "";
+          st.boxIsSolvedRealWord = false;
+          st.boxIsNonWord = false;
+          popNonWordBackToSounds(L, { parts: bParts });
+          showCaption("Let's build a kind, kid-safe word!", 2400);
+          sayPhrase("Oops! Let's build a kind, kid-safe word!", {
+            onDone: function () {
+              if (onCompleteCallback) onCompleteCallback(null);
+            }
+          });
+          return false;
+        }
         var valid = D.isRealWord(candWord);
         var mbState = { done: voice.isMuted(), onReady: null };
         action = { type: "machine_blend", parts: bParts, word: candWord, isReal: valid, blendWait: mbState, cb: onCompleteCallback };
@@ -92572,6 +92704,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     function handleWordLandedInBox(L, wOrb, onDoneCb, blendWait) {
+      if (wOrb && D.isUnsafeSpellBlend && D.isUnsafeSpellBlend(wOrb.word, wOrb.parts)) {
+        st.boxScreenText = "";
+        st.boxIsSolvedRealWord = false;
+        st.boxIsNonWord = false;
+        popNonWordBackToSounds(L, wOrb);
+        showCaption("Let's build a kind, kid-safe word!", 2400);
+        sayPhrase("Oops! Let's build a kind, kid-safe word!", {
+          onDone: function () {
+            if (onCompleteCb) onDoneCb(null);
+          }
+        });
+        return;
+      }
       if (!wOrb.isNonWord) {
         st.boxScreenText = wOrb.word;
         st.boxIsSolvedRealWord = true;
@@ -92660,6 +92805,34 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var isLettersNow = (st.unitMode === "letters");
       var preParts = [];
       for (var pp = 0; pp < st.rampSlots.length; pp++) preParts.push(st.rampSlots[pp].grapheme);
+      if (preParts.length >= 2 && D.isUnsafeSpellBlend && D.isUnsafeSpellBlend(preParts.join(""), preParts)) {
+        var unsafeSlots = st.rampSlots.slice();
+        st.rampSlots = [];
+        st.boxScreenText = "";
+        st.boxIsSolvedRealWord = false;
+        st.boxIsNonWord = false;
+        var midRX = (L.desk.minX + L.desk.maxX) * 0.5;
+        var midRY = (L.desk.minY + L.desk.maxY) * 0.52;
+        var spanR = Math.min(200, Math.max(0, (unsafeSlots.length - 1) * 60));
+        sfx.balloonPopOff();
+        for (var ui = 0; ui < unsafeSlots.length; ui++) {
+          var uOrb = unsafeSlots[ui];
+          var ux = unsafeSlots.length === 1 ? midRX : lerp(midRX - spanR * 0.5, midRX + spanR * 0.5, ui / (unsafeSlots.length - 1));
+          var spU = findOpenDeskSpot(L, ux, midRY, uOrb.id);
+          uOrb.zone = "desk";
+          uOrb.tx = spU.x;
+          uOrb.ty = spU.y;
+          uOrb.bounce = 1;
+          if (st.orbies.indexOf(uOrb) === -1) st.orbies.push(uOrb);
+        }
+        showCaption("Let's build a kind, kid-safe word!", 2400);
+        sayPhrase("Oops! Let's build a kind, kid-safe word!", {
+          onDone: function () {
+            if (onCompleteCb) onCompleteCb(null);
+          }
+        });
+        return false;
+      }
       var preSpecs = (!isLettersNow && D.resolveContextualUnitsForParts)
         ? D.resolveContextualUnitsForParts(preParts)
         : preParts.map(function (id) { return D.UNIT_BY_ID[id]; });
@@ -100925,7 +101098,6 @@ window.ORBIE_MATH_BGS = {
   var ORBIE_EL_FALLBACK_ID = "KCQ1wApH6YWfIiTbVTjf";
   var TTS_ENDPOINTS = [
     { url: "/api/tts", free: false, local: true },
-    { url: "/api/tts", free: false, local: true },
     { url: "https://kidsdesk.alongwithyou.app/api/tts", free: false, local: false },
     { url: "https://alongwithyou.app/api/tts", free: false, local: false },
     { url: "https://can-help-studio.pages.dev/api/tts", free: false, local: false }
@@ -102630,8 +102802,8 @@ window.ORBIE_MATH_BGS = {
   // MOUNT FULL-BLEED PIE-SLICE WORKSHOP + GUIDED QUESTS CONTROLLER
   // ==========================================================================
   function mountOrbieFractionApp(cfg) {
-    var voice = C.createOrbieVoiceEngine();
-    var sfx = C.createWorkshopSoundEngine();
+    var voice = (cfg && cfg.voice) || C.createOrbieVoiceEngine();
+    var sfx = (cfg && cfg.sfx) || C.createWorkshopSoundEngine();
 
     var workshopCanvas = cfg.workshopCanvas;
     var wctx = workshopCanvas.getContext("2d");
@@ -102677,13 +102849,16 @@ window.ORBIE_MATH_BGS = {
     function ensureVoicePrewarmed() {
       if (voicePrewarmed) return;
       voicePrewarmed = true;
-      voice.prewarm([
-        "If you want to play fractions, push the red button.",
-        "Drag me over to the top of the big machine.",
-        "Now choose how many pieces you want to split me into.",
-        "Look, fourths! Each slice is one fourth.",
-        "Tap me to split into fourths, then put three fourths in the circle!"
-      ]);
+      setTimeout(function () {
+        if (mode === "paused") return;
+        voice.prewarm([
+          "If you want to play fractions, push the red button.",
+          "Drag me over to the top of the big machine.",
+          "Now choose how many pieces you want to split me into.",
+          "Look, fourths! Each slice is one fourth.",
+          "Tap me to split into fourths, then put three fourths in the circle!"
+        ]);
+      }, 900);
     }
 
     var subtitleFadeTimer = 0;
@@ -102725,7 +102900,9 @@ window.ORBIE_MATH_BGS = {
     }
 
     function getLayout() {
-      syncWorkshopCanvasBuffer();
+      if (!workshopCanvas._logicalDpr || workshopCanvas.width <= 2) {
+        syncWorkshopCanvasBuffer();
+      }
       var dpr = workshopCanvas._logicalDpr || 1;
       var cw = Math.max(2, (workshopCanvas.width || 640) / dpr);
       var ch = Math.max(2, (workshopCanvas.height || 480) / dpr);
@@ -104258,7 +104435,7 @@ window.ORBIE_MATH_BGS = {
     }
 
     function renderWorkshopFrame(nowSec, jawVal) {
-      if (syncWorkshopCanvasBuffer()) {
+      if ((!workshopCanvas._logicalDpr || workshopCanvas.width <= 2) && syncWorkshopCanvasBuffer()) {
         var Lsync = getLayout();
         if (lastOrientationPortrait !== null && lastOrientationPortrait !== Lsync.isPortrait) {
           adaptDeskPositionsToLayout(Lsync);
@@ -105913,7 +106090,7 @@ window.ORBIE_MATH_BGS = {
     }
 
     function renderQuestionsCanvas(nowSec, jawVal) {
-      if (syncQuestCanvasBuffer()) {
+      if ((!qCanvas._logicalDpr || qCanvas.width <= 2) && syncQuestCanvasBuffer()) {
         layoutQuestPiecesForViewport();
       }
       var G = getQuestGeo();
@@ -106805,10 +106982,13 @@ window.ORBIE_MATH_BGS = {
     function ensureNumbersPrewarmed() {
       if (numbersPrewarmed) return;
       numbersPrewarmed = true;
-      var quickCounts = [];
-      for (var i = 1; i <= 12; i++) quickCounts.push(capWord(i) + "!");
-      quickCounts.push("Zero!");
-      voice.prewarm(quickCounts);
+      setTimeout(function () {
+        if (!active) return;
+        var quickCounts = [];
+        for (var i = 1; i <= 12; i++) quickCounts.push(capWord(i) + "!");
+        quickCounts.push("Zero!");
+        voice.prewarm(quickCounts);
+      }, 900);
     }
 
     function say(line, opts) {
@@ -108720,7 +108900,7 @@ window.ORBIE_MATH_BGS = {
 
     function renderFrame(nowSec, jawVal) {
       if (!active) return;
-      if (syncCatapultCanvasBuffer()) {
+      if ((!canvas._logicalDpr || canvas.width <= 2) && syncCatapultCanvasBuffer()) {
         var Lnew = getLayout();
         var flipped = (lastCatPortrait !== null && lastCatPortrait !== Lnew.isPortrait);
         lastCatPortrait = Lnew.isPortrait;
@@ -109424,6 +109604,8 @@ window.ORBIE_MATH_BGS = {
   //    - Inside Orbie Fraction Slicing: every 7 questions, plays 1 unique Orbie's Show video!
   // ==========================================================================
   var omMounted = false;
+  var sharedMathVoice = null;
+  var sharedMathSfx = null;
   var fractionApp = null;
   var catapultApp = null;
   var muldivApp = null;
@@ -109485,7 +109667,7 @@ window.ORBIE_MATH_BGS = {
       return null;
     }
     var im = new Image();
-    im.decoding = "sync";
+    im.decoding = "async";
     if (global.__kdPinPersistentImage) global.__kdPinPersistentImage(im);
     if (onReady) im.addEventListener("load", onReady, { once: true });
     im.src = src;
@@ -109966,66 +110148,102 @@ window.ORBIE_MATH_BGS = {
   }
 
   var _omScratchCv = null;
-  function bakeCanvasElementToCssBackground(targetCv, logicalW, logicalH, mimeType, paintFn) {
-    if (!targetCv) return;
+  var _omRepaintQueued = false;
+  function getOrbVisualSig() {
+    try {
+      var of = global.kidsDesk && global.kidsDesk.state && global.kidsDesk.state.orbFace;
+      if (!of) return "default";
+      return [of.color, of.eyes, of.mouth, of.accessory, of.hat, of.glasses, of.skin].join("|");
+    } catch (_e) {
+      return "default";
+    }
+  }
+  function isBgLoaded(bgKey) {
+    var im = contentsArtCache[bgKey];
+    return Boolean(im && im.complete && im.naturalWidth > 8);
+  }
+  function bgSigForKey(key) {
+    var s = String(key || "");
+    if (s === "math" || s.indexOf("machine:addsub") === 0 || s.indexOf("machine:muldiv") === 0) {
+      return (isBgLoaded("addsubLand") ? "1" : "0") + (isBgLoaded("muldivLand") ? "1" : "0");
+    }
+    if (s === "slicing" || s === "machine:fractions" || s.indexOf("slice:") === 0) {
+      return isBgLoaded("workshopLand") ? "1" : "0";
+    }
+    if (s === "spelling" || s.indexOf("spell:") === 0) {
+      return isBgLoaded("soundsLand") ? "1" : "0";
+    }
+    return "1";
+  }
+  function bakeCanvasElementToCssBackground(targetCv, sig, logicalW, logicalH, mimeType, paintFn) {
+    if (!targetCv) return false;
+    if (sig && targetCv._omBakedSig === sig && targetCv.style.backgroundImage) return false;
     if (!_omScratchCv) _omScratchCv = document.createElement("canvas");
     _omScratchCv.width = logicalW;
     _omScratchCv.height = logicalH;
     paintFn(_omScratchCv);
     try {
-      var url = _omScratchCv.toDataURL(mimeType || "image/png", 0.88);
-      if (url && url.length > 64) {
+      var url = _omScratchCv.toDataURL(mimeType || "image/png", 0.85);
+      if (url && url.length > 16) {
         targetCv.style.backgroundImage = 'url("' + url + '")';
         targetCv.style.backgroundSize = "100% 100%";
         targetCv.style.backgroundRepeat = "no-repeat";
         targetCv.style.backgroundPosition = "center";
+        targetCv._omBakedSig = sig || "1";
         if (targetCv.width > 1 || targetCv.height > 1) {
           targetCv.width = 1;
           targetCv.height = 1;
         }
+        return true;
       }
     } catch (_e) {}
+    return false;
   }
 
-  function renderOrbiesLearningContentsArt() {
+  function renderOrbiesLearningContentsArt(forceRebuild) {
     var modal = document.getElementById("orbiesMathModal");
     if (!modal) return;
+    var orbSig = getOrbVisualSig() + (forceRebuild ? ("|" + Date.now()) : "");
+    var didBakeAny = false;
     var miniCv = document.getElementById("omContentsMiniOrbCv");
     if (miniCv) {
-      bakeCanvasElementToCssBackground(miniCv, 88, 88, "image/png", function (scv) {
+      if (bakeCanvasElementToCssBackground(miniCv, "mini|" + orbSig, 88, 88, "image/png", function (scv) {
         var mctx = scv.getContext("2d");
         mctx.clearRect(0, 0, 88, 88);
         drawLivingOrFallbackOrb(mctx, 44, 44, 35.5);
-      });
+      })) didBakeAny = true;
     }
-    var repaintQueued = false;
     var reqRepaint = function () {
-      if (repaintQueued) return;
-      repaintQueued = true;
+      if (_omRepaintQueued) return;
+      _omRepaintQueued = true;
       setTimeout(function () {
-        repaintQueued = false;
-        renderOrbiesLearningContentsArt();
-      }, 30);
+        _omRepaintQueued = false;
+        if (omState.open && omState.phase === "menu") {
+          renderOrbiesLearningContentsArt(false);
+        }
+      }, 45);
     };
     var heroes = modal.querySelectorAll("[data-om-hero-art]");
     for (var i = 0; i < heroes.length; i++) {
       (function (hEl) {
         var catKey = hEl.getAttribute("data-om-hero-art");
-        bakeCanvasElementToCssBackground(hEl, 440, 220, "image/jpeg", function (scv) {
+        var hSig = "hero|" + catKey + "|" + bgSigForKey(catKey) + "|" + orbSig;
+        if (bakeCanvasElementToCssBackground(hEl, hSig, 440, 220, "image/jpeg", function (scv) {
           paintHeroCanvas(scv, catKey, reqRepaint);
-        });
+        })) didBakeAny = true;
       })(heroes[i]);
     }
     var thumbs = modal.querySelectorAll("[data-om-thumb-art]");
     for (var j = 0; j < thumbs.length; j++) {
       (function (tEl) {
         var thKey = tEl.getAttribute("data-om-thumb-art");
-        bakeCanvasElementToCssBackground(tEl, 144, 96, "image/jpeg", function (scv) {
+        var tSig = "thumb|" + thKey + "|" + bgSigForKey(thKey) + "|" + orbSig;
+        if (bakeCanvasElementToCssBackground(tEl, tSig, 144, 96, "image/jpeg", function (scv) {
           paintThumbCanvas(scv, thKey, reqRepaint);
-        });
+        })) didBakeAny = true;
       })(thumbs[j]);
     }
-    if (_omScratchCv) { _omScratchCv.width = 1; _omScratchCv.height = 1; }
+    if (didBakeAny && _omScratchCv) { _omScratchCv.width = 1; _omScratchCv.height = 1; }
     contentsArtDrawn = true;
   }
 
@@ -110330,6 +110548,10 @@ window.ORBIE_MATH_BGS = {
     var closeBtn = document.getElementById("closeOrbiesMathBtn");
     if (closeBtn) {
       closeBtn.addEventListener("click", function () {
+        if (omState.open && (omState.phase === "game" || omState.phase === "reward_video")) {
+          showOrbiesMathGamePickerMenu();
+          return;
+        }
         closeOrbiesMathToDesk();
       });
     }
@@ -110353,16 +110575,16 @@ window.ORBIE_MATH_BGS = {
     var resetBtn = document.getElementById("omResetBtn");
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
-        if (!fractionApp) return;
-        fractionApp.voice.unlock();
-        fractionApp.sfx.unlock();
-        if (omState.activeGameKey === "machine:addsub") {
+        ensureSharedMathAudio();
+        if (sharedMathVoice) sharedMathVoice.unlock();
+        if (sharedMathSfx) sharedMathSfx.unlock();
+        if (omState.activeGameKey === "machine:addsub" && catapultApp) {
           catapultApp.reset(false);
-        } else if (omState.activeGameKey === "machine:muldiv") {
+        } else if (omState.activeGameKey === "machine:muldiv" && muldivApp) {
           muldivApp.reset(false);
-        } else if (omState.activeGameKey === "machine:fractions") {
+        } else if (omState.activeGameKey === "machine:fractions" && fractionApp) {
           fractionApp.resetWorkshop(false);
-        } else if (omState.activeGameKey.indexOf("slice:") === 0) {
+        } else if (omState.activeGameKey.indexOf("slice:") === 0 && fractionApp) {
           fractionApp.resetCurrentQuestion();
         }
       });
@@ -110371,12 +110593,12 @@ window.ORBIE_MATH_BGS = {
     var repeatBtn = document.getElementById("omRepeatBtn");
     if (repeatBtn) {
       repeatBtn.addEventListener("click", function () {
-        if (!fractionApp || omState.phase !== "game") return;
+        if (!sharedMathVoice || omState.phase !== "game") return;
         if (omState.activeGameKey === "machine:addsub" || omState.activeGameKey === "machine:muldiv" || omState.activeGameKey === "machine:fractions") {
-          fractionApp.voice.unlock();
-          fractionApp.sfx.unlock();
-          var last = fractionApp.voice.getLastPhrase();
-          if (last) fractionApp.voice.speak(last);
+          sharedMathVoice.unlock();
+          if (sharedMathSfx) sharedMathSfx.unlock();
+          var last = sharedMathVoice.getLastPhrase();
+          if (last) sharedMathVoice.speak(last);
         }
       });
     }
@@ -110391,9 +110613,9 @@ window.ORBIE_MATH_BGS = {
     var walkBtn = document.getElementById("omWalkthroughBtn");
     if (walkBtn) {
       walkBtn.addEventListener("click", function () {
-        if (omState.activeGameKey === "machine:addsub") {
+        if (omState.activeGameKey === "machine:addsub" && catapultApp) {
           catapultApp.reset(true);
-        } else if (omState.activeGameKey === "machine:muldiv") {
+        } else if (omState.activeGameKey === "machine:muldiv" && muldivApp) {
           muldivApp.reset(true);
         }
       });
@@ -110413,9 +110635,10 @@ window.ORBIE_MATH_BGS = {
         tBtn.addEventListener("click", function () {
           var cat = tBtn.getAttribute("data-om-cat-toggle") || "";
           if (!cat) return;
-          if (fractionApp && fractionApp.sfx && fractionApp.sfx.woodTileClick) {
-            fractionApp.sfx.unlock();
-            fractionApp.sfx.woodTileClick();
+          ensureSharedMathAudio();
+          if (sharedMathSfx && sharedMathSfx.woodTileClick) {
+            sharedMathSfx.unlock();
+            sharedMathSfx.woodTileClick();
           }
           var nextCat = (omState.openDropdownCat === cat) ? "" : cat;
           setOpenContentsDropdown(nextCat, Boolean(nextCat));
@@ -110457,66 +110680,85 @@ window.ORBIE_MATH_BGS = {
     }, { passive: false });
 
     syncOrbiesMathTopbar();
-    renderOrbiesLearningContentsArt();
     return true;
   }
 
-  function ensureOrbiesMathMounted() {
+  function ensureSharedMathAudio() {
+    if (!sharedMathVoice && global.OrbieCore && typeof global.OrbieCore.createOrbieVoiceEngine === "function") {
+      sharedMathVoice = global.OrbieCore.createOrbieVoiceEngine();
+    }
+    if (!sharedMathSfx && global.OrbieCore && typeof global.OrbieCore.createWorkshopSoundEngine === "function") {
+      sharedMathSfx = global.OrbieCore.createWorkshopSoundEngine();
+    }
+  }
+
+  function ensureOrbiesWorkshopForKey(targetKey) {
     ensureOrbiesMathShellWired();
-    if (omMounted) return true;
+    ensureSharedMathAudio();
     var modal = document.getElementById("orbiesMathModal");
-    if (!modal || !global.OrbieFractionApp || !global.OrbieCatapultApp) return false;
-    omMounted = true;
+    if (!modal) return false;
+    var k = String(targetKey || "");
+    var wantAll = !k;
 
+    if ((wantAll || k === "machine:fractions" || k.indexOf("slice:") === 0) && !fractionApp && global.OrbieFractionApp) {
+      fractionApp = global.OrbieFractionApp.mount({
+        voice: sharedMathVoice,
+        sfx: sharedMathSfx,
+        workshopViewEl: document.getElementById("omWorkshopView"),
+        workshopCanvas: document.getElementById("omWorkshopCanvas"),
+        workshopSubEl: document.getElementById("omWorkshopSubtitle"),
+        questionsViewEl: document.getElementById("omQuestionsView"),
+        questionsCanvas: document.getElementById("omQuestionsCanvas"),
+        qCaptionEl: document.getElementById("omQCaption"),
+        qHeadlineEl: document.getElementById("omQHeadline"),
+        qChoicesEl: document.getElementById("omQChoices"),
+        qHintEl: document.getElementById("omQHint"),
+        questReadyBtnEl: document.getElementById("omQuestReadyBtn"),
+        questPackSelectEl: null,
+        streakBtnEl: null,
+        micBtnEl: document.getElementById("omMicAnswerBtn"),
+        repeatBtnEl: document.getElementById("omRepeatBtn"),
+        replayWalkBtnEl: document.getElementById("omWalkthroughBtn"),
+        resetBtnEl: null,
+        onSlicingProgress: function (solvedTotal, starsTotal) {
+          syncSlicingRewardPill(solvedTotal, starsTotal);
+        },
+        onEverySevenQuestions: function (_solvedTotal, resumeNextQuestion) {
+          playSevenQuestionRewardVideo(resumeNextQuestion);
+        }
+      });
+      fractionApp.setMode("paused");
+    }
 
-    fractionApp = global.OrbieFractionApp.mount({
-      workshopViewEl: document.getElementById("omWorkshopView"),
-      workshopCanvas: document.getElementById("omWorkshopCanvas"),
-      workshopSubEl: document.getElementById("omWorkshopSubtitle"),
-      questionsViewEl: document.getElementById("omQuestionsView"),
-      questionsCanvas: document.getElementById("omQuestionsCanvas"),
-      qCaptionEl: document.getElementById("omQCaption"),
-      qHeadlineEl: document.getElementById("omQHeadline"),
-      qChoicesEl: document.getElementById("omQChoices"),
-      qHintEl: document.getElementById("omQHint"),
-      questReadyBtnEl: document.getElementById("omQuestReadyBtn"),
-      questPackSelectEl: null,
-      streakBtnEl: null,
-      micBtnEl: document.getElementById("omMicAnswerBtn"),
-      repeatBtnEl: document.getElementById("omRepeatBtn"),
-      replayWalkBtnEl: document.getElementById("omWalkthroughBtn"),
-      resetBtnEl: null,
-      onSlicingProgress: function (solvedTotal, starsTotal) {
-        syncSlicingRewardPill(solvedTotal, starsTotal);
-      },
-      onEverySevenQuestions: function (_solvedTotal, resumeNextQuestion) {
-        playSevenQuestionRewardVideo(resumeNextQuestion);
-      }
-    });
+    if ((wantAll || k === "machine:addsub") && !catapultApp && global.OrbieCatapultApp) {
+      catapultApp = global.OrbieCatapultApp.mount({
+        studioKind: "addsub",
+        bgLandSrc: global.ORBIE_MATH_BGS.addsubLand,
+        bgPortSrc: global.ORBIE_MATH_BGS.addsubPort,
+        viewEl: document.getElementById("omCatapultView"),
+        canvas: document.getElementById("omCatapultCanvas"),
+        subEl: document.getElementById("omCatapultSubtitle"),
+        voice: sharedMathVoice,
+        sfx: sharedMathSfx
+      });
+      catapultApp.setActive(false);
+    }
 
-    catapultApp = global.OrbieCatapultApp.mount({
-      studioKind: "addsub",
-      bgLandSrc: global.ORBIE_MATH_BGS.addsubLand,
-      bgPortSrc: global.ORBIE_MATH_BGS.addsubPort,
-      viewEl: document.getElementById("omCatapultView"),
-      canvas: document.getElementById("omCatapultCanvas"),
-      subEl: document.getElementById("omCatapultSubtitle"),
-      voice: fractionApp.voice,
-      sfx: fractionApp.sfx
-    });
+    if ((wantAll || k === "machine:muldiv") && !muldivApp && global.OrbieCatapultApp) {
+      muldivApp = global.OrbieCatapultApp.mount({
+        studioKind: "muldiv",
+        bgLandSrc: global.ORBIE_MATH_BGS.muldivLand,
+        bgPortSrc: global.ORBIE_MATH_BGS.muldivPort,
+        viewEl: document.getElementById("omMuldivView"),
+        canvas: document.getElementById("omMuldivCanvas"),
+        subEl: document.getElementById("omMuldivSubtitle"),
+        voice: sharedMathVoice,
+        sfx: sharedMathSfx
+      });
+      muldivApp.setActive(false);
+    }
 
-    muldivApp = global.OrbieCatapultApp.mount({
-      studioKind: "muldiv",
-      bgLandSrc: global.ORBIE_MATH_BGS.muldivLand,
-      bgPortSrc: global.ORBIE_MATH_BGS.muldivPort,
-      viewEl: document.getElementById("omMuldivView"),
-      canvas: document.getElementById("omMuldivCanvas"),
-      subEl: document.getElementById("omMuldivSubtitle"),
-      voice: fractionApp.voice,
-      sfx: fractionApp.sfx
-    });
-
-    if (global.OrbieSoundsCore && global.OrbieSoundsWorkshop && document.getElementById("omSoundsCanvas")) {
+    if ((wantAll || k.indexOf("spell:") === 0) && !soundsApp && global.OrbieSoundsCore && global.OrbieSoundsWorkshop && document.getElementById("omSoundsCanvas")) {
       soundsVoice = global.OrbieSoundsCore.createOrbieVoiceEngine();
       soundsSfx = global.OrbieSoundsCore.createSoundsFoleyEngine();
       var btnStopDemo = document.getElementById("omBtnStopDemo");
@@ -110634,10 +110876,12 @@ window.ORBIE_MATH_BGS = {
       }
     }
 
-    fractionApp.setMode("paused");
-    catapultApp.setActive(false);
-    muldivApp.setActive(false);
+    if (fractionApp && catapultApp && muldivApp && soundsApp) omMounted = true;
     return true;
+  }
+
+  function ensureOrbiesMathMounted() {
+    return ensureOrbiesWorkshopForKey("");
   }
 
   function syncSlicingRewardPill(solvedTotal, starsTotal) {
@@ -110758,7 +111002,8 @@ window.ORBIE_MATH_BGS = {
   }
 
   function dealNextMachineMission() {
-    if (!fractionApp || omState.phase !== "game") return null;
+    if (omState.phase !== "game") return null;
+    ensureSharedMathAudio();
     var kind = omState.activeGameKey === "machine:addsub" ? "addsub"
       : (omState.activeGameKey === "machine:muldiv" ? "muldiv"
       : (omState.activeGameKey === "machine:fractions" ? "fractions" : ""));
@@ -110773,9 +111018,9 @@ window.ORBIE_MATH_BGS = {
       subEl.textContent = "\ud83c\udfaf " + m.prompt;
       subEl.classList.add("visible");
     }
-    if (m && fractionApp.voice) {
-      fractionApp.voice.unlock();
-      fractionApp.voice.speak(m.speak);
+    if (m && sharedMathVoice) {
+      sharedMathVoice.unlock();
+      sharedMathVoice.speak(m.speak);
     }
     return m;
   }
@@ -110793,7 +111038,7 @@ window.ORBIE_MATH_BGS = {
     var micBtn = document.getElementById("omMicAnswerBtn");
     var vidBadge = document.getElementById("omVideoProgressBadge");
 
-    if (backGamesBtn) backGamesBtn.classList.toggle("hidden", !(inGame || omState.phase === "reward_video"));
+    if (backGamesBtn) backGamesBtn.classList.add("hidden");
     if (gameControls) gameControls.classList.toggle("hidden", !(inGame && !isSpelling));
     if (spellControls) spellControls.classList.toggle("hidden", !isSpelling);
     if (chalBtn) chalBtn.classList.toggle("hidden", !isMachine);
@@ -110834,13 +111079,12 @@ window.ORBIE_MATH_BGS = {
     if (rewardEl) rewardEl.classList.add("hidden");
     if (menuEl) menuEl.classList.remove("hidden");
     setOpenContentsDropdown(omState.openDropdownCat, false);
-    renderOrbiesLearningContentsArt();
-    requestAnimationFrame(renderOrbiesLearningContentsArt);
+    renderOrbiesLearningContentsArt(false);
     syncOrbiesMathTopbar();
   }
 
   function launchOrbiesMathGame(gameKey) {
-    ensureOrbiesMathMounted();
+    ensureOrbiesWorkshopForKey(gameKey);
     stopIntroLoop();
     destroyRewardShowPlayer();
     pauseAllActiveGames();
@@ -110890,18 +111134,17 @@ window.ORBIE_MATH_BGS = {
       return;
     }
 
-    if (fractionApp) {
-      fractionApp.voice.unlock();
-      fractionApp.sfx.unlock();
-    }
+    ensureSharedMathAudio();
+    if (sharedMathVoice) sharedMathVoice.unlock();
+    if (sharedMathSfx) sharedMathSfx.unlock();
 
-    if (gameKey === "machine:addsub") {
+    if (gameKey === "machine:addsub" && catapultApp) {
       catapultApp.setActive(true);
-    } else if (gameKey === "machine:muldiv") {
+    } else if (gameKey === "machine:muldiv" && muldivApp) {
       muldivApp.setActive(true);
-    } else if (gameKey === "machine:fractions") {
+    } else if (gameKey === "machine:fractions" && fractionApp) {
       fractionApp.setMode("workshop");
-    } else if (gameKey.indexOf("slice:") === 0) {
+    } else if (gameKey.indexOf("slice:") === 0 && fractionApp) {
       var vType = gameKey.slice("slice:".length);
       syncSlicingRewardPill(fractionApp.getSlicingSolvedCount(), fractionApp.getStarsCount());
       fractionApp.setSlicingVersion(vType);
@@ -111011,17 +111254,6 @@ window.ORBIE_MATH_BGS = {
     // Show the Artistic Orbie's Learning Contents Page IMMEDIATELY in 0ms (zero 5.6s blank Orbie splash wait!)
     showOrbiesMathGamePickerMenu();
 
-    if (global.KidsDeskOrb && typeof global.KidsDeskOrb.prefetchPhrases === "function") {
-      setTimeout(function () {
-        global.KidsDeskOrb.prefetchPhrases([
-          "Swipe to cut the Orbies and fit one fourth and one fourth into the blank squares, then tap Ready!",
-          "Now solve one fourth plus one fourth! Fit the answer into the blank square, then tap Ready!",
-          "Awesome! one fourth plus one fourth equals one half!",
-          "Swipe to cut the Orbies and fit one third and one third into the blank squares, then tap Ready!"
-        ]);
-      }, 300);
-    }
-
     if (global.kidsDesk && typeof global.kidsDesk.speakText === "function") {
       var compNm = (global.kidsDesk.getCompanionName && global.kidsDesk.getCompanionName()) || "Orbie";
       var activeVid = (global.kidsDesk.state && global.kidsDesk.state.orbFace && global.kidsDesk.state.orbFace.voiceId) || "KCQ1wApH6YWfIiTbVTjf";
@@ -111063,7 +111295,7 @@ window.ORBIE_MATH_BGS = {
   }
 
   function openOrbiesMathQuietlyForTour() {
-    ensureOrbiesMathMounted();
+    ensureOrbiesMathShellWired();
     var modal = document.getElementById("orbiesMathModal");
     if (!modal) return;
     stopIntroLoop();
@@ -111080,14 +111312,14 @@ window.ORBIE_MATH_BGS = {
     close: closeOrbiesMathToDesk,
     showMenu: showOrbiesMathGamePickerMenu,
     openDropdown: function (cat) {
-      ensureOrbiesMathMounted();
+      ensureOrbiesMathShellWired();
       setOpenContentsDropdown(cat, true);
     },
     getOpenDropdown: function () { return omState.openDropdownCat; },
     getActiveGameKey: function () { return omState.activeGameKey; },
     launchGame: launchOrbiesMathGame,
     askOrbieToSpell: function (wordOrText) {
-      ensureOrbiesMathMounted();
+      ensureOrbiesWorkshopForKey("spell:sounds_make");
       if (omState.activeGameKey.indexOf("spell:") !== 0) {
         launchOrbiesMathGame("spell:sounds_make");
       }
@@ -111296,7 +111528,15 @@ window.ORBIE_MATH_BGS = {
     if (window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
       for (let i = 0; i < miniCanvases.length; i++) {
         const cv = miniCanvases[i];
-        if (!cv || !cv.isConnected || cv.offsetParent === null) continue;
+        if (!cv || !cv.isConnected) continue;
+        if (cv._ownerModal === undefined) {
+          cv._ownerModal = (cv.closest && cv.closest(".studio-fullscreen, .modal-backdrop")) || null;
+        }
+        if (cv._ownerModal) {
+          if (cv._ownerModal.classList.contains("hidden")) continue;
+        } else if (document.body && document.body.classList.contains("studio-modal-open")) {
+          continue;
+        }
         const c = cv.getContext("2d");
         c.clearRect(0, 0, cv.width, cv.height);
         window.KidsDeskOrb.renderLivingOrb(c, cv.width * 0.5, cv.height * 0.52, cv.width * 0.39, { noAura: true });
@@ -112217,9 +112457,9 @@ window.ORBIE_MATH_BGS = {
 
       if (window.location.protocol !== "file:") {
         if (!helperState.localBrainMissing) {
+          const c1 = new AbortController();
+          const t1 = setTimeout(function () { c1.abort(); }, 3400);
           try {
-            const c1 = new AbortController();
-            const t1 = setTimeout(function () { c1.abort(); }, 2300);
             const res = await fetch("/api/kids/orbie-brain", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -112241,7 +112481,9 @@ window.ORBIE_MATH_BGS = {
               const brainTxt = d && (d.answer || d.reply) ? String(d.answer || d.reply).trim() : "";
               if (d && d.ok && brainTxt && !/super curious question|ask me to zoom/i.test(brainTxt)) ans = brainTxt;
             }
-          } catch (_e) {}
+          } catch (_e) {
+            clearTimeout(t1);
+          }
         }
 
         if (!ans && helperState.localBrainMissing) {
@@ -112266,7 +112508,7 @@ window.ORBIE_MATH_BGS = {
         }
       }
 
-      if (!ans) ans = await window.KidsDeskOrbieBrain.answerKidOpenQuestion(s, prof);
+      if (!ans) ans = await window.KidsDeskOrbieBrain.answerKidOpenQuestion(s, prof, { skipServerBrain: true });
       speakAndDismissHud(ans);
       return;
     }
@@ -124836,7 +125078,8 @@ window.ORBIE_MATH_BGS = {
       return fetch("https://alongwithyou.app/api/companion", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: cPrompt, history: [] })
+        body: JSON.stringify({ message: cPrompt, history: [] }),
+        signal: ctrl.signal
       }).then(function (ur) { clearTimeout(tid); return ur.ok ? ur.json() : null; })
         .then(function (ud) {
           var txt = String((ud && (ud.reply || ud.answer)) || "");
@@ -129839,7 +130082,8 @@ window.NintendoGames = {
       if (!audioCtx && window.kidsDesk && typeof window.kidsDesk.getAudioContext === 'function') {
         audioCtx = window.kidsDesk.getAudioContext();
       }
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx && AC) audioCtx = new AC();
       if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch (_) {} }
       return audioCtx;
     }
@@ -130429,6 +130673,15 @@ window.NintendoGames = {
   const winTitleEl = document.getElementById("gbWinTitle");
   const winSubEl = document.getElementById("gbWinSub");
   const winReplayBtn = document.getElementById("gbWinReplayBtn");
+  const gbOptionsToggleBtn = document.getElementById("gbOptionsToggleBtn");
+  const gbOptionsPopover = document.getElementById("gbOptionsPopover");
+  const gbLearningOnlyOpts = document.getElementById("gbLearningOnlyOptions");
+  const gbLearnQuickBar = document.getElementById("gbLearningQuickBar");
+  const gbLearnTouchBtn = document.getElementById("gbLearnTouchBtn");
+  const gbLearnVoiceBtn = document.getElementById("gbLearnVoiceBtn");
+  const gbLearnRepeatBtn = document.getElementById("gbLearnRepeatBtn");
+  const gbLearnGradeSelect = document.getElementById("gbLearnGradeSelect");
+  const gbLearnCatSelect = document.getElementById("gbLearnCatSelect");
 
   // 1) Orbie 3D Educational Learning Games FIRST (Always default when opening gameBox!)
   const LEARNING_CABINETS = [
@@ -131054,6 +131307,7 @@ window.NintendoGames = {
         "window.EDU_ARCADE_INPUT = " + JSON.stringify(chosenMode) + ";" +
         "window.EDU_ARCADE_GRADE = " + JSON.stringify(ageSpec.kidGrade) + ";" +
         "window.EDU_OPEN_HUB = " + (isHub ? "true" : "false") + ";" +
+        "window.addEventListener('DOMContentLoaded',function(){if(typeof window.THREE==='undefined'){try{window.parent.postMessage({type:'luna_offline_no_three'},'*');}catch(_e){}}});" +
         "<" + "/script>";
       const htmlSrc = String(window.EMBEDDED_LEARNING_3D_HTML || "");
       learningFrame.srcdoc = htmlSrc.replace("</head>", boot + "</head>");
@@ -131099,6 +131353,25 @@ window.NintendoGames = {
     if (!d || typeof d.type !== "string" || !gbState.open) return;
     if (d.type === "luna_booth_ready") {
       if (gbState.shelf === "learning") gbState.learningFrameReady = true;
+    } else if (d.type === "luna_offline_no_three") {
+      if (gbState.shelf === "learning") {
+        const offlineRetro = findFirstAllowedGame("retro");
+        if (offlineRetro) {
+          gbState.shelf = "retro";
+          launchSelectedGame(offlineRetro.id);
+          setActiveHud(offlineRetro.title + " • Offline Arcade (3D needs Wi-Fi first time)");
+        } else if (learningWrap && stageEl) {
+          learningWrap.classList.add("hidden");
+          stageEl.classList.remove("hidden");
+          stageEl.innerHTML =
+            '<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:24px;text-align:center;color:#fef3c7;font-family:Nunito,system-ui,sans-serif;">' +
+              '<div style="max-width:380px;background:rgba(15,35,24,0.92);border:2px solid rgba(251,191,36,0.55);border-radius:20px;padding:22px 18px;">' +
+                '<div style="font-size:1.15rem;font-weight:800;margin-bottom:8px;">3D Learning Needs Wi-Fi First Time</div>' +
+                '<div style="font-size:0.92rem;opacity:0.92;line-height:1.45;">Connect to Wi-Fi once so your 3D Learning engine caches for offline play!</div>' +
+              '</div>' +
+            '</div>';
+        }
+      }
     } else if (d.type === "luna_award_tickets") {
       addTicketsFromGame(d.tickets || 10);
     } else if (d.type === "luna_close_modal") {
@@ -131244,16 +131517,6 @@ window.NintendoGames = {
   window.addEventListener("kidsDesk:parentUpdated", syncGameBoxAdminAndParentAccess);
   window.addEventListener("kidsDesk:authUpdated", syncGameBoxAdminAndParentAccess);
 
-
-  const gbOptionsToggleBtn = document.getElementById("gbOptionsToggleBtn");
-  const gbOptionsPopover = document.getElementById("gbOptionsPopover");
-  const gbLearningOnlyOpts = document.getElementById("gbLearningOnlyOptions");
-  const gbLearnQuickBar = document.getElementById("gbLearningQuickBar");
-  const gbLearnTouchBtn = document.getElementById("gbLearnTouchBtn");
-  const gbLearnVoiceBtn = document.getElementById("gbLearnVoiceBtn");
-  const gbLearnRepeatBtn = document.getElementById("gbLearnRepeatBtn");
-  const gbLearnGradeSelect = document.getElementById("gbLearnGradeSelect");
-  const gbLearnCatSelect = document.getElementById("gbLearnCatSelect");
 
   function sendLearningFrameCmd(cmd, val) {
     if (learningFrame && learningFrame.contentWindow) {
@@ -131635,7 +131898,7 @@ window.NintendoGames = {
       var activeGrade = getActiveNameTagGradeStr();
       var isLocked = Boolean(window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.lockGradeLevel);
       var targetFile = cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html";
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=116";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=123";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.src = targetSrc;
         frame.setAttribute("data-active-src", targetSrc);
@@ -131795,7 +132058,7 @@ window.NintendoGames = {
         var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
                          window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
         if (isLiveHttp) {
-          frame.src = "meet-josh.html?embed=1&v=116";
+          frame.src = "meet-josh.html?embed=1&v=123";
           frame.setAttribute("data-loaded", "1");
         } else {
           var htmlDoc = await ensureMeetJoshDecodedHtml();
@@ -131803,7 +132066,7 @@ window.NintendoGames = {
             frame.srcdoc = htmlDoc;
             frame.setAttribute("data-loaded", "1");
           } else {
-            frame.src = "meet-josh.html?embed=1&v=116";
+            frame.src = "meet-josh.html?embed=1&v=123";
             frame.setAttribute("data-loaded", "1");
           }
         }
@@ -132298,7 +132561,7 @@ window.NintendoGames = {
             pendingMsg = null;
           }
         });
-        frame.src = "orbie-calculator.html?inpanel=1&mode=" + cleanMode + "&only=" + cleanMode + "&voice=" + encodeURIComponent(activeVid) + "&v=116";
+        frame.src = "orbie-calculator.html?inpanel=1&mode=" + cleanMode + "&only=" + cleanMode + "&voice=" + encodeURIComponent(activeVid) + "&v=123";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -132382,21 +132645,7 @@ window.NintendoGames = {
       window.kidsDesk.studios.speller = function () { openSpellerOrCalc("speller", null); };
     }
 
-    // Quietly pre-mount iframe in idle time so first tap on Calculator or Letter Blocks opens in 0ms!
-    setTimeout(function idlePreloadSpellerCalcFrame() {
-      try {
-        var modal = document.getElementById("orbieSpellerCalcModal");
-        var frame = document.getElementById("orbieSpellerCalcFrame");
-        if (!modal || !frame || frame.getAttribute("data-loaded")) return;
-        if (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.drag && window.kidsDesk.state.drag.active) {
-          setTimeout(idlePreloadSpellerCalcFrame, 3000);
-          return;
-        }
-        var activeVid = getDeskUniversalVoiceId();
-        frame.src = "orbie-calculator.html?inpanel=1&mode=calc&only=calc&voice=" + encodeURIComponent(activeVid) + "&v=116";
-        frame.setAttribute("data-loaded", "1");
-      } catch (_e) {}
-    }, 5500);
+    // On-demand load only: do not auto-boot background calculator iframe until Calculator or Speller is tapped.
   })();
   </script>
 

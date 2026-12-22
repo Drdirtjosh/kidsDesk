@@ -241,6 +241,15 @@ function isServerDirtyToken(rawToken) {
   return false;
 }
 
+function safeCompanionOrbName(raw) {
+  const s = String(raw || "Orbie").trim().slice(0, 24) || "Orbie";
+  return hasServerKidSafeViolation(s) ? "Orbie" : s;
+}
+function safeChildDisplayName(raw, fallback = "Explorer") {
+  const s = String(raw || fallback).trim().slice(0, 28) || fallback;
+  return hasServerKidSafeViolation(s) ? fallback : s;
+}
+
 function hasServerKidSafeViolation(text) {
   if (!text || typeof text !== "string") return false;
   const baseText = text
@@ -666,12 +675,30 @@ async function handleKidsRedeemGift(request, env) {
 
   const email = await resolveVerifiedEmail(request, body, env);
   if (email) {
+    const db = await ensureD1Schema(env);
+    if (db) {
+      const d1Row = await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(email).first().catch(() => null);
+      if (d1Row) {
+        const d1Prof = d1Row.profile_json ? JSON.parse(d1Row.profile_json) : {};
+        applyKidsDeskGiftOrBundleToProfile(d1Prof, pass.bookId, 1);
+        if (Number(pass.creditsGranted || 0) > 0) {
+          const nextCr = Number(d1Prof.voiceCredits != null ? d1Prof.voiceCredits : (d1Prof.minutesBalance || 0)) + Number(pass.creditsGranted);
+          d1Prof.voiceCredits = nextCr;
+          d1Prof.minutesBalance = nextCr;
+          d1Prof.hasAdminMinutes = true;
+        }
+        await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+          .bind(JSON.stringify(d1Prof), Date.now(), email).run().catch(() => {});
+      }
+    }
     const uRec = await kv.get(`user:${email}`, "json").catch(() => null);
     if (uRec) {
       uRec.profile = uRec.profile || {};
       applyKidsDeskGiftOrBundleToProfile(uRec.profile, pass.bookId, 1);
       if (Number(pass.creditsGranted || 0) > 0) {
-        uRec.profile.minutesBalance = Number(uRec.profile.minutesBalance || 0) + Number(pass.creditsGranted);
+        const nextKvCr = Number(uRec.profile.minutesBalance != null ? uRec.profile.minutesBalance : (uRec.profile.voiceCredits || 0)) + Number(pass.creditsGranted);
+        uRec.profile.minutesBalance = nextKvCr;
+        uRec.profile.voiceCredits = nextKvCr;
         uRec.profile.hasAdminMinutes = true;
       }
       uRec.updatedAt = Date.now();
@@ -1269,6 +1296,50 @@ async function handleAuthorizeSpend(request, env) {
       }
     }
 
+    // Guest pass holder verification: consume 1 verified Square guest_order: or guest_gift: ticket from EdgeKV!
+    const rawClaimTicket = String(body.claimTicket || "").trim();
+    if (!serverPassDeducted && rawClaimTicket) {
+      if (rawClaimTicket.startsWith("go_")) {
+        const gOrd = await kv.get(`guest_order:${rawClaimTicket}`, "json").catch(() => null);
+        if (gOrd && Array.isArray(gOrd.items)) {
+          const idxT2 = gOrd.items.findIndex(it => it && it.id === "kids-twin-coloring-pass" && Number(it.qty || 0) > 0);
+          const idxT1 = gOrd.items.findIndex(it => it && it.id === "kids-book-pass" && Number(it.qty || 0) > 0);
+          const pickIdx = (tier === "tier2_699") ? idxT2 : (idxT1 !== -1 ? idxT1 : idxT2);
+          if (pickIdx !== -1) {
+            deductedPassTier = gOrd.items[pickIdx].id === "kids-twin-coloring-pass" ? "tier2_699" : "tier1_499";
+            gOrd.items[pickIdx].qty = Math.max(0, Number(gOrd.items[pickIdx].qty || 1) - 1);
+            await kv.put(`guest_order:${rawClaimTicket}`, JSON.stringify(gOrd), { expirationTtl: 60 * 60 * 24 * 90 });
+            serverPassDeducted = true;
+          }
+        }
+      } else if (rawClaimTicket.startsWith("gt_")) {
+        const gGift = await kv.get(`guest_gift:${rawClaimTicket}`, "json").catch(() => null);
+        if (gGift && !gGift.consumedForBook) {
+          const gBid = String(gGift.bookId || "").trim();
+          const grantsT2 = gBid === "kids-twin-coloring-pass";
+          const grantsT1 = gBid === "kids-book-pass" || gBid === "family-creator-bundle";
+          if ((tier === "tier2_699" && grantsT2) || (tier !== "tier2_699" && (grantsT1 || grantsT2))) {
+            deductedPassTier = grantsT2 ? "tier2_699" : "tier1_499";
+            const remPasses = gBid === "family-creator-bundle" ? Math.max(0, Number(gGift.remainingPasses != null ? gGift.remainingPasses : 3) - 1) : 0;
+            gGift.remainingPasses = remPasses;
+            if (remPasses <= 0) gGift.consumedForBook = true;
+            await kv.put(`guest_gift:${rawClaimTicket}`, JSON.stringify(gGift), { expirationTtl: 60 * 60 * 24 * 90 });
+            serverPassDeducted = true;
+          }
+        }
+      }
+    }
+
+    if (!serverPassDeducted) {
+      return jsonResponse({
+        ok: false,
+        needsPass: true,
+        error: tier === "tier2_699"
+          ? "No Full-Color + Coloring Book Pass available — please buy a Book Pass, redeem a Gift Pass, or sign in."
+          : "No Prepaid Book Pass available — please buy a Book Pass, redeem a Gift Pass, or sign in."
+      }, 402);
+    }
+
     if (serverPassDeducted && !deductedPassTier) {
       deductedPassTier = (tier === "tier2_699") ? "tier2_699" : ((typeof nextPassesT1 === "number") ? "tier1_499" : "tier2_699");
     }
@@ -1805,7 +1876,7 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
     ].filter((u) => !originHost || u.indexOf(originHost) === -1);
     for (let ui = 0; ui < upstreams.length; ui++) {
       const uCtrl = new AbortController();
-      const uTid = setTimeout(() => uCtrl.abort(), 14500);
+      const uTid = setTimeout(() => uCtrl.abort(), 5500);
       try {
         const uResp = await fetch(upstreams[ui], {
           method: "POST",
@@ -2211,8 +2282,8 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
   }
   const isFast = Boolean(fastVoiceOpts && fastVoiceOpts.fast);
   const textModels = isFast
-    ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
-    : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+    ? ["gemini-2.5-flash-lite", "gemini-2.5-flash"]
+    : ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
   const customSafety = (fastVoiceOpts && Array.isArray(fastVoiceOpts.safetySettings)) ? fastVoiceOpts.safetySettings : null;
   const gemTimeoutMs = (fastVoiceOpts && Number(fastVoiceOpts.timeoutMs) > 0)
@@ -2428,12 +2499,7 @@ async function callGeminiMultimodalImage(env, promptText, referenceImages = [], 
 
     // Full active December 2026 Gemini Image roster — NEVER break early on a single retired/rate-limited model!
     const imageModels = [
-      "gemini-3.1-flash-image",
-      "gemini-nano-banana-2.1",
-      "gemini-2.5-flash-image",
-      "gemini-3.1-flash-image-preview",
-      "gemini-3-pro-image",
-      "gemini-3.1-flash-lite-image"
+      "gemini-2.5-flash-image"
     ];
     const gateways = getOrderedGoogleGateways(apiKey);
     const deadGateways = new Set();
@@ -2617,8 +2683,8 @@ async function handleFindCatalogStory(request, env) {
   const allowedIds = new Set(pool.map(s => s.id));
 
   const compactCatalog = pool.map(s => `${s.id} | ${s.title} | ${s.whyLesson}`).join("\n");
-  const kidName = String(body.kidName || "friend").slice(0, 20);
-  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const kidName = safeChildDisplayName(body.kidName, "friend");
+  const orbName = safeCompanionOrbName(body.orbName);
   const userQuery = String(body.query || "").slice(0, 280);
 
   const sys =
@@ -2891,6 +2957,10 @@ async function handleGenerateHeroAnchor(request, env) {
   }
 
   const dna = Object.assign({}, body.characterDNA || {});
+  const rawAnchorHeroNm = String(body.heroName || dna.heroName || "").trim().slice(0, 40);
+  if (rawAnchorHeroNm && hasServerKidSafeViolation(rawAnchorHeroNm)) {
+    return jsonResponse({ ok: false, error: "Let's choose a friendly, kid-safe character name!" }, 400);
+  }
   const characterPrompt = String(body.characterPrompt || dna.customCharacterPrompt || "").replace(/\s+/g, " ").trim().slice(0, 600);
   if (characterPrompt && hasServerKidSafeViolation(characterPrompt)) {
     return jsonResponse({ ok: false, error: "Let's use friendly, kid-safe storybook words in your character prompt!" }, 400);
@@ -3727,6 +3797,9 @@ async function persistCompletedPaidBookAndReceipt(db, kv, jobId, stateObj, finis
       result_json: bookJson,
       updated_at: ts
     }), { expirationTtl: 86400 }).catch(() => {});
+    if (stateObj && stateObj.spendPassJti) {
+      await kv.put(`kd_sp_completed:${stateObj.spendPassJti}`, "1", { expirationTtl: 86400 * 7 }).catch(() => {});
+    }
   }
 }
 
@@ -3884,12 +3957,20 @@ async function handlePaidBookJob(request, env, ctx) {
       return jsonResponse({ ok: false, error: "Invalid unitIdx" }, 400);
     }
     if (!acc.isCreator && verifiedBookClaims) {
+      const lockedJobForUnit = await kv.get(`kd_sp_job:${verifiedBookClaims.jti}`).catch(() => null);
+      if (lockedJobForUnit && lockedJobForUnit !== uJobId) {
+        return jsonResponse({ ok: false, error: "This Book Pass was already used for another book — unlock a new Book Pass for your next story." }, 402);
+      }
+      if (!lockedJobForUnit) {
+        await kv.put(`kd_sp_job:${verifiedBookClaims.jti}`, uJobId, { expirationTtl: 86400 * 7 });
+      }
       if (verifiedBookClaims.tier !== "tier2_699" && planObj.includeColoring) {
         planObj.includeColoring = false;
       }
       const unitCapKey = `kd_sp_units:${verifiedBookClaims.jti}`;
       const paintedSoFar = Number((await kv.get(unitCapKey)) || "0");
-      if (paintedSoFar >= 24) {
+      const maxUnitsForBook = Math.min(24, Math.max(5, planObj.sceneCards.length * 2));
+      if (paintedSoFar >= maxUnitsForBook) {
         return jsonResponse({ ok: false, error: "Maximum illustrations reached for this book pass." }, 429);
       }
       await kv.put(unitCapKey, String(paintedSoFar + 1), { expirationTtl: 86400 * 2 });
@@ -3900,6 +3981,9 @@ async function handlePaidBookJob(request, env, ctx) {
     }
     try {
       const paintedItem = await paintSingleWaveItem(env, uJobId, uIdx, planObj);
+      if (!acc.isCreator && verifiedBookClaims && uIdx >= planObj.sceneCards.length - 1) {
+        await kv.put(`kd_sp_completed:${verifiedBookClaims.jti}`, "1", { expirationTtl: 86400 * 7 }).catch(() => {});
+      }
       return jsonResponse({
         ok: true,
         jobId: uJobId,
@@ -3946,11 +4030,19 @@ async function handlePaidBookJob(request, env, ctx) {
   }
 
   const jobId = String(body.jobId || ("bjob_" + Date.now().toString(36))).slice(0, 48);
+  if (!acc.isCreator && verifiedBookClaims) {
+    const alreadyFinishedBook = await kv.get(`kd_sp_completed:${verifiedBookClaims.jti}`).catch(() => null);
+    const lockedJobId = await kv.get(`kd_sp_job:${verifiedBookClaims.jti}`).catch(() => null);
+    if (alreadyFinishedBook || (lockedJobId && lockedJobId !== jobId)) {
+      return jsonResponse({ ok: false, error: "This Book Pass was already used to create a book — please unlock a fresh Book Pass for your next story!" }, 402);
+    }
+    await kv.put(`kd_sp_job:${verifiedBookClaims.jti}`, jobId, { expirationTtl: 86400 * 7 });
+  }
   const ownerEmail = cap.email || "guest";
   const heroName = String(body.heroName || "Leo").slice(0, 24);
   const friendName = String(body.friendName || "").slice(0, 40);
   const customStoryPrompt = String(body.customStoryPrompt || "").replace(/\s+/g, " ").trim().slice(0, 1000);
-  const combinedBookInputs = [heroName, friendName, body.storySetting, body.storyCompanion, body.storyAbout, body.storyIdea, customStoryPrompt].map(x => String(x || "")).join(" ");
+  const combinedBookInputs = [heroName, friendName, body.orbName, body.storySetting, body.storyCompanion, body.storyProp, body.storyVibe, body.storyAbout, body.storyIdea, customStoryPrompt].map(x => String(x || "")).join(" ");
   if (hasServerKidSafeViolation(combinedBookInputs)) {
     return jsonResponse({ ok: false, error: "Let's keep all character names and story ideas friendly and kid-safe!" }, 400);
   }
@@ -4080,6 +4172,7 @@ async function handlePaidBookJob(request, env, ctx) {
     const waveState = {
       __waveState: true,
       ownerEmail,
+      spendPassJti: (verifiedBookClaims && verifiedBookClaims.jti) ? String(verifiedBookClaims.jti) : "",
       paymentMethod: String((body.approvalMeta && body.approvalMeta.method) || "approved"),
       artStyle,
       heroName,
@@ -6144,42 +6237,58 @@ async function handleCheckoutVerifySquare(request, env) {
     await bumpKidsDeskHqMetrics(env, { revenue: Number(record.totalUsd || 0) });
   } catch (_) {}
 
-  // Glitch 1 Fix: Persist verified Square purchase straight onto user:<email> in WITHYOU_KV so cloud sync never overwrites it!
+  // Persist verified Square purchase onto BOTH D1 (kidsdesk_accounts) AND KV (user:<email>) so multi-device sync never drops a paid pass!
+  const applySquareRecordToProfile = (profObj) => {
+    const pBooks = new Set(Array.isArray(profObj.purchasedBooks) ? profObj.purchasedBooks : []);
+    const kde = (profObj.kidsDeskEntitlements && typeof profObj.kidsDeskEntitlements === "object")
+      ? profObj.kidsDeskEntitlements
+      : { freeLinearPicks: [], freeDrDirtPicks: [], unlockedLinearIds: [], unlockedDrDirtIds: [] };
+    if (record.itemType === "anthology_story" && record.itemId) {
+      kde.unlockedLinearIds = Array.from(new Set([...(kde.unlockedLinearIds || []), record.itemId]));
+    } else if (record.itemType === "dr_dirt_book" && record.itemId) {
+      pBooks.add(record.itemId);
+      kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), record.itemId]));
+    } else if (record.itemType === "lesson_pack" && record.itemId) {
+      const pidClean = String(record.itemId).trim().toLowerCase();
+      pBooks.add("kd-pack-" + pidClean);
+      profObj.unlockedKidsPacks = Array.from(new Set([...(profObj.unlockedKidsPacks || []), pidClean]));
+    } else if (record.itemType === "parent_uploader" || record.itemId === "kd-parent-book-uploader") {
+      pBooks.add("kd-parent-book-uploader");
+      profObj.kidsParentUploaderUnlocked = true;
+    } else if (record.itemId === "tier2_699") {
+      pBooks.add("kids-twin-coloring-pass");
+      profObj.kidsTwinColoringPasses = Number(profObj.kidsTwinColoringPasses || 0) + 1;
+      kde.prepaidBookPassesT2 = profObj.kidsTwinColoringPasses;
+      profObj.bonusKidsImageCredits = Number(profObj.bonusKidsImageCredits || 0) + 24;
+      profObj.kidsParentUploaderUnlocked = true;
+    } else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") {
+      pBooks.add("kids-book-pass");
+      profObj.kidsBookPasses = Number(profObj.kidsBookPasses || 0) + 1;
+      kde.prepaidBookPassesT1 = profObj.kidsBookPasses;
+      profObj.bonusKidsImageCredits = Number(profObj.bonusKidsImageCredits || 0) + 12;
+      profObj.kidsParentUploaderUnlocked = true;
+    }
+    profObj.purchasedBooks = Array.from(pBooks);
+    profObj.kidsDeskEntitlements = kde;
+  };
   try {
     const buyerEmail = String(record.email || (await resolveVerifiedEmail(request, body, env)) || "").trim().toLowerCase();
-    if (buyerEmail) {
+    if (buyerEmail && buyerEmail !== "guest") {
+      const dbAcc = await ensureD1Schema(env);
+      if (dbAcc) {
+        const d1Row = await dbAcc.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(buyerEmail).first().catch(() => null);
+        if (d1Row) {
+          const d1Prof = d1Row.profile_json ? JSON.parse(d1Row.profile_json) : {};
+          applySquareRecordToProfile(d1Prof);
+          await dbAcc.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+            .bind(JSON.stringify(d1Prof), Date.now(), buyerEmail).run().catch(() => {});
+          record._appliedToAccount = true;
+        }
+      }
       const uRec = await getEdgeKV(env).get(`user:${buyerEmail}`, "json").catch(() => null);
       if (uRec) {
         uRec.profile = uRec.profile || {};
-        const pBooks = new Set(Array.isArray(uRec.profile.purchasedBooks) ? uRec.profile.purchasedBooks : []);
-        const kde = (uRec.profile.kidsDeskEntitlements && typeof uRec.profile.kidsDeskEntitlements === "object")
-          ? uRec.profile.kidsDeskEntitlements
-          : { freeLinearPicks: [], freeDrDirtPicks: [], unlockedLinearIds: [], unlockedDrDirtIds: [] };
-        if (record.itemType === "anthology_story" && record.itemId) {
-          kde.unlockedLinearIds = Array.from(new Set([...(kde.unlockedLinearIds || []), record.itemId]));
-        } else if (record.itemType === "dr_dirt_book" && record.itemId) {
-          pBooks.add(record.itemId);
-          kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), record.itemId]));
-        } else if (record.itemType === "lesson_pack" && record.itemId) {
-          const pidClean = String(record.itemId).trim().toLowerCase();
-          pBooks.add("kd-pack-" + pidClean);
-          uRec.profile.unlockedKidsPacks = Array.from(new Set([...(uRec.profile.unlockedKidsPacks || []), pidClean]));
-        } else if (record.itemType === "parent_uploader" || record.itemId === "kd-parent-book-uploader") {
-          pBooks.add("kd-parent-book-uploader");
-          uRec.profile.kidsParentUploaderUnlocked = true;
-        } else if (record.itemId === "tier2_699") {
-          pBooks.add("kids-twin-coloring-pass");
-          uRec.profile.kidsTwinColoringPasses = Number(uRec.profile.kidsTwinColoringPasses || 0) + 1;
-          uRec.profile.bonusKidsImageCredits = Number(uRec.profile.bonusKidsImageCredits || 0) + 24;
-          uRec.profile.kidsParentUploaderUnlocked = true;
-        } else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") {
-          pBooks.add("kids-book-pass");
-          uRec.profile.kidsBookPasses = Number(uRec.profile.kidsBookPasses || 0) + 1;
-          uRec.profile.bonusKidsImageCredits = Number(uRec.profile.bonusKidsImageCredits || 0) + 12;
-          uRec.profile.kidsParentUploaderUnlocked = true;
-        }
-        uRec.profile.purchasedBooks = Array.from(pBooks);
-        uRec.profile.kidsDeskEntitlements = kde;
+        applySquareRecordToProfile(uRec.profile);
         uRec.updatedAt = Date.now();
         await getEdgeKV(env).put(`user:${buyerEmail}`, JSON.stringify(uRec));
         record._appliedToAccount = true;
@@ -6236,6 +6345,21 @@ async function handleCheckoutVerifySquare(request, env) {
           // Deduct the 1 pass just credited above so this book session uses the newly bought pass while keeping any prior banked passes untouched!
           const bEm = String(record.email || "").trim().toLowerCase();
           if (bEm && bEm !== "guest") {
+            if (db) {
+              const dRow = await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(bEm).first().catch(() => null);
+              if (dRow) {
+                const dProf = dRow.profile_json ? JSON.parse(dRow.profile_json) : {};
+                if (effTier === "tier2_699" && Number(dProf.kidsTwinColoringPasses || 0) > 0) {
+                  dProf.kidsTwinColoringPasses = Number(dProf.kidsTwinColoringPasses) - 1;
+                  if (dProf.kidsDeskEntitlements) dProf.kidsDeskEntitlements.prepaidBookPassesT2 = dProf.kidsTwinColoringPasses;
+                } else if (Number(dProf.kidsBookPasses || 0) > 0) {
+                  dProf.kidsBookPasses = Number(dProf.kidsBookPasses) - 1;
+                  if (dProf.kidsDeskEntitlements) dProf.kidsDeskEntitlements.prepaidBookPassesT1 = dProf.kidsBookPasses;
+                }
+                await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+                  .bind(JSON.stringify(dProf), Date.now(), bEm).run().catch(() => {});
+              }
+            }
             const uRec = await kv.get(`user:${bEm}`, "json").catch(() => null);
             if (uRec && uRec.profile) {
               if (effTier === "tier2_699" && Number(uRec.profile.kidsTwinColoringPasses || 0) > 0) {
@@ -6299,7 +6423,7 @@ async function handleFreeStoryScript(request, env) {
   const k2 = /^friend$/i.test(rawK2) ? "" : rawK2;
   const skRaw = String(body.sidekickName || "").slice(0, 22).trim();
   const skCustomRaw = String(body.sidekickCustomName || "").slice(0, 22).trim();
-  if (hasServerKidSafeViolation(`${k1} ${k2} ${skRaw} ${skCustomRaw} ${body.worldName || ""}`)) {
+  if (hasServerKidSafeViolation(`${k1} ${k2} ${skRaw} ${skCustomRaw} ${body.orbName || ""} ${body.worldName || ""}`)) {
     return jsonResponse({ ok: false, error: "Let's keep character names friendly and kid-safe!" }, 400);
   }
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
@@ -6653,8 +6777,8 @@ const KNOWN_VAULT_KEYWORDS = /\b(boy|girl|kid|friend|puppy|dog|cat|kitty|bunny|r
 async function handleOptionCTurn(request, env) {
   const body = await request.json().catch(() => ({}));
   const ownerEmail = await resolveVerifiedEmail(request, body, env);
-  const kidName = String(body.kidName || "Explorer").slice(0, 30);
-  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const kidName = safeChildDisplayName(body.kidName, "Explorer");
+  const orbName = safeCompanionOrbName(body.orbName);
 
   const rawIdea = String(body.lastAnswer || (body.answers && body.answers.whoAndGear) || "").trim();
   if (rawIdea.length >= 6 && !KNOWN_VAULT_KEYWORDS.test(rawIdea)) {
@@ -7078,7 +7202,7 @@ async function handleOrbieBrain(request, env) {
   }
 
   const age = String(body.age || "8").slice(0, 4);
-  const orbName = String(body.orbName || body.sidekickName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const orbName = safeCompanionOrbName(body.orbName || body.sidekickName);
   const orbIntro = /^orbie$/i.test(orbName) ? "Orbie (pronounced Orby)" : orbName;
   const histArr = Array.isArray(body.history) ? body.history.slice(-3) : [];
   const histNote = (depth > 1 && histArr.length)
@@ -8835,7 +8959,7 @@ async function handleCheckComprehension(request, env) {
     });
   }
 
-  const orbName = String(body.orbName || body.companionName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const orbName = safeCompanionOrbName(body.orbName || body.companionName);
   const cleanTitle = bookTitle.replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim() || "the story";
   const choicesCtx = Array.isArray(body.choices) ? body.choices.slice(0, 5).map((c) => String(c || "").slice(0, 90)) : [];
   const rightChoiceTxt = String(body.correctChoiceText || "").slice(0, 120);
@@ -8915,7 +9039,7 @@ async function handleBookQa(request, env) {
   const body = await request.json().catch(() => ({}));
   const cap = await checkAndIncrementRateCap(env, request, body, "book_qa", 60, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
-  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const orbName = safeCompanionOrbName(body.orbName);
   const j = await callGeminiJson(
     env,
     `You are ${orbName} reading "${String(body.bookTitle || "a story")}" with ${String(body.kidName || "friend")} (age ${String(body.age || "8")}). Answer their spontaneous question about the story in 1-2 short, warm spoken sentences (zero markdown). Return JSON: { "answer": "..." }`,
@@ -8929,7 +9053,7 @@ async function handlePackEval(request, env) {
   const body = await request.json().catch(() => ({}));
   const cap = await checkAndIncrementRateCap(env, request, body, "pack_eval", 100, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
-  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const orbName = safeCompanionOrbName(body.orbName);
   const j = await callGeminiJson(
     env,
     `You are ${orbName} tutoring a child out loud in 1-2 short natural sentences (under 30 words, zero markdown, never say 'Spot on!'). If the child asks a spontaneous curiosity question (Why/How/What is...), set isFollowUp=true, correct=false, and answer their question warmly in fluidEcho. Otherwise if wrong on attempt 1, NEVER say 'Almost', 'So close', or 'Close one' unless their answer is genuinely off by 1 or partially right—give an honest, warm Socratic clue without spoiling the answer; if correct, affirm warmly. Return JSON: { "correct": boolean, "isFollowUp": boolean, "fluidEcho": "..." }`,
@@ -9057,10 +9181,17 @@ async function mjSaveList(env, key, list) {
   return false;
 }
 
-function mjCheckCreatorPin(request, env) {
-  const expected = String((env && env.CREATOR_PIN) || "1234").trim();
+async function mjCheckCreatorPin(request, env) {
+  const expected = String((env && env.CREATOR_PIN) || "").trim();
   const provided = String(request.headers.get("X-Creator-Pin") || "").trim();
-  return Boolean(provided && provided === expected);
+  if (expected && expected !== "1234" && provided && provided === expected) {
+    return true;
+  }
+  const acc = await resolveVerifiedAccount(request, {}, env);
+  if (acc && acc.isRawAdmin && isMasterCreatorEmail(acc.email)) {
+    return true;
+  }
+  return false;
 }
 
 
@@ -9382,13 +9513,13 @@ export default {
       } catch (_e) { return jsonResponse({ ok: false, error: "Could not save idea." }, 500); }
     }
     if (url.pathname === "/api/creator-inbox" && request.method === "GET") {
-      if (!mjCheckCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      if (!(await mjCheckCreatorPin(request, env))) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
       const requests = await mjLoadList(env, MJ_REQ_KEY);
       const ideas = await mjLoadList(env, MJ_IDEA_KEY);
       return jsonResponse({ ok: true, kvConnected: Boolean(getKV(env)), requests, ideas });
     }
     if (url.pathname === "/api/creator-wipe-photos" && request.method === "POST") {
-      if (!mjCheckCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      if (!(await mjCheckCreatorPin(request, env))) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
       try {
         const body = await request.json();
         const targetId = String(body.id || "");
@@ -9400,7 +9531,7 @@ export default {
       } catch (_e) { return jsonResponse({ ok: false }, 500); }
     }
     if (url.pathname === "/api/creator-status" && request.method === "POST") {
-      if (!mjCheckCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      if (!(await mjCheckCreatorPin(request, env))) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
       try {
         const body = await request.json();
         const targetId = String(body.id || "");
@@ -9417,7 +9548,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v120",
+        version: "v123",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -9611,7 +9742,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v120-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v123-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -9757,8 +9888,8 @@ async function handleOrbieSketchStrokes(request, env) {
 
 async function handleStoryCoauthorTurn(request, env) {
   const body = await request.json().catch(() => ({}));
-  const kidName = String(body.kidName || "Explorer").trim().slice(0, 26) || "Explorer";
-  const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const kidName = safeChildDisplayName(body.kidName, "Explorer");
+  const orbName = safeCompanionOrbName(body.orbName);
   const styleSpec = resolveIllustrationStyleSpec(body.artStyle);
   const slotKind = String(body.slotKind || "story_twist").slice(0, 32);
   let rawIdea = String(body.kidIdea || "").replace(/\s+/g, " ").trim().slice(0, 160);

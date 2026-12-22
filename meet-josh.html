@@ -1669,11 +1669,37 @@
         return true;
       }
 
+      function getStoredCreatorBearerToken() {
+        const keys = ["withYou_kidsDesk_auth_v1", "kidsdesk_withyou_auth_v1", "withyou_public_v14"];
+        const stores = [window.localStorage];
+        try {
+          if (window.parent && window.parent !== window && window.parent.localStorage) {
+            stores.push(window.parent.localStorage);
+          }
+        } catch (_pe) {}
+        for (let s = 0; s < stores.length; s++) {
+          const st = stores[s];
+          if (!st) continue;
+          for (let i = 0; i < keys.length; i++) {
+            try {
+              const raw = st.getItem(keys[i]);
+              if (!raw) continue;
+              const parsed = JSON.parse(raw);
+              const tok = String((parsed && (parsed.token || (parsed.auth && parsed.auth.token))) || "").trim();
+              if (tok) return tok;
+            } catch (_je) {}
+          }
+        }
+        return "";
+      }
+
       async function callWorkerApi(endpoint, method, payload, pinHeader) {
         if (!isLiveWorkerOrigin()) return null;
         try {
           const url = ["", "api", endpoint].join("/");
           const headers = { "Content-Type": "application/json" };
+          const bearerTok = getStoredCreatorBearerToken();
+          if (bearerTok) headers["Authorization"] = "Bearer " + bearerTok;
           if (pinHeader) headers["X-Creator-Pin"] = pinHeader;
           const opts = { method: method || "GET", headers: headers };
           if (payload) opts.body = JSON.stringify(payload);
@@ -2080,10 +2106,22 @@
       const pinModal = document.getElementById("pinModalBackdrop");
       const inboxModal = document.getElementById("inboxModalBackdrop");
 
-      document.getElementById("openCreatorPinBtn").addEventListener("click", function () {
-        if (state.creatorPin) {
+      document.getElementById("openCreatorPinBtn").addEventListener("click", async function () {
+        if (state.creatorPin || state.creatorAuthorized) {
           openAndLoadInbox();
           return;
+        }
+        if (isLiveWorkerOrigin() && getStoredCreatorBearerToken()) {
+          const check = await callWorkerApi("creator-inbox", "GET", null, "");
+          if (check && check.ok) {
+            state.creatorAuthorized = true;
+            state.requests = Array.isArray(check.requests) ? check.requests : [];
+            state.ideas = Array.isArray(check.ideas) ? check.ideas : [];
+            state.kvConnected = Boolean(check.kvConnected);
+            inboxModal.classList.remove("hidden");
+            renderInbox();
+            return;
+          }
         }
         pinModal.classList.remove("hidden");
         setTimeout(function () {
@@ -2115,11 +2153,12 @@
         if (isLiveWorkerOrigin()) {
           const check = await callWorkerApi("creator-inbox", "GET", null, entered);
           if (check && check.status === 401) {
-            showToast("Incorrect Creator PIN.");
+            showToast("Creator access locked. Sign in with your Creator account or enter your private Cloudflare CREATOR_PIN.");
             return;
           }
           if (check && check.ok) {
             state.creatorPin = entered;
+            state.creatorAuthorized = true;
             state.requests = Array.isArray(check.requests) ? check.requests : [];
             state.ideas = Array.isArray(check.ideas) ? check.ideas : [];
             state.kvConnected = Boolean(check.kvConnected);
@@ -2130,13 +2169,7 @@
           }
         }
 
-        if (entered !== "1234") {
-          showToast("Preview PIN is 1234 (set CREATOR_PIN in Cloudflare for your private code).");
-          return;
-        }
-        state.creatorPin = entered;
-        pinModal.classList.add("hidden");
-        openAndLoadInbox();
+        showToast("Creator Inbox requires live Creator sign-in or your private Cloudflare CREATOR_PIN.");
       });
 
       async function openAndLoadInbox() {
