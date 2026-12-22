@@ -1,6 +1,7 @@
 // === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v117-stable";
+const CACHE_NAME = "kidsdesk-pwa-v118-stable";
 const BASE_SHELL_ASSETS = [
+  "/",
   "/index.html",
   "/meet-josh.html",
   "/orbie-calculator.html",

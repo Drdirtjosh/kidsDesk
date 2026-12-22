@@ -3092,20 +3092,136 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
       ].filter(Boolean).join("\n");
 
-  function extractCleanCompanionShortName(rawComp) {
-    const s = String(rawComp || "").trim();
-    if (!s || /^just\s+/i.test(s)) return "";
-    // e.g. "A Friend (Boy — Miles)" -> "Miles", "A Pet Puppy (Biscuit)" -> "Biscuit"
-    const parenDash = s.match(/\((?:[^)]*[—\-:]\s*)([A-Za-z][A-Za-z0-9'\s-]{0,20})\)/);
-    if (parenDash && parenDash[1]) return parenDash[1].trim();
-    const parenSimple = s.match(/\(([A-Za-z][A-Za-z0-9'\s-]{0,18})\)/);
-    if (parenSimple && parenSimple[1] && !/^(boy|girl|kid|dog|cat|pet)$/i.test(parenSimple[1].trim())) {
-      return parenSimple[1].trim();
-    }
-    return s.replace(/^a\s+friend\s*/i, "").replace(/[()]/g, "").trim().slice(0, 22) || "their friend";
+  function isGenericSpeciesOnlyLabel(val) {
+    const norm = String(val || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, " ")
+      .replace(/\b(the|a|an|my|our|little|baby|friendly|fluffy|golden|calico|clever|wise|cute|magic|magical|sparkly|pink|purple|blue|green|red|mini|pet|sidekick|companion|buddy|friend)\b/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!norm) return true;
+    return /^(unicorn|dragon|puppy|dog|hound|poodle|beagle|retriever|kitten|cat|kitty|robot|bot|bunny|rabbit|fox|pony|horse|monkey|turtle|tortoise|owl|bird|t-rex|trex|dino|dinosaur|frog|toad|koala|otter|raccoon|bear|panda|hamster|guinea pig|hedgehog|squirrel|deer|dolphin|seal|penguin|creature|animal|critter)s?$/.test(norm);
   }
 
-  const cleanFriendShort = extractCleanCompanionShortName(storyCompanion);
+  function normalizeUnnamedSpeciesMention(rawSpecies) {
+    let base = String(rawSpecies || "")
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/^(?:magical\s+sidekick|pet\s+sidekick|sidekick|companion)\s*[:\-—]?\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!base) return "the friendly critter";
+    const low = base.toLowerCase().replace(/^(?:the|a|an)\s+/i, "").trim();
+    const map = {
+      "pet dog": "the puppy",
+      "pet puppy / dog": "the puppy",
+      "puppy / dog": "the puppy",
+      "dog": "the dog",
+      "puppy": "the puppy",
+      "golden puppy": "the golden puppy",
+      "pet cat": "the kitten",
+      "pet kitten / cat": "the kitten",
+      "kitten / cat": "the kitten",
+      "cat": "the cat",
+      "kitten": "the kitten",
+      "calico kitten": "the fluffy kitten",
+      "unicorn": "the unicorn",
+      "friendly dragon": "the dragon",
+      "baby dragon": "the baby dragon",
+      "dragon": "the dragon",
+      "dragon, robot or bunny": "the dragon",
+      "friendly robot": "the little robot",
+      "robot": "the little robot",
+      "fluffy bunny": "the fluffy bunny",
+      "bunny": "the bunny",
+      "clever fox": "the clever fox",
+      "red fox": "the little fox",
+      "fox": "the fox"
+    };
+    if (map[low]) return map[low];
+    if (/^the\s+/i.test(base)) return "the " + base.slice(4).toLowerCase();
+    return "the " + low;
+  }
+
+  function resolveCompanionReference(rawComp, sibObj) {
+    if (sibObj && String(sibObj.name || "").trim()) {
+      const sNm = String(sibObj.name).trim();
+      const sRole = sibObj.role === "sister" ? "sister" : "brother";
+      return {
+        hasCompanion: true,
+        hasProperName: true,
+        properName: sNm,
+        speciesMention: `their ${sRole}`,
+        introMention: `${sNm}`,
+        storyMention: sNm,
+        bareSpecies: sRole,
+        dialogueVocative: sNm
+      };
+    }
+    const s = String(rawComp || "").trim();
+    if (!s || /^just\s+/i.test(s)) {
+      return { hasCompanion: false, hasProperName: false, properName: "", speciesMention: "", introMention: "", storyMention: "", bareSpecies: "", dialogueVocative: "" };
+    }
+    let candidateName = "";
+    let outerSpecies = s;
+    const namedMatch = s.match(/\b(?:named|called)\s+([A-Za-z][A-Za-z0-9'\s-]{0,20})/i);
+    const parenNamed = s.match(/\(\s*(?:named\s+|called\s+)?(?:[^)]*[—\-:]\s*)?([A-Za-z][A-Za-z0-9'\s-]{0,20})\s*\)/);
+    if (parenNamed && parenNamed[1]) {
+      candidateName = parenNamed[1].replace(/^(?:named|called)\s+/i, "").trim();
+      outerSpecies = s.replace(/\([^)]*\)/g, "").trim();
+    } else if (namedMatch && namedMatch[1]) {
+      candidateName = namedMatch[1].trim();
+      outerSpecies = s.replace(namedMatch[0], "").trim();
+    }
+    if (candidateName && !isGenericSpeciesOnlyLabel(candidateName)) {
+      const spMention = outerSpecies && !isGenericSpeciesOnlyLabel(outerSpecies)
+        ? ""
+        : (outerSpecies ? normalizeUnnamedSpeciesMention(outerSpecies) : "");
+      return {
+        hasCompanion: true,
+        hasProperName: true,
+        properName: candidateName,
+        speciesMention: spMention,
+        introMention: spMention ? `${candidateName} (${spMention})` : candidateName,
+        storyMention: candidateName,
+        bareSpecies: outerSpecies || "",
+        dialogueVocative: candidateName
+      };
+    }
+    // Check if the whole string is a single custom proper name (not a generic species)
+    if (!/[()]/.test(s) && !/^(?:the|a|an)\s+/i.test(s) && !isGenericSpeciesOnlyLabel(s) && s.split(/\s+/).length <= 2) {
+      return {
+        hasCompanion: true,
+        hasProperName: true,
+        properName: s,
+        speciesMention: "",
+        introMention: s,
+        storyMention: s,
+        bareSpecies: "",
+        dialogueVocative: s
+      };
+    }
+    const unnamedMention = normalizeUnnamedSpeciesMention(parenNamed && parenNamed[1] && isGenericSpeciesOnlyLabel(parenNamed[1]) ? parenNamed[1] : s);
+    const bareSp = unnamedMention.replace(/^the\s+(?:little\s+|baby\s+|fluffy\s+|golden\s+|clever\s+|friendly\s+)?/i, "").trim() || "unicorn";
+    const bareCap = bareSp.charAt(0).toUpperCase() + bareSp.slice(1);
+    return {
+      hasCompanion: true,
+      hasProperName: false,
+      properName: "",
+      speciesMention: unnamedMention,
+      introMention: unnamedMention,
+      storyMention: unnamedMention,
+      bareSpecies: bareCap,
+      dialogueVocative: "buddy"
+    };
+  }
+
+  const compRef = resolveCompanionReference(storyCompanion, customSibling);
+  const cleanFriendShort = compRef.storyMention;
+  const companionAuthorRule = !compRef.hasCompanion
+    ? ""
+    : (compRef.hasProperName
+        ? `Introduce their companion naturally (${compRef.introMention}) and refer to them by their given name "${compRef.properName}" (never include parenthetical form labels in story text or dialogue). `
+        : `CRITICAL SIDEKICK NAMING RULE: Their sidekick (${compRef.storyMention}) has NO given proper name — ALWAYS refer to them in lowercase with "the" (e.g., "${compRef.storyMention}"), and NEVER write capitalized "${compRef.bareSpecies}" without "the" as if "${compRef.bareSpecies}" were their proper name! `);
   let bookTitle = `${heroName}'s ${storySetting} Adventure`;
   let pages = [];
   let rawPanels = [];
@@ -3141,7 +3257,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     const comicAuthorJson = await callGeminiJson(
       env,
       `You are a master children's ${isMangaStyle ? "manga" : "comic book"} writer crafting an original, warm, kid-safe ${panelCount}-panel adventure for ${heroName} (age ${heroAge}). ` +
-      (cleanFriendShort ? `Refer to their companion naturally by name as "${cleanFriendShort}" (never include parenthetical labels in dialogue). ` : "") +
+      companionAuthorRule +
       (storyProp ? `Weave ${heroName}'s signature item (${storyProp}) naturally into the action! ` : "") +
       `Honor EVERY detail of the child's setting, sky mood, companions, gear, and story spark below! ` +
       mangaAuthorNote +
@@ -3170,7 +3286,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     let arcRule = `1. Write exactly 5 rich illustrated story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n`;
     let storyStyleCraftRule = "";
     if (useRhyming) {
-      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${cleanFriendShort ? ", " + cleanFriendShort : ""}) strictly inside the MIDDLE of lines rather than forcing awkward end-rhymes!\n`;
+      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${compRef.hasProperName ? ", " + compRef.properName : ""}) strictly inside the MIDDLE of lines rather than forcing awkward end-rhymes!\n`;
     } else if (styleSpec.id === "anime_storybook") {
       arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki - Introduction): Gentle sensory arrival in the world; Page 2 (Sho - Bond): Deepening friendship and noticing small wonders with ${storyProp || "their gear"}; Page 3 (Ma - Quiet Breathing Page): One calm, atmospheric sensory pause (rain tapping leaves, wind across grass, lantern glow, a quiet moment before discovery—keep Page 3 to 25–42 peaceful sensory words); Page 4 (Ten - Unexpected Discovery/Perspective Shift): A wondrous surprise or realization (relying on contrast and curiosity rather than an angry bad guy); Page 5 (Ketsu - Harmony): Warm reconciliation and comfort.\n`;
       storyStyleCraftRule = `2. NATURAL ENGLISH ANIME STORYBOOK PROSE: Write warm, evocative English prose (2 short paragraphs per page separated by \\n\\n; STRICTLY NO rhyming couplets and STRICTLY ZERO gratuitous/broken Japanese romaji like 'kawaii' or 'senpai').\n`;
@@ -3187,7 +3303,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     const storyAuthorJson = await callGeminiJson(
       env,
       `You are a beloved master children's author writing a 5-spread illustrated book in ${styleSpec.label} style for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
-      (cleanFriendShort ? `Refer to their companion naturally as "${cleanFriendShort}" (never print parenthetical form labels like "Boy —" inside the story text). ` : "") +
+      companionAuthorRule +
       (storyProp ? `Include ${heroName}'s signature pocket item (${storyProp}) meaningfully in the story! ` : "") +
       `Honor 100% of the child's chosen setting, sky atmosphere, companions, gear, and story spark! ` +
       `LITERARY CRAFT RULES:\n` +
@@ -3238,6 +3354,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   }
   if (isComic && !rawPanels.length) {
     const pal = cleanFriendShort || orbName;
+    const vocPal = compRef.hasProperName ? compRef.properName : orbName;
     const place = String(storySetting || "Adventure Bay").replace(/\s*\([^)]*\)/g, "").trim() || "Adventure Bay";
     const plotLow = String(storyAbout || "our wild new invention")
       .replace(/\s*[\u2014\u2013\-]+\s*tone:\s*[A-Za-z0-9,\s'\-]+$/i, "")
@@ -3245,14 +3362,14 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       .replace(/[.!?]+$/, "");
     bookTitle = `${heroName}'s Big ${place} Adventure!`;
     const baseComic = [
-      { speakerRole: "hero", dialogue: `Alright ${pal}, ${place} is the coolest testing spot ever for ${plotLow.toLowerCase()}!`, storyBeat: `${heroName}, ${pal}, and ${orbName} arrive at ${place} carrying colorful parts and tools.` },
-      { speakerRole: cleanFriendShort ? "friend" : "orbie", dialogue: `Check out these spinning gears, ${heroName}—one press of this button and watch it go!`, storyBeat: `${pal} attaches a wacky oversized gadget while ${orbName} hovers excitedly.` },
+      { speakerRole: "hero", dialogue: `Alright ${vocPal}, ${place} is the coolest testing spot ever for ${plotLow.toLowerCase()}!`, storyBeat: `${heroName}, ${pal}, and ${orbName} arrive at ${place} carrying colorful parts and tools.` },
+      { speakerRole: compRef.hasProperName ? "friend" : "orbie", dialogue: `Check out these spinning gears, ${heroName}—one press of this button and watch it go!`, storyBeat: `${pal} helps out excitedly while ${orbName} hovers nearby.` },
       { speakerRole: "orbie", dialogue: `Uh-oh! Heads up team, a giant runaway wave of trouble is heading right this way!`, storyBeat: `A sudden surprise problem appears across ${place} as everyone gasps.` },
       { speakerRole: "hero", dialogue: `Quick, help me aim the main launcher—our silly gizmo might actually stop it!`, storyBeat: `${heroName} and ${pal} work together aiming their colorful contraption.` },
-      { speakerRole: cleanFriendShort ? "friend" : "hero", dialogue: `It's working! The spring-loaded catcher bounced everything right back into place!`, storyBeat: `The wacky invention activates in spectacular slapstick fashion and saves ${place}.` },
+      { speakerRole: compRef.hasProperName ? "friend" : "hero", dialogue: `It's working! The spring-loaded catcher bounced everything right back into place!`, storyBeat: `The wacky invention activates in spectacular slapstick fashion and saves ${place}.` },
       { speakerRole: "hero", dialogue: `Best team ever! Who knew our silliest idea would end up saving the whole day!`, storyBeat: `${heroName}, ${pal}, and ${orbName} celebrate together at ${place} under golden skies.` },
       { speakerRole: "orbie", dialogue: `Everyone at ${place} is cheering—that deserves triple gold stars for teamwork!`, storyBeat: `Bystanders cheer while ${orbName} glows brightly above ${heroName} and ${pal}.` },
-      { speakerRole: "hero", dialogue: `Come on ${pal}, I already have an even funnier blueprint for tomorrow!`, storyBeat: `${heroName} and ${pal} high-five happily with their trusty invention.` }
+      { speakerRole: "hero", dialogue: `Come on ${vocPal}, I already have an even funnier blueprint for tomorrow!`, storyBeat: `${heroName} and ${pal} celebrate happily with their trusty invention.` }
     ];
     rawPanels = baseComic.slice(0, panelCount);
   }
@@ -6181,7 +6298,8 @@ async function handleFreeStoryScript(request, env) {
   const rawK2 = String(body.kid2Name || "").slice(0, 18).trim();
   const k2 = /^friend$/i.test(rawK2) ? "" : rawK2;
   const skRaw = String(body.sidekickName || "").slice(0, 22).trim();
-  if (hasServerKidSafeViolation(`${k1} ${k2} ${skRaw} ${body.worldName || ""}`)) {
+  const skCustomRaw = String(body.sidekickCustomName || "").slice(0, 22).trim();
+  if (hasServerKidSafeViolation(`${k1} ${k2} ${skRaw} ${skCustomRaw} ${body.worldName || ""}`)) {
     return jsonResponse({ ok: false, error: "Let's keep character names friendly and kid-safe!" }, 400);
   }
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
@@ -6210,7 +6328,14 @@ async function handleFreeStoryScript(request, env) {
     "river otter": "the playful otter",
     "skateboard raccoon": "the skater raccoon"
   };
-  const sk = skRaw ? (PET_FRIENDLY_NOUNS[skRaw.toLowerCase()] || `the ${skRaw.toLowerCase()}`) : "";
+  const skSpeciesPhrase = skRaw ? (PET_FRIENDLY_NOUNS[skRaw.toLowerCase()] || `the ${skRaw.toLowerCase()}`) : "";
+  const skHasGivenName = Boolean(
+    skRaw &&
+    skCustomRaw &&
+    !/^(?:the\s+|a\s+|my\s+)?(unicorn|dragon|baby dragon|puppy|golden puppy|dog|kitten|calico kitten|cat|robot|friendly robot|bunny|fluffy bunny|rabbit|fox|red fox|pony|monkey|astronaut monkey|turtle|sea turtle|owl|wise owl|dino|mini t-rex|t-rex|frog|tree frog|koala|otter|river otter|raccoon|skateboard raccoon|sidekick|pet)$/i.test(skCustomRaw) &&
+    skCustomRaw.toLowerCase() !== skRaw.toLowerCase()
+  );
+  const sk = !skRaw ? "" : (skHasGivenName ? `${skCustomRaw} (${skSpeciesPhrase})` : skSpeciesPhrase);
 
   // Kid-friendly landmark descriptions so Gemini uses simple everyday words kids love!
   const WORLD_SCENES_8X8_SERVER = {
@@ -6362,7 +6487,9 @@ async function handleFreeStoryScript(request, env) {
   const kidFriendlyVocabRule =
     `KID-FRIENDLY LANGUAGE RULE (CRITICAL): Use warm, simple, everyday words a child loves hearing out loud. ` +
     `NEVER use stiff adult or architectural words (BANNED words: rotunda, conservatory, biodome, cloister, belfry, astronomical, constellation capsule, iridescent, reverberated, carry-stepping, fluted, hexagonal, basalt, pontoon, alcove). ` +
-    (sk ? `Always refer to the sidekick naturally with "the" (e.g. "${sk}"), NEVER as a bare capitalized species label like "${skRaw} trotted". ` : "");
+    (!skRaw ? "" : (skHasGivenName
+      ? `Introduce the sidekick once as "${skCustomRaw}, ${skSpeciesPhrase}," and refer to them by their given name "${skCustomRaw}". `
+      : `CRITICAL SIDEKICK NAMING RULE: The sidekick has NO proper name — ALWAYS refer to them in lowercase with "the" (e.g. "${skSpeciesPhrase}" or "the ${skRaw.toLowerCase()}"), and NEVER write capitalized "${skRaw}" without "the" as if "${skRaw}" were their name! `));
 
   function dedupeServerScenes(items, targetCount) {
     const homeId = validIds[validIds.length - 1];
@@ -9290,7 +9417,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v117",
+        version: "v118",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -9484,7 +9611,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v117-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v118-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
