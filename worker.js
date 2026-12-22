@@ -2097,258 +2097,427 @@ function parseLooseJsonObject(rawTxt) {
 
 let _geminiBillingCooldownUntil = 0;
 let _lastGeminiTextDiag = { code: "unknown", status: 0, modelId: "", detail: "" };
+let _cachedGoogleGateway = ""; // "aistudio" | "vertex"
+
+
+
+function buildGoogleGenerateContentUrl(gateway, modelId, apiKey) {
+  if (gateway === "vertex") {
+    return `https://aiplatform.googleapis.com/v1beta1/publishers/google/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  }
+  return `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+}
+
+function getOrderedGoogleGateways(apiKey) {
+  if (_cachedGoogleGateway === "vertex") return ["vertex", "aistudio"];
+  if (_cachedGoogleGateway === "aistudio") return ["aistudio", "vertex"];
+  if (String(apiKey || "").startsWith("AQ.")) return ["vertex", "aistudio"];
+  return ["aistudio", "vertex"];
+}
+
+async function fetchWithAbortTimeout(url, init, timeoutMs) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const r = await fetch(url, Object.assign({}, init, { signal: ctrl.signal }));
+    clearTimeout(tid);
+    return r;
+  } catch (_e) {
+    clearTimeout(tid);
+    return null;
+  }
+}
+
+function uint8ToBase64Fast(bytes) {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function normalizeWorkersAiImageOutput(aiOut) {
+  if (!aiOut) return null;
+  if (typeof aiOut === "string" && aiOut.length > 100) {
+    return { base64: aiOut.replace(/^data:[^;]+;base64,/, ""), mimeType: "image/jpeg" };
+  }
+  if (typeof aiOut === "object" && typeof aiOut.image === "string" && aiOut.image.length > 100) {
+    return { base64: aiOut.image.replace(/^data:[^;]+;base64,/, ""), mimeType: "image/jpeg" };
+  }
+  if (aiOut instanceof Uint8Array && aiOut.byteLength > 200) {
+    return { base64: uint8ToBase64Fast(aiOut), mimeType: "image/png" };
+  }
+  if (aiOut instanceof ArrayBuffer && aiOut.byteLength > 200) {
+    return { base64: uint8ToBase64Fast(new Uint8Array(aiOut)), mimeType: "image/png" };
+  }
+  if (typeof ReadableStream !== "undefined" && aiOut instanceof ReadableStream) {
+    const ab = await new Response(aiOut).arrayBuffer().catch(() => null);
+    if (ab && ab.byteLength > 200) {
+      return { base64: uint8ToBase64Fast(new Uint8Array(ab)), mimeType: "image/png" };
+    }
+  }
+  return null;
+}
+
+async function callWorkersAiJsonFallback(env, systemInstruction, userParts, temperature = 0.4) {
+  if (!env || !env.AI || typeof env.AI.run !== "function") return null;
+  const hasInlineImages = Array.isArray(userParts) && userParts.some((p) => p && p.inlineData && p.inlineData.data);
+  if (hasInlineImages) return null;
+  const userText = (Array.isArray(userParts) ? userParts : [])
+    .map((p) => (p && typeof p.text === "string" ? p.text : ""))
+    .filter(Boolean)
+    .join("\n\n")
+    .trim();
+  if (!userText) return null;
+
+  const cfModels = [
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/meta/llama-3.1-8b-instruct-fast"
+  ];
+  for (const cfModel of cfModels) {
+    try {
+      const out = await env.AI.run(cfModel, {
+        messages: [
+          {
+            role: "system",
+            content: String(systemInstruction || "") + "\nCRITICAL: Respond with ONLY a valid JSON object matching the requested fields. Do NOT wrap in markdown explanations."
+          },
+          { role: "user", content: userText }
+        ],
+        temperature: Math.max(0.1, Math.min(0.9, Number(temperature) || 0.4)),
+        max_tokens: 3072
+      });
+      if (out && typeof out === "object" && out.response && typeof out.response === "object") {
+        _lastGeminiTextDiag = { code: "ok_cf_ai", status: 200, modelId: cfModel, detail: "" };
+        return out.response;
+      }
+      const rawTxt = typeof out === "string" ? out : String((out && (out.response || out.result || "")) || "");
+      const parsed = parseLooseJsonObject(rawTxt);
+      if (parsed) {
+        _lastGeminiTextDiag = { code: "ok_cf_ai", status: 200, modelId: cfModel, detail: "" };
+        return parsed;
+      }
+    } catch (_cfErr) {}
+  }
+  return null;
+}
 
 async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null, fastVoiceOpts = null) {
   const apiKey = getGeminiKey(env);
-  if (!apiKey) {
-    _lastGeminiTextDiag = { code: "missing_key", status: 503, modelId: "", detail: "GEMINI_API_KEY is not configured on this Worker." };
-    return null;
-  }
-  if (Date.now() < _geminiBillingCooldownUntil) {
-    _lastGeminiTextDiag = { code: "billing_cooldown", status: 429, modelId: "", detail: "Gemini API key or prepayment credits momentarily paused — try again in a few seconds." };
-    return null;
-  }
   if (await isKidsDeskWalletGuardTripped(env)) {
     _lastGeminiTextDiag = { code: "wallet_guard", status: 429, modelId: "", detail: "Daily Wallet Guard safety spend cap reached — reset or raise cap in HQ." };
     return null;
   }
-  bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
   const isFast = Boolean(fastVoiceOpts && fastVoiceOpts.fast);
-  // Active December 2026 Gemini 3.x models first (gemini-2.5-flash retired Dec 1, 2026!)
   const textModels = isFast
-    ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"]
-    : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite"];
+    ? ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+    : ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
   const customSafety = (fastVoiceOpts && Array.isArray(fastVoiceOpts.safetySettings)) ? fastVoiceOpts.safetySettings : null;
   const gemTimeoutMs = (fastVoiceOpts && Number(fastVoiceOpts.timeoutMs) > 0)
     ? Number(fastVoiceOpts.timeoutMs)
-    : (isFast ? 5200 : 25000);
+    : (isFast ? 5200 : 9000);
 
-  for (const modelId of textModels) {
-    const is25 = modelId.startsWith("gemini-2.5");
-    const is38 = modelId.startsWith("gemini-3.8") || modelId.startsWith("gemini-3.7") || modelId.startsWith("gemini-3.6");
-    const genCfg = {
-      temperature,
-      maxOutputTokens: (fastVoiceOpts && fastVoiceOpts.maxTokens) ? fastVoiceOpts.maxTokens : 4096,
-      responseMimeType: "application/json"
-    };
-    if (responseSchema) genCfg.responseSchema = responseSchema;
-    // Gemini 3 deprecates thinkingBudget (which can trigger 400 INVALID_ARGUMENT); use thinkingLevel: "LOW" on 3.8 Flash!
-    if (is38) {
-      genCfg.thinkingConfig = { thinkingLevel: "LOW" };
-    } else if (is25) {
-      genCfg.thinkingConfig = { thinkingBudget: 0 };
-    }
+  if (apiKey && Date.now() >= _geminiBillingCooldownUntil) {
+    bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
+    const gateways = getOrderedGoogleGateways(apiKey);
+    let deadGateways = new Set();
 
-    const reqPayload = {
-      systemInstruction: { parts: [{ text: systemInstruction }] },
-      contents: [{ role: "user", parts: userParts }],
-      generationConfig: genCfg
-    };
-    if (customSafety) reqPayload.safetySettings = customSafety;
-
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const gemCtrl = new AbortController();
-    const gemTid = setTimeout(() => gemCtrl.abort(), gemTimeoutMs);
-    let resp = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(reqPayload),
-      signal: gemCtrl.signal
-    }).catch(() => null);
-    clearTimeout(gemTid);
-
-    // Fallback without thinkingConfig/responseSchema/safetySettings if an endpoint rejects optional config fields with 400
-    if (resp && resp.status === 400 && (genCfg.thinkingConfig || responseSchema || customSafety)) {
-      const fbCtrl = new AbortController();
-      const fbTid = setTimeout(() => fbCtrl.abort(), gemTimeoutMs);
-      resp = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: "user", parts: userParts }],
-          generationConfig: { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" }
-        }),
-        signal: fbCtrl.signal
-      }).catch(() => null);
-      clearTimeout(fbTid);
-    }
-
-    if (!resp) {
-      _lastGeminiTextDiag = { code: "network_timeout", status: 504, modelId, detail: `Timed out waiting for ${modelId} — tap Match Features again.` };
-      continue;
-    }
-
-    if (!resp.ok) {
-      const errJson = await resp.json().catch(() => null);
-      const errMsg = String(errJson?.error?.message || `HTTP ${resp.status}`);
-      _lastGeminiTextDiag = { code: "http_" + resp.status, status: resp.status, modelId, detail: errMsg.slice(0, 180) };
-      // Only stop across ALL models if the API key itself is invalid or AI Studio prepay balance hit $0.00
-      if (/API_KEY_INVALID|API key not valid|prepayment credits are depleted/i.test(errMsg)) {
-        _geminiBillingCooldownUntil = Date.now() + 15000;
-        return null;
-      }
-      // Otherwise (e.g. retired model 403/404 or per-model 429), immediately try the next active model!
-      continue;
-    }
-
-    const data = await resp.json().catch(() => null);
-    const blockReason = data?.promptFeedback?.blockReason || "";
-    const finishReason = data?.candidates?.[0]?.finishReason || "";
-    if (blockReason || /^(?:SAFETY|PROHIBITED_CONTENT|IMAGE_SAFETY|BLOCKLIST)$/i.test(String(finishReason))) {
-      _lastGeminiTextDiag = {
-        code: "safety_declined",
-        status: 422,
-        modelId,
-        detail: `Photo filter declined (${blockReason || finishReason}) — try cropping closer to the face/shoulders or a brighter photo.`
+    for (const modelId of textModels) {
+      const is25 = modelId.startsWith("gemini-2.5");
+      const is38 = modelId.startsWith("gemini-3.8") || modelId.startsWith("gemini-3.7") || modelId.startsWith("gemini-3.6");
+      const genCfg = {
+        temperature,
+        maxOutputTokens: (fastVoiceOpts && fastVoiceOpts.maxTokens) ? fastVoiceOpts.maxTokens : 4096,
+        responseMimeType: "application/json"
       };
-      continue;
-    }
+      if (responseSchema) genCfg.responseSchema = responseSchema;
+      if (is38) {
+        genCfg.thinkingConfig = { thinkingLevel: "LOW" };
+      } else if (is25) {
+        genCfg.thinkingConfig = { thinkingBudget: 0 };
+      }
 
-    const allParts = data?.candidates?.[0]?.content?.parts || [];
-    // Skip `thought: true` reasoning parts so JSON is read cleanly
-    const nonThoughtText = allParts
-      .filter((p) => p && !p.thought && typeof p.text === "string")
-      .map((p) => p.text)
-      .join("\n")
-      .trim();
+      for (const gw of gateways) {
+        if (deadGateways.has(gw)) continue;
+        const isVertex = (gw === "vertex");
+        const reqPayload = isVertex
+          ? {
+              systemInstruction: { role: "system", parts: [{ text: systemInstruction }] },
+              contents: [{ role: "user", parts: userParts }],
+              generationConfig: { temperature, maxOutputTokens: genCfg.maxOutputTokens, responseMimeType: "application/json" }
+            }
+          : {
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: "user", parts: userParts }],
+              generationConfig: genCfg
+            };
+        if (customSafety && !isVertex) reqPayload.safetySettings = customSafety;
 
-    const parsedPrimary = parseLooseJsonObject(nonThoughtText);
-    if (parsedPrimary) {
-      _lastGeminiTextDiag = { code: "ok", status: 200, modelId, detail: "" };
-      return parsedPrimary;
-    }
+        const endpoint = buildGoogleGenerateContentUrl(gw, modelId, apiKey);
+        let resp = await fetchWithAbortTimeout(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(reqPayload)
+        }, gemTimeoutMs);
 
-    for (let i = allParts.length - 1; i >= 0; i--) {
-      const pTxt = allParts[i] && typeof allParts[i].text === "string" ? allParts[i].text : "";
-      const parsedPart = parseLooseJsonObject(pTxt);
-      if (parsedPart) {
-        _lastGeminiTextDiag = { code: "ok", status: 200, modelId, detail: "" };
-        return parsedPart;
+        if (resp && resp.status === 400 && (genCfg.thinkingConfig || responseSchema || customSafety)) {
+          resp = await fetchWithAbortTimeout(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: isVertex ? { role: "system", parts: [{ text: systemInstruction }] } : { parts: [{ text: systemInstruction }] },
+              contents: [{ role: "user", parts: userParts }],
+              generationConfig: { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" }
+            })
+          }, gemTimeoutMs);
+        }
+
+        if (!resp) {
+          _lastGeminiTextDiag = { code: "network_timeout", status: 504, modelId, detail: `Timed out on ${gw}/${modelId}.` };
+          continue;
+        }
+
+        if (!resp.ok) {
+          const errJson = await resp.json().catch(() => null);
+          const errMsg = String(errJson?.error?.message || `HTTP ${resp.status}`);
+          _lastGeminiTextDiag = { code: "http_" + resp.status, status: resp.status, modelId, detail: errMsg.slice(0, 180) };
+          if (resp.status === 401 || resp.status === 403 || /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|credentials|prepayment credits are depleted/i.test(errMsg)) {
+            deadGateways.add(gw);
+            continue;
+          }
+          continue;
+        }
+
+        const data = await resp.json().catch(() => null);
+        const blockReason = data?.promptFeedback?.blockReason || "";
+        const finishReason = data?.candidates?.[0]?.finishReason || "";
+        if (blockReason || /^(?:SAFETY|PROHIBITED_CONTENT|IMAGE_SAFETY|BLOCKLIST)$/i.test(String(finishReason))) {
+          _lastGeminiTextDiag = {
+            code: "safety_declined",
+            status: 422,
+            modelId,
+            detail: `Photo filter declined (${blockReason || finishReason}) — try cropping closer to the face/shoulders or a brighter photo.`
+          };
+          break;
+        }
+
+        const allParts = data?.candidates?.[0]?.content?.parts || [];
+        const nonThoughtText = allParts
+          .filter((p) => p && !p.thought && typeof p.text === "string")
+          .map((p) => p.text)
+          .join("\n")
+          .trim();
+
+        const parsedPrimary = parseLooseJsonObject(nonThoughtText);
+        if (parsedPrimary) {
+          _cachedGoogleGateway = gw;
+          _lastGeminiTextDiag = { code: "ok", status: 200, modelId, detail: gw };
+          return parsedPrimary;
+        }
+
+        for (let i = allParts.length - 1; i >= 0; i--) {
+          const pTxt = allParts[i] && typeof allParts[i].text === "string" ? allParts[i].text : "";
+          const parsedPart = parseLooseJsonObject(pTxt);
+          if (parsedPart) {
+            _cachedGoogleGateway = gw;
+            _lastGeminiTextDiag = { code: "ok", status: 200, modelId, detail: gw };
+            return parsedPart;
+          }
+        }
+      }
+      if (deadGateways.size >= gateways.length) {
+        _geminiBillingCooldownUntil = Date.now() + 12000;
+        break;
       }
     }
-    _lastGeminiTextDiag = { code: "unparsed_json", status: 502, modelId, detail: "Model returned non-JSON output." };
+  }
+
+  // Seamless Cloudflare Workers AI Llama-3.3 JSON Author/Director Fallback when Gemini key is mismatched or throttled!
+  const cfFallback = await callWorkersAiJsonFallback(env, systemInstruction, userParts, temperature);
+  if (cfFallback) return cfFallback;
+
+  if (!apiKey) {
+    _lastGeminiTextDiag = { code: "missing_key", status: 503, modelId: "", detail: "AI author key is not configured on this Worker." };
+  }
+  return null;
+}
+
+async function callOpenAiImageFallback(env, promptText, aspectRatio = "") {
+  const oaKey = getOpenAiKey(env);
+  if (!oaKey) return null;
+  const size = aspectRatio === "3:4" ? "1024x1536" : (aspectRatio === "16:9" ? "1536x1024" : "1024x1024");
+  for (const oaModel of ["gpt-image-1", "dall-e-3"]) {
+    const body = oaModel === "gpt-image-1"
+      ? { model: oaModel, prompt: String(promptText || "").slice(0, 3800), n: 1, size, quality: "medium" }
+      : { model: oaModel, prompt: String(promptText || "").slice(0, 3800), n: 1, size: size === "1024x1536" ? "1024x1792" : "1024x1024", response_format: "b64_json" };
+    const resp = await fetchWithAbortTimeout("https://api.openai.com/v1/images/generations", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${oaKey}`
+      },
+      body: JSON.stringify(body)
+    }, 18000);
+    if (!resp || !resp.ok) continue;
+    const d = await resp.json().catch(() => null);
+    const b64 = d?.data?.[0]?.b64_json;
+    if (b64 && b64.length > 200) {
+      _lastGeminiImageDiag = { code: "ok_openai", status: 200, detail: oaModel };
+      return { base64: b64, mimeType: "image/png" };
+    }
+  }
+  return null;
+}
+
+async function callWorkersAiFluxImageFallback(env, promptText) {
+  if (!env || !env.AI || typeof env.AI.run !== "function") return null;
+  // Clean reference-index wording so pure text-to-image FLUX.1 Schnell paints the full character & scene crisply!
+  const cleanedFluxPrompt = String(promptText || "")
+    .replace(/matching Reference Image \d+\s*\([^)]*\)\s*(?:100%\s*faithfully)?/gi, "")
+    .replace(/Reference Image \d+/gi, "the character")
+    .replace(/Update the attached children's picture-book character portrait while keeping the exact same child's core identity/gi, "Full-body children's picture-book character portrait of ONE single standing child figure")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 1950);
+  if (!cleanedFluxPrompt) return null;
+
+  try {
+    const fluxOut = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+      prompt: cleanedFluxPrompt,
+      steps: 6
+    });
+    const norm = await normalizeWorkersAiImageOutput(fluxOut);
+    if (norm && norm.base64) {
+      _lastGeminiImageDiag = { code: "ok_cf_flux", status: 200, detail: "flux-1-schnell" };
+      return norm;
+    }
+  } catch (fluxErr) {
+    _lastGeminiImageDiag = {
+      code: "flux_err",
+      status: 503,
+      detail: String((fluxErr && fluxErr.message) || "Edge painter error").slice(0, 140)
+    };
   }
   return null;
 }
 
 async function callGeminiMultimodalImage(env, promptText, referenceImages = [], aspectRatio = "") {
-  const apiKey = getGeminiKey(env);
-  if (!apiKey) {
-    _lastGeminiImageDiag = { code: "missing_key", status: 503, detail: "Our storybook illustrator is resting right now — please try again shortly." };
-    return null;
-  }
   if (await isKidsDeskWalletGuardTripped(env)) {
     _lastGeminiImageDiag = { code: "wallet_guard", status: 429, detail: "Daily AI safety spend cap reached — try again tomorrow." };
     return null;
   }
-  bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
-
-  const parts = [];
-  for (const ref of referenceImages) {
-    if (ref && ref.base64) {
-      parts.push({
-        inlineData: {
-          mimeType: ref.mimeType || "image/png",
-          data: ref.base64.replace(/^data:[^;]+;base64,/, "")
-        }
-      });
-    }
-  }
-  parts.push({ text: promptText });
-
-  const imageModels = [
-    "gemini-2.5-flash-image",
-    "gemini-3.1-flash-image",
-    "gemini-3.1-flash-lite-image"
-  ];
-  let sawQuota429 = false;
-  let sawInvalidKey = false;
+  const apiKey = getGeminiKey(env);
   let lastErrSnippet = "";
 
-  for (const modelId of imageModels) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const cfg = aspectRatio
-      ? { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } }
-      : { responseModalities: ["TEXT", "IMAGE"] };
-
-    const resp = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: cfg
-      })
-    }).catch(() => null);
-
-    if (!resp) continue;
-    if (!resp.ok) {
-      const errJson = await resp.json().catch(() => null);
-      const errMsg = String(errJson?.error?.message || "");
-      lastErrSnippet = `${modelId} (${resp.status}): ${errMsg.slice(0, 120)}`;
-      if (resp.status === 429 || /RESOURCE_EXHAUSTED|quota|billing/i.test(errMsg)) {
-        sawQuota429 = true;
-        break;
-      } else if ((resp.status === 400 || resp.status === 403) && /API_KEY_INVALID|API key not valid/i.test(errMsg)) {
-        sawInvalidKey = true;
-        break;
+  if (apiKey) {
+    bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
+    const parts = [];
+    for (const ref of referenceImages) {
+      if (ref && ref.base64) {
+        parts.push({
+          inlineData: {
+            mimeType: ref.mimeType || "image/png",
+            data: ref.base64.replace(/^data:[^;]+;base64,/, "")
+          }
+        });
       }
-      // Retry without imageConfig on 400 invalid argument before moving to next model
-      if (resp.status === 400 && aspectRatio) {
-        const resp2 = await fetch(endpoint, {
+    }
+    parts.push({ text: promptText });
+
+    // Full active December 2026 Gemini Image roster — NEVER break early on a single retired/rate-limited model!
+    const imageModels = [
+      "gemini-3.1-flash-image",
+      "gemini-nano-banana-2.1",
+      "gemini-2.5-flash-image",
+      "gemini-3.1-flash-image-preview",
+      "gemini-3-pro-image",
+      "gemini-3.1-flash-lite-image"
+    ];
+    const gateways = getOrderedGoogleGateways(apiKey);
+    const deadGateways = new Set();
+
+    for (const modelId of imageModels) {
+      for (const gw of gateways) {
+        if (deadGateways.has(gw)) continue;
+        const endpoint = buildGoogleGenerateContentUrl(gw, modelId, apiKey);
+        const cfg = aspectRatio
+          ? { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } }
+          : { responseModalities: ["TEXT", "IMAGE"] };
+
+        let resp = await fetchWithAbortTimeout(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents: [{ role: "user", parts }],
-            generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+            generationConfig: cfg
           })
-        }).catch(() => null);
-        if (resp2 && resp2.ok) {
-          const d2 = await resp2.json().catch(() => null);
-          for (const p of (d2?.candidates?.[0]?.content?.parts || [])) {
-            if (p.inlineData && p.inlineData.data) {
-              _lastGeminiImageDiag = { code: "ok", status: 200, detail: modelId };
-              return { base64: p.inlineData.data, mimeType: p.inlineData.mimeType || "image/png" };
+        }, 14000);
+
+        if (!resp) continue;
+        if (!resp.ok) {
+          const errJson = await resp.json().catch(() => null);
+          const errMsg = String(errJson?.error?.message || "");
+          lastErrSnippet = `${gw}/${modelId} (${resp.status}): ${errMsg.slice(0, 120)}`;
+          if (resp.status === 401 || resp.status === 403 || /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|credentials|prepayment credits are depleted/i.test(errMsg)) {
+            deadGateways.add(gw);
+            continue;
+          }
+          if (resp.status === 400 && aspectRatio) {
+            const resp2 = await fetchWithAbortTimeout(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts }],
+                generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+              })
+            }, 14000);
+            if (resp2 && resp2.ok) {
+              const d2 = await resp2.json().catch(() => null);
+              for (const p of (d2?.candidates?.[0]?.content?.parts || [])) {
+                if (p.inlineData && p.inlineData.data) {
+                  _cachedGoogleGateway = gw;
+                  _lastGeminiImageDiag = { code: "ok", status: 200, detail: `${gw}/${modelId}` };
+                  return { base64: p.inlineData.data, mimeType: p.inlineData.mimeType || "image/png" };
+                }
+              }
             }
+          }
+          // Try next active model instead of aborting!
+          continue;
+        }
+
+        const data = await resp.json().catch(() => null);
+        const cParts = data?.candidates?.[0]?.content?.parts || [];
+        for (const p of cParts) {
+          if (p.inlineData && p.inlineData.data) {
+            _cachedGoogleGateway = gw;
+            _lastGeminiImageDiag = { code: "ok", status: 200, detail: `${gw}/${modelId}` };
+            return {
+              base64: p.inlineData.data,
+              mimeType: p.inlineData.mimeType || "image/png"
+            };
           }
         }
       }
-      continue;
-    }
-
-    const data = await resp.json().catch(() => null);
-    const cParts = data?.candidates?.[0]?.content?.parts || [];
-    for (const p of cParts) {
-      if (p.inlineData && p.inlineData.data) {
-        _lastGeminiImageDiag = { code: "ok", status: 200, detail: modelId };
-        return {
-          base64: p.inlineData.data,
-          mimeType: p.inlineData.mimeType || "image/png"
-        };
-      }
+      if (deadGateways.size >= gateways.length) break;
     }
   }
 
-  if (sawInvalidKey) {
-    _lastGeminiImageDiag = {
-      code: "invalid_key",
-      status: 403,
-      detail: "Our storybook illustrator is temporarily offline — showing instant Storybook Art."
-    };
-  } else if (sawQuota429) {
-    _lastGeminiImageDiag = {
-      code: "quota_or_billing",
-      status: 429,
-      detail: "Our storybook illustrator is busy right now — showing instant Storybook Art."
-    };
-  } else {
-    _lastGeminiImageDiag = {
-      code: "image_unavailable",
-      status: 503,
-      detail: lastErrSnippet || "AI painter busy — using instant Storybook Art preview."
-    };
-  }
+  // Fallback 2: OpenAI Image Painter (when OPENAI_API_KEY is configured)
+  const oaImg = await callOpenAiImageFallback(env, promptText, aspectRatio);
+  if (oaImg) return oaImg;
+
+  // Fallback 3: Cloudflare Workers AI FLUX.1 Schnell Neural Storybook Painter (hasAI: true on production!)
+  const fluxImg = await callWorkersAiFluxImageFallback(env, promptText);
+  if (fluxImg) return fluxImg;
+
+  _lastGeminiImageDiag = {
+    code: "image_unavailable",
+    status: 503,
+    detail: lastErrSnippet || "Our AI painter is momentarily busy — tap Retry Painting ($0) to paint now."
+  };
   return null;
 }
 
@@ -2722,8 +2891,39 @@ async function handleGenerateHeroAnchor(request, env) {
   }
 
   const dna = Object.assign({}, body.characterDNA || {});
+  const characterPrompt = String(body.characterPrompt || dna.customCharacterPrompt || "").replace(/\s+/g, " ").trim().slice(0, 600);
+  if (characterPrompt && hasServerKidSafeViolation(characterPrompt)) {
+    return jsonResponse({ ok: false, error: "Let's use friendly, kid-safe storybook words in your character prompt!" }, 400);
+  }
+  if (characterPrompt && (!dna.sourceMethod || dna.sourceMethod === "custom_prompt" || body.characterPrompt)) {
+    const heroNm = String(dna.heroName || "Hero").trim().slice(0, 28) || "Hero";
+    let compiledBlueprint = `CHARACTER BLUEPRINT (${heroNm}): Expressive, appealing children's picture-book hero named ${heroNm}. EXACT USER-PROMPTED CHARACTER APPEARANCE, OUTFIT, FEATURES & DETAILS (HONOR 100%): ${characterPrompt}. Consistent proportions, expressive face and eyes, natural posture, zero text or letters anywhere.`;
+    let promptBadges = ["Prompted Character"];
+    const enriched = await callGeminiJson(
+      env,
+      "You are a master children's picture-book character designer. Expand the user's character prompt into a vivid, visually consistent 55-90 word full-body character illustration description (`expandedBlueprint`) that preserves 100% of every hair, eye, skin, age, clothing, accessory, pet/creature, or style detail the user asked for without contradicting anything, plus 4 short 2-3 word visual trait tags (`traitChips`). Return JSON: { \"expandedBlueprint\": \"...\", \"traitChips\": [\"...\", \"...\", \"...\", \"...\"] }",
+      [{ text: `Character Name: ${heroNm}\nChosen Art Style: ${styleSpec.label}\nUser Character Prompt: ${characterPrompt}` }],
+      0.35,
+      null,
+      { fast: true, timeoutMs: 6200, maxTokens: 512 }
+    );
+    if (enriched && typeof enriched.expandedBlueprint === "string" && enriched.expandedBlueprint.trim().length > 24) {
+      compiledBlueprint = `CHARACTER BLUEPRINT (${heroNm}): ${enriched.expandedBlueprint.trim()} (Exact user prompt locked: ${characterPrompt}).`;
+    }
+    if (enriched && Array.isArray(enriched.traitChips) && enriched.traitChips.length) {
+      promptBadges = enriched.traitChips.map((c) => String(c || "").trim().slice(0, 28)).filter(Boolean).slice(0, 6);
+    }
+    dna.sourceMethod = "custom_prompt";
+    dna.customCharacterPrompt = characterPrompt;
+    dna.selectedLabels = promptBadges;
+    dna.anatomicalPrompt = compiledBlueprint;
+    dna.promptBlock = compiledBlueprint;
+    if (/\b(long hair|longer hair|past shoulders|below shoulders|waist-length|braids|ponytail)\b/i.test(characterPrompt)) {
+      dna.hasLongHairLock = true;
+    }
+  }
   let dnaPrompt = String(dna.anatomicalPrompt || dna.promptBlock || "").trim();
-  if (!dnaPrompt) return jsonResponse({ ok: false, error: "Missing CharacterDNA blueprint." }, 400);
+  if (!dnaPrompt) return jsonResponse({ ok: false, error: "Please describe your character or pick traits first." }, 400);
   // Strip any legacy watercolor-only craftsmanship tail so the chosen artStyle leads cleanly
   dnaPrompt = dnaPrompt.replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "").trim();
 
@@ -2759,11 +2959,9 @@ async function handleGenerateHeroAnchor(request, env) {
 
   const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1");
   if (!img) {
-    const hasKey = Boolean(getGeminiKey(env));
+    const hasKey = Boolean(getGeminiKey(env) || getOpenAiKey(env) || (env && env.AI));
     const code = hasKey ? (_lastGeminiImageDiag.code || "image_unavailable") : "missing_key";
-    const msg = !hasKey
-      ? "Our storybook illustrator is resting right now — showing instant Storybook Portrait."
-      : (_lastGeminiImageDiag.detail || "Our storybook illustrator is busy — showing instant Storybook Portrait.");
+    const msg = "Our AI painter took too long on that pass — tap Paint Now (0 Credits) to paint your character!";
     return jsonResponse({
       ok: false,
       hasGeminiKey: hasKey,
@@ -2859,7 +3057,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const {
     heroName, heroAge, heroGrade, orbName, friendLabel,
     isComic, panelCount, dnaPrompt, anthSrc,
-    storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea,
+    storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea, customStoryPrompt,
     artStyle, customSibling, writingStyle, readingLevel
   } = planOpts;
   const paidReadingLvl = (readingLevel === "young_learners" || readingLevel === "ready_readers") ? readingLevel : "young_readers";
@@ -2873,16 +3071,26 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo");
   const useRhyming = !isComic && !isAnimeStyle && ((styleSpec.id === "storybook") || (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || ""))));
 
-  const fullCreativeBrief = [
-    `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel} (${storyVibe})`,
-    `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
-    `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
-    `Where & Sky Atmosphere: ${storySetting}`,
-    `Who Joins ${heroName} & ${orbName}: ${storyCompanion}`,
-    storyProp ? `Signature Pocket Item / Gear Carried by ${heroName}: ${storyProp}` : "",
-    `Story Spark & Heart: ${storyAbout}`,
-    fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
-  ].filter(Boolean).join("\n");
+  const cleanCustomPrompt = String(customStoryPrompt || "").trim();
+  const fullCreativeBrief = cleanCustomPrompt
+    ? [
+        `PRIMARY USER STORY PROMPT (HONOR THIS EXACT PLOT, WORLD, ACTION & TONE 100%): ${cleanCustomPrompt}`,
+        `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel}`,
+        `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade}) — Visual Blueprint: ${String(dnaPrompt || "").slice(0, 360)}`,
+        `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
+        (customSibling && customSibling.name) ? `Second Custom Character Joining ${heroName}: ${storyCompanion}` : (storyCompanion && !/^just\s+/i.test(storyCompanion) ? `Sidekick Joining ${heroName}: ${storyCompanion}` : ""),
+        fullStoryIdea ? `Supporting Context: ${fullStoryIdea}` : ""
+      ].filter(Boolean).join("\n")
+    : [
+        `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel} (${storyVibe})`,
+        `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
+        `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
+        `Where & Sky Atmosphere: ${storySetting}`,
+        `Who Joins ${heroName} & ${orbName}: ${storyCompanion}`,
+        storyProp ? `Signature Pocket Item / Gear Carried by ${heroName}: ${storyProp}` : "",
+        `Story Spark & Heart: ${storyAbout}`,
+        fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
+      ].filter(Boolean).join("\n");
 
   function extractCleanCompanionShortName(rawComp) {
     const s = String(rawComp || "").trim();
@@ -3616,7 +3824,7 @@ async function handlePaidBookJob(request, env, ctx) {
   const cap = await checkAndIncrementRateCap(env, request, body, "paid_book_script_draft", 12, "daily");
   if (!cap.allowed) return jsonResponse({ ok: false, error: cap.reason }, 429);
 
-  if (!getGeminiKey(env)) {
+  if (!getGeminiKey(env) && !getOpenAiKey(env) && !(env && env.AI)) {
     return jsonResponse({ ok: false, error: "Our custom storybook illustrator is temporarily offline — no extra credits were charged.", fallbackPreview: true }, 503);
   }
 
@@ -3624,7 +3832,8 @@ async function handlePaidBookJob(request, env, ctx) {
   const ownerEmail = cap.email || "guest";
   const heroName = String(body.heroName || "Leo").slice(0, 24);
   const friendName = String(body.friendName || "").slice(0, 40);
-  const combinedBookInputs = [heroName, friendName, body.storySetting, body.storyCompanion, body.storyAbout, body.storyIdea].map(x => String(x || "")).join(" ");
+  const customStoryPrompt = String(body.customStoryPrompt || "").replace(/\s+/g, " ").trim().slice(0, 1000);
+  const combinedBookInputs = [heroName, friendName, body.storySetting, body.storyCompanion, body.storyAbout, body.storyIdea, customStoryPrompt].map(x => String(x || "")).join(" ");
   if (hasServerKidSafeViolation(combinedBookInputs)) {
     return jsonResponse({ ok: false, error: "Let's keep all character names and story ideas friendly and kid-safe!" }, 400);
   }
@@ -3745,7 +3954,7 @@ async function handlePaidBookJob(request, env, ctx) {
     const plan = await authorAndDirectPaidBookPlan(env, {
       heroName, heroAge, heroGrade, orbName, friendLabel: customSibling ? customSibling.name : friendName,
       isComic, panelCount, dnaPrompt: cleanHeroDnaPrompt, anthSrc,
-      storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea,
+      storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea, customStoryPrompt,
       artStyle, customSibling,
       writingStyle: String(body.writingStyle || "prose").slice(0, 36),
       readingLevel: String(body.readingLevel || "young_readers").slice(0, 28)
@@ -9081,7 +9290,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v51",
+        version: "v117",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -9275,7 +9484,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v108-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v117-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
