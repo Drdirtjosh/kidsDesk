@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         var TARGET_VER = "104";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v108-stable";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v109-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -24342,10 +24342,11 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
     z-index: 9550 !important;
   }
 
-  /* === v99: NATURAL PORTRAIT + LANDSCAPE RESPONSIVE ROOT & ZERO iOS 26 TOP BLUR === */
+  /* === v99/v109: NATURAL PORTRAIT + LANDSCAPE RESPONSIVE ROOT & ZERO iOS 26 TOP BLUR === */
   html, body {
     width: 100% !important;
-    height: 100% !important;
+    height: var(--lh, 100%) !important;
+    min-height: 100% !important;
     overflow: hidden !important;
     overscroll-behavior: none !important;
     background: #d7ba93 !important;
@@ -26058,7 +26059,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <button id="kdShareClearNameBtn" class="kd-share-clear-btn hidden" type="button" aria-label="Clear name">&times;</button>
         </div>
       </div>
-      <div id="kdShareUrlPreviewBox" class="kd-share-url-pill">https://thekidsdesk.cryptobotman.workers.dev/</div>
+      <div id="kdShareUrlPreviewBox" class="kd-share-url-pill">https://kidsdesk.alongwithyou.app/</div>
       <div id="kdShareStatusToast" class="kd-share-status-toast" aria-live="polite"></div>
       <div class="kd-share-actions-row">
         <button id="kdShareCopyLinkBtn" class="secondary-wood-btn kd-share-act-btn" type="button">&#128279; Copy Link</button>
@@ -32870,8 +32871,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     const vw = layoutW > 0 ? layoutW : vvW;
-    const vh = Math.max(layoutH, vvH);
+    let vh = Math.max(layoutH, vvH);
     const isPortrait = vh > vw * 1.02;
+    if (isPortrait) {
+      try {
+        const isStandalone = Boolean((window.navigator && window.navigator.standalone === true) || document.documentElement.classList.contains("kd-standalone-pwa"));
+        const scrMax = Math.max((window.screen && window.screen.width) || 0, (window.screen && window.screen.height) || 0);
+        if (isStandalone && scrMax >= vh + 18 && scrMax <= vh + 96) {
+          vh = scrMax;
+        }
+      } catch (_standaloneErr) {}
+    }
     lastStableViewport = { w: vw, h: vh, isPortrait: isPortrait };
     return { W: vw, H: vh, rotated: false, isPortrait: isPortrait, rawVw: vw, rawVh: vh, keyboardLocked: false };
   }
@@ -39780,11 +39790,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     "/api/tts",
     "https://alongwithyou.app/api/tts",
     "https://can-help-studio.pages.dev/api/tts",
-    "https://thekidsdesk.cryptobotman.workers.dev/api/tts"
+    "https://kidsdesk.alongwithyou.app/api/tts"
   ] : [
     "https://alongwithyou.app/api/tts",
     "https://can-help-studio.pages.dev/api/tts",
-    "https://thekidsdesk.cryptobotman.workers.dev/api/tts"
+    "https://kidsdesk.alongwithyou.app/api/tts"
   ];
   let localEndpointUnavailable = false;
   let preferredRemoteIdx = 1;
@@ -40130,11 +40140,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     "/api/tts",
     "https://alongwithyou.app/api/tts",
     "https://can-help-studio.pages.dev/api/tts",
-    "https://thekidsdesk.cryptobotman.workers.dev/api/tts"
+    "https://kidsdesk.alongwithyou.app/api/tts"
   ] : [
     "https://alongwithyou.app/api/tts",
     "https://can-help-studio.pages.dev/api/tts",
-    "https://thekidsdesk.cryptobotman.workers.dev/api/tts"
+    "https://kidsdesk.alongwithyou.app/api/tts"
   ];
 
   async function fetchAuthorStoryBytes(spoken, voiceKey, cachedBookFlag, bookIdHint, isVerseFlag) {
@@ -52597,8 +52607,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     (async function () {
       const endpoints = (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:") && window.location.hostname)
-        ? ["/api/kids/orbie-sketch-strokes", "https://thekidsdesk.cryptobotman.workers.dev/api/kids/orbie-sketch-strokes"]
-        : ["https://thekidsdesk.cryptobotman.workers.dev/api/kids/orbie-sketch-strokes"];
+        ? ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"]
+        : ["https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"];
       let sketchRes = null;
       for (let ei = 0; ei < endpoints.length; ei++) {
         try {
@@ -53129,8 +53139,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
 
       const endpoints = (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:") && window.location.hostname)
-        ? ["/api/kids/orbie-sketch-strokes", "https://thekidsdesk.cryptobotman.workers.dev/api/kids/orbie-sketch-strokes"]
-        : ["https://thekidsdesk.cryptobotman.workers.dev/api/kids/orbie-sketch-strokes"];
+        ? ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"]
+        : ["https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"];
       for (let ei = 0; ei < endpoints.length; ei++) {
         try {
           const r = await fetch(endpoints[ei], {
@@ -85252,7 +85262,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     { id: "local_el",  url: "/api/tts", free: false, local: true },
     { id: "wy_el",     url: "https://alongwithyou.app/api/tts", free: false, local: false },
     { id: "chs_el",    url: "https://can-help-studio.pages.dev/api/tts", free: false, local: false },
-    { id: "kd_el",     url: "https://thekidsdesk.cryptobotman.workers.dev/api/free-tts", free: true, local: false },
+    { id: "kd_el",     url: "https://kidsdesk.alongwithyou.app/api/free-tts", free: true, local: false },
     { id: "wy_free",   url: "https://alongwithyou.app/api/free-tts", free: true, local: false },
     { id: "chs_free",  url: "https://can-help-studio.pages.dev/api/free-tts", free: true, local: false }
   ];
@@ -100013,7 +100023,7 @@ window.ORBIE_MATH_BGS = {
   var TTS_ENDPOINTS = [
     { url: "/api/tts", free: false, local: true },
     { url: "/api/tts", free: false, local: true },
-    { url: "https://thekidsdesk.cryptobotman.workers.dev/api/tts", free: false, local: false },
+    { url: "https://kidsdesk.alongwithyou.app/api/tts", free: false, local: false },
     { url: "https://alongwithyou.app/api/tts", free: false, local: false },
     { url: "https://can-help-studio.pages.dev/api/tts", free: false, local: false }
   ];
@@ -130403,8 +130413,8 @@ window.NintendoGames = {
     <iframe id="kdOrbieGameCartridgeFrame" class="kd-orbie-cartridge-frame" allow="autoplay; fullscreen" title="Orbie Learning Game"></iframe>
   </div>
   <style id="kdV108OrbieCartridgeStyles">
-    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal,
-    #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal {
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal:not(.hidden),
+    #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal:not(.hidden) {
       position: absolute !important;
       inset: 0 !important;
       width: 100% !important;
@@ -130415,16 +130425,26 @@ window.NintendoGames = {
       padding-right: max(0px, env(safe-area-inset-right, 0px), var(--kd-ios-side-safe, 0px)) !important;
       padding-bottom: 0 !important;
       background: #160c1f !important;
-      z-index: 1260 !important;
+      z-index: 2147483000 !important;
       display: flex !important;
       flex-direction: column !important;
       overflow: hidden !important;
     }
-    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-crossword-theme {
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-crossword-theme:not(.hidden),
+    #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-crossword-theme:not(.hidden) {
       background: #241004 !important;
     }
-    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.hidden {
+    body.is-native-portrait #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal:not(.hidden),
+    body.is-native-portrait #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal:not(.hidden) {
+      background: #d7ba93 !important;
+    }
+    #kdOrbieGameCartridgeModal.hidden,
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.hidden,
+    #appLandscapeRoot #kdOrbieGameCartridgeModal.hidden,
+    #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.hidden {
       display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
     }
     #kdOrbieGameCartridgeModal .kd-orbie-cartridge-frame {
       width: 100% !important;
@@ -130432,22 +130452,25 @@ window.NintendoGames = {
       flex: 1 1 auto !important;
       border: 0 !important;
       display: block !important;
-      background: transparent !important;
+      background: #160c1f !important;
+    }
+    #kdOrbieGameCartridgeModal.is-crossword-theme .kd-orbie-cartridge-frame {
+      background: #241004 !important;
     }
     #kdOrbieGameCartridgeModal #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x {
       position: absolute !important;
       top: calc(max(0px, env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) + 4px) !important;
       left: calc(max(0px, env(safe-area-inset-left, 0px), var(--kd-ios-side-safe, 0px)) + 10px) !important;
-      width: 36px !important;
-      height: 36px !important;
-      min-width: 36px !important;
-      min-height: 36px !important;
+      width: 34px !important;
+      height: 34px !important;
+      min-width: 34px !important;
+      min-height: 34px !important;
       padding: 0 !important;
       border-radius: 999px !important;
       border: 2px solid #f6d58e !important;
       background: linear-gradient(180deg, #fff8e6 0%, #e4c07a 100%) !important;
       color: #2b1605 !important;
-      font-size: 17px !important;
+      font-size: 16px !important;
       font-weight: 900 !important;
       line-height: 1 !important;
       display: inline-flex !important;
@@ -130455,11 +130478,12 @@ window.NintendoGames = {
       justify-content: center !important;
       box-shadow: 0 2px 0 #6e471b, 0 4px 10px rgba(0, 0, 0, 0.45) !important;
       cursor: pointer !important;
-      z-index: 40 !important;
+      touch-action: manipulation !important;
+      pointer-events: auto !important;
+      z-index: 2147483645 !important;
     }
-    #kdOrbieGameCartridgeModal.is-crossword-theme #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x {
-      top: calc(max(0px, env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) + 14px) !important;
-      left: calc(max(0px, env(safe-area-inset-left, 0px), var(--kd-ios-side-safe, 0px)) + 18px) !important;
+    #kdOrbieGameCartridgeModal.has-inframe-exit #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x {
+      display: none !important;
     }
     #kdOrbieGameCartridgeModal #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x:active {
       transform: translateY(1.5px) scale(0.95) !important;
@@ -130501,12 +130525,14 @@ window.NintendoGames = {
       } catch (_qe) {}
 
       modal.classList.toggle("is-crossword-theme", cleanKind === "crossword");
+      modal.classList.remove("has-inframe-exit");
       modal.setAttribute("aria-label", cleanKind === "orbiemunch" ? "Orbie Munch Game" : "Orbie Crossword & Word Search");
+      modal.style.removeProperty("display");
       modal.classList.remove("hidden");
 
       var activeVid = getUniversalVoiceId();
       var targetFile = cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html";
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&v=108";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&v=109";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.src = targetSrc;
         frame.setAttribute("data-active-src", targetSrc);
@@ -130526,7 +130552,9 @@ window.NintendoGames = {
         frame.src = "about:blank";
       }
       if (modal) {
+        modal.classList.remove("has-inframe-exit");
         modal.classList.add("hidden");
+        modal.style.setProperty("display", "none", "important");
       }
     }
 
@@ -130537,11 +130565,27 @@ window.NintendoGames = {
 
     var closeBtn = document.getElementById("closeKdOrbieGameCartridgeBtn");
     if (closeBtn) {
-      closeBtn.addEventListener("click", function (e) {
-        e.preventDefault();
+      var onCloseTap = function (e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
         closeOrbieCartridgeGame();
-      });
+      };
+      closeBtn.addEventListener("click", onCloseTap);
+      closeBtn.addEventListener("touchend", onCloseTap, { passive: false });
     }
+
+    window.addEventListener("message", function (ev) {
+      var d = ev && ev.data;
+      if (!d || typeof d !== "object") return;
+      if (d.type === "kidsDesk:closeOrbieCartridge" || d.type === "kidsDesk:exitGame") {
+        closeOrbieCartridgeGame();
+      } else if (d.type === "kidsDesk:cartridgeReady") {
+        var modal = document.getElementById("kdOrbieGameCartridgeModal");
+        if (modal) modal.classList.add("has-inframe-exit");
+      }
+    });
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && isOrbieCartridgeOpen()) {
@@ -130657,7 +130701,7 @@ window.NintendoGames = {
     var previewCv = document.getElementById("kdShareLinkPreviewCanvas");
     if (!modal || !nameInp || !previewCv) return;
 
-    var PROD_BASE_URL = "https://thekidsdesk.cryptobotman.workers.dev";
+    var PROD_BASE_URL = "https://kidsdesk.alongwithyou.app";
     var toastTimer = 0;
 
     function getShareBaseOrigin() {
@@ -130665,7 +130709,10 @@ window.NintendoGames = {
         var loc = window.location;
         if (loc && (loc.protocol === "https:" || loc.protocol === "http:") &&
             loc.hostname && loc.hostname !== "127.0.0.1" && loc.hostname !== "localhost" &&
-            loc.hostname.indexOf("googleusercontent") === -1) {
+            loc.hostname.indexOf("googleusercontent") === -1 &&
+            loc.hostname.indexOf("cryptobotman") === -1 &&
+            loc.hostname.indexOf("workers.dev") === -1 &&
+            loc.hostname.indexOf("pages.dev") === -1) {
           return loc.origin;
         }
       } catch (_e) {}
@@ -130991,7 +131038,8 @@ window.NintendoGames = {
         var sw = (window.screen && window.screen.width) || 0;
         var sh = (window.screen && window.screen.height) || 0;
         var maxDim = Math.max(sw, sh);
-        var needTop = (isIphone && vh > vw && maxDim >= 812 && vh >= maxDim - 65) ? 58 : 0;
+        var isStandalone = Boolean((window.navigator && window.navigator.standalone === true) || document.documentElement.classList.contains("kd-standalone-pwa"));
+        var needTop = (isIphone && vh > vw && maxDim >= 812 && (isStandalone || vh >= maxDim - 85)) ? 59 : 0;
         var needSide = (isIphone && vw > vh && maxDim >= 812) ? 56 : 0;
         document.documentElement.style.setProperty("--kd-ios-top-safe", needTop + "px");
         document.documentElement.style.setProperty("--kd-ios-side-safe", needSide + "px");
@@ -131185,6 +131233,16 @@ html.kd-standalone-pwa #appLandscapeRoot #freeDrawModal.studio-fullscreen {
   padding: 0 !important;
   background: #fdf8ee !important;
 }
+body.is-native-portrait #freeDrawModal.studio-fullscreen,
+body.is-native-portrait #appLandscapeRoot #freeDrawModal.studio-fullscreen,
+html.kd-standalone-pwa body.is-native-portrait #freeDrawModal.studio-fullscreen,
+html.kd-standalone-pwa body.is-native-portrait #appLandscapeRoot #freeDrawModal.studio-fullscreen {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) !important;
+  padding-right: 0 !important;
+  padding-bottom: 0 !important;
+  padding-left: 0 !important;
+  background: #d7ba93 !important;
+}
 #freeDrawModal .studio-shell.fd-max-shell {
   width: 100% !important;
   height: 100% !important;
@@ -131195,6 +131253,8 @@ html.kd-standalone-pwa #appLandscapeRoot #freeDrawModal.studio-fullscreen {
   margin: 0 !important;
   padding: 0 !important;
   background: #fdf8ee !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 #freeDrawModal .studio-topbar {
   padding-top: max(4px, env(safe-area-inset-top, 0px)) !important;
@@ -131202,13 +131262,22 @@ html.kd-standalone-pwa #appLandscapeRoot #freeDrawModal.studio-fullscreen {
   padding-right: max(10px, env(safe-area-inset-right, 0px)) !important;
   border-radius: 0 !important;
 }
+body.is-native-portrait #freeDrawModal .studio-topbar,
+body.is-native-portrait #appLandscapeRoot #freeDrawModal .studio-topbar,
+html.kd-standalone-pwa body.is-native-portrait #freeDrawModal .studio-topbar,
+html.kd-standalone-pwa body.is-native-portrait #appLandscapeRoot #freeDrawModal .studio-topbar {
+  padding: 5px 8px !important;
+  flex: 0 0 auto !important;
+}
 #freeDrawModal #fdBoardWrap,
 body.is-native-portrait #freeDrawModal #fdBoardWrap,
 body.is-native-portrait #freeDrawModal #fdBoardWrap.fd-portrait-props-tucked {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
   padding: 0 !important;
   margin: 0 !important;
   width: 100% !important;
-  height: 100% !important;
+  height: auto !important;
   background: #fdf8ee !important;
   border: none !important;
   border-radius: 0 !important;

@@ -16,8 +16,10 @@
       --frame-right: max(14px, calc(env(safe-area-inset-right, 0px) + 8px));
       --frame-bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 6px));
       --frame-left: max(14px, calc(env(safe-area-inset-left, 0px) + 8px));
-      --inner-w: calc(100vw - var(--frame-left) - var(--frame-right));
-      --inner-h: calc(100dvh - var(--frame-top) - var(--frame-bottom));
+      --vw-px: 100vw;
+      --vh-px: 100dvh;
+      --inner-w: calc(var(--vw-px) - var(--frame-left) - var(--frame-right));
+      --inner-h: calc(var(--vh-px) - var(--frame-top) - var(--frame-bottom));
     }
 
     * {
@@ -29,8 +31,8 @@
 
     html, body {
       margin: 0;
-      width: 100vw;
-      height: 100dvh;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
       font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
       background: linear-gradient(145deg, #2a1205 0%, #1b0a02 100%);
@@ -96,21 +98,46 @@
        ========================================================================= */
     .top-control-bar {
       position: relative;
-      z-index: 25;
+      z-index: 40;
       flex-shrink: 0;
       width: 100%;
-      min-height: 52px;
-      padding: 6px 14px 6px 82px;
+      min-height: 46px;
+      padding: 5px 12px;
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      gap: 6px 10px;
-      background: linear-gradient(180deg, rgba(52, 25, 8, 0.94) 0%, rgba(38, 18, 5, 0.88) 100%);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      gap: 8px;
+      background: linear-gradient(180deg, rgba(52, 25, 8, 0.95) 0%, rgba(38, 18, 5, 0.90) 100%);
       border-bottom: 2px solid rgba(255, 220, 168, 0.26);
       box-shadow: 0 4px 14px rgba(28, 10, 2, 0.42);
+    }
+
+    .exit-to-desk-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: 2px solid #f6d58e;
+      background: linear-gradient(180deg, #fff8e6 0%, #e4c07a 100%);
+      color: #2b1605;
+      font-size: 16px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #6e471b, 0 3px 8px rgba(0, 0, 0, 0.42);
+      touch-action: manipulation;
+    }
+    html[data-in-kidsdesk="1"] .exit-to-desk-btn {
+      display: inline-flex;
+    }
+    @media (max-width: 1024px) {
+      #btnClearChain {
+        display: none !important;
+      }
     }
 
     .tactile-btn {
@@ -371,12 +398,14 @@
       }
 
       .top-control-bar {
-        padding: 6px 10px 6px 10px;
+        flex-wrap: wrap;
+        padding: 5px 8px;
         gap: 5px 6px;
       }
-      /* Keep clearance on row 1 so host X close button never overlaps ABC Spelling */
       .top-row-modes {
-        padding-left: 62px;
+        padding-left: 0;
+        flex: 1 1 auto;
+        min-width: 0;
       }
       .top-row-sizes {
         width: 100%;
@@ -451,58 +480,81 @@
       }
     }
 
-    /* Compact Landscape Phone Tweak (iPhone landscape — clears Dynamic Island cutout on left/right + host X button + Home Bar) */
+    /* Compact Landscape Phone Tweak (iPhone landscape — single-line top bar + full bottom clearance!) */
     @media (min-aspect-ratio: 10/11) and (max-height: 500px) {
       :root {
-        --frame-top: max(10px, calc(env(safe-area-inset-top, 0px) + 6px));
-        --frame-bottom: max(14px, calc(env(safe-area-inset-bottom, 0px) + 6px));
-        --frame-left: max(46px, calc(env(safe-area-inset-left, 0px) + 12px));
-        --frame-right: max(46px, calc(env(safe-area-inset-right, 0px) + 12px));
+        --frame-top: max(4px, calc(env(safe-area-inset-top, 0px) + 3px));
+        --frame-bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) + 4px));
+        --frame-left: max(42px, calc(env(safe-area-inset-left, 0px) + 10px));
+        --frame-right: max(42px, calc(env(safe-area-inset-right, 0px) + 10px));
       }
       .kidsdesk-tabletop {
-        border-radius: 18px;
+        border-radius: 17px;
       }
       .top-control-bar {
-        min-height: 42px;
-        padding: 4px 12px 4px 104px;
-      }
-      .workspace-area {
-        gap: 12px;
-        padding: 6px 12px 8px 12px;
-      }
-      .recessed-wood-tray {
-        width: min(calc(var(--inner-h) - 60px), calc(var(--inner-w) * 0.49));
-        height: min(calc(var(--inner-h) - 60px), calc(var(--inner-w) * 0.49));
-        padding: 6px;
-      }
-      .notepad-sidebar {
-        height: calc(var(--inner-h) - 60px);
-        min-width: 230px;
+        min-height: 38px;
+        height: 40px;
+        padding: 3px 10px;
+        flex-wrap: nowrap !important;
         gap: 6px;
       }
+      .exit-to-desk-btn {
+        flex: 0 0 31px;
+        width: 31px;
+        height: 31px;
+        font-size: 15px;
+      }
+      .workspace-area {
+        gap: 11px;
+        padding: 4px 10px 7px 10px;
+        align-items: center;
+        overflow: hidden;
+      }
+      .board-stage-wrap {
+        height: 100%;
+      }
+      .recessed-wood-tray {
+        width: min(calc(var(--inner-h) - 54px), calc(var(--inner-w) * 0.48));
+        height: min(calc(var(--inner-h) - 54px), calc(var(--inner-w) * 0.48));
+        max-height: 100%;
+        padding: 5px;
+        border-width: 3.5px;
+        border-radius: 20px;
+      }
+      .notepad-sidebar {
+        height: min(calc(var(--inner-h) - 54px), 100%);
+        max-height: 100%;
+        min-width: 220px;
+        gap: 5px;
+      }
       .companion-dock {
-        padding: 5px 10px;
+        padding: 4px 9px;
+        border-radius: 16px;
       }
       .companion-orbie-wrap {
-        width: 38px;
-        height: 38px;
-        min-width: 38px;
+        width: 35px;
+        height: 35px;
+        min-width: 35px;
+      }
+      .spiral-rings {
+        height: 11px;
       }
       .target-items-grid {
-        padding: 6px 8px 8px 8px;
-        gap: 5px 7px;
+        padding: 5px 8px 6px 8px;
+        gap: 4px 6px;
       }
       .notepad-item {
-        padding: 3px 8px;
+        padding: 2px 8px;
+        border-radius: 11px;
       }
     }
 
     /* Embedded inside kidsDesk host modal (parent container already applies Dynamic Island insets) */
     html[data-in-kidsdesk="1"] {
-      --frame-top: 8px !important;
-      --frame-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
-      --frame-left: 10px !important;
-      --frame-right: 10px !important;
+      --frame-top: 4px !important;
+      --frame-bottom: max(6px, env(safe-area-inset-bottom, 0px)) !important;
+      --frame-left: 8px !important;
+      --frame-right: 8px !important;
     }
 
     /* Spacious Big-Success Cards for Small 3-4 Word Lists */
@@ -531,13 +583,13 @@
     @media (min-aspect-ratio: 10/11) and (max-height: 500px) {
       .target-items-grid.mode-spelling.small-quota-3 {
         grid-template-columns: minmax(0, 1fr);
-        gap: 6px;
-        padding: 7px 10px;
+        gap: 5px;
+        padding: 5px 9px 6px 9px;
       }
       .target-items-grid.mode-spelling.small-quota-4 {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px 8px;
-        padding: 7px 10px;
+        gap: 5px 7px;
+        padding: 5px 9px 6px 9px;
       }
     }
 
@@ -903,33 +955,36 @@
          SAFE, NON-CLIPPING TOP CONTROL BAR (1 BAR IN LANDSCAPE, 2 COMPACT ROWS IN PORTRAIT)
          ======================================================================= -->
     <header class="top-control-bar">
-      <!-- Group 1: Mode Selector (ABC Spelling / 1+2 Math) + Conditional Plus/Minus Split -->
-      <div class="top-row-modes flex items-center gap-1.5 flex-wrap">
-        <div class="flex items-center bg-black/45 p-0.5 rounded-xl border border-amber-200/25">
-          <button id="btnModeSpelling" type="button" class="tactile-btn flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-black">
+      <!-- Native in-frame Exit Button back to kidsDesk (zero cross-iframe touch block & zero overlap!) -->
+      <button id="btnExitToDesk" type="button" class="exit-to-desk-btn tactile-btn" title="Back to Desk" aria-label="Close Game and Return to Desk">✕</button>
+
+      <!-- Group 1: Mode Selector (ABC Spelling / 1+2 Math) + Grade Picker / Conditional Plus/Minus Split -->
+      <div class="top-row-modes flex items-center gap-1.5 flex-nowrap shrink-0">
+        <div class="flex items-center bg-black/45 p-0.5 rounded-xl border border-amber-200/25 shrink-0">
+          <button id="btnModeSpelling" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-3 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
             <span class="font-orbie">ABC</span>
             <span>Spelling</span>
           </button>
-          <button id="btnModeMath" type="button" class="tactile-btn flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-black">
+          <button id="btnModeMath" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-3 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
             <span class="font-orbie">1+2</span>
             <span>Math</span>
           </button>
         </div>
 
         <!-- Focused Grade-Level Spelling List Selector Pill (shown in Spelling mode) -->
-        <button id="btnOpenGradePicker" type="button" class="tactile-btn flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 text-amber-950 border border-amber-100 shadow-[0_2px_0_#b45309] text-xs sm:text-sm font-black" title="Choose Grade-Level Spelling List">
+        <button id="btnOpenGradePicker" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-3 py-1 rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 text-amber-950 border border-amber-100 shadow-[0_2px_0_#b45309] text-xs lg:text-sm font-black whitespace-nowrap shrink-0" title="Choose Grade-Level Spelling List">
           <span>📚</span>
-          <span id="topGradePillLabel">K: Sight Words</span>
+          <span id="topGradePillLabel" class="max-w-[132px] lg:max-w-none truncate">K: Sight Words</span>
           <span class="text-[10px] opacity-80">▾</span>
         </button>
 
         <!-- Inline Math Split Sub-Mode Toggle: Plus (+) and Minus (−) -->
-        <div id="mathSplitToggle" class="hidden items-center bg-black/45 p-0.5 rounded-xl border border-amber-200/30">
-          <button id="btnSubPlus" type="button" class="tactile-btn flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black">
+        <div id="mathSplitToggle" class="hidden items-center bg-black/45 p-0.5 rounded-xl border border-amber-200/30 shrink-0">
+          <button id="btnSubPlus" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
             <span>Plus</span>
             <span class="font-orbie text-sm leading-none">+</span>
           </button>
-          <button id="btnSubMinus" type="button" class="tactile-btn flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black">
+          <button id="btnSubMinus" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
             <span>Minus</span>
             <span class="font-orbie text-sm leading-none">−</span>
           </button>
@@ -937,31 +992,31 @@
       </div>
 
       <!-- Group 2: All 5 Grid Sizes (6x6, 7x7, 8x8, 9x9, 10x10) + Actions (New Board & Bright Sound Toggle) -->
-      <div class="top-row-sizes flex items-center justify-end gap-1.5 sm:gap-2 flex-wrap ml-auto">
-        <div class="flex items-center gap-0.5 bg-black/40 p-0.5 rounded-xl border border-amber-200/20">
-          <span class="hidden lg:inline text-[11px] font-extrabold text-amber-200/80 pl-2 pr-1 uppercase tracking-wider">Grid</span>
-          <button data-size="6" type="button" class="size-pill-btn tactile-btn px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-black">6×6</button>
-          <button data-size="7" type="button" class="size-pill-btn tactile-btn px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-black">7×7</button>
-          <button data-size="8" type="button" class="size-pill-btn tactile-btn px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-black">8×8</button>
-          <button data-size="9" type="button" class="size-pill-btn tactile-btn px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-black">9×9</button>
-          <button data-size="10" type="button" class="size-pill-btn tactile-btn px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-black">10×10</button>
+      <div class="top-row-sizes flex items-center justify-end gap-1.5 flex-nowrap shrink-0 ml-auto">
+        <div class="flex items-center gap-0.5 bg-black/40 p-0.5 rounded-xl border border-amber-200/20 shrink-0">
+          <span class="hidden xl:inline text-[11px] font-extrabold text-amber-200/80 pl-2 pr-1 uppercase tracking-wider">Grid</span>
+          <button data-size="6" type="button" class="size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-black whitespace-nowrap">6×6</button>
+          <button data-size="7" type="button" class="size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-black whitespace-nowrap">7×7</button>
+          <button data-size="8" type="button" class="size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-black whitespace-nowrap">8×8</button>
+          <button data-size="9" type="button" class="size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-black whitespace-nowrap">9×9</button>
+          <button data-size="10" type="button" class="size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-black whitespace-nowrap">10×10</button>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1 shrink-0">
           <button id="btnClearChain" type="button" class="tactile-btn hidden items-center gap-1 px-2 py-1 rounded-xl bg-amber-300 text-amber-950 font-black text-xs shadow" title="Clear Current Selection">
             <span id="liveChainReadout">SUN</span>
             <span class="text-[11px] opacity-75">✕</span>
           </button>
 
-          <button id="btnNewBoard" type="button" class="tactile-btn h-8 px-2.5 sm:px-3 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white font-black text-xs sm:text-sm flex items-center gap-1 shadow-[0_2px_0_#0369a1] border border-sky-200/60">
+          <button id="btnNewBoard" type="button" class="tactile-btn h-7 lg:h-8 px-2 lg:px-3 rounded-xl bg-gradient-to-b from-sky-400 to-sky-600 text-white font-black text-xs lg:text-sm flex items-center gap-1 shadow-[0_2px_0_#0369a1] border border-sky-200/60 shrink-0">
             <span>🔄</span>
-            <span class="hidden sm:inline">New Board</span>
+            <span class="hidden xl:inline">New Board</span>
           </button>
 
           <!-- Bright Active Emerald/Gold Sound Toggle Button (never looks greyed-out when active!) -->
-          <button id="btnSoundToggle" type="button" class="tactile-btn h-8 px-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-xs flex items-center gap-1 shadow-[0_2px_0_#065f46] border border-emerald-200/80" title="Toggle Voice & Sound">
+          <button id="btnSoundToggle" type="button" class="tactile-btn h-7 lg:h-8 px-2 lg:px-2.5 rounded-xl bg-gradient-to-b from-emerald-400 to-emerald-600 text-white font-black text-xs flex items-center gap-1 shadow-[0_2px_0_#065f46] border border-emerald-200/80 shrink-0" title="Toggle Voice & Sound">
             <span id="soundBtnIcon">🔊</span>
-            <span id="soundBtnLabel" class="hidden md:inline">Sound</span>
+            <span id="soundBtnLabel" class="hidden xl:inline">Sound</span>
           </button>
         </div>
       </div>
@@ -1065,17 +1120,17 @@
           </div>
 
           <!-- Notepad Header -->
-          <div class="px-3 py-1.5 border-b-2 border-amber-900/10 flex items-center justify-between gap-1.5 bg-amber-50/80 shrink-0">
-            <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-              <h2 id="notepadHeading" class="font-orbie text-sm sm:text-base font-bold text-amber-950 leading-none tracking-wide shrink-0">
+          <div class="px-2.5 py-1 border-b-2 border-amber-900/10 flex items-center justify-between gap-1.5 bg-amber-50/80 shrink-0">
+            <div class="flex items-center gap-1.5 min-w-0 flex-nowrap">
+              <h2 id="notepadHeading" class="font-orbie text-xs lg:text-base font-bold text-amber-950 leading-none tracking-wide shrink-0 whitespace-nowrap">
                 FIND 3 WORDS
               </h2>
               <div id="notepadGradeBar" class="flex items-center gap-1 min-w-0">
-                <button id="btnPrevGradeList" type="button" class="tactile-btn w-6 h-6 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-black text-xs flex items-center justify-center shrink-0" title="Previous Word List" aria-label="Previous Word List">◀</button>
-                <button id="btnNotepadGradeLabel" type="button" class="tactile-btn px-2 py-0.5 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-400/70 text-[11px] sm:text-xs font-extrabold text-amber-900 truncate max-w-[155px] sm:max-w-[210px]" title="Choose Grade-Level Word List">
+                <button id="btnPrevGradeList" type="button" class="tactile-btn w-5 h-5 lg:w-6 lg:h-6 rounded-md lg:rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-black text-[10px] lg:text-xs flex items-center justify-center shrink-0" title="Previous Word List" aria-label="Previous Word List">◀</button>
+                <button id="btnNotepadGradeLabel" type="button" class="tactile-btn px-1.5 py-0.5 rounded-md lg:rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-400/70 text-[10.5px] lg:text-xs font-extrabold text-amber-900 truncate max-w-[138px] lg:max-w-[220px]" title="Choose Grade-Level Word List">
                   <span id="notepadThemeSub">Pre-K &amp; K: Sight Words</span> ▾
                 </button>
-                <button id="btnNextGradeList" type="button" class="tactile-btn w-6 h-6 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-black text-xs flex items-center justify-center shrink-0" title="Next Word List" aria-label="Next Word List">▶</button>
+                <button id="btnNextGradeList" type="button" class="tactile-btn w-5 h-5 lg:w-6 lg:h-6 rounded-md lg:rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-black text-[10px] lg:text-xs flex items-center justify-center shrink-0" title="Next Word List" aria-label="Next Word List">▶</button>
               </div>
               <p id="notepadMathSub" class="hidden text-[11px] sm:text-xs font-extrabold text-amber-700">
                 Mode: Addition (+)
@@ -1396,10 +1451,17 @@
 
     document.title = "Orbie Word & Math Search — kidsDesk";
     try {
-      if (window.parent && window.parent !== window && window.parent.kidsDesk) {
+      const inKd = (window.location.search || '').indexOf('inpanel=1') !== -1 ||
+                   Boolean(window.parent && window.parent !== window);
+      if (inKd) {
         document.documentElement.setAttribute('data-in-kidsdesk', '1');
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'kidsDesk:cartridgeReady', game: 'crossword' }, '*');
+        }
       }
-    } catch (_kdHostErr) {}
+    } catch (_kdHostErr) {
+      document.documentElement.setAttribute('data-in-kidsdesk', '1');
+    }
 
     /* =========================================================================
        2. GRADE-LEVEL SPELLING WORD LISTS (FOCUSED EARLY LISTS + GRADES 2-5)
@@ -2183,7 +2245,7 @@
           endpoints.push(`${base}/api/free-tts`);
           endpoints.push(`${base}/api/tts`);
         }
-        endpoints.push('https://thekidsdesk.cryptobotman.workers.dev/api/free-tts');
+        endpoints.push('https://kidsdesk.alongwithyou.app/api/free-tts');
         endpoints.push('https://alongwithyou.app/api/tts');
         endpoints.push('https://can-help-studio.pages.dev/api/tts');
         endpoints.push('https://alongwithyou.app/api/free-tts');
@@ -3280,13 +3342,18 @@
 
     function syncIphoneDynamicIslandInset() {
       try {
+        const cwPx = document.documentElement.clientWidth || window.innerWidth || 0;
+        const chPx = document.documentElement.clientHeight || window.innerHeight || 0;
+        if (cwPx > 0) document.documentElement.style.setProperty('--vw-px', cwPx + 'px');
+        if (chPx > 0) document.documentElement.style.setProperty('--vh-px', chPx + 'px');
         const ua = navigator.userAgent || '';
         const isIphone = /iPhone|iPod/i.test(ua);
-        const isPortrait = window.innerHeight > window.innerWidth;
-        const fullBleedPortrait = isIphone && isPortrait && window.screen && window.innerHeight >= (window.screen.height - 48);
+        const isPortrait = chPx > cwPx;
+        const fullBleedPortrait = isIphone && isPortrait && window.screen && chPx >= (window.screen.height - 48);
         document.documentElement.style.setProperty('--extra-top-island', fullBleedPortrait ? '42px' : '0px');
       } catch (_e) {}
     }
+    syncIphoneDynamicIslandInset();
 
     function handlePieceStep(r, c, fromDrag = false) {
       if (state.isBusy || state.pendingWin) return;
@@ -4186,6 +4253,30 @@
       unlockAudioAndSpeechOnce(e);
       selectGradeSpellingList(state.themeIndex + 1, true);
     });
+
+    function requestExitToKidsDesk(e) {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      abortActiveCelebration();
+      try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_e) {}
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'kidsDesk:closeOrbieCartridge', game: 'crossword' }, '*');
+          if (window.parent.KidsDeskOrbieGames && typeof window.parent.KidsDeskOrbieGames.close === 'function') {
+            window.parent.KidsDeskOrbieGames.close();
+          }
+        }
+      } catch (_pe) {
+        try { window.parent.postMessage({ type: 'kidsDesk:closeOrbieCartridge', game: 'crossword' }, '*'); } catch (_pe2) {}
+      }
+    }
+    const exitDeskBtnEl = document.getElementById('btnExitToDesk');
+    if (exitDeskBtnEl) {
+      exitDeskBtnEl.addEventListener('click', requestExitToKidsDesk);
+      exitDeskBtnEl.addEventListener('touchend', requestExitToKidsDesk, { passive: false });
+    }
 
     window.addEventListener('message', ev => {
       const d = ev && ev.data;

@@ -1671,7 +1671,7 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
   const r2WordsKey = `tts/v74/el/${requestedVoice}/${hash}.words.json`;
 
   const edgeCache = getEdgeCacheObj();
-  const cacheUrl = new URL(requestOriginUrl || "https://thekidsdesk.cryptobotman.workers.dev/");
+  const cacheUrl = new URL(requestOriginUrl || "https://kidsdesk.alongwithyou.app/");
   cacheUrl.pathname = `/tts-cache/v74/${effectiveModel}/${encodeURIComponent(requestedVoice)}/${dictWord ? ("w-" + encodeURIComponent(dictWord)) : hash}`;
   const cacheReq = new Request(cacheUrl.toString(), { method: "GET" });
 
@@ -7362,8 +7362,11 @@ function buildCrawlerOpenGraphHtmlResponse(url) {
   const ogDesc = cleanName
     ? `Tap to open ${cleanName}'s personalized desk with Orbie — stories, coloring, games, and voice learning!`
     : "Tap to open your interactive wooden desk with Orbie — stories, coloring, games, and voice learning!";
-  const imgUrl = `${url.origin}/api/og-nametag.png?name=${encodeURIComponent(cleanName || "kidsDesk")}&v=92`;
-  const pageUrl = cleanName ? `${url.origin}/?name=${encodeURIComponent(cleanName)}` : `${url.origin}/`;
+  const canonicalOrigin = (url.hostname && (url.hostname.includes("cryptobotman") || url.hostname.endsWith(".workers.dev")))
+    ? "https://kidsdesk.alongwithyou.app"
+    : url.origin;
+  const imgUrl = `${canonicalOrigin}/api/og-nametag.png?name=${encodeURIComponent(cleanName || "kidsDesk")}&v=92`;
+  const pageUrl = cleanName ? `${canonicalOrigin}/?name=${encodeURIComponent(cleanName)}` : `${canonicalOrigin}/`;
 
   const htmlCard = `<!DOCTYPE html>
 <html lang="en">

@@ -58,6 +58,35 @@
   #statsCluster {
     flex: 0 0 auto;
   }
+  .exit-to-desk-btn {
+    display: none;
+    appearance: none;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid #f6d58e;
+    background: linear-gradient(180deg, #fff8e6 0%, #e4c07a 100%);
+    color: #2b1605;
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #6e471b, 0 3px 6px rgba(0, 0, 0, 0.42);
+    touch-action: manipulation;
+  }
+  .exit-to-desk-btn:active {
+    transform: translateY(1.5px) scale(0.95);
+  }
+  html[data-in-kidsdesk="1"] .exit-to-desk-btn {
+    display: inline-flex;
+  }
+  html[data-in-kidsdesk="1"] #topBar {
+    padding-left: 10px !important;
+  }
 
   .hud-cluster {
     display: flex;
@@ -517,6 +546,7 @@
 <div id="appShell">
   <header id="topBar">
     <div class="hud-cluster" id="statsCluster">
+      <button type="button" class="exit-to-desk-btn" id="btnExitToDesk" title="Back to Desk" aria-label="Close Game and Return to Desk">✕</button>
       <button type="button" class="stat-pill stat-pill-btn" id="levelBadge" aria-label="Next Level">Lv 1 ▸</button>
       <div class="stat-pill" id="scoreBadge">★ 0</div>
     </div>
@@ -1809,7 +1839,7 @@ document.title = "Orbie Chomp";
         endpoints.push(base + "/api/free-tts");
         endpoints.push(base + "/api/tts");
       }
-      endpoints.push("https://thekidsdesk.cryptobotman.workers.dev/api/free-tts");
+      endpoints.push("https://kidsdesk.alongwithyou.app/api/free-tts");
       endpoints.push("https://alongwithyou.app/api/tts");
       endpoints.push("https://can-help-studio.pages.dev/api/tts");
       endpoints.push("https://alongwithyou.app/api/free-tts");
@@ -5987,10 +6017,18 @@ document.title = "Orbie Chomp";
       var docEl = document.documentElement;
       var inKidsDeskHost = false;
       try {
-        inKidsDeskHost = Boolean(window.parent && window.parent !== window && window.parent.kidsDesk);
-      } catch (_e) {}
+        inKidsDeskHost = (window.location.search || "").indexOf("inpanel=1") !== -1 ||
+                         Boolean(window.parent && window.parent !== window);
+      } catch (_e) {
+        inKidsDeskHost = true;
+      }
       if (inKidsDeskHost) {
         docEl.setAttribute("data-in-kidsdesk", "1");
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "kidsDesk:cartridgeReady", game: "orbiemunch" }, "*");
+          }
+        } catch (_pe) {}
       } else {
         docEl.removeAttribute("data-in-kidsdesk");
       }
@@ -6105,6 +6143,30 @@ document.title = "Orbie Chomp";
   } else {
     bootGame();
   }
+  function requestExitToKidsDesk(e) {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    try { stopCurrentOrbieSpeech(); } catch (_e) {}
+    try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); } catch (_e2) {}
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "kidsDesk:closeOrbieCartridge", game: "orbiemunch" }, "*");
+        if (window.parent.KidsDeskOrbieGames && typeof window.parent.KidsDeskOrbieGames.close === "function") {
+          window.parent.KidsDeskOrbieGames.close();
+        }
+      }
+    } catch (_pe) {
+      try { window.parent.postMessage({ type: "kidsDesk:closeOrbieCartridge", game: "orbiemunch" }, "*"); } catch (_pe2) {}
+    }
+  }
+  var exitDeskBtnEl = document.getElementById("btnExitToDesk");
+  if (exitDeskBtnEl) {
+    exitDeskBtnEl.addEventListener("click", requestExitToKidsDesk);
+    exitDeskBtnEl.addEventListener("touchend", requestExitToKidsDesk, { passive: false });
+  }
+
   window.addEventListener("message", function (ev) {
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
