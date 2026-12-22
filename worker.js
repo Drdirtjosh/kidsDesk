@@ -5689,10 +5689,9 @@ async function handleCheckoutVerifySquare(request, env) {
 // ============================================================================
 async function handleFreeStoryScript(request, env) {
   const body = await request.json().catch(() => ({}));
-  const dailyCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_daily", 3, "daily");
-  const trialCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_trial", 5, "lifetime_trial");
-  if (!dailyCap.allowed || !trialCap.allowed || !getGeminiKey(env)) {
-    // Automatically triggers $0.00 curated pre-cached script fallback!
+  // Generous 18/day safety cap (lifted old 5-book lifetime shutoff so Gemini keeps writing complete plotted stories daily!)
+  const dailyCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_daily", 18, "daily");
+  if (!dailyCap.allowed || !getGeminiKey(env)) {
     return jsonResponse({ ok: true, cappedFallback: true });
   }
 
@@ -5703,30 +5702,121 @@ async function handleFreeStoryScript(request, env) {
     return jsonResponse({ ok: false, error: "Let's keep character names friendly and kid-safe!" }, 400);
   }
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const worldId = String(body.worldId || "treehouse").slice(0, 24);
   const world = String(body.worldName || "Jungle Treehouse").slice(0, 110);
   const fmt = String(body.format || "storybook");
 
+  const WORLD_LANDMARK_MENUS = {
+    forest: "Scenes in travel order: 'stone_footbridge' (mossy stone footbridge trail), 'creek_stones' (shallow forest creek with 4 mossy stepping stones to jump across), 'fairy_door_oak' (giant hollow oak tree with tiny wooden door in its roots), 'twilight_glade' (lantern-lit glade with carved stone pedestal & twilight trail home).",
+    treehouse: "Landmarks in travel order: banyan root ladder trail -> swaying rope suspension bridge obstacle -> woven bamboo lookout hatch & compass keyhole -> sunlit canopy terrace -> lantern staircase home.",
+    volcano: "Landmarks in travel order: palm lagoon path -> splashing basalt stepping stones across stream -> mossy waterfall stone alcove -> misty rainbow basin -> sunset beach trail home.",
+    ocean: "Landmarks in travel order: sandy coral cove -> bouncy tidepool sandbars -> glowing sea-arch grotto & pearl lockbox -> turquoise lagoon -> golden shore path home.",
+    space: "Landmarks in travel order: glass observation deck -> low-gravity crater stepping pads -> brass star-chart telescope pedestal -> Earth-view dome -> cozy moon-base airlock home.",
+    bakery: "Landmarks in travel order: cobblestone flower lane -> bubbly fountain stepping stones -> warm brick-oven cupboard door -> sunny pastry courtyard -> lantern lane home.",
+    castle: "Landmarks in travel order: lantern courtyard -> hop-scotch brass gear tiles -> astronomical clock cabinet -> starlight bell gallery -> warm library hearth & trail home.",
+    skatepark: "Landmarks in travel order: cedar bowl deck -> mossy pine-ridge balance blocks -> carved trailhead stump door -> mountain overlook clearing -> golden pine path home."
+  };
+  const worldMenu = WORLD_LANDMARK_MENUS[worldId] || WORLD_LANDMARK_MENUS.forest;
+
   if (fmt.startsWith("comic")) {
     const n = fmt === "comic8" ? 8 : 6;
+    const comicSchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        panels: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              speakerRole: { type: "STRING" },
+              dialogue: { type: "STRING" },
+              beatIdx: { type: "INTEGER" },
+              sceneSubId: { type: "STRING" },
+              heroPose: { type: "STRING" },
+              heroExpr: { type: "STRING" },
+              sidekickPose: { type: "STRING" },
+              climaxFx: { type: "STRING" }
+            },
+            required: ["speakerRole", "dialogue", "beatIdx", "heroPose", "heroExpr", "sidekickPose", "climaxFx"]
+          }
+        }
+      },
+      required: ["title", "panels"]
+    };
     const j = await callGeminiJson(
       env,
-      `Write a punchy, joyful, funny ${n}-panel children's comic in ${world} starring ${k1}${k2 ? ", " + k2 : ""}${sk ? ", " + sk : ""}, and ${orbName}. Give it a real beginning, playful surprise, clever teamwork action, and happy payoff. Keep each panel's spoken dialogue crisp (10–18 words, zero 'Name:' prefix). Return JSON: { "title": "...", "panels": [ { "speakerRole": "hero|kid2|sidekick|orbie", "dialogue": "..." } ] }`,
-      [{ text: `Create ${n} lively comic panels in ${world}.` }],
-      0.62
+      `You are a children's comic author & art director creating a ${n}-panel comic in ${world} starring ${k1}${k2 ? ", " + k2 : ""}${sk ? ", " + sk : ""}, and ${orbName}. ` +
+      `World landmarks: ${worldMenu} ` +
+      `Give the comic a real cause-and-effect plot: 1) Hook/sound/clue (beatIdx 0), 2) Fun obstacle crossing on the way (beatIdx 1), 3) Finding & unlocking the hidden mystery door/box (beatIdx 2), 4) Big magical payoff bursting out (beatIdx 3, set climaxFx to 'butterflies_pixie_dust', 'starlight_chimes', or 'rainbow_bubbles'), and 5) Warm conclusion enjoying it before heading home (beatIdx 4, climaxFx 'twilight_fireflies'). ` +
+      `Allowed heroPose: wave, point, sprint, jump, crouch, hold_clue, hero_hips, shrug, sneak, sit_cross, cover_gasp, victory_dance. ` +
+      `Allowed heroExpr: happy_smile, big_laugh, curious_wonder, big_gasp, determined, silly_grin, proud_beam, cheering, calm_cozy. ` +
+      `Allowed sidekickPose: perk_alert, leap_joy, play_bow_sniff, cheer_wonder, curl_cozy. ` +
+      `Keep each panel's spoken dialogue 10-18 words (no 'Name:' prefix).`,
+      [{ text: `Create a complete ${n}-panel comic with a clear plot, magical payoff, and going-home conclusion in ${world}.` }],
+      0.60,
+      comicSchema,
+      { fast: true }
     );
     if (j && Array.isArray(j.panels) && j.panels.length >= n) return jsonResponse({ ok: true, title: j.title, panels: j.panels.slice(0, n) });
   } else {
     const wantFreeRhyme = (body.writingStyle === "rhyming");
-    const freeSys = wantFreeRhyme
-      ? `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter separated by \n\n, placing character names mid-line so rhymes ring clean and natural) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`
-      : `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \n\n (approx 45–70 words per page, natural expressive sentences — strictly NO rhyming couplets or verse!) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`;
+    const freeStorySchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        pages: { type: "ARRAY", items: { type: "STRING" } },
+        pageDirections: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              beatIdx: { type: "INTEGER" },
+              beatRole: { type: "STRING" },
+              sceneSubId: { type: "STRING" },
+              heroPose: { type: "STRING" },
+              heroExpr: { type: "STRING" },
+              handProp: { type: "STRING" },
+              sidekickPose: { type: "STRING" },
+              climaxFx: { type: "STRING" }
+            },
+            required: ["beatIdx", "beatRole", "heroPose", "heroExpr", "handProp", "sidekickPose", "climaxFx"]
+          }
+        }
+      },
+      required: ["title", "pages", "pageDirections"]
+    };
+    const writingFormatRule = wantFreeRhyme
+      ? `Write each of the 5 pages as TWO bouncy, musical 4-line rhyming stanzas separated by \n\n (8 lines per page, AABB or ABCB meter, placing character names mid-line so rhymes ring clean and natural).`
+      : `Write each of the 5 pages as TWO warm, vivid picture-book prose paragraphs separated by \n\n (45-68 words per page, natural expressive sentences, strictly NO rhyming couplets).`;
+    const freeSys =
+      `You are a master children's picture-book author and art director writing a COMPLETE 5-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with pet/sidekick " + sk : ""} and floating helper orb ${orbName}. ` +
+      `World landmarks: ${worldMenu} ` +
+      `MANDATORY 5-PAGE CAUSE-AND-EFFECT PLOT ARC (NEVER write disconnected random events, and ALWAYS give Page 4 a visual payoff and Page 5 a true going-home conclusion!): ` +
+      `Page 1 (beatIdx 0, beatRole '1_hook'): Hear, spot, or discover an intriguing spark that launches a clear goal. ` +
+      `Page 2 (beatIdx 1, beatRole '2_obstacle'): Cross, jump, climb, or navigate a playful terrain obstacle ON THE WAY to that goal. ` +
+      `Page 3 (beatIdx 2, beatRole '3_discovery'): Reach the mysterious spot (tiny tree door, hidden chest, secret hatch) and work together with ${sk || orbName} to find the key or unlock it (set climaxFx to 'brass_key_clue' or 'none'). ` +
+      `Page 4 (beatIdx 3, beatRole '4_climax_payoff'): Open or trigger what they found so something magical ACTUALLY emerges in both the text and picture — match your text to one climaxFx from ['butterflies_pixie_dust' (fluttering butterflies & golden pixie dust emerging from an opened box!), 'starlight_chimes' (floating golden musical notes & sparkles), 'rainbow_bubbles' (shimmering rainbow bubbles & pearls)]. ` +
+      `Page 5 (beatIdx 4, beatRole '5_conclusion_home'): Sit or relax together enjoying the chimes, butterflies, or sparkles they unlocked until twilight/suppertime calls and ${orbName} lights the path as it is time to head happily home (set climaxFx to 'twilight_fireflies'). ` +
+      `For each page's pageDirections, pick matching poses: heroPose in [wave, point, sprint, jump, crouch, hold_clue, hero_hips, shrug, sneak, sit_cross, cover_gasp, victory_dance], heroExpr in [happy_smile, big_laugh, curious_wonder, big_gasp, determined, silly_grin, proud_beam, cheering, calm_cozy], handProp in [none, magnifying_glass, flashlight, map, lantern, brass_key], sidekickPose in [perk_alert, leap_joy, play_bow_sniff, cheer_wonder, curl_cozy]${worldId === "forest" ? ", and sceneSubId in [stone_footbridge, creek_stones, fairy_door_oak, twilight_glade]" : ""}. ` +
+      writingFormatRule;
     const j = await callGeminiJson(
       env,
       freeSys,
-      [{ text: `Create a 4-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook in ${world}.` }],
-      0.62
+      [{ text: `Write a 5-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook in ${world} with a real cause-and-effect plot, magical Page-4 payoff, and true Page-5 going-home ending.` }],
+      0.60,
+      freeStorySchema,
+      { fast: true }
     );
-    if (j && Array.isArray(j.pages) && j.pages.length >= 4) return jsonResponse({ ok: true, title: j.title, isVerse: wantFreeRhyme, pages: j.pages.slice(0, 4) });
+    if (j && Array.isArray(j.pages) && j.pages.length >= 5) {
+      return jsonResponse({
+        ok: true,
+        title: j.title,
+        isVerse: wantFreeRhyme,
+        pages: j.pages.slice(0, 5),
+        pageDirections: Array.isArray(j.pageDirections) ? j.pageDirections.slice(0, 5) : []
+      });
+    }
   }
   return jsonResponse({ ok: true, cappedFallback: true });
 }
@@ -8656,7 +8746,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v98-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v100-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -8672,7 +8762,7 @@ export default {
         start_url: "/",
         scope: "/",
         display: "fullscreen",
-        orientation: "landscape",
+        orientation: "any",
         background_color: "#d7ba93",
         theme_color: "#ead8b8",
         icons: [
