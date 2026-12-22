@@ -4173,6 +4173,7 @@ async function handleParentOrbieRemote(request, env) {
         schedule: rec.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", offerBedtimeStory: true, fiveMinWarning: true },
         deskStatus: rec.deskStatus || { state: "awake", detail: "Desk ready", updatedAt: rec.updatedAt || Date.now() },
         sleepLockedUntil: rec.sleepLockedUntil || 0,
+        telemetry: rec.telemetry || { rewardPoints: 0, pendingTickets: [], sessionTimerEndAt: 0, sessionTimerLocked: false },
         artInboxSeq: Number(rec.artInboxSeq || 0),
         artInboxCount: Number(rec.artInboxCount || 0)
       });
@@ -4234,6 +4235,24 @@ async function handleParentOrbieRemote(request, env) {
     </div>
 
     <div id="liveStatusBox" class="status-pill">&#128994; Connected to ${kidName}&rsquo;s Desk. Ready to speak!</div>
+
+    <div id="rmtTicketsSec" class="sec hidden-el" style="background:linear-gradient(180deg,#fef9c3 0%,#fde68a 100%);border:2px solid #d97706;">
+      <h2 style="color:#78350f;">&#127881; Reward Ticket Waiting for Your Stamp!</h2>
+      <div id="rmtTicketsList"></div>
+    </div>
+
+    <div class="sec" style="background:#ecfdf5;border-color:#6ee7b7;">
+      <h2 style="color:#065f46;">&#9201;&#65039; Quick Daytime Session Timer <span id="rmtTimerBadge" style="margin-left:auto;font-size:12px;background:#d1fae5;padding:3px 9px;border-radius:999px;color:#065f46;">Off</span></h2>
+      <div class="note" style="margin-top:0;color:#065f46;font-weight:700;">Set a play/study limit from your phone. ${orbName} gives a friendly 5-minute heads-up before wrapping up!</div>
+      <div class="chips">
+        <button type="button" class="chip" data-rmt-timer="15">15 min</button>
+        <button type="button" class="chip" data-rmt-timer="20">20 min</button>
+        <button type="button" class="chip" data-rmt-timer="30">30 min</button>
+        <button type="button" class="chip" data-rmt-timer="45">45 min</button>
+        <button type="button" class="chip" data-rmt-timer-add="10" style="background:#fef3c7;border-color:#d97706;color:#78350f;">+10 min</button>
+        <button type="button" class="chip" id="rmtTimerOffBtn" style="background:#fee2e2;border-color:#f87171;color:#991b1b;">Turn Off / Unlock</button>
+      </div>
+    </div>
 
     <div class="sec">
       <h2>&#128483;&#65039; Custom Instruction in ${orbName}&rsquo;s Voice</h2>
@@ -4417,22 +4436,91 @@ async function handleParentOrbieRemote(request, env) {
     }, "💾 Saving nightly bedtime schedule...");
   });
 
+  Array.from(document.querySelectorAll("[data-rmt-timer]")).forEach(function(b){
+    b.addEventListener("click", function(){
+      var mins = Number(b.getAttribute("data-rmt-timer")) || 20;
+      postRemote({ action: "set_session_timer", timerOp: "set", minutes: mins }, "⏱️ Setting " + mins + "-minute timer on desk...");
+    });
+  });
+  Array.from(document.querySelectorAll("[data-rmt-timer-add]")).forEach(function(b){
+    b.addEventListener("click", function(){
+      var mins = Number(b.getAttribute("data-rmt-timer-add")) || 10;
+      postRemote({ action: "set_session_timer", timerOp: "add", minutes: mins }, "⏱️ Adding +" + mins + " minutes on desk...");
+    });
+  });
+  document.getElementById("rmtTimerOffBtn").addEventListener("click", function(){
+    postRemote({ action: "set_session_timer", timerOp: "off", minutes: 0 }, "☀️ Turning off timer & unlocking desk...");
+  });
+
+  function escClient(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function renderRemoteTelemetry(tel) {
+    var t = tel || {};
+    var badge = document.getElementById("rmtTimerBadge");
+    if (badge) {
+      var endAt = Number(t.sessionTimerEndAt || 0);
+      if (t.sessionTimerLocked) {
+        badge.textContent = "🔒 Time Up (Locked)";
+      } else if (endAt > Date.now()) {
+        var sec = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+        var mm = Math.floor(sec / 60), ss = sec % 60;
+        badge.textContent = "⏱️ " + mm + ":" + (ss < 10 ? "0" : "") + ss + " left";
+      } else {
+        badge.textContent = "Off";
+      }
+    }
+    var tSec = document.getElementById("rmtTicketsSec");
+    var tList = document.getElementById("rmtTicketsList");
+    var list = Array.isArray(t.pendingTickets) ? t.pendingTickets : [];
+    if (tSec && tList) {
+      if (!list.length) {
+        tSec.classList.add("hidden-el");
+        tList.innerHTML = "";
+      } else {
+        tSec.classList.remove("hidden-el");
+        tList.innerHTML = list.map(function(tk){
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px dashed rgba(180,83,9,0.28);">' +
+            '<span style="font-size:14px;color:#451a03;">' + escClient(tk.icon || "🎁") + ' <strong>' + escClient(tk.title || "Reward") + '</strong> (' + Number(tk.cost || 0) + ' pts)</span>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="chip" style="background:#1b5e3a;color:#fff9eb;border-color:#153d24;" data-rmt-stamp="' + escClient(tk.id) + '" data-rmt-title="' + escClient(tk.title || "Reward") + '">✔ Stamp Now</button>' +
+              '<button type="button" class="chip" data-rmt-hold="' + escClient(tk.id) + '" data-rmt-title="' + escClient(tk.title || "Reward") + '">Hold Off</button>' +
+            '</div>' +
+          '</div>';
+        }).join("");
+        Array.from(tList.querySelectorAll("[data-rmt-stamp]")).forEach(function(sb){
+          sb.addEventListener("click", function(){
+            postRemote({ action: "stamp_ticket", ticketId: sb.getAttribute("data-rmt-stamp"), ticketTitle: sb.getAttribute("data-rmt-title"), holdOff: false }, "🎉 Stamping reward ticket on desk...");
+          });
+        });
+        Array.from(tList.querySelectorAll("[data-rmt-hold]")).forEach(function(hb){
+          hb.addEventListener("click", function(){
+            postRemote({ action: "stamp_ticket", ticketId: hb.getAttribute("data-rmt-hold"), ticketTitle: hb.getAttribute("data-rmt-title"), holdOff: true }, "Holding off on ticket...");
+          });
+        });
+      }
+    }
+  }
+
   function refreshStatus() {
     fetch("/api/kids/parent-remote?pairId=" + encodeURIComponent(pairId) + "&k=" + encodeURIComponent(rKey))
       .then(function(r){ return r.json(); })
       .then(function(d){
         if (!d || !d.ok) return;
+        renderRemoteTelemetry(d.telemetry);
         var cmd = d.activeCommand;
         var ds = d.deskStatus || {};
         if (cmd && cmd.status === "acknowledged") {
-          stBox.textContent = "✅ " + (d.kidName || "Child") + " heard Orbie & tapped 'Okay, Orbie!' (" + (cmd.ackLabel || "Confirmed") + ")";
+          stBox.textContent = "✅ " + (d.kidName || "Child") + " (" + (cmd.ackLabel || "Confirmed") + ")";
         } else if (cmd && cmd.status === "pending") {
-          stBox.textContent = "🔊 Waiting for desk to speak: '" + String(cmd.message || cmd.kind || "").slice(0, 68) + "'...";
+          stBox.textContent = "🔊 Sending to desk: '" + String(cmd.message || cmd.kind || "").slice(0, 68) + "'...";
         } else if (ds.detail) {
           stBox.textContent = ds.detail;
         }
       }).catch(function(){});
   }
+  refreshStatus();
   setInterval(refreshStatus, 2600);
 
   // === Parent Phone Coloring Page Maker & Sender ===
@@ -4886,6 +4974,10 @@ async function handleParentOrbieRemote(request, env) {
   if (action === "wake_desk") {
     const cmdId = "cmd_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
     rec.sleepLockedUntil = 0;
+    if (rec.telemetry && typeof rec.telemetry === "object") {
+      rec.telemetry.sessionTimerEndAt = 0;
+      rec.telemetry.sessionTimerLocked = false;
+    }
     rec.activeCommand = {
       cmdId,
       kind: "wake_desk",
@@ -4896,6 +4988,75 @@ async function handleParentOrbieRemote(request, env) {
     rec.updatedAt = Date.now();
     await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
     return jsonResponse({ ok: true, command: rec.activeCommand });
+  }
+
+  if (action === "set_session_timer") {
+    const timerOp = ["set", "add", "off"].includes(String(body.timerOp || "")) ? String(body.timerOp) : "set";
+    const mins = Math.max(0, Math.min(180, Math.round(Number(body.minutes || 0))));
+    const cmdId = "cmd_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    rec.activeCommand = {
+      cmdId,
+      kind: "session_timer",
+      timerOp,
+      minutes: mins,
+      createdAt: Date.now(),
+      status: "pending"
+    };
+    rec.deskStatus = {
+      state: "awake",
+      detail: timerOp === "off"
+        ? "☀️ Turning off session timer & unlocking desk..."
+        : (timerOp === "add" ? `⏱️ Adding +${mins} minutes to session timer...` : `⏱️ Starting ${mins}-minute session timer on desk...`),
+      updatedAt: Date.now()
+    };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, command: rec.activeCommand });
+  }
+
+  if (action === "stamp_ticket") {
+    const ticketId = String(body.ticketId || "").trim().slice(0, 80);
+    const ticketTitle = String(body.ticketTitle || "Reward Ticket").trim().slice(0, 60);
+    const holdOff = Boolean(body.holdOff);
+    if (!ticketId) return jsonResponse({ ok: false, error: "Missing ticketId." }, 400);
+    const cmdId = "cmd_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+    rec.activeCommand = {
+      cmdId,
+      kind: "stamp_reward_ticket",
+      ticketId,
+      ticketTitle,
+      holdOff,
+      createdAt: Date.now(),
+      status: "pending"
+    };
+    rec.deskStatus = {
+      state: "awake",
+      detail: holdOff ? `⏸️ Holding off on "${ticketTitle}"...` : `🎉 Stamping "${ticketTitle}" on desk...`,
+      updatedAt: Date.now()
+    };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true, command: rec.activeCommand });
+  }
+
+  if (action === "sync_telemetry") {
+    const incomingTel = (body.telemetry && typeof body.telemetry === "object") ? body.telemetry : {};
+    const rawTickets = Array.isArray(incomingTel.pendingTickets) ? incomingTel.pendingTickets : [];
+    rec.telemetry = {
+      rewardPoints: Math.max(0, Math.min(100000, Math.floor(Number(incomingTel.rewardPoints || 0)))),
+      pendingTickets: rawTickets.slice(0, 12).map((t) => ({
+        id: String((t && t.id) || "").slice(0, 80),
+        title: String((t && t.title) || "Reward").slice(0, 50),
+        icon: String((t && t.icon) || "🎁").slice(0, 12),
+        cost: Math.max(0, Math.min(10000, Math.floor(Number((t && t.cost) || 0))))
+      })).filter((t) => Boolean(t.id)),
+      sessionTimerEndAt: Math.max(0, Number(incomingTel.sessionTimerEndAt || 0)),
+      sessionTimerLocked: Boolean(incomingTel.sessionTimerLocked),
+      updatedAt: Date.now()
+    };
+    rec.updatedAt = Date.now();
+    await kv.put(`kd_parent_remote:${pairId}`, JSON.stringify(rec), { expirationTtl: TTL_90D });
+    return jsonResponse({ ok: true });
   }
 
   if (action === "kid_ack") {
@@ -4909,6 +5070,22 @@ async function handleParentOrbieRemote(request, env) {
       rec.deskStatus = {
         state: String(body.deskState || "awake").slice(0, 32),
         detail: String(body.deskDetail || "✅ Confirmed on desk").slice(0, 140),
+        updatedAt: Date.now()
+      };
+    }
+    if (body.telemetry && typeof body.telemetry === "object") {
+      const incomingTel = body.telemetry;
+      const rawTickets = Array.isArray(incomingTel.pendingTickets) ? incomingTel.pendingTickets : [];
+      rec.telemetry = {
+        rewardPoints: Math.max(0, Math.min(100000, Math.floor(Number(incomingTel.rewardPoints || 0)))),
+        pendingTickets: rawTickets.slice(0, 12).map((t) => ({
+          id: String((t && t.id) || "").slice(0, 80),
+          title: String((t && t.title) || "Reward").slice(0, 50),
+          icon: String((t && t.icon) || "🎁").slice(0, 12),
+          cost: Math.max(0, Math.min(10000, Math.floor(Number((t && t.cost) || 0))))
+        })).filter((t) => Boolean(t.id)),
+        sessionTimerEndAt: Math.max(0, Number(incomingTel.sessionTimerEndAt || 0)),
+        sessionTimerLocked: Boolean(incomingTel.sessionTimerLocked),
         updatedAt: Date.now()
       };
     }
@@ -7510,13 +7687,36 @@ async function loadCloudIdentityByEmail(env, rawEmail) {
   return null;
 }
 
-async function saveCloudIdentityByEmail(env, rawEmail, kidDeskProfile, kidOrbFace) {
+function sanitizeServerKidParentLimits(existingLim, incomingLim) {
+  const prev = (existingLim && typeof existingLim === "object") ? existingLim : null;
+  const inc = (incomingLim && typeof incomingLim === "object") ? incomingLim : null;
+  if (!inc) return prev;
+  const prevTs = Number((prev && prev.limitsUpdatedAt) || 0);
+  const incTs = Number(inc.limitsUpdatedAt || 0);
+  if (prev && prevTs > 0 && incTs > 0 && incTs < prevTs) return prev;
+  const allowedCarts = Array.isArray(inc.cartridges)
+    ? Array.from(new Set(inc.cartridges.map((c) => String(c || "").trim()).filter(Boolean))).slice(0, 32)
+    : (prev && Array.isArray(prev.cartridges) ? prev.cartridges : undefined);
+  return {
+    lockGradeLevel: Boolean(inc.lockGradeLevel),
+    showGameBox: inc.showGameBox !== false,
+    showOrbieMunch: inc.showOrbieMunch !== false,
+    curiosityPracticeGate: inc.curiosityPracticeGate !== false,
+    allowPaidAi: Boolean(inc.allowPaidAi),
+    maxVoiceCreditUsage: Math.max(5, Math.min(5000, Math.floor(Number(inc.maxVoiceCreditUsage) || 25))),
+    cartridges: allowedCarts,
+    limitsUpdatedAt: incTs || Date.now()
+  };
+}
+
+async function saveCloudIdentityByEmail(env, rawEmail, kidDeskProfile, kidOrbFace, kidParentLimits) {
   const email = String(rawEmail || "").trim().toLowerCase();
-  if (!email || (!kidDeskProfile && !kidOrbFace)) return null;
+  if (!email || (!kidDeskProfile && !kidOrbFace && !kidParentLimits)) return null;
   const existing = (await loadCloudIdentityByEmail(env, email)) || {};
   const merged = {
     kidDeskProfile: kidDeskProfile ? sanitizeServerKidDeskProfile(existing.kidDeskProfile, kidDeskProfile) : existing.kidDeskProfile,
     kidOrbFace: kidOrbFace ? sanitizeServerKidOrbFace(existing.kidOrbFace, kidOrbFace) : existing.kidOrbFace,
+    kidParentLimits: kidParentLimits ? sanitizeServerKidParentLimits(existing.kidParentLimits, kidParentLimits) : existing.kidParentLimits,
     updatedAt: Date.now()
   };
   const jsonStr = JSON.stringify(merged);
@@ -7541,6 +7741,9 @@ function attachStoredIdentityToProfile(profObj, storedId) {
   }
   if (storedId.kidOrbFace) {
     profObj.kidOrbFace = sanitizeServerKidOrbFace(profObj.kidOrbFace, storedId.kidOrbFace);
+  }
+  if (storedId.kidParentLimits) {
+    profObj.kidParentLimits = sanitizeServerKidParentLimits(profObj.kidParentLimits, storedId.kidParentLimits);
   }
   return profObj;
 }
@@ -7570,6 +7773,9 @@ function sanitizeAndClampIncomingProfile(existingProf, incomingProf, isCreatorAc
   }
   if (inc.kidOrbFace && typeof inc.kidOrbFace === "object") {
     next.kidOrbFace = sanitizeServerKidOrbFace(prev.kidOrbFace, inc.kidOrbFace);
+  }
+  if (inc.kidParentLimits && typeof inc.kidParentLimits === "object") {
+    next.kidParentLimits = sanitizeServerKidParentLimits(prev.kidParentLimits, inc.kidParentLimits);
   }
   if (inc.kidsParentUploaderUnlocked) next.kidsParentUploaderUnlocked = true;
 
@@ -7859,8 +8065,8 @@ async function handleAuthRoutes(request, env, pathname) {
         attachStoredIdentityToProfile(prof, storedId);
         if (body && body.profile && typeof body.profile === "object") {
           prof = sanitizeAndClampIncomingProfile(prof, body.profile, isCreator);
-          if (prof.kidDeskProfile || prof.kidOrbFace) {
-            await saveCloudIdentityByEmail(env, row.email, prof.kidDeskProfile, prof.kidOrbFace);
+          if (prof.kidDeskProfile || prof.kidOrbFace || prof.kidParentLimits) {
+            await saveCloudIdentityByEmail(env, row.email, prof.kidDeskProfile, prof.kidOrbFace, prof.kidParentLimits);
           }
           await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
             .bind(JSON.stringify(prof), Date.now(), row.email).run().catch(() => {});
@@ -7924,8 +8130,11 @@ async function handleAuthRoutes(request, env, pathname) {
             if (incoming.kidOrbFace && typeof incoming.kidOrbFace === "object") {
               uRec.profile.kidOrbFace = sanitizeServerKidOrbFace(uRec.profile.kidOrbFace, incoming.kidOrbFace);
             }
-            if (uRec.profile.kidDeskProfile || uRec.profile.kidOrbFace) {
-              await saveCloudIdentityByEmail(env, uEmail, uRec.profile.kidDeskProfile, uRec.profile.kidOrbFace);
+            if (incoming.kidParentLimits && typeof incoming.kidParentLimits === "object") {
+              uRec.profile.kidParentLimits = sanitizeServerKidParentLimits(uRec.profile.kidParentLimits, incoming.kidParentLimits);
+            }
+            if (uRec.profile.kidDeskProfile || uRec.profile.kidOrbFace || uRec.profile.kidParentLimits) {
+              await saveCloudIdentityByEmail(env, uEmail, uRec.profile.kidDeskProfile, uRec.profile.kidOrbFace, uRec.profile.kidParentLimits);
             }
             if (Array.isArray(incoming.customVoices) || Array.isArray(incoming.clonedVoices) || Array.isArray(incoming.deletedVoiceIds)) {
               const mergedDelVoicesKv = Array.from(new Set([

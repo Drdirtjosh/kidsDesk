@@ -87,6 +87,133 @@
   html[data-in-kidsdesk="1"] #topBar {
     padding-left: 10px !important;
   }
+  html[data-in-kidsdesk="1"] #fsToggleBtn {
+    display: none !important;
+  }
+  button.grade-pill-btn {
+    appearance: none;
+    cursor: pointer;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1.8px solid #fef08a;
+    background: linear-gradient(180deg, #fde68a 0%, #f59e0b 100%);
+    color: #2b1605;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.1px;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 #78350f;
+    touch-action: manipulation;
+  }
+  button.grade-pill-btn:active {
+    transform: translateY(1.5px);
+  }
+  @media (orientation: portrait) {
+    button.grade-pill-btn {
+      height: 26px;
+      font-size: 11.5px;
+      padding: 2px 7px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    button.grade-pill-btn {
+      height: 26px;
+      font-size: 12px;
+      padding: 2px 8px;
+    }
+  }
+  #munchGradeModal {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: rgba(15, 10, 5, 0.72);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  #munchGradeModal.open {
+    display: flex;
+  }
+  .munch-grade-card {
+    width: min(440px, 95vw);
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 22px;
+    border: 4px solid #b88746;
+    background: linear-gradient(180deg, #fffdf7 0%, #f4e3c1 100%);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    padding: 14px 16px 16px;
+    color: #2b1605;
+  }
+  .munch-grade-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .munch-grade-title {
+    font-size: 18px;
+    font-weight: 900;
+    color: #2b1605;
+    margin: 0;
+  }
+  .munch-grade-close {
+    appearance: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 2px solid #b88746;
+    background: #fff7e2;
+    color: #2b1605;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  .munch-grade-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .munch-grade-opt {
+    appearance: none;
+    text-align: left;
+    border-radius: 14px;
+    border: 2.5px solid #d4a66a;
+    background: #ffffff;
+    padding: 9px 11px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #c59658;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-family: inherit;
+    touch-action: manipulation;
+  }
+  .munch-grade-opt.active {
+    border-color: #0284c7;
+    background: linear-gradient(180deg, #f0f9ff 0%, #dbeafe 100%);
+    box-shadow: 0 2px 0 #0369a1;
+  }
+  .munch-grade-opt strong {
+    font-size: 14px;
+    font-weight: 900;
+    color: #2b1605;
+  }
+  .munch-grade-opt span {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6e471b;
+    line-height: 1.2;
+  }
 
   .hud-cluster {
     display: flex;
@@ -547,6 +674,7 @@
   <header id="topBar">
     <div class="hud-cluster" id="statsCluster">
       <button type="button" class="exit-to-desk-btn" id="btnExitToDesk" title="Back to Desk" aria-label="Close Game and Return to Desk">✕</button>
+      <button type="button" class="grade-pill-btn" id="gradeBadgeBtn" title="Choose Grade Level" aria-label="Choose Grade Level">📚 1st ▾</button>
       <button type="button" class="stat-pill stat-pill-btn" id="levelBadge" aria-label="Next Level">Lv 1 ▸</button>
       <div class="stat-pill" id="scoreBadge">★ 0</div>
     </div>
@@ -588,6 +716,16 @@
       </div>
     </div>
   </main>
+
+  <div id="munchGradeModal" role="dialog" aria-modal="true" aria-label="Choose Grade Level">
+    <div class="munch-grade-card">
+      <div class="munch-grade-hdr">
+        <h2 class="munch-grade-title">📚 Choose Spelling &amp; Math Grade</h2>
+        <button type="button" class="munch-grade-close" id="closeMunchGradeBtn" aria-label="Close Grade Picker">✕</button>
+      </div>
+      <div class="munch-grade-grid" id="munchGradeGrid"></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -2314,82 +2452,277 @@ document.title = "Orbie Chomp";
   // 3. BIGGER WORDS LADDER (3 -> 4 -> 5 -> 6 -> 7 -> 8 LETTERS!)
   //    & NUMBERS LADDER (NUMBER RECOGNITION, PATTERNS, AND MATH WITH VISIBLE SYMBOLS!)
   // =========================================================================
-  var WORD_LEVELS = [
-    // 3-letter warm-up
-    { target: "cat",      clipKey: "w_cat",      spoken: "Cat!",      decoys: ["d", "k"], clue: "🐱" },
-    { target: "dog",      clipKey: "w_dog",      spoken: "Dog!",      decoys: ["v", "z"], clue: "🐶" },
-    { target: "sun",      clipKey: "w_sun",      spoken: "Sun!",      decoys: ["k", "w"], clue: "☀️" },
-    // 4-letter words
-    { target: "frog",     clipKey: "w_frog",     spoken: "Frog!",     decoys: ["k", "z"], clue: "🐸" },
-    { target: "star",     clipKey: "w_star",     spoken: "Star!",     decoys: ["m", "v"], clue: "⭐" },
-    { target: "ship",     clipKey: "w_ship",     spoken: "Ship!",     decoys: ["k", "z"], clue: "🚢" },
-    // 5-letter words
-    { target: "plant",    clipKey: "w_plant",    spoken: "Plant!",    decoys: ["z", "k"], clue: "🌱" },
-    { target: "train",    clipKey: "w_train",    spoken: "Train!",    decoys: ["v", "z"], clue: "🚂" },
-    { target: "tiger",    clipKey: "w_tiger",    spoken: "Tiger!",    decoys: ["k", "w"], clue: "🐯" },
-    { target: "shark",    clipKey: "w_shark",    spoken: "Shark!",    decoys: ["v", "z"], clue: "🦈" },
-    // 6-letter bigger words
-    { target: "planet",   clipKey: "w_planet",   spoken: "Planet!",   decoys: ["k", "z"], clue: "🪐" },
-    { target: "rocket",   clipKey: "w_rocket",   spoken: "Rocket!",   decoys: ["v", "z"], clue: "🚀" },
-    { target: "monkey",   clipKey: "w_monkey",   spoken: "Monkey!",   decoys: ["v", "z"], clue: "🐵" },
-    { target: "garden",   clipKey: "w_garden",   spoken: "Garden!",   decoys: ["v", "z"], clue: "🌻" },
-    { target: "dragon",   clipKey: "w_dragon",   spoken: "Dragon!",   decoys: ["v", "k"], clue: "🐉" },
-    // 7-letter bigger words
-    { target: "rainbow",  clipKey: "w_rainbow",  spoken: "Rainbow!",  decoys: ["k", "z"], clue: "🌈" },
-    { target: "dolphin",  clipKey: "w_dolphin",  spoken: "Dolphin!",  decoys: ["v", "z"], clue: "🐬" },
-    { target: "volcano",  clipKey: "w_volcano",  spoken: "Volcano!",  decoys: ["k", "z"], clue: "🌋" },
-    { target: "octopus",  clipKey: "w_octopus",  spoken: "Octopus!",  decoys: ["k", "z"], clue: "🐙" },
-    { target: "penguin",  clipKey: "w_penguin",  spoken: "Penguin!",  decoys: ["k", "z"], clue: "🐧" },
-    // 8-letter giant words
-    { target: "dinosaur", clipKey: "w_dinosaur", spoken: "Dinosaur!", decoys: ["k", "z"], clue: "🦖" },
-    { target: "elephant", clipKey: "w_elephant", spoken: "Elephant!", decoys: ["k", "z"], clue: "🐘" },
-    { target: "treasure", clipKey: "w_treasure", spoken: "Treasure!", decoys: ["k", "z"], clue: "💎" },
-    { target: "airplane", clipKey: "w_airplane", spoken: "Airplane!", decoys: ["k", "z"], clue: "✈️" }
+  var GRADE_MUNCH_PACKS = [
+    {
+      id: "prek",
+      gradeVal: "-1",
+      pill: "📚 Pre-K ▾",
+      name: "Pre-K",
+      desc: "Sight & early 2–3 letter words • Numbers & sums to 5",
+      words: [
+        { target: "go",  clipKey: "w_go",  spoken: "Go!",  decoys: ["m", "z"], clue: "🟢" },
+        { target: "up",  clipKey: "w_up",  spoken: "Up!",  decoys: ["b", "z"], clue: "⬆️" },
+        { target: "in",  clipKey: "w_in",  spoken: "In!",  decoys: ["t", "k"], clue: "📦" },
+        { target: "my",  clipKey: "w_my",  spoken: "My!",  decoys: ["s", "d"], clue: "🙋" },
+        { target: "we",  clipKey: "w_we",  spoken: "We!",  decoys: ["k", "p"], clue: "👫" },
+        { target: "cat", clipKey: "w_cat", spoken: "Cat!", decoys: ["d", "k"], clue: "🐱" },
+        { target: "dog", clipKey: "w_dog", spoken: "Dog!", decoys: ["v", "z"], clue: "🐶" },
+        { target: "sun", clipKey: "w_sun", spoken: "Sun!", decoys: ["k", "w"], clue: "☀️" },
+        { target: "pig", clipKey: "w_pig", spoken: "Pig!", decoys: ["z", "v"], clue: "🐷" },
+        { target: "bus", clipKey: "w_bus", spoken: "Bus!", decoys: ["k", "z"], clue: "🚌" }
+      ],
+      numbers: [
+        { kind: "rec",  slots: ["2"],            seps: [""],           clipKey: "pk_n_2",   spoken: "Two!",                        decoys: ["5", "8"], clue: "✌️" },
+        { kind: "rec",  slots: ["3"],            seps: [""],           clipKey: "pk_n_3",   spoken: "Three!",                      decoys: ["1", "7"], clue: "☘️" },
+        { kind: "pat",  slots: ["1", "2", "3"],  seps: ["", "", ""],   clipKey: "pk_p_123", spoken: "One, two, three!",            decoys: ["6", "9"], clue: "🔢" },
+        { kind: "math", slots: ["1", "1", "2"],  seps: ["+", "=", ""], clipKey: "pk_m_1p1", spoken: "One plus one equals two!",    decoys: ["4", "7"], clue: "🍎" },
+        { kind: "rec",  slots: ["4"],            seps: [""],           clipKey: "pk_n_4",   spoken: "Four!",                       decoys: ["2", "9"], clue: "🍀" },
+        { kind: "pat",  slots: ["2", "3", "4"],  seps: ["", "", ""],   clipKey: "pk_p_234", spoken: "Two, three, four!",           decoys: ["7", "9"], clue: "🚂" },
+        { kind: "math", slots: ["2", "1", "3"],  seps: ["+", "=", ""], clipKey: "pk_m_2p1", spoken: "Two plus one equals three!",  decoys: ["6", "8"], clue: "🧮" },
+        { kind: "rec",  slots: ["5"],            seps: [""],           clipKey: "pk_n_5",   spoken: "Five!",                       decoys: ["2", "8"], clue: "🖐️" },
+        { kind: "math", slots: ["2", "2", "4"],  seps: ["+", "=", ""], clipKey: "pk_m_2p2", spoken: "Two plus two equals four!",   decoys: ["7", "9"], clue: "🌟" },
+        { kind: "math", slots: ["3", "2", "5"],  seps: ["+", "=", ""], clipKey: "pk_m_3p2", spoken: "Three plus two equals five!", decoys: ["1", "8"], clue: "🖐️" }
+      ]
+    },
+    {
+      id: "k",
+      gradeVal: "0",
+      pill: "📚 K ▾",
+      name: "Kindergarten",
+      desc: "3-letter CVC & K sight words • Add & subtract to 6",
+      words: [
+        { target: "cat", clipKey: "w_cat", spoken: "Cat!", decoys: ["d", "k"], clue: "🐱" },
+        { target: "dog", clipKey: "w_dog", spoken: "Dog!", decoys: ["v", "z"], clue: "🐶" },
+        { target: "sun", clipKey: "w_sun", spoken: "Sun!", decoys: ["k", "w"], clue: "☀️" },
+        { target: "hat", clipKey: "w_hat", spoken: "Hat!", decoys: ["m", "z"], clue: "🎩" },
+        { target: "bug", clipKey: "w_bug", spoken: "Bug!", decoys: ["k", "p"], clue: "🐞" },
+        { target: "fox", clipKey: "w_fox", spoken: "Fox!", decoys: ["v", "z"], clue: "🦊" },
+        { target: "cup", clipKey: "w_cup", spoken: "Cup!", decoys: ["t", "z"], clue: "🥤" },
+        { target: "bed", clipKey: "w_bed", spoken: "Bed!", decoys: ["k", "z"], clue: "🛏️" },
+        { target: "red", clipKey: "w_red", spoken: "Red!", decoys: ["m", "v"], clue: "🔴" },
+        { target: "can", clipKey: "w_can", spoken: "Can!", decoys: ["z", "w"], clue: "🥫" }
+      ],
+      numbers: [
+        { kind: "rec",  slots: ["6"],                seps: [""],               clipKey: "k_n_6",     spoken: "Six!",                        decoys: ["2", "9"], clue: "🎲" },
+        { kind: "pat",  slots: ["1", "2", "3", "4"], seps: ["", "", "", ""],   clipKey: "k_p_1234",  spoken: "One, two, three, four!",      decoys: ["7", "9"], clue: "🔢" },
+        { kind: "math", slots: ["1", "2", "3"],      seps: ["+", "=", ""],     clipKey: "k_m_1p2",   spoken: "One plus two equals three!",  decoys: ["7", "9"], clue: "🧮" },
+        { kind: "rec",  slots: ["8"],                seps: [""],               clipKey: "k_n_8",     spoken: "Eight!",                      decoys: ["3", "5"], clue: "🐙" },
+        { kind: "math", slots: ["2", "3", "5"],      seps: ["+", "=", ""],     clipKey: "k_m_2p3",   spoken: "Two plus three equals five!", decoys: ["7", "9"], clue: "🧮" },
+        { kind: "pat",  slots: ["3", "4", "5", "6"], seps: ["", "", "", ""],   clipKey: "k_p_3456",  spoken: "Three, four, five, six!",     decoys: ["1", "9"], clue: "🐸" },
+        { kind: "math", slots: ["3", "3", "6"],      seps: ["+", "=", ""],     clipKey: "k_m_3p3",   spoken: "Three plus three equals six!",decoys: ["2", "8"], clue: "🧮" },
+        { kind: "rec",  slots: ["1", "0"],           seps: ["", ""],           clipKey: "k_n_10",    spoken: "Ten!",                        decoys: ["4", "7"], clue: "👐" },
+        { kind: "math", slots: ["4", "1", "3"],      seps: ["−", "=", ""],     clipKey: "k_m_4m1",   spoken: "Four minus one equals three!",decoys: ["7", "9"], clue: "🧮" },
+        { kind: "math", slots: ["5", "2", "3"],      seps: ["−", "=", ""],     clipKey: "k_m_5m2",   spoken: "Five minus two equals three!",decoys: ["8", "9"], clue: "🧮" }
+      ]
+    },
+    {
+      id: "g1",
+      gradeVal: "1",
+      pill: "📚 1st ▾",
+      name: "1st Grade",
+      desc: "Sight words, blends & sh/ch • Add & subtract to 10",
+      words: [
+        { target: "play", clipKey: "w_play", spoken: "Play!", decoys: ["z", "k"], clue: "🛝" },
+        { target: "look", clipKey: "w_look", spoken: "Look!", decoys: ["v", "z"], clue: "👀" },
+        { target: "jump", clipKey: "w_jump", spoken: "Jump!", decoys: ["k", "z"], clue: "🦘" },
+        { target: "frog", clipKey: "w_frog", spoken: "Frog!", decoys: ["k", "z"], clue: "🐸" },
+        { target: "star", clipKey: "w_star", spoken: "Star!", decoys: ["m", "v"], clue: "⭐" },
+        { target: "ship", clipKey: "w_ship", spoken: "Ship!", decoys: ["k", "z"], clue: "🚢" },
+        { target: "fish", clipKey: "w_fish", spoken: "Fish!", decoys: ["v", "z"], clue: "🐟" },
+        { target: "duck", clipKey: "w_duck", spoken: "Duck!", decoys: ["m", "z"], clue: "🦆" },
+        { target: "tree", clipKey: "w_tree", spoken: "Tree!", decoys: ["k", "z"], clue: "🌳" },
+        { target: "cake", clipKey: "w_cake", spoken: "Cake!", decoys: ["v", "z"], clue: "🎂" }
+      ],
+      numbers: [
+        { kind: "rec",  slots: ["1", "2"],          seps: ["", ""],          clipKey: "g1_n_12",   spoken: "Twelve!",                       decoys: ["6", "9"],  clue: "🕛" },
+        { kind: "pat",  slots: ["2", "4", "6", "8"],seps: ["", "", "", ""],  clipKey: "g1_p_2468", spoken: "Two, four, six, eight!",        decoys: ["5", "9"],  clue: "🐸" },
+        { kind: "math", slots: ["3", "4", "7"],     seps: ["+", "=", ""],    clipKey: "g1_m_3p4",  spoken: "Three plus four equals seven!", decoys: ["2", "9"],  clue: "🧮" },
+        { kind: "math", slots: ["5", "4", "9"],     seps: ["+", "=", ""],    clipKey: "g1_m_5p4",  spoken: "Five plus four equals nine!",   decoys: ["2", "7"],  clue: "🧮" },
+        { kind: "rec",  slots: ["1", "5"],          seps: ["", ""],          clipKey: "g1_n_15",   spoken: "Fifteen!",                      decoys: ["3", "8"],  clue: "🌟" },
+        { kind: "math", slots: ["6", "4", "10"],    seps: ["+", "=", ""],    clipKey: "g1_m_6p4",  spoken: "Six plus four equals ten!",     decoys: ["3", "8"],  clue: "🔟" },
+        { kind: "math", slots: ["8", "3", "5"],     seps: ["−", "=", ""],    clipKey: "g1_m_8m3",  spoken: "Eight minus three equals five!",decoys: ["2", "9"],  clue: "🧮" },
+        { kind: "pat",  slots: ["5", "10", "15"],   seps: ["", "", ""],      clipKey: "g1_p_5s",   spoken: "Five, ten, fifteen!",           decoys: ["8", "12"], clue: "🚀" },
+        { kind: "math", slots: ["9", "4", "5"],     seps: ["−", "=", ""],    clipKey: "g1_m_9m4",  spoken: "Nine minus four equals five!",  decoys: ["2", "7"],  clue: "🧮" },
+        { kind: "math", slots: ["10", "3", "7"],    seps: ["−", "=", ""],    clipKey: "g1_m_10m3", spoken: "Ten minus three equals seven!", decoys: ["4", "9"],  clue: "🧮" }
+      ]
+    },
+    {
+      id: "g2",
+      gradeVal: "2",
+      pill: "📚 2nd ▾",
+      name: "2nd Grade",
+      desc: "5-letter vowel teams • Add & subtract to 18",
+      words: [
+        { target: "train", clipKey: "w_train", spoken: "Train!", decoys: ["v", "z"], clue: "🚂" },
+        { target: "plant", clipKey: "w_plant", spoken: "Plant!", decoys: ["z", "k"], clue: "🌱" },
+        { target: "cloud", clipKey: "w_cloud", spoken: "Cloud!", decoys: ["k", "z"], clue: "☁️" },
+        { target: "beach", clipKey: "w_beach", spoken: "Beach!", decoys: ["v", "z"], clue: "🏖️" },
+        { target: "green", clipKey: "w_green", spoken: "Green!", decoys: ["k", "z"], clue: "💚" },
+        { target: "light", clipKey: "w_light", spoken: "Light!", decoys: ["v", "z"], clue: "💡" },
+        { target: "shark", clipKey: "w_shark", spoken: "Shark!", decoys: ["v", "z"], clue: "🦈" },
+        { target: "tiger", clipKey: "w_tiger", spoken: "Tiger!", decoys: ["k", "w"], clue: "🐯" },
+        { target: "happy", clipKey: "w_happy", spoken: "Happy!", decoys: ["k", "z"], clue: "😊" },
+        { target: "house", clipKey: "w_house", spoken: "House!", decoys: ["k", "z"], clue: "🏠" }
+      ],
+      numbers: [
+        { kind: "rec",  slots: ["2", "5"],                 seps: ["", ""],          clipKey: "g2_n_25",   spoken: "Twenty-five!",                     decoys: ["4", "8"],   clue: "🪙" },
+        { kind: "pat",  slots: ["5", "10", "15", "20"],    seps: ["", "", "", ""],  clipKey: "g2_p_5s",   spoken: "Five, ten, fifteen, twenty!",      decoys: ["8", "12"],  clue: "🌟" },
+        { kind: "math", slots: ["6", "5", "11"],           seps: ["+", "=", ""],    clipKey: "g2_m_6p5",  spoken: "Six plus five equals eleven!",     decoys: ["3", "9"],   clue: "🧮" },
+        { kind: "math", slots: ["7", "6", "13"],           seps: ["+", "=", ""],    clipKey: "g2_m_7p6",  spoken: "Seven plus six equals thirteen!",  decoys: ["4", "10"],  clue: "🧮" },
+        { kind: "pat",  slots: ["1", "3", "5", "7"],       seps: ["", "", "", ""],  clipKey: "g2_p_odds", spoken: "One, three, five, seven!",         decoys: ["2", "8"],   clue: "⚡" },
+        { kind: "math", slots: ["8", "7", "15"],           seps: ["+", "=", ""],    clipKey: "g2_m_8p7",  spoken: "Eight plus seven equals fifteen!", decoys: ["5", "12"],  clue: "🧮" },
+        { kind: "math", slots: ["14", "6", "8"],           seps: ["−", "=", ""],    clipKey: "g2_m_14m6", spoken: "Fourteen minus six equals eight!", decoys: ["3", "11"],  clue: "🧮" },
+        { kind: "pat",  slots: ["10", "20", "30", "40"],   seps: ["", "", "", ""],  clipKey: "g2_p_10s",  spoken: "Ten, twenty, thirty, forty!",      decoys: ["15", "25"], clue: "🚀" },
+        { kind: "math", slots: ["16", "7", "9"],           seps: ["−", "=", ""],    clipKey: "g2_m_16m7", spoken: "Sixteen minus seven equals nine!", decoys: ["4", "12"],  clue: "🧮" },
+        { kind: "math", slots: ["9", "9", "18"],           seps: ["+", "=", ""],    clipKey: "g2_m_9p9",  spoken: "Nine plus nine equals eighteen!",  decoys: ["6", "14"],  clue: "🧮" }
+      ]
+    },
+    {
+      id: "g3",
+      gradeVal: "3",
+      pill: "📚 3rd ▾",
+      name: "3rd Grade",
+      desc: "Two-syllable 6-letter words • Intro multiplication ×",
+      words: [
+        { target: "planet", clipKey: "w_planet", spoken: "Planet!", decoys: ["k", "z"], clue: "🪐" },
+        { target: "rocket", clipKey: "w_rocket", spoken: "Rocket!", decoys: ["v", "z"], clue: "🚀" },
+        { target: "monkey", clipKey: "w_monkey", spoken: "Monkey!", decoys: ["v", "z"], clue: "🐵" },
+        { target: "garden", clipKey: "w_garden", spoken: "Garden!", decoys: ["v", "z"], clue: "🌻" },
+        { target: "dragon", clipKey: "w_dragon", spoken: "Dragon!", decoys: ["v", "k"], clue: "🐉" },
+        { target: "turtle", clipKey: "w_turtle", spoken: "Turtle!", decoys: ["k", "z"], clue: "🐢" },
+        { target: "castle", clipKey: "w_castle", spoken: "Castle!", decoys: ["v", "z"], clue: "🏰" },
+        { target: "forest", clipKey: "w_forest", spoken: "Forest!", decoys: ["k", "z"], clue: "🌲" },
+        { target: "bridge", clipKey: "w_bridge", spoken: "Bridge!", decoys: ["k", "z"], clue: "🌉" },
+        { target: "island", clipKey: "w_island", spoken: "Island!", decoys: ["v", "z"], clue: "🏝️" }
+      ],
+      numbers: [
+        { kind: "rec",  slots: ["1", "0", "0"],            seps: ["", "", ""],       clipKey: "g3_n_100",   spoken: "One hundred!",                          decoys: ["5", "8"],  clue: "💯" },
+        { kind: "math", slots: ["2", "3", "6"],            seps: ["×", "=", ""],     clipKey: "g3_m_2x3",   spoken: "Two times three equals six!",           decoys: ["5", "9"],  clue: "🧮" },
+        { kind: "math", slots: ["2", "4", "8"],            seps: ["×", "=", ""],     clipKey: "g3_m_2x4",   spoken: "Two times four equals eight!",          decoys: ["6", "10"], clue: "🧮" },
+        { kind: "pat",  slots: ["3", "6", "9", "12"],      seps: ["", "", "", ""],   clipKey: "g3_p_3s",    spoken: "Three, six, nine, twelve!",             decoys: ["5", "10"], clue: "⚡" },
+        { kind: "math", slots: ["2", "3", "4", "9"],       seps: ["+", "+", "=", ""],clipKey: "g3_m_2p3p4", spoken: "Two plus three plus four equals nine!", decoys: ["6", "8"],  clue: "🧮" },
+        { kind: "math", slots: ["3", "4", "12"],           seps: ["×", "=", ""],     clipKey: "g3_m_3x4",   spoken: "Three times four equals twelve!",       decoys: ["7", "10"], clue: "🧮" },
+        { kind: "math", slots: ["3", "5", "15"],           seps: ["×", "=", ""],     clipKey: "g3_m_3x5",   spoken: "Three times five equals fifteen!",      decoys: ["9", "12"], clue: "🌟" },
+        { kind: "math", slots: ["4", "4", "16"],           seps: ["×", "=", ""],     clipKey: "g3_m_4x4",   spoken: "Four times four equals sixteen!",       decoys: ["8", "14"], clue: "🧮" },
+        { kind: "math", slots: ["2", "9", "18"],           seps: ["×", "=", ""],     clipKey: "g3_m_2x9",   spoken: "Two times nine equals eighteen!",       decoys: ["12", "15"],clue: "🧮" },
+        { kind: "math", slots: ["17", "8", "9"],           seps: ["−", "=", ""],     clipKey: "g3_m_17m8",  spoken: "Seventeen minus eight equals nine!",    decoys: ["6", "11"], clue: "🧮" }
+      ]
+    },
+    {
+      id: "g4",
+      gradeVal: "4",
+      pill: "📚 4th ▾",
+      name: "4th Grade",
+      desc: "Science & 4th grade vocabulary • Times tables & factors",
+      words: [
+        { target: "orbit",   clipKey: "w_orbit",   spoken: "Orbit!",   decoys: ["k", "z"], clue: "🛰️" },
+        { target: "energy",  clipKey: "w_energy",  spoken: "Energy!",  decoys: ["k", "z"], clue: "⚡" },
+        { target: "fossil",  clipKey: "w_fossil",  spoken: "Fossil!",  decoys: ["v", "z"], clue: "🦴" },
+        { target: "galaxy",  clipKey: "w_galaxy",  spoken: "Galaxy!",  decoys: ["k", "v"], clue: "🌌" },
+        { target: "symbol",  clipKey: "w_symbol",  spoken: "Symbol!",  decoys: ["k", "z"], clue: "🔣" },
+        { target: "rainbow", clipKey: "w_rainbow", spoken: "Rainbow!", decoys: ["k", "z"], clue: "🌈" },
+        { target: "dolphin", clipKey: "w_dolphin", spoken: "Dolphin!", decoys: ["v", "z"], clue: "🐬" },
+        { target: "volcano", clipKey: "w_volcano", spoken: "Volcano!", decoys: ["k", "z"], clue: "🌋" },
+        { target: "compass", clipKey: "w_compass", spoken: "Compass!", decoys: ["k", "z"], clue: "🧭" },
+        { target: "habitat", clipKey: "w_habitat", spoken: "Habitat!", decoys: ["k", "z"], clue: "🌿" }
+      ],
+      numbers: [
+        { kind: "math", slots: ["3", "6", "18"],            seps: ["×", "=", ""],       clipKey: "g4_m_3x6",  spoken: "Three times six equals eighteen!",       decoys: ["12", "16"], clue: "🧮" },
+        { kind: "math", slots: ["4", "5", "20"],            seps: ["×", "=", ""],       clipKey: "g4_m_4x5",  spoken: "Four times five equals twenty!",         decoys: ["15", "18"], clue: "🧮" },
+        { kind: "pat",  slots: ["4", "8", "12", "16"],      seps: ["", "", "", ""],     clipKey: "g4_p_4s",   spoken: "Four, eight, twelve, sixteen!",          decoys: ["10", "14"], clue: "⚡" },
+        { kind: "math", slots: ["5", "5", "25"],            seps: ["×", "=", ""],       clipKey: "g4_m_5x5",  spoken: "Five times five equals twenty-five!",    decoys: ["15", "20"], clue: "🌟" },
+        { kind: "math", slots: ["5", "6", "30"],            seps: ["×", "=", ""],       clipKey: "g4_m_5x6",  spoken: "Five times six equals thirty!",          decoys: ["20", "25"], clue: "🧮" },
+        { kind: "rec",  slots: ["2", "5", "0"],             seps: ["", "", ""],         clipKey: "g4_n_250",  spoken: "Two hundred fifty!",                     decoys: ["4", "8"],   clue: "🏆" },
+        { kind: "math", slots: ["5", "8", "40"],            seps: ["×", "=", ""],       clipKey: "g4_m_5x8",  spoken: "Five times eight equals forty!",         decoys: ["25", "30"], clue: "🚀" },
+        { kind: "pat",  slots: ["5", "10", "15", "20"],     seps: ["", "", "", ""],     clipKey: "g4_p_5s",   spoken: "Five, ten, fifteen, twenty!",            decoys: ["12", "18"], clue: "🔢" },
+        { kind: "math", slots: ["4", "5", "6", "15"],       seps: ["+", "+", "=", ""],  clipKey: "g4_m_456",  spoken: "Four plus five plus six equals fifteen!",decoys: ["12", "18"], clue: "🧮" },
+        { kind: "math", slots: ["25", "10", "15"],          seps: ["−", "=", ""],       clipKey: "g4_m_25m10",spoken: "Twenty-five minus ten equals fifteen!",  decoys: ["12", "20"], clue: "🧮" }
+      ]
+    },
+    {
+      id: "g5",
+      gradeVal: "5",
+      pill: "📚 5th ▾",
+      name: "5th Grade",
+      desc: "7–8 letter academic words • Multi-step & multiplication",
+      words: [
+        { target: "gravity",  clipKey: "w_gravity",  spoken: "Gravity!",  decoys: ["k", "z"], clue: "🪐" },
+        { target: "climate",  clipKey: "w_climate",  spoken: "Climate!",  decoys: ["k", "z"], clue: "🌍" },
+        { target: "measure",  clipKey: "w_measure",  spoken: "Measure!",  decoys: ["k", "z"], clue: "📏" },
+        { target: "pattern",  clipKey: "w_pattern",  spoken: "Pattern!",  decoys: ["k", "z"], clue: "🔷" },
+        { target: "penguin",  clipKey: "w_penguin",  spoken: "Penguin!",  decoys: ["k", "z"], clue: "🐧" },
+        { target: "octopus",  clipKey: "w_octopus",  spoken: "Octopus!",  decoys: ["k", "z"], clue: "🐙" },
+        { target: "dinosaur", clipKey: "w_dinosaur", spoken: "Dinosaur!", decoys: ["k", "z"], clue: "🦖" },
+        { target: "elephant", clipKey: "w_elephant", spoken: "Elephant!", decoys: ["k", "z"], clue: "🐘" },
+        { target: "treasure", clipKey: "w_treasure", spoken: "Treasure!", decoys: ["k", "z"], clue: "💎" },
+        { target: "equation", clipKey: "w_equation", spoken: "Equation!", decoys: ["k", "z"], clue: "🧮" }
+      ],
+      numbers: [
+        { kind: "math", slots: ["5", "6", "30"],                seps: ["×", "=", ""],         clipKey: "g5_m_5x6",   spoken: "Five times six equals thirty!",             decoys: ["20", "25"], clue: "🧮" },
+        { kind: "math", slots: ["5", "8", "40"],                seps: ["×", "=", ""],         clipKey: "g5_m_5x8",   spoken: "Five times eight equals forty!",            decoys: ["25", "30"], clue: "🚀" },
+        { kind: "math", slots: ["10", "4", "40"],               seps: ["×", "=", ""],         clipKey: "g5_m_10x4",  spoken: "Ten times four equals forty!",              decoys: ["20", "30"], clue: "🧮" },
+        { kind: "pat",  slots: ["10", "20", "30", "40"],        seps: ["", "", "", ""],       clipKey: "g5_p_10s",   spoken: "Ten, twenty, thirty, forty!",               decoys: ["15", "25"], clue: "🌟" },
+        { kind: "math", slots: ["40", "15", "25"],              seps: ["−", "=", ""],         clipKey: "g5_m_40m15", spoken: "Forty minus fifteen equals twenty-five!",   decoys: ["18", "30"], clue: "🧮" },
+        { kind: "math", slots: ["5", "5", "25"],                seps: ["×", "=", ""],         clipKey: "g5_m_5x5",   spoken: "Five times five equals twenty-five!",       decoys: ["15", "20"], clue: "🏆" },
+        { kind: "math", slots: ["6", "5", "7", "18"],           seps: ["+", "+", "=", ""],    clipKey: "g5_m_657",   spoken: "Six plus five plus seven equals eighteen!", decoys: ["14", "16"], clue: "🧮" },
+        { kind: "pat",  slots: ["18", "15", "12", "9"],         seps: ["", "", "", ""],       clipKey: "g5_p_down3", spoken: "Eighteen, fifteen, twelve, nine!",          decoys: ["10", "14"], clue: "🛸" },
+        { kind: "math", slots: ["30", "12", "18"],              seps: ["−", "=", ""],         clipKey: "g5_m_30m12", spoken: "Thirty minus twelve equals eighteen!",      decoys: ["15", "20"], clue: "🧮" },
+        { kind: "math", slots: ["15", "15", "30"],              seps: ["+", "=", ""],         clipKey: "g5_m_15p15", spoken: "Fifteen plus fifteen equals thirty!",       decoys: ["20", "25"], clue: "💯" }
+      ]
+    }
   ];
 
-  // Rotating mix of Number Recognition, Number Patterns, and Math (with bold visible +, −, ×, = symbols!)
-  var NUMBER_LEVELS = [
-    // 1. Number Recognition
-    { kind: "rec",  slots: ["5"],                  seps: [""],               clipKey: "num_rec_5",     spoken: "Five!",                               decoys: ["2", "8", "9"], clue: "🖐️" },
-    // 2. Pattern (+1)
-    { kind: "pat",  slots: ["1", "2", "3"],        seps: ["", "", ""],       clipKey: "num_pat_123",   spoken: "One, two, three!",                    decoys: ["8", "6"],      clue: "🔢" },
-    // 3. Math (Addition — visible + and =)
-    { kind: "math", slots: ["1", "2", "3"],        seps: ["+", "=", ""],     clipKey: "num_math_1p2",  spoken: "One plus two equals three!",          decoys: ["7", "9"],      clue: "🧮" },
-    // 4. Number Recognition (2-digit teen!)
-    { kind: "rec",  slots: ["1", "2"],             seps: ["", ""],           clipKey: "num_rec_12",    spoken: "Twelve!",                             decoys: ["6", "9"],      clue: "🕛" },
-    // 5. Pattern (Skip-count by 2s)
-    { kind: "pat",  slots: ["2", "4", "6"],        seps: ["", "", ""],       clipKey: "num_pat_246",   spoken: "Two, four, six!",                     decoys: ["5", "9"],      clue: "🐸" },
-    // 6. Math (Addition — visible + and =)
-    { kind: "math", slots: ["3", "4", "7"],        seps: ["+", "=", ""],     clipKey: "num_math_3p4",  spoken: "Three plus four equals seven!",       decoys: ["2", "9"],      clue: "🧮" },
-    // 7. Number Recognition (25)
-    { kind: "rec",  slots: ["2", "5"],             seps: ["", ""],           clipKey: "num_rec_25",    spoken: "Twenty-five!",                        decoys: ["4", "8", "9"], clue: "🪙" },
-    // 8. Pattern (Skip-count by 5s)
-    { kind: "pat",  slots: ["5", "10", "15", "20"], seps: ["", "", "", ""],  clipKey: "num_pat_5s",    spoken: "Five, ten, fifteen, twenty!",         decoys: ["8", "12"],     clue: "🌟" },
-    // 9. Math (Subtraction — visible − and =)
-    { kind: "math", slots: ["5", "2", "3"],        seps: ["−", "=", ""],     clipKey: "num_math_5m2",  spoken: "Five minus two equals three!",        decoys: ["8", "9"],      clue: "🧮" },
-    // 10. Number Recognition (48)
-    { kind: "rec",  slots: ["4", "8"],             seps: ["", ""],           clipKey: "num_rec_48",    spoken: "Forty-eight!",                        decoys: ["1", "3", "7"], clue: "🎯" },
-    // 11. Pattern (Odd numbers)
-    { kind: "pat",  slots: ["1", "3", "5", "7"],   seps: ["", "", "", ""],   clipKey: "num_pat_odds",  spoken: "One, three, five, seven!",            decoys: ["2", "8"],      clue: "⚡" },
-    // 12. Math (Addition to 11)
-    { kind: "math", slots: ["6", "5", "11"],       seps: ["+", "=", ""],     clipKey: "num_math_6p5",  spoken: "Six plus five equals eleven!",        decoys: ["3", "9"],      clue: "🧮" },
-    // 13. Math (Subtraction)
-    { kind: "math", slots: ["9", "4", "5"],        seps: ["−", "=", ""],     clipKey: "num_math_9m4",  spoken: "Nine minus four equals five!",        decoys: ["2", "7"],      clue: "🧮" },
-    // 14. Number Recognition (100!)
-    { kind: "rec",  slots: ["1", "0", "0"],        seps: ["", "", ""],       clipKey: "num_rec_100",   spoken: "One hundred!",                        decoys: ["5", "8"],      clue: "💯" },
-    // 15. Pattern (Skip-count by 10s)
-    { kind: "pat",  slots: ["10", "20", "30", "40"], seps: ["", "", "", ""], clipKey: "num_pat_10s",   spoken: "Ten, twenty, thirty, forty!",         decoys: ["15", "25"],    clue: "🚀" },
-    // 16. Math (3-term Addition — visible + + =)
-    { kind: "math", slots: ["2", "3", "4", "9"],   seps: ["+", "+", "=", ""], clipKey: "num_math_2p3p4", spoken: "Two plus three plus four equals nine!", decoys: ["6", "8"],  clue: "🧮" },
-    // 17. Math (Multiplication — visible × and =)
-    { kind: "math", slots: ["2", "3", "6"],        seps: ["×", "=", ""],     clipKey: "num_math_2x3",  spoken: "Two times three equals six!",         decoys: ["5", "9"],      clue: "🧮" },
-    // 18. Number Recognition (250!)
-    { kind: "rec",  slots: ["2", "5", "0"],        seps: ["", "", ""],       clipKey: "num_rec_250",   spoken: "Two hundred fifty!",                  decoys: ["4", "8"],      clue: "🏆" },
-    // 19. Pattern (Even countdown!)
-    { kind: "pat",  slots: ["10", "8", "6", "4", "2"], seps: ["", "", "", "", ""], clipKey: "num_pat_down", spoken: "Ten, eight, six, four, two!", decoys: ["5", "9"],      clue: "🛸" },
-    // 20. Math (Multiplication to 12)
-    { kind: "math", slots: ["3", "4", "12"],       seps: ["×", "=", ""],     clipKey: "num_math_3x4",  spoken: "Three times four equals twelve!",     decoys: ["7", "10"],     clue: "🧮" }
-  ];
+  function mapGradeValToMunchPackId(rawGrade) {
+    if (rawGrade === null || rawGrade === undefined || rawGrade === "") return "";
+    var s = String(rawGrade).trim().toLowerCase();
+    if (s === "-1" || s === "prek" || s === "pre-k") return "prek";
+    if (s === "0" || s === "k" || s === "kindergarten") return "k";
+    if (s === "1" || s === "g1") return "g1";
+    if (s === "2" || s === "g2") return "g2";
+    if (s === "3" || s === "g3") return "g3";
+    if (s === "4" || s === "g4") return "g4";
+    if (s === "5" || s === "g5") return "g5";
+    var n = parseInt(s, 10);
+    if (!isNaN(n)) {
+      if (n <= -1) return "prek";
+      if (n === 0) return "k";
+      if (n === 1) return "g1";
+      if (n === 2) return "g2";
+      if (n === 3) return "g3";
+      if (n === 4) return "g4";
+      return "g5";
+    }
+    return "";
+  }
+
+  function resolveInitialMunchPackId() {
+    try {
+      var sp = new URLSearchParams(window.location.search || "");
+      var fromUrl = mapGradeValToMunchPackId(sp.get("grade"));
+      if (fromUrl) return fromUrl;
+    } catch (_e) {}
+    try {
+      if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.profile) {
+        var fromHost = mapGradeValToMunchPackId(window.parent.kidsDesk.state.profile.grade);
+        if (fromHost) return fromHost;
+      }
+    } catch (_pe) {}
+    try {
+      var saved = mapGradeValToMunchPackId(localStorage.getItem("orbie_munch_grade_v1"));
+      if (saved) return saved;
+    } catch (_se) {}
+    return "g1";
+  }
+
+  var activeMunchPackId = resolveInitialMunchPackId();
+  function getActiveMunchPack() {
+    for (var i = 0; i < GRADE_MUNCH_PACKS.length; i++) {
+      if (GRADE_MUNCH_PACKS[i].id === activeMunchPackId) return GRADE_MUNCH_PACKS[i];
+    }
+    return GRADE_MUNCH_PACKS[2];
+  }
+  var WORD_LEVELS = getActiveMunchPack().words;
+  var NUMBER_LEVELS = getActiveMunchPack().numbers;
 
   // =========================================================================
   // 4. VERIFIED 21x15 PAC-MAN MAZE & 10 SEPARATE PERIMETER/CORNER LANDINGS
@@ -6167,12 +6500,115 @@ document.title = "Orbie Chomp";
     exitDeskBtnEl.addEventListener("touchend", requestExitToKidsDesk, { passive: false });
   }
 
+  var gradeBadgeBtn = document.getElementById("gradeBadgeBtn");
+  var munchGradeModal = document.getElementById("munchGradeModal");
+  var munchGradeGrid = document.getElementById("munchGradeGrid");
+  var closeMunchGradeBtn = document.getElementById("closeMunchGradeBtn");
+
+  function readInitialMunchGradeLock() {
+    try {
+      var sp = new URLSearchParams(window.location.search || "");
+      var lg = sp.get("lockgrade");
+      if (lg === "1" || lg === "true") return true;
+      if (lg === "0" || lg === "false") return false;
+    } catch (_e) {}
+    try {
+      if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.parent) {
+        return Boolean(window.parent.kidsDesk.state.parent.lockGradeLevel);
+      }
+    } catch (_pe) {}
+    return false;
+  }
+  var munchGradeLocked = readInitialMunchGradeLock();
+
+  function syncMunchGradeUI() {
+    var pack = getActiveMunchPack();
+    WORD_LEVELS = pack.words;
+    NUMBER_LEVELS = pack.numbers;
+    if (gradeBadgeBtn) {
+      var lockedPill = pack.pill.replace("📚", "🔒").replace(/\s*▾$/, "");
+      gradeBadgeBtn.textContent = munchGradeLocked ? lockedPill : pack.pill;
+      gradeBadgeBtn.style.cursor = munchGradeLocked ? "default" : "pointer";
+      gradeBadgeBtn.title = munchGradeLocked ? ("Grade locked by Parent: " + pack.name) : "Choose Grade Level";
+      gradeBadgeBtn.setAttribute("aria-label", (munchGradeLocked ? "Locked Grade: " : "Grade: ") + pack.name);
+    }
+    if (munchGradeGrid) {
+      munchGradeGrid.innerHTML = "";
+      for (var i = 0; i < GRADE_MUNCH_PACKS.length; i++) {
+        (function (p) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "munch-grade-opt" + (p.id === activeMunchPackId ? " active" : "");
+          btn.innerHTML = "<strong>" + p.name + "</strong><span>" + p.desc + "</span>";
+          btn.addEventListener("click", function () {
+            unlockAudio();
+            closeMunchGradeModal();
+            setActiveMunchGrade(p.id, true);
+          });
+          munchGradeGrid.appendChild(btn);
+        })(GRADE_MUNCH_PACKS[i]);
+      }
+    }
+  }
+
+  function setActiveMunchGrade(nextId, announce) {
+    var mapped = mapGradeValToMunchPackId(nextId);
+    if (!mapped) return;
+    activeMunchPackId = mapped;
+    try { localStorage.setItem("orbie_munch_grade_v1", mapped); } catch (_e) {}
+    syncMunchGradeUI();
+    stopCurrentSpeech();
+    setupLevel(0);
+    renderFrame();
+    if (announce && state.started) {
+      speakPhrase(getActiveMunchPack().name + "!", { interrupt: true, minHoldMs: 320 });
+    }
+  }
+
+  function openMunchGradeModal() {
+    if (munchGradeLocked) return;
+    syncMunchGradeUI();
+    if (munchGradeModal) munchGradeModal.classList.add("open");
+  }
+  function closeMunchGradeModal() {
+    if (munchGradeModal) munchGradeModal.classList.remove("open");
+    focusStage();
+  }
+
+  if (gradeBadgeBtn) {
+    gradeBadgeBtn.addEventListener("click", function () {
+      if (munchGradeLocked) return;
+      unlockAudio();
+      openMunchGradeModal();
+    });
+  }
+  if (closeMunchGradeBtn) {
+    closeMunchGradeBtn.addEventListener("click", closeMunchGradeModal);
+  }
+  if (munchGradeModal) {
+    munchGradeModal.addEventListener("click", function (ev) {
+      if (ev.target === munchGradeModal) closeMunchGradeModal();
+    });
+  }
+  syncMunchGradeUI();
+
   window.addEventListener("message", function (ev) {
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "kidsDesk:pauseGame") {
       try { stopCurrentOrbieSpeech(); } catch (_e) {}
       try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); } catch (_e2) {}
+    } else if (d.type === "kidsDesk:syncGrade") {
+      if (typeof d.locked === "boolean") {
+        munchGradeLocked = d.locked;
+        if (munchGradeLocked) closeMunchGradeModal();
+      }
+      var synced = mapGradeValToMunchPackId(d.grade);
+      if (synced && synced !== activeMunchPackId) {
+        setActiveMunchGrade(synced, false);
+      } else {
+        syncMunchGradeUI();
+      }
     }
   });
 

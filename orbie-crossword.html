@@ -2965,11 +2965,18 @@
         const op = isPlus ? '+' : '−';
         const mathDirs = [[0, 1], [1, 0], [1, 1]];
 
+        const activeGradeTheme = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
+        const gid = activeGradeTheme ? activeGradeTheme.id : 'g1_sight';
+        const maxPlusSum = gid === 'pk_sight' ? 5 : (gid.startsWith('k_') ? 8 : (gid.startsWith('g1_') ? 10 : (gid === 'g2_spell' ? 14 : 18)));
+        const maxMinusMinuend = gid === 'pk_sight' ? 5 : (gid.startsWith('k_') ? 7 : (gid.startsWith('g1_') ? 10 : (gid === 'g2_spell' ? 14 : 16)));
+        const minMinusMinuend = gid === 'pk_sight' ? 2 : 3;
+
         const candidates = [];
         if (isPlus) {
           for (let a = 1; a <= 9; a++) {
             for (let b = 1; b <= 9; b++) {
               const c = a + b;
+              if (c > maxPlusSum) continue;
               candidates.push({
                 tokens: [String(a), '+', String(b), '=', String(c)],
                 lhsDisplay: `${a} + ${b} =`,
@@ -2981,8 +2988,8 @@
             }
           }
         } else {
-          for (let a = 3; a <= 16; a++) {
-            for (let b = 1; b <= Math.min(9, a); b++) {
+          for (let a = minMinusMinuend; a <= maxMinusMinuend; a++) {
+            for (let b = 1; b <= Math.min(9, a - (gid === 'pk_sight' ? 1 : 0)); b++) {
               const c = a - b;
               candidates.push({
                 tokens: [String(a), '−', String(b), '=', String(c)],
@@ -3102,7 +3109,15 @@
       const topGradeLbl = document.getElementById('topGradePillLabel');
       const activeList = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
       if (topGradeLbl && activeList) {
-        topGradeLbl.textContent = activeList.pill;
+        topGradeLbl.textContent = state.gradeLocked ? `${activeList.pill} 🔒` : activeList.pill;
+      }
+      if (btnGradePicker) {
+        const icoSpan = btnGradePicker.firstElementChild;
+        const caretSpan = btnGradePicker.lastElementChild;
+        if (icoSpan && icoSpan !== topGradeLbl) icoSpan.textContent = state.gradeLocked ? '🔒' : '📚';
+        if (caretSpan && caretSpan !== topGradeLbl) caretSpan.style.display = state.gradeLocked ? 'none' : '';
+        btnGradePicker.style.cursor = state.gradeLocked ? 'default' : '';
+        btnGradePicker.title = state.gradeLocked ? 'Grade locked by Parent' : 'Choose Grade Level';
       }
 
       if (state.mode === 'spelling') {
@@ -3120,8 +3135,8 @@
         mathSplit.classList.remove('hidden');
         mathSplit.classList.add('flex');
         if (btnGradePicker) {
-          btnGradePicker.classList.add('hidden');
-          btnGradePicker.classList.remove('flex');
+          btnGradePicker.classList.remove('hidden');
+          btnGradePicker.classList.add('flex');
         }
 
         if (state.mathSub === 'plus') {
@@ -3169,10 +3184,15 @@
       const mathSubEl = document.getElementById('notepadMathSub');
       listEl.classList.remove('small-quota-3', 'small-quota-4');
 
+      const prevGradeBtn = document.getElementById('btnPrevGradeList');
+      const nextGradeBtn = document.getElementById('btnNextGradeList');
+      if (prevGradeBtn) prevGradeBtn.classList.toggle('hidden', Boolean(state.gradeLocked));
+      if (nextGradeBtn) nextGradeBtn.classList.toggle('hidden', Boolean(state.gradeLocked));
+
       if (state.mode === 'spelling') {
         const activeList = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
         heading.textContent = `FIND ${state.targets.length} WORDS`;
-        sub.textContent = activeList.name;
+        sub.textContent = state.gradeLocked ? `🔒 ${activeList.name}` : activeList.name;
         if (gradeBar) gradeBar.classList.remove('hidden');
         if (mathSubEl) mathSubEl.classList.add('hidden');
         listEl.classList.add('mode-spelling');
@@ -3182,7 +3202,9 @@
         heading.textContent = 'FIND THE MATH';
         if (gradeBar) gradeBar.classList.add('hidden');
         if (mathSubEl) {
-          mathSubEl.textContent = state.mathSub === 'plus' ? 'Mode: Addition (+)' : 'Mode: Subtraction (−)';
+          const activeList = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
+          const shortG = (activeList ? activeList.pill : 'Grade').replace(/:.*$/, '');
+          mathSubEl.textContent = `${shortG} • ${state.mathSub === 'plus' ? 'Addition (+)' : 'Subtraction (−)'}`;
           mathSubEl.classList.remove('hidden');
         }
         listEl.classList.add('mode-math');
@@ -4164,10 +4186,10 @@
       updateSelectionVisuals();
     });
 
-    function selectGradeSpellingList(newIdx, announce = true) {
+    function selectGradeSpellingList(newIdx, announce = true, preserveMode = false) {
       const idx = ((newIdx % SPELLING_THEMES.length) + SPELLING_THEMES.length) % SPELLING_THEMES.length;
       abortActiveCelebration();
-      state.mode = 'spelling';
+      if (!preserveMode) state.mode = 'spelling';
       state.themeIndex = idx;
       const picked = SPELLING_THEMES[idx];
       if (picked && picked.defaultGrid) {
@@ -4205,7 +4227,7 @@
         btn.addEventListener('click', e => {
           unlockAudioAndSpeechOnce(e);
           closeGradePickerModal();
-          selectGradeSpellingList(idx, true);
+          selectGradeSpellingList(idx, true, state.mode === 'math');
         });
         if (item.group === 'early') earlyGrid.appendChild(btn);
         else upperGrid.appendChild(btn);
@@ -4213,6 +4235,7 @@
     }
 
     function openGradePickerModal() {
+      if (state.gradeLocked) return;
       renderGradePickerModalOptions();
       const modal = document.getElementById('gradePickerModal');
       if (modal) {
@@ -4246,10 +4269,12 @@
       if (e.target && e.target.id === 'gradePickerModal') closeGradePickerModal();
     });
     document.getElementById('btnPrevGradeList').addEventListener('click', e => {
+      if (state.gradeLocked) return;
       unlockAudioAndSpeechOnce(e);
       selectGradeSpellingList(state.themeIndex - 1, true);
     });
     document.getElementById('btnNextGradeList').addEventListener('click', e => {
+      if (state.gradeLocked) return;
       unlockAudioAndSpeechOnce(e);
       selectGradeSpellingList(state.themeIndex + 1, true);
     });
@@ -4278,25 +4303,105 @@
       exitDeskBtnEl.addEventListener('touchend', requestExitToKidsDesk, { passive: false });
     }
 
+    function mapKidsDeskGradeToThemeId(rawGrade) {
+      if (rawGrade === null || rawGrade === undefined || rawGrade === '') return '';
+      const s = String(rawGrade).trim().toLowerCase();
+      if (s === '-1' || s === 'prek' || s === 'pre-k') return 'pk_sight';
+      if (s === '0' || s === 'k' || s === 'kindergarten') return 'k_early';
+      if (s === '1' || s === 'g1') return 'g1_sight';
+      if (s === '2' || s === 'g2') return 'g2_spell';
+      if (s === '3' || s === 'g3') return 'g3_spell';
+      if (s === '4' || s === 'g4') return 'g4_spell';
+      const n = parseInt(s, 10);
+      if (!isNaN(n)) {
+        if (n <= -1) return 'pk_sight';
+        if (n === 0) return 'k_early';
+        if (n === 1) return 'g1_sight';
+        if (n === 2) return 'g2_spell';
+        if (n === 3) return 'g3_spell';
+        if (n === 4) return 'g4_spell';
+        if (n >= 5) return 'g5_spell';
+      }
+      return '';
+    }
+
+    function readHostGradeLockFlag() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const lg = params.get('lockgrade');
+        if (lg === '1' || lg === 'true') return true;
+        if (lg === '0' || lg === 'false') return false;
+      } catch (_e) {}
+      try {
+        if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.parent) {
+          return Boolean(window.parent.kidsDesk.state.parent.lockGradeLevel);
+        }
+      } catch (_pe) {}
+      return false;
+    }
+
+    function readHostNameTagThemeId() {
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const qGrade = params.get('grade');
+        const mappedQ = mapKidsDeskGradeToThemeId(qGrade);
+        if (mappedQ) return mappedQ;
+      } catch (_e) {}
+      try {
+        if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.profile) {
+          const hostG = window.parent.kidsDesk.state.profile.grade;
+          const mappedHost = mapKidsDeskGradeToThemeId(hostG);
+          if (mappedHost) return mappedHost;
+        }
+      } catch (_pe) {}
+      return '';
+    }
+
     window.addEventListener('message', ev => {
       const d = ev && ev.data;
       if (!d || typeof d !== 'object') return;
       if (d.type === 'kidsDesk:pauseGame') {
         abortActiveCelebration();
         try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_e) {}
+      } else if (d.type === 'kidsDesk:syncGrade') {
+        if (typeof d.locked === 'boolean') {
+          state.gradeLocked = d.locked;
+          if (state.gradeLocked) closeGradePickerModal();
+        }
+        const nextThemeId = mapKidsDeskGradeToThemeId(d.grade);
+        if (nextThemeId) {
+          const nextIdx = SPELLING_THEMES.findIndex(t => t.id === nextThemeId);
+          if (nextIdx !== -1 && nextIdx !== state.themeIndex) {
+            selectGradeSpellingList(nextIdx, false, true);
+            return;
+          }
+        }
+        renderTopControls();
+        renderNotepadList();
       }
     });
 
     window.onload = () => {
-      try {
-        const savedId = localStorage.getItem('orbie_crossword_grade_list_v1');
-        if (savedId) {
-          const foundIdx = SPELLING_THEMES.findIndex(t => t.id === savedId);
-          if (foundIdx !== -1) {
-            state.themeIndex = foundIdx;
-          }
+      state.gradeLocked = readHostGradeLockFlag();
+      // Always default to the child's Name Tag grade first when opened from kidsDesk!
+      const hostThemeId = readHostNameTagThemeId();
+      if (hostThemeId) {
+        const hostIdx = SPELLING_THEMES.findIndex(t => t.id === hostThemeId);
+        if (hostIdx !== -1) {
+          state.themeIndex = hostIdx;
+          try { localStorage.setItem('orbie_crossword_grade_list_v1', hostThemeId); } catch (_e2) {}
         }
-      } catch (_e) {}
+      } else {
+        try {
+          const savedId = localStorage.getItem('orbie_crossword_grade_list_v1');
+          if (savedId) {
+            const foundIdx = SPELLING_THEMES.findIndex(t => t.id === savedId);
+            if (foundIdx !== -1) {
+              state.themeIndex = foundIdx;
+            }
+          }
+        } catch (_e) {}
+      }
       const initList = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
       if (initList && initList.defaultGrid) {
         state.gridSize = initList.defaultGrid;
