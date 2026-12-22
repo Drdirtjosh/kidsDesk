@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         var TARGET_VER = "104";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v112-stable";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v113-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -26205,7 +26205,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
       </div>
       <div class="card-footer">
         <button id="resetPropsBtn" class="secondary-wood-btn" type="button">&#10024; Tidy Up Desk</button>
-        <button id="openShareNameLinkFromTagBtn" class="secondary-wood-btn kd-share-tag-footer-btn" type="button">&#128140; Send Link w/ Name</button>
+        <button id="openShareNameLinkFromTagBtn" class="secondary-wood-btn kd-share-tag-footer-btn hidden" style="display:none !important;" type="button" aria-hidden="true">&#128140; Send Link w/ Name</button>
         <button id="saveNameTagBtn" class="primary-forest-btn" type="button">Save Hero &amp; Name Tag</button>
       </div>
     </div>
@@ -26217,7 +26217,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
       <div class="card-header">
         <h2 id="kdShareDeskLinkTitle">&#128140; Send a Personalized Desk Link</h2>
         <div class="header-btn-group">
-          <button id="kdCloseShareLinkModalBtn" class="close-card-btn" type="button" aria-label="Close">&times;</button>
+          <div style="display:flex;align-items:center;gap:6px;"><button id="kdBackShareLinkModalBtn" class="studio-action-pill" type="button">&#8592; Back</button><button id="kdCloseShareLinkModalBtn" class="close-card-btn" type="button" aria-label="Close">&times;</button></div>
         </div>
       </div>
       <p class="kd-share-link-sub">Type any child&rsquo;s name below. Their text message preview and their 3D desk Name Tag will open with that name &mdash; without changing your own desk.</p>
@@ -26530,8 +26530,12 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <button id="fdQuickColorsCornerBtn" type="button" class="fd-corner-summon-btn right hidden" title="Show Paint Colors"><span id="fdQuickColorDot" class="fd-quick-color-dot"></span>&#127912;</button>
 
         <div id="fdOrientChooserOverlay" class="fd-orient-chooser-overlay hidden" role="dialog" aria-label="Choose Page Direction">
-          <div class="fd-orient-chooser-card">
-            <h3>Choose Your Page</h3>
+          <div class="fd-orient-chooser-card" style="position:relative;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+              <button type="button" id="fdOrientChooserBackBtn" class="studio-action-pill" style="padding:5px 11px;font-size:13px;font-weight:800;">&#8592; Back</button>
+              <h3 style="margin:0;flex:1;text-align:center;">Choose Your Page</h3>
+              <button type="button" id="fdOrientChooserCloseXBtn" class="close-card-btn" aria-label="Close Page Chooser" style="width:30px;height:30px;font-size:18px;">&times;</button>
+            </div>
             <p>Locks while you draw so your whole screen is paper!</p>
             <div class="fd-orient-choices-row">
               <button type="button" id="fdChoosePortraitBtn" class="fd-orient-choice-btn">
@@ -34924,23 +34928,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (parentMaxUsageInput) {
     parentMaxUsageInput.addEventListener("change", function () {
       setMaxVoiceUsage(parentMaxUsageInput.value);
+      markParentLimitsEditedByUser();
     });
   }
   Array.from(document.querySelectorAll("[data-max-usage-preset]")).forEach(function (btn) {
     btn.addEventListener("click", function () {
       setMaxVoiceUsage(Number(btn.getAttribute("data-max-usage-preset")) || 25);
+      markParentLimitsEditedByUser();
     });
   });
   if (parentResetUsageBtn) {
     parentResetUsageBtn.addEventListener("click", function () {
       resetUsedVoiceCredits();
+      markParentLimitsEditedByUser();
     });
   }
 
   if (toggleAllowPaidAi) {
     toggleAllowPaidAi.addEventListener("change", function () {
       state.parent.allowPaidAi = toggleAllowPaidAi.checked;
-      saveState();
+      markParentLimitsEditedByUser();
       if (!state.parent.allowPaidAi) {
         decayToOrbieVoiceNow("Paid AI turned off — switched back to Orbie.");
       } else {
@@ -35061,13 +35068,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       };
     });
   }
-  window.addEventListener("kidsDesk:parentUpdated", function (ev) {
+  function markParentLimitsEditedByUser() {
+    if (!state.parent) return;
+    state.parent.limitsUpdatedAt = Date.now();
+    saveState();
+    scheduleCloudIdentityPush();
+  }
+  window.addEventListener("kidsDesk:parentUpdated", function () {
     syncParentSavedVoicesCard();
-    if (!(ev && ev.detail && ev.detail.fromCloud) && state.parent) {
-      state.parent.limitsUpdatedAt = Date.now();
-      saveState();
-      scheduleCloudIdentityPush();
-    }
   });
   window.addEventListener("kidsDesk:authUpdated", syncParentSavedVoicesCard);
 
@@ -35098,7 +35106,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         } else {
           state.parent.cartridges = state.parent.cartridges.filter(function (x) { return x !== cart.id; });
         }
-        saveState();
+        markParentLimitsEditedByUser();
         window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
       });
       const sp = document.createElement("span");
@@ -35124,7 +35132,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   toggleShowGameBox.addEventListener("change", function () {
     state.parent.showGameBox = toggleShowGameBox.checked;
-    saveState();
+    markParentLimitsEditedByUser();
     syncHamburgerMenuUI();
     window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
   });
@@ -35135,7 +35143,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         state.glass.parkedProp = null;
         state.glass.grabbed = false;
       }
-      saveState();
+      markParentLimitsEditedByUser();
       window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
     });
   }
@@ -36084,6 +36092,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     animatePropDragTo: animatePropDragTo,
     cancelTourPropDrag: cancelTourPropDrag,
     openNameTagModal: openNameTagModal,
+    markParentLimitsEditedByUser: markParentLimitsEditedByUser,
     studios: {}
   };
 
@@ -36091,9 +36100,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   // Lazy-load Parent Book Uploader (`book-uploader.js`) ONLY when opened (0 KB startup cost!)
   let uploaderLoadPromise = null;
   function openParentBookUploader(bookToEdit) {
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+      window.KidsDeskNavOrigin.pushBeforeOpen("kdParentBookUploaderModal");
+    }
     if (window.KidsDeskBookUploader && typeof window.KidsDeskBookUploader.open === "function") {
-      const pm = document.getElementById("parentModal");
-      if (pm) pm.classList.add("hidden");
       window.KidsDeskBookUploader.open(bookToEdit);
       return Promise.resolve();
     }
@@ -36153,10 +36163,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   // Lazy-load 50 Homeschool Lesson Packs Engine (`pack-runner.js`) ONLY when opened (0 KB startup cost!)
   let packsLoadPromise = null;
   function openLessonPacks(targetHint) {
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+      window.KidsDeskNavOrigin.pushBeforeOpen("kdPacksStudioModal");
+    }
     const hb = document.getElementById("hamburgerBackdrop");
     if (hb) hb.classList.add("hidden");
-    const pm = document.getElementById("parentModal");
-    if (pm) pm.classList.add("hidden");
 
     if (window.KidsDeskPacks && typeof window.KidsDeskPacks.open === "function") {
       window.KidsDeskPacks.open(targetHint);
@@ -39009,7 +39020,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       '<div class="studio-shell pmd-shell">' +
         '<div class="studio-topbar condensed-zero-scroll">' +
           '<div class="topbar-cluster">' +
-            '<button type="button" id="pmdCloseBtn" class="studio-back-btn">&#8592; Desk</button>' +
+            '<button type="button" id="pmdCloseBtn" class="studio-back-btn">&#8592; Back</button>' +
             '<strong class="bs-library-topbar-title">&#127890; Pack My Desk</strong>' +
             '<span id="pmdNetBadge" class="pmd-net-badge">Wi-Fi Ready</span>' +
           '</div>' +
@@ -39524,6 +39535,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (window.kidsDesk && typeof window.kidsDesk.ensureHealthyHackySackProp === "function") {
       window.kidsDesk.ensureHealthyHackySackProp();
     }
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+      window.KidsDeskNavOrigin.restoreAfterClose("packMyDeskModal");
+    }
   }
 
   // Mount Parent Controls card for Offline Backpack + Progressive Question Ladder reset/toggle
@@ -39556,10 +39570,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         '</div>';
       const openBtn = card.querySelector("#kdParentOpenPackBtn");
       if (openBtn) openBtn.onclick = function () {
-        const pm = document.getElementById("parentModal");
-        if (pm) pm.classList.add("hidden");
-        if (window.kidsDesk && typeof window.kidsDesk.lockParentPinSession === "function") {
-          window.kidsDesk.lockParentPinSession();
+        if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+          window.KidsDeskNavOrigin.pushBeforeOpen("packMyDeskModal");
         }
         openBackpackModal("grades");
       };
@@ -44519,6 +44531,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     function closeCustomVoiceModal() {
       stopCvRecordingStream();
       if (customVoiceModalEl) customVoiceModalEl.classList.add("hidden");
+      window.__kdParentSubtoolAuthorized = false;
+      if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+        if (window.KidsDeskNavOrigin.restoreAfterClose("kdCustomVoiceModal")) return;
+      }
+      if (desk && typeof desk.lockParentPinSession === "function") desk.lockParentPinSession();
     }
 
     function refreshCustomVoiceCreditsBanner() {
@@ -44634,6 +44651,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             '</div>' +
             '<div style="display:flex;align-items:center;gap:8px;">' +
               '<span id="cvCreditsBalanceBadge" class="bs-page-badge">0 Credits Left</span>' +
+              '<button type="button" id="cvBackModalBtn" class="studio-action-pill">&#8592; Back</button>' +
               '<button type="button" id="cvCloseModalBtn" class="kd-lselect-x">&times;</button>' +
             '</div>' +
           '</div>' +
@@ -44704,6 +44722,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const inlineCapInp = document.getElementById("cvInlineMaxCapInput");
 
       closeB.addEventListener("click", closeCustomVoiceModal);
+      const backB = document.getElementById("cvBackModalBtn");
+      if (backB) backB.addEventListener("click", closeCustomVoiceModal);
       customVoiceModalEl.addEventListener("click", function (e) {
         if (e.target === customVoiceModalEl) closeCustomVoiceModal();
       });
@@ -44712,6 +44732,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         inlineCapInp.addEventListener("change", function () {
           if (desk && typeof desk.setMaxVoiceUsage === "function") {
             desk.setMaxVoiceUsage(inlineCapInp.value);
+          }
+          if (desk && typeof desk.markParentLimitsEditedByUser === "function") {
+            desk.markParentLimitsEditedByUser();
           }
           refreshCustomVoiceCreditsBanner();
         });
@@ -44960,14 +44983,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (!trigger) return;
       e.preventDefault();
       e.stopPropagation();
-      const pmOpen = Boolean(document.getElementById("parentModal") && !document.getElementById("parentModal").classList.contains("hidden"));
+      const pmElNow = document.getElementById("parentModal");
+      const pmOpen = Boolean(pmElNow && !pmElNow.classList.contains("hidden"));
       if (pmOpen) {
+        if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+          window.KidsDeskNavOrigin.pushBeforeOpen("kdCustomVoiceModal");
+        }
+        window.__kdParentSubtoolAuthorized = true;
         openCustomVoiceBuilderModal();
-        if (desk && typeof desk.lockParentPinSession === "function") desk.lockParentPinSession();
       } else if (desk && typeof desk.requireParentPin === "function") {
+        if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+          window.KidsDeskNavOrigin.pushBeforeOpen("kdCustomVoiceModal");
+        }
         desk.requireParentPin("Open Family Voice Builder", function () {
+          window.__kdParentSubtoolAuthorized = true;
           openCustomVoiceBuilderModal();
-          if (typeof desk.lockParentPinSession === "function") desk.lockParentPinSession();
         });
       } else {
         openCustomVoiceBuilderModal();
@@ -45564,6 +45594,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       editor.open = false;
       puppet.drawingActive = false;
       modal.classList.add("hidden");
+      if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+        window.KidsDeskNavOrigin.restoreAfterClose("orbFaceModal");
+      }
     }
 
     closeBtns.forEach(function (b) {
@@ -45587,7 +45620,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     setTimeout(renderEditorLoop, 260);
 
     function openOrbEditor(initialLayer) {
-
+      if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+        window.KidsDeskNavOrigin.pushBeforeOpen("orbFaceModal");
+      }
 
       const baseFace = cloneFace(ensureOrbFaceData());
       // Backfill `isStarterLayer` for faces saved before Build 9 if they exactly match the default happy face stroke counts
@@ -47555,6 +47590,36 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   const orientLockBtn = document.getElementById("fdOrientLockBtn");
   const choosePortraitBtn = document.getElementById("fdChoosePortraitBtn");
   const chooseLandscapeBtn = document.getElementById("fdChooseLandscapeBtn");
+  const orientChooserBackBtn = document.getElementById("fdOrientChooserBackBtn");
+  const orientChooserCloseXBtn = document.getElementById("fdOrientChooserCloseXBtn");
+  function dismissOrBackFromOrientChooser(preferExitIfInitial) {
+    if (!orientChooserEl) return;
+    const wasUnconfirmedEntry = Boolean(preferExitIfInitial && !fdState.orientationConfirmed && !fdState.isPageDirty);
+    orientChooserEl.classList.add("hidden");
+    if (wasUnconfirmedEntry) {
+      const closeFd = document.getElementById("closeFreeDrawBtn");
+      if (closeFd) closeFd.click();
+    }
+  }
+  if (orientChooserBackBtn) {
+    orientChooserBackBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      dismissOrBackFromOrientChooser(true);
+    });
+  }
+  if (orientChooserCloseXBtn) {
+    orientChooserCloseXBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      dismissOrBackFromOrientChooser(false);
+    });
+  }
+  if (orientChooserEl) {
+    orientChooserEl.addEventListener("click", function (ev) {
+      if (ev.target === orientChooserEl) dismissOrBackFromOrientChooser(false);
+    });
+  }
   const quickToolsCornerBtn = document.getElementById("fdQuickToolsCornerBtn");
   const quickColorsCornerBtn = document.getElementById("fdQuickColorsCornerBtn");
   const quickColorDotEl = document.getElementById("fdQuickColorDot");
@@ -64261,6 +64326,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     var mcHtml =
       '<div class="bs-quiz-top-audio-row">' +
+        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizBackToBookBtn">&#8592; Back to Book</button>' +
         '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizReplayQuestionBtn">&#128266; Hear Question</button>' +
         '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizReadChoicesBtn">&#128266; Hear All Options</button>' +
         '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizPrintWorksheetBtn">&#128424;&#65039; Print Worksheet</button>' +
@@ -64297,6 +64363,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         '<button type="button" id="bsQuizTapTalkBtn" class="studio-action-pill gold" style="font-weight:900;">\uD83C\uDFA4 Or Say Your Answer Out Loud</button>' +
       '</div>';
 
+    var backToBkBtn = quizCoverCardEl.querySelector("#bsQuizBackToBookBtn");
+    if (backToBkBtn) {
+      backToBkBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        clearTimeout(state.quizSilenceTimer);
+        shutMicCompletelyOff();
+        if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
+        state.mode = "reading";
+        quizCoverCardEl.classList.add("hidden");
+        restoreReaderBookSurfaceAfterQuiz();
+      });
+    }
     var replayQBtn = quizCoverCardEl.querySelector("#bsQuizReplayQuestionBtn");
     if (replayQBtn) {
       replayQBtn.addEventListener("click", function (ev) {
@@ -67608,7 +67687,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (typeof onVerified === "function") onVerified({ approvedBy: "creator_bypass" });
       return;
     }
-    if (!o.forcePrompt && hasRecentParentPinSession()) {
+    // Honor active unlocked Parent Controls session or an active Parent Controls sub-tool session (eliminates double-PIN prompts!)
+    var pmUnlockedNow = Boolean(
+      (document.getElementById("parentModal") && !document.getElementById("parentModal").classList.contains("hidden")) ||
+      window.__kdParentSubtoolAuthorized
+    );
+    if (!o.forcePrompt && (pmUnlockedNow || hasRecentParentPinSession())) {
+      lastParentPinVerifiedAt = Date.now();
       if (typeof onVerified === "function") onVerified({ approvedBy: "parent_pin_session" });
       return;
     }
@@ -67618,13 +67703,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     var d = getDesk();
     var paidAiOffWarn = Boolean(o.isPaidAiSpend && d && typeof d.isPaidAiAllowed === "function" && !d.isPaidAiAllowed());
+    var isUnlockedChangeFlow = Boolean(o.forceReset && pmUnlockedNow);
+    var isForgotPinFlow = false;
     var forceSetupOrReset = Boolean(o.forceReset || !entState.parentPinConfigured);
-
-    var adultA = 6 + Math.floor(Math.random() * 4);
-    var adultB = 3 + Math.floor(Math.random() * 3);
-    var adultC = 2 + Math.floor(Math.random() * 5);
-    var adultExpected = (adultA * adultB) + adultC;
-    var maxAdultBirthYear = Math.max(2008, new Date().getFullYear() - 18);
 
     var modal = document.createElement("div");
     modal.id = "kdQuickParentPinModal";
@@ -67633,17 +67714,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("aria-label", "4-Digit Parent PIN Gate");
 
+    function getSignedInParentEmail() {
+      try {
+        var u = window.KidsDeskAuth && typeof window.KidsDeskAuth.getUser === "function" && window.KidsDeskAuth.getUser();
+        return (u && u.email) ? String(u.email).trim().toLowerCase() : "";
+      } catch (_e) { return ""; }
+    }
+
     function renderModalInner() {
-      var needAdultCheck = Boolean(forceSetupOrReset || !entState.parentPinConfigured);
+      var needPinSetup = Boolean(forceSetupOrReset || !entState.parentPinConfigured);
+      var acctEmail = getSignedInParentEmail();
+      var needForgotVerify = Boolean(isForgotPinFlow && entState.parentPinConfigured && !isUnlockedChangeFlow);
+
       modal.innerHTML =
         '<div class="parchment-card narrow" style="max-width:430px;max-height:calc(var(--lh, 100vh) - 18px);overflow-y:auto;padding:12px 15px;">' +
           '<div class="card-header" style="margin-bottom:6px;padding-bottom:5px;">' +
-            '<h2 style="font-size:1.05rem;margin:0;">&#128274; ' + (o.forceReset ? "Set / Change 4-Digit Parent PIN" : "Parent PIN Required") + '</h2>' +
+            '<h2 style="font-size:1.05rem;margin:0;">&#128274; ' + (needPinSetup ? (entState.parentPinConfigured ? "Change 4-Digit Parent PIN" : "Create 4-Digit Parent PIN") : "Enter 4-Digit Parent PIN") + '</h2>' +
             '<button type="button" class="close-card-btn" id="kdQuickPinCloseBtn" aria-label="Close">&times;</button>' +
           '</div>' +
           (reasonLabel
             ? '<div style="background:#efe4ca;border:1.5px solid #c5a87a;border-radius:9px;padding:6px 10px;margin-bottom:7px;font-size:0.81rem;color:#2c1d0e;font-weight:800;">' +
-                '&#128273; Action: ' + esc(reasonLabel) +
+                '&#128273; ' + esc(reasonLabel) +
               '</div>'
             : '') +
           (paidAiOffWarn
@@ -67651,37 +67742,42 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
                 '&#128161; Paid AI is currently turned OFF for kids in Parent Controls. Enter your 4-digit Parent PIN to approve this one-time action.' +
               '</div>'
             : '') +
-          (needAdultCheck
+          (needForgotVerify
             ? '<div style="background:rgba(120,83,41,0.1);border-radius:9px;padding:7px 9px;margin-bottom:8px;">' +
                 '<div style="font-size:0.78rem;font-weight:800;color:#3e2a14;margin-bottom:5px;">' +
-                  (entState.parentPinConfigured ? "Adult Verification to Reset PIN:" : "First-Time Parent Setup — Quick Adult Check:") +
+                  (acctEmail ? "Confirm your signed-in withYou account email to reset PIN:" : "Type RESET below to replace your 4-digit Parent PIN:") +
                 '</div>' +
-                '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">' +
-                  '<span style="font-size:0.8rem;font-weight:800;color:#1e3f2b;">(' + adultA + ' &times; ' + adultB + ') + ' + adultC + ' =</span>' +
-                  '<input type="number" id="kdQuickAdultMathInp" inputmode="numeric" placeholder="?" style="width:62px;padding:5px 6px;text-align:center;font-weight:800;border-radius:7px;border:1.5px solid #bfa57a;" />' +
-                  '<span style="font-size:0.8rem;font-weight:800;color:#1e3f2b;">Birth Year:</span>' +
-                  '<input type="number" id="kdQuickAdultYearInp" inputmode="numeric" placeholder="1985" style="width:78px;padding:5px 6px;text-align:center;font-weight:800;border-radius:7px;border:1.5px solid #bfa57a;" />' +
-                '</div>' +
+                '<input type="' + (acctEmail ? "email" : "text") + '" id="kdQuickForgotConfirmInp" autocomplete="off" placeholder="' + (acctEmail ? esc(acctEmail) : "Type RESET") + '" style="width:100%;box-sizing:border-box;padding:6px 9px;font-weight:800;border-radius:7px;border:1.5px solid #bfa57a;" />' +
               '</div>'
             : '') +
-          '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">' +
-            '<div style="display:flex;align-items:center;gap:8px;flex:1;min-width:190px;">' +
-              '<label for="kdQuickPinDigitInp" style="font-size:0.81rem;font-weight:800;color:#1e3f2b;white-space:nowrap;">' +
-                (needAdultCheck ? "New 4-Digit PIN:" : "4-Digit PIN:") +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+              '<label for="kdQuickPinDigitInp" style="font-size:0.84rem;font-weight:800;color:#1e3f2b;">' +
+                (needPinSetup ? "New 4-Digit PIN:" : "4-Digit PIN:") +
               '</label>' +
-              '<input type="password" id="kdQuickPinDigitInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="' + (needAdultCheck ? "4 digits" : "••••") + '" style="width:104px;padding:6px 8px;text-align:center;font-size:1.05rem;font-weight:900;letter-spacing:4px;border-radius:8px;border:1.5px solid #8c6d46;" />' +
+              '<input type="password" id="kdQuickPinDigitInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="' + (needPinSetup ? "4 digits" : "••••") + '" style="width:124px;padding:7px 10px;text-align:center;font-size:1.1rem;font-weight:900;letter-spacing:5px;border-radius:8px;border:1.5px solid #8c6d46;" />' +
             '</div>' +
-            '<div style="display:flex;gap:6px;align-items:center;">' +
-              (!needAdultCheck && entState.parentPinConfigured
-                ? '<button type="button" id="kdQuickForgotPinBtn" style="background:none;border:none;color:#7c5329;text-decoration:underline;font-size:0.76rem;font-weight:700;cursor:pointer;padding:2px 4px;">Forgot PIN?</button>'
-                : '') +
-              '<button type="button" class="secondary-wood-btn" id="kdQuickPinCancelBtn" style="padding:6px 11px;font-size:0.82rem;">Cancel</button>' +
-              '<button type="button" class="primary-forest-btn" id="kdQuickPinSubmitBtn" style="padding:6px 14px;font-size:0.84rem;">' +
-                (needAdultCheck ? "Save PIN &amp; Unlock" : "&#128275; Unlock") +
-              '</button>' +
+            (needPinSetup
+              ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
+                  '<label for="kdQuickPinConfirmInp" style="font-size:0.84rem;font-weight:800;color:#1e3f2b;">Confirm 4-Digit PIN:</label>' +
+                  '<input type="password" id="kdQuickPinConfirmInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="Repeat PIN" style="width:124px;padding:7px 10px;text-align:center;font-size:1.1rem;font-weight:900;letter-spacing:5px;border-radius:8px;border:1.5px solid #8c6d46;" />' +
+                '</div>'
+              : '') +
+            '<div style="display:flex;gap:7px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:2px;">' +
+              '<button type="button" class="secondary-wood-btn" id="kdQuickPinCancelBtn" style="padding:6px 12px;font-size:0.82rem;">&#8592; Back</button>' +
+              '<div style="display:flex;gap:7px;align-items:center;">' +
+                (!needPinSetup && entState.parentPinConfigured
+                  ? '<button type="button" id="kdQuickForgotPinBtn" style="background:none;border:none;color:#7c5329;text-decoration:underline;font-size:0.76rem;font-weight:700;cursor:pointer;padding:2px 4px;">Forgot PIN?</button>'
+                  : (isForgotPinFlow
+                      ? '<button type="button" id="kdQuickBackToEnterPinBtn" style="background:none;border:none;color:#7c5329;text-decoration:underline;font-size:0.76rem;font-weight:700;cursor:pointer;padding:2px 4px;">Use Existing PIN</button>'
+                      : '')) +
+                '<button type="button" class="primary-forest-btn" id="kdQuickPinSubmitBtn" style="padding:7px 15px;font-size:0.85rem;">' +
+                  (needPinSetup ? "Save PIN &amp; Unlock" : "&#128275; Unlock") +
+                '</button>' +
+              '</div>' +
             '</div>' +
           '</div>' +
-          '<div id="kdQuickPinErr" style="display:none;margin-top:6px;color:#b91c1c;font-size:0.79rem;font-weight:800;"></div>' +
+          '<div id="kdQuickPinErr" style="display:none;margin-top:7px;color:#b91c1c;font-size:0.79rem;font-weight:800;"></div>' +
         '</div>';
 
       var closeFn = function () {
@@ -67695,7 +67791,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var fgBtn = document.getElementById("kdQuickForgotPinBtn");
       if (fgBtn) {
         fgBtn.onclick = function () {
+          isForgotPinFlow = true;
           forceSetupOrReset = true;
+          renderModalInner();
+        };
+      }
+      var backEnterBtn = document.getElementById("kdQuickBackToEnterPinBtn");
+      if (backEnterBtn) {
+        backEnterBtn.onclick = function () {
+          isForgotPinFlow = false;
+          forceSetupOrReset = false;
           renderModalInner();
         };
       }
@@ -67709,19 +67814,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           }
         };
         var pinVal = String((document.getElementById("kdQuickPinDigitInp") || {}).value || "").trim();
-        if (needAdultCheck) {
-          var mAns = Number((document.getElementById("kdQuickAdultMathInp") || {}).value || 0);
-          var bYr = Number((document.getElementById("kdQuickAdultYearInp") || {}).value || 0);
-          if (mAns !== adultExpected) {
-            showErr("Adult check required: please solve (" + adultA + " × " + adultB + ") + " + adultC + ".");
-            return;
-          }
-          if (!bYr || bYr < 1925 || bYr > maxAdultBirthYear) {
-            showErr("Please enter a valid adult birth year (1925–" + maxAdultBirthYear + ").");
-            return;
+        if (needPinSetup) {
+          if (needForgotVerify) {
+            var chkVal = String((document.getElementById("kdQuickForgotConfirmInp") || {}).value || "").trim();
+            if (acctEmail) {
+              if (chkVal.toLowerCase() !== acctEmail) {
+                showErr("Please enter your signed-in withYou account email (" + acctEmail + ") to reset your PIN.");
+                return;
+              }
+            } else if (chkVal.toUpperCase() !== "RESET") {
+              showErr("Please type RESET in the confirmation box to set a new PIN.");
+              return;
+            }
           }
           if (!/^\d{4}$/.test(pinVal)) {
             showErr("Please choose a 4-digit Parent PIN (numbers 0–9).");
+            return;
+          }
+          var confirmEl = document.getElementById("kdQuickPinConfirmInp");
+          var confirmVal = confirmEl ? String(confirmEl.value || "").trim() : pinVal;
+          if (confirmVal !== pinVal) {
+            showErr("Your two 4-digit PIN entries did not match. Please try again.");
             return;
           }
           entState.parentPin = pinVal;
@@ -67745,20 +67858,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
       document.getElementById("kdQuickPinSubmitBtn").onclick = submitFn;
       var pinInpEl = document.getElementById("kdQuickPinDigitInp");
-      if (pinInpEl) {
-        pinInpEl.onkeydown = function (ev) {
+      var pinConfEl = document.getElementById("kdQuickPinConfirmInp");
+      [pinInpEl, pinConfEl].forEach(function (inp) {
+        if (!inp) return;
+        inp.onkeydown = function (ev) {
           if (ev.key === "Enter") {
             ev.preventDefault();
             submitFn();
           }
         };
-        setTimeout(function () {
-          try {
-            var focusTarget = needAdultCheck ? document.getElementById("kdQuickAdultMathInp") : pinInpEl;
-            if (focusTarget) focusTarget.focus();
-          } catch (_f) {}
-        }, 40);
-      }
+      });
+      setTimeout(function () {
+        try {
+          if (pinInpEl) pinInpEl.focus();
+        } catch (_f) {}
+      }, 40);
     }
 
     (document.getElementById("appLandscapeRoot") || document.body).appendChild(modal);
@@ -67794,15 +67908,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     modal.id = "kdParentApprovalModal";
     modal.className = "modal-backdrop";
 
-    var adultA = 6 + Math.floor(Math.random() * 4);
-    var adultB = 3 + Math.floor(Math.random() * 3);
-    var adultC = 2 + Math.floor(Math.random() * 5);
-    var adultExpectedAns = (adultA * adultB) + adultC;
-    var maxAdultBirthYearGate = Math.max(2008, new Date().getFullYear() - 18);
     var forceAdultResetMode = false;
     var pinHint = entState.parentPinConfigured
       ? "Enter your 4-digit Parent PIN:"
-      : "Parent First-Time Setup — Complete the quick adult check & choose a 4-digit PIN:";
+      : "First-Time Parent PIN Setup — Choose & confirm your 4-digit Parent PIN:";
 
     modal.innerHTML =
       '<div class="parchment-card" style="max-width:500px;">' +
@@ -67829,14 +67938,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<div class="kd-pgate-section" style="margin-top:10px;">' +
             '<div style="display:flex;justify-content:space-between;align-items:center;">' +
               '<strong>&#128273; Approve Here With 4-Digit Parent PIN</strong>' +
-              (entState.parentPinConfigured ? '<button type="button" id="kdForgotParentPinBtn" style="background:none;border:none;color:#7c5329;text-decoration:underline;font-size:11.5px;cursor:pointer;padding:0;">Forgot PIN? Adult Reset</button>' : '') +
+              (entState.parentPinConfigured ? '<button type="button" id="kdForgotParentPinBtn" style="background:none;border:none;color:#7c5329;text-decoration:underline;font-size:11.5px;cursor:pointer;padding:0;">Forgot PIN?</button>' : '') +
             '</div>' +
             '<div id="kdPinHintLabel" style="font-size:12.5px;color:#5a4024;margin:4px 0;">' + esc(pinHint) + '</div>' +
             '<div id="kdAdultSetupGateBox" style="display:' + (entState.parentPinConfigured ? 'none' : 'flex') + ';gap:8px;flex-wrap:wrap;margin:6px 0 8px;padding:8px;background:rgba(120,83,41,0.09);border-radius:8px;align-items:center;">' +
-              '<span style="font-size:12px;font-weight:700;color:#3e2a14;">Adult Check: (' + adultA + ' &times; ' + adultB + ') + ' + adultC + ' =</span>' +
-              '<input type="number" id="kdAdultMathInp" inputmode="numeric" placeholder="?" style="width:68px;text-align:center;font-weight:700;" />' +
-              '<span style="font-size:12px;font-weight:700;color:#3e2a14;">Parent Birth Year:</span>' +
-              '<input type="number" id="kdAdultBirthYearInp" inputmode="numeric" placeholder="1985" style="width:82px;text-align:center;font-weight:700;" />' +
+              '<span id="kdForgotResetPromptSpan" style="display:none;font-size:12px;font-weight:700;color:#3e2a14;">Type RESET: <input type="text" id="kdForgotResetWordInp" placeholder="RESET" style="width:76px;text-align:center;font-weight:800;" /></span>' +
+              '<span style="font-size:12px;font-weight:700;color:#3e2a14;">Confirm 4-Digit PIN:</span>' +
+              '<input type="password" id="kdParentPinConfirmInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Repeat PIN" style="width:96px;text-align:center;font-weight:700;letter-spacing:3px;" />' +
             '</div>' +
             '<div class="inline-pair">' +
               '<input type="password" id="kdParentPinInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="' + (entState.parentPinConfigured ? '••••' : 'New PIN') + '" style="width:110px;text-align:center;font-size:18px;letter-spacing:4px;" />' +
@@ -67880,10 +67988,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       forgotBtn.addEventListener("click", function () {
         forceAdultResetMode = true;
         var gateBox = document.getElementById("kdAdultSetupGateBox");
+        var rstSpan = document.getElementById("kdForgotResetPromptSpan");
         var hintLbl = document.getElementById("kdPinHintLabel");
         var pinInp = document.getElementById("kdParentPinInp");
         if (gateBox) gateBox.style.display = "flex";
-        if (hintLbl) hintLbl.textContent = "Adult Reset — Solve the adult check & enter a new 4-digit Parent PIN:";
+        if (rstSpan) rstSpan.style.display = "inline-flex";
+        if (hintLbl) hintLbl.textContent = "Reset PIN — Type RESET, then enter & confirm your new 4-digit Parent PIN:";
         if (pinInp) { pinInp.value = ""; pinInp.placeholder = "New PIN"; }
         forgotBtn.style.display = "none";
       });
@@ -67894,18 +68004,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var errEl = document.getElementById("kdPinGateErr");
       var val = String((inp && inp.value) || "").trim();
       if (!entState.parentPinConfigured || forceAdultResetMode) {
-        var mathVal = Number((document.getElementById("kdAdultMathInp") || {}).value || 0);
-        var byVal = Number((document.getElementById("kdAdultBirthYearInp") || {}).value || 0);
-        if (mathVal !== adultExpectedAns) {
-          if (errEl) errEl.textContent = "Adult check required: please ask a parent to solve (" + adultA + " × " + adultB + ") + " + adultC + ".";
-          return false;
-        }
-        if (!byVal || byVal < 1925 || byVal > maxAdultBirthYearGate) {
-          if (errEl) errEl.textContent = "Please enter a valid adult birth year (1925–" + maxAdultBirthYearGate + ").";
-          return false;
+        if (forceAdultResetMode) {
+          var rw = String((document.getElementById("kdForgotResetWordInp") || {}).value || "").trim().toUpperCase();
+          if (rw !== "RESET") {
+            if (errEl) errEl.textContent = "Please type RESET to replace your existing 4-digit Parent PIN.";
+            return false;
+          }
         }
         if (!/^\d{4}$/.test(val)) {
-          if (errEl) errEl.textContent = "Choose a 4-digit Parent PIN to lock in.";
+          if (errEl) errEl.textContent = "Choose a 4-digit Parent PIN (numbers 0–9).";
+          return false;
+        }
+        var confVal = String((document.getElementById("kdParentPinConfirmInp") || {}).value || "").trim();
+        if (confVal !== val) {
+          if (errEl) errEl.textContent = "Your two 4-digit PIN entries did not match.";
           return false;
         }
         entState.parentPin = val;
@@ -74908,8 +75020,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         '<div class="kd-bm-namecard-sync-banner" id="kdBmNameCardSyncBanner">' +
           '<span>&#128172; <strong>' + esc(getOrbName()) + ':</strong> &ldquo;Want me to change your Desk Name Card to <strong>' + esc(askNm) + '</strong> too?&rdquo;</span>' +
           '<div class="kd-bm-namecard-sync-btns">' +
+            '<button type="button" class="studio-action-pill" id="kdBmConfirmNameCardNoBtn">&#8592; Just This Book</button>' +
             '<button type="button" class="primary-forest-btn" id="kdBmConfirmNameCardYesBtn">&#10003; Yes, Change Name Card</button>' +
-            '<button type="button" class="studio-action-pill" id="kdBmConfirmNameCardNoBtn">Just This Book</button>' +
           '</div>' +
         '</div>';
     }
@@ -84053,7 +84165,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         '<div class="kd-proof-sheet-scroll">' + rowsHtml + '</div>' +
       '</div>';
 
-    document.getElementById("kdCloseAdminSeederBtn").addEventListener("click", function () { root.remove(); });
+    document.getElementById("kdCloseAdminSeederBtn").addEventListener("click", function () { root.remove(); if (window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.restoreAfterClose) window.KidsDeskNavOrigin.restoreAfterClose("kdAdminVaultSeederModal"); });
     Array.from(root.querySelectorAll("[data-aseed-tab]")).forEach(function (b) {
       b.addEventListener("click", function () {
         adminTab = b.getAttribute("data-aseed-tab");
@@ -84102,7 +84214,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       parentBody.appendChild(card);
       document.getElementById("kdParentOpenSeederBtn").addEventListener("click", function () {
         if (!isCreatorAdmin()) return;
-        document.getElementById("parentModal").classList.add("hidden");
+        if (window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.pushBeforeOpen) {
+          window.KidsDeskNavOrigin.pushBeforeOpen("kdAdminVaultSeederModal");
+        } else {
+          document.getElementById("parentModal").classList.add("hidden");
+        }
         openAdminVaultSeederModal();
       });
     }
@@ -112231,16 +112347,42 @@ window.ORBIE_MATH_BGS = {
   }
 
   // 1) Custom Parent Instruction Spoken Through Orbie
-  function showCustomParentInstruction(messageText, cmdId) {
+  var _localParentOverlayReturnTab = "";
+  function returnToParentSettingsFromOverlayIfLocal(cancelPendingWarnTimer) {
+    if (cancelPendingWarnTimer && warnTimer) {
+      clearTimeout(warnTimer);
+      warnTimer = null;
+    }
+    if (deskRef && typeof deskRef.stopSpeech === "function") deskRef.stopSpeech();
+    if (overlayEl) overlayEl.classList.add("hidden");
+    var retTab = _localParentOverlayReturnTab;
+    _localParentOverlayReturnTab = "";
+    if (retTab) {
+      window.__kdNextParentTabRequest = retTab;
+      if (deskRef && typeof deskRef.openParentModal === "function") {
+        deskRef.openParentModal({ skipPinGate: true });
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function showCustomParentInstruction(messageText, cmdId, localOpts) {
     ensureBedtimeDom();
     pauseAllDeskActivitiesForOrbie();
     var orb = getOrbName();
     var kid = getKidName();
     var cleanMsg = String(messageText || "").trim();
     if (!cleanMsg) return;
+    var fromLocalParent = Boolean(localOpts && localOpts.fromLocalParent);
+    if (fromLocalParent) _localParentOverlayReturnTab = localOpts.returnTab || "now";
 
     overlayEl.innerHTML =
-      '<div class="kd-orbie-parent-card">' +
+      '<div class="kd-orbie-parent-card" style="position:relative;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px;">' +
+          '<button type="button" class="studio-action-pill" id="kdParentMsgBackBtn" style="padding:5px 11px;font-size:0.82rem;">&#8592; ' + (fromLocalParent ? "Back to Settings" : "Back") + '</button>' +
+          '<button type="button" class="close-card-btn" id="kdParentMsgCloseXBtn" aria-label="Close" style="width:30px;height:30px;font-size:18px;">&times;</button>' +
+        '</div>' +
         '<div class="kd-orbie-avatar-glow">&#128302;</div>' +
         '<div class="kd-orbie-parent-kicker">' + esc(orb) + ' Has a Message For You</div>' +
         '<div class="kd-orbie-parent-speech">&ldquo;' + esc(cleanMsg) + '&rdquo;</div>' +
@@ -112260,6 +112402,24 @@ window.ORBIE_MATH_BGS = {
 
     speakInOrbieFreeVoice(cleanMsg);
 
+    var dismissBack = function () {
+      if (returnToParentSettingsFromOverlayIfLocal(Boolean(localOpts && localOpts.isFiveMinWarning))) return;
+      overlayEl.classList.add("hidden");
+      if (deskRef && typeof deskRef.stopSpeech === "function") deskRef.stopSpeech();
+      sendKidAckToRemote({
+        cmdId: cmdId || "",
+        ackStatus: "acknowledged",
+        ackLabel: "Closed message",
+        deskState: "awake",
+        deskDetail: "✅ " + kid + " closed your message"
+      });
+    };
+
+    var backBtn = document.getElementById("kdParentMsgBackBtn");
+    if (backBtn) backBtn.addEventListener("click", dismissBack);
+    var closeXBtn = document.getElementById("kdParentMsgCloseXBtn");
+    if (closeXBtn) closeXBtn.addEventListener("click", dismissBack);
+
     var repBtn = document.getElementById("kdParentMsgRepeatBtn");
     if (repBtn) {
       repBtn.addEventListener("click", function () {
@@ -112269,6 +112429,7 @@ window.ORBIE_MATH_BGS = {
     var ackBtn = document.getElementById("kdParentMsgAckBtn");
     if (ackBtn) {
       ackBtn.addEventListener("click", function () {
+        _localParentOverlayReturnTab = "";
         overlayEl.classList.add("hidden");
         sendKidAckToRemote({
           cmdId: cmdId || "",
@@ -112290,7 +112451,7 @@ window.ORBIE_MATH_BGS = {
     var orb = getOrbName();
     var customNote = String(o.message || "").trim();
     var warnSpeech = "Heads up, " + kid + "! Bedtime is in five minutes, so let's finish up this last part nicely." + (customNote ? (" " + customNote) : "");
-    showCustomParentInstruction(warnSpeech, o.cmdId || "");
+    showCustomParentInstruction(warnSpeech, o.cmdId || "", { fromLocalParent: Boolean(o.fromLocalParent), returnTab: o.returnTab || "now", isFiveMinWarning: true });
     sendKidAckToRemote({
       cmdId: o.cmdId || "",
       ackStatus: "speaking",
@@ -112350,8 +112511,13 @@ window.ORBIE_MATH_BGS = {
       );
     }).join("");
 
+    if (o.fromLocalParent) _localParentOverlayReturnTab = o.returnTab || "now";
     overlayEl.innerHTML =
-      '<div class="kd-orbie-parent-card is-twilight">' +
+      '<div class="kd-orbie-parent-card is-twilight" style="position:relative;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:6px;">' +
+          '<button type="button" class="studio-action-pill" id="kdBedtimeCardBackBtn" style="padding:5px 11px;font-size:0.82rem;background:rgba(30,41,59,0.85);color:#fde68a;border-color:#fde68a;">&#8592; ' + (o.fromLocalParent ? "Back to Settings" : "Parent Back") + '</button>' +
+          '<button type="button" class="close-card-btn" id="kdBedtimeCardCloseXBtn" aria-label="Close Bedtime Prompt" style="width:30px;height:30px;font-size:18px;background:rgba(30,41,59,0.85);color:#fde68a;border-color:#fde68a;">&times;</button>' +
+        '</div>' +
         '<div class="kd-orbie-avatar-glow">&#127769;</div>' +
         '<div class="kd-orbie-parent-kicker">Time For Bed &bull; Quiet Wind-Down</div>' +
         '<div class="kd-orbie-parent-speech">&ldquo;' + esc(inviteSpeech) + '&rdquo;</div>' +
@@ -112360,7 +112526,10 @@ window.ORBIE_MATH_BGS = {
           '<button type="button" class="secondary-wood-btn" id="kdSleepRightNowBtn" style="background:#1e293b;color:#fde68a;border-color:#fde68a;">&#127769; Goodnight, Sleep Now</button>' +
         '</div>' +
         '<div id="kdBedtimeStoryPickerBox" class="hidden" style="margin-top:10px;">' +
-          '<div style="font-size:0.86rem;font-weight:800;color:#fde68a;margin-bottom:6px;">Pick 1 Cozy Bedtime Story (No Quiz — Just Relax &amp; Listen):</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">' +
+            '<button type="button" class="studio-action-pill" id="kdBedtimePickerBackBtn" style="padding:4px 10px;font-size:0.78rem;background:rgba(30,41,59,0.85);color:#fde68a;border-color:#fde68a;">&#8592; Back</button>' +
+            '<div style="font-size:0.84rem;font-weight:800;color:#fde68a;flex:1;text-align:right;">Pick 1 Cozy Bedtime Story (No Quiz):</div>' +
+          '</div>' +
           '<div class="kd-bedtime-story-grid">' + storyButtonsHtml + '</div>' +
         '</div>' +
       '</div>';
@@ -112385,6 +112554,34 @@ window.ORBIE_MATH_BGS = {
         speakInOrbieFreeVoice("Pick the bedtime story you'd like me to read to you!");
       });
     }
+    var pickerBackBtn = document.getElementById("kdBedtimePickerBackBtn");
+    if (pickerBackBtn && pickerBox) {
+      pickerBackBtn.addEventListener("click", function () {
+        pickerBox.classList.add("hidden");
+        if (initBtns) initBtns.style.display = "flex";
+      });
+    }
+    var cancelBedtimePrompt = function () {
+      var finishCancel = function () {
+        bState.pendingSleepAfterStory = false;
+        bState.bedtimeStoryActive = false;
+        saveBedState();
+        if (returnToParentSettingsFromOverlayIfLocal(true)) return;
+        overlayEl.classList.add("hidden");
+        if (deskRef && typeof deskRef.stopSpeech === "function") deskRef.stopSpeech();
+      };
+      if (o.fromLocalParent) {
+        finishCancel();
+      } else if (deskRef && typeof deskRef.requireParentPin === "function") {
+        deskRef.requireParentPin("Cancel Bedtime Mode", finishCancel);
+      } else {
+        finishCancel();
+      }
+    };
+    var bedBackBtn = document.getElementById("kdBedtimeCardBackBtn");
+    if (bedBackBtn) bedBackBtn.addEventListener("click", cancelBedtimePrompt);
+    var bedCloseXBtn = document.getElementById("kdBedtimeCardCloseXBtn");
+    if (bedCloseXBtn) bedCloseXBtn.addEventListener("click", cancelBedtimePrompt);
 
     var sleepNowBtn = document.getElementById("kdSleepRightNowBtn");
     if (sleepNowBtn) {
@@ -112721,10 +112918,11 @@ window.ORBIE_MATH_BGS = {
     if (anchor) parentBody.insertBefore(card, anchor);
     else parentBody.appendChild(card);
 
-    function closeParentModalCleanly() {
+    function closeParentModalForLocalOrbiePreview() {
+      window.__kdParentSubtoolTransitioning = true;
       var pm = document.getElementById("parentModal");
       if (pm) pm.classList.add("hidden");
-      if (typeof deskRef.lockParentPinSession === "function") deskRef.lockParentPinSession();
+      setTimeout(function () { window.__kdParentSubtoolTransitioning = false; }, 60);
     }
 
     document.getElementById("kdLocalOrbieSayBtn").addEventListener("click", function () {
@@ -112733,8 +112931,8 @@ window.ORBIE_MATH_BGS = {
       if (!msg) return;
       if (window.KidSafeShield && window.KidSafeShield.hasProfanity && window.KidSafeShield.hasProfanity(msg)) return;
       inp.value = "";
-      closeParentModalCleanly();
-      showCustomParentInstruction(msg);
+      closeParentModalForLocalOrbiePreview();
+      showCustomParentInstruction(msg, "", { fromLocalParent: true, returnTab: "now" });
     });
 
     document.getElementById("kdLocalBedtimeNowBtn").addEventListener("click", function () {
@@ -112743,8 +112941,8 @@ window.ORBIE_MATH_BGS = {
       var offer = document.getElementById("kdLocalOfferBedStoryChk").checked;
       bState.schedule.offerBedtimeStory = offer;
       saveBedState();
-      closeParentModalCleanly();
-      triggerBedtimeFlow({ message: note, offerBedtimeStory: offer });
+      closeParentModalForLocalOrbiePreview();
+      triggerBedtimeFlow({ message: note, offerBedtimeStory: offer, fromLocalParent: true, returnTab: "now" });
     });
 
     document.getElementById("kdLocalBedtime5mBtn").addEventListener("click", function () {
@@ -112753,8 +112951,8 @@ window.ORBIE_MATH_BGS = {
       var offer = document.getElementById("kdLocalOfferBedStoryChk").checked;
       bState.schedule.offerBedtimeStory = offer;
       saveBedState();
-      closeParentModalCleanly();
-      startFiveMinuteBedtimeWarning({ message: note, offerBedtimeStory: offer });
+      closeParentModalForLocalOrbiePreview();
+      startFiveMinuteBedtimeWarning({ message: note, offerBedtimeStory: offer, fromLocalParent: true, returnTab: "now" });
     });
 
     document.getElementById("kdLocalSaveBedSchedBtn").addEventListener("click", function (ev) {
@@ -113100,10 +113298,19 @@ window.ORBIE_MATH_BGS = {
 
     document.getElementById("kdParentDrawInPaintBtn").addEventListener("click", function () {
       if (!deskRef || typeof deskRef.openFreeDrawForParentColoringMaker !== "function") return;
-      var pm = document.getElementById("parentModal");
-      if (pm) pm.classList.add("hidden");
+      if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+        window.KidsDeskNavOrigin.pushBeforeOpen("freeDrawModal");
+      } else {
+        var pm = document.getElementById("parentModal");
+        if (pm) pm.classList.add("hidden");
+      }
       deskRef.openFreeDrawForParentColoringMaker(function (savedItem) {
-        if (pm) pm.classList.remove("hidden");
+        if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+          window.KidsDeskNavOrigin.restoreAfterClose("freeDrawModal");
+        } else {
+          var pm2 = document.getElementById("parentModal");
+          if (pm2) pm2.classList.remove("hidden");
+        }
         ensureParentPaintFolderPanel();
         if (savedItem) {
           switchParentArtTab("gallery");
@@ -113263,17 +113470,23 @@ window.ORBIE_MATH_BGS = {
     },
     rewards: [
       { id: "rw_icecream", icon: "\uD83C\uDF66", title: "Ice Cream Treat", cost: 15, repeatable: true, claimed: false },
-      { id: "rw_dadtime",  icon: "\uD83D\uDC68\u200D\uD83D\uDC67", title: "Time with Dad", cost: 25, repeatable: true, claimed: false },
       { id: "rw_dinner",   icon: "\uD83C\uDF55", title: "Pick Family Dinner", cost: 35, repeatable: true, claimed: false },
       { id: "rw_giftcard", icon: "\uD83D\uDCB3", title: "Gift Card", cost: 60, repeatable: false, claimed: false },
       { id: "rw_ditchday", icon: "\uD83C\uDFD6\uFE0F", title: "A Ditch Day!", cost: 100, repeatable: false, claimed: false }
     ],
+    presets: [
+      { icon: "\uD83C\uDF66", title: "Ice Cream", cost: 15, repeatable: true },
+      { icon: "\uD83C\uDFD6\uFE0F", title: "A Ditch Day", cost: 100, repeatable: false },
+      { icon: "\uD83D\uDCB3", title: "Gift Card", cost: 60, repeatable: false },
+      { icon: "\uD83D\uDEF9", title: "Skate / Park Trip", cost: 30, repeatable: true },
+      { icon: "\uD83C\uDFAC", title: "Family Movie Night", cost: 40, repeatable: true }
+    ],
+    removedDadTimeMigratedV113: true,
     history: []
   };
 
-  var PRESET_CHIPS = [
+  var DEFAULT_PRESET_CHIPS = [
     { icon: "\uD83C\uDF66", title: "Ice Cream", cost: 15, repeatable: true },
-    { icon: "\uD83D\uDC68\u200D\uD83D\uDC67", title: "Time with Dad", cost: 25, repeatable: true },
     { icon: "\uD83C\uDFD6\uFE0F", title: "A Ditch Day", cost: 100, repeatable: false },
     { icon: "\uD83D\uDCB3", title: "Gift Card", cost: 60, repeatable: false },
     { icon: "\uD83D\uDEF9", title: "Skate / Park Trip", cost: 30, repeatable: true },
@@ -113299,6 +113512,17 @@ window.ORBIE_MATH_BGS = {
       var out = Object.assign({}, DEFAULT_REWARDS_DATA, parsed || {});
       out.config = Object.assign({}, DEFAULT_REWARDS_DATA.config, (parsed && parsed.config) || {});
       if (!Array.isArray(out.rewards)) out.rewards = JSON.parse(JSON.stringify(DEFAULT_REWARDS_DATA.rewards));
+      if (!Array.isArray(out.presets)) out.presets = JSON.parse(JSON.stringify(DEFAULT_PRESET_CHIPS));
+      if (!out.removedDadTimeMigratedV113) {
+        out.rewards = out.rewards.filter(function (r) {
+          return r && r.id !== "rw_dadtime" && !/^time\s+with\s+dad$/i.test(String(r.title || "").trim());
+        });
+        out.presets = out.presets.filter(function (p) {
+          return p && !/^time\s+with\s+dad$/i.test(String(p.title || "").trim());
+        });
+        out.removedDadTimeMigratedV113 = true;
+        try { localStorage.setItem(STORAGE_KEY_REWARDS, JSON.stringify(out)); } catch (_ms) {}
+      }
       if (!Array.isArray(out.history)) out.history = [];
       if (!Array.isArray(out.recentPointTimestamps)) out.recentPointTimestamps = [];
       if (!out.booksRewardedToday || typeof out.booksRewardedToday !== "object") out.booksRewardedToday = {};
@@ -113555,6 +113779,7 @@ window.ORBIE_MATH_BGS = {
               '<button id="kdCbPrevPageBtn" class="seg-btn hidden" type="button">&#8592;</button>' +
               '<span id="kdCbPageBadge" class="seg-badge hidden">1/1</span>' +
               '<button id="kdCbNextPageBtn" class="seg-btn hidden" type="button">&#8594;</button>' +
+              '<button id="kdCbBackOriginBtn" class="studio-action-pill" type="button">&#8592; Back</button>' +
               '<button id="kdCbParentToggleBtn" class="studio-action-pill" type="button">\uD83D\uDD12 Parent Setup</button>' +
               '<button id="kdCbCloseBtn" class="close-card-btn" type="button" aria-label="Close Reward Chart">&times;</button>' +
             '</div>' +
@@ -113570,6 +113795,7 @@ window.ORBIE_MATH_BGS = {
       if (e.target === clipboardModal) closeRewardChart();
     });
     document.getElementById("kdCbCloseBtn").addEventListener("click", closeRewardChart);
+    document.getElementById("kdCbBackOriginBtn").addEventListener("click", closeRewardChart);
     document.getElementById("kdCbPrevPageBtn").addEventListener("click", function () {
       if (chartPage > 0) { chartPage--; renderClipboardModal(); }
     });
@@ -113694,8 +113920,45 @@ window.ORBIE_MATH_BGS = {
         '</div>')
       : "";
 
+    var activePresets = Array.isArray(store.presets) ? store.presets : DEFAULT_PRESET_CHIPS;
+    var activeRewardsHtml = (store.rewards && store.rewards.length)
+      ? ('<div style="margin:6px 0 8px;padding:7px 8px;background:rgba(138,90,43,0.08);border-radius:9px;">' +
+           '<div style="font-size:11.5px;font-weight:800;color:#4a3219;margin-bottom:5px;">Current Prizes on Clipboard (tap &times; to remove any prize):</div>' +
+           '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
+             store.rewards.map(function (rw) {
+               return (
+                 '<span class="cv-saved-pill" style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:#fffdf8;border:1.5px solid #c6a477;font-size:12px;font-weight:800;color:#2b1a09;">' +
+                   '<span>' + escapeHtml(rw.icon || "\uD83C\uDF81") + ' ' + escapeHtml(rw.title) + ' (' + Number(rw.cost || 0) + ')</span>' +
+                   '<button type="button" class="cv-saved-del" data-rw-del-active="' + escapeHtml(rw.id) + '" title="Delete prize from clipboard" style="border:none;background:rgba(185,28,28,0.12);color:#991b1b;border-radius:999px;width:19px;height:19px;font-weight:900;line-height:1;cursor:pointer;padding:0;">&times;</button>' +
+                 '</span>'
+               );
+             }).join("") +
+           '</div>' +
+         '</div>')
+      : '<div style="margin:6px 0;font-size:11.5px;color:#6b4f2d;font-weight:700;">No prizes on clipboard right now — tap a preset below or add a custom prize!</div>';
+
+    var presetsHtml =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">' +
+        '<span style="font-size:11.5px;font-weight:800;color:#4a3219;">Quick-Add Preset Prizes (tap + to add, &times; to delete preset):</span>' +
+        (activePresets.length < DEFAULT_PRESET_CHIPS.length
+          ? '<button type="button" data-rw-restore-presets="1" style="background:none;border:none;color:#7c5329;text-decoration:underline;font-size:11px;font-weight:800;cursor:pointer;padding:0;">&#8634; Restore Presets</button>'
+          : '') +
+      '</div>' +
+      '<div class="kd-rw-chip-bar">' +
+        (activePresets.length
+          ? activePresets.map(function (p, idx) {
+              return (
+                '<span style="display:inline-flex;align-items:center;border-radius:999px;border:1.5px solid #bfa173;background:#fffdf7;overflow:hidden;">' +
+                  '<button type="button" data-rw-preset="' + idx + '" style="border:none;background:transparent;padding:4px 8px;font-size:12px;font-weight:800;color:#231407;cursor:pointer;">+ ' + p.icon + ' ' + escapeHtml(p.title) + ' (' + p.cost + ')</button>' +
+                  '<button type="button" data-rw-del-preset="' + idx + '" title="Delete preset prize" style="border:none;border-left:1px solid #dec7a1;background:rgba(185,28,28,0.09);color:#991b1b;padding:4px 7px;font-size:13px;font-weight:900;line-height:1;cursor:pointer;">&times;</button>' +
+                '</span>'
+              );
+            }).join("")
+          : '<span style="font-size:11.5px;color:#6b4f2d;">All preset chips deleted. Type any custom prize below!</span>') +
+      '</div>';
+
     return (
-      claimedHtml +
+      (prefix === "pm" ? "" : claimedHtml) +
       '<div class="kd-rw-parent-grid">' +
         '<div class="kd-rw-pcard">' +
           '<strong>1. Earning Speed &amp; Answer Ratios</strong>' +
@@ -113723,19 +113986,16 @@ window.ORBIE_MATH_BGS = {
         '</div>' +
 
         '<div class="kd-rw-pcard">' +
-          '<strong>2. Add Any Reward to Clipboard</strong>' +
-          '<div class="kd-rw-chip-bar">' +
-            PRESET_CHIPS.map(function (p, idx) {
-              return '<button type="button" class="cv-role-chip" data-rw-preset="' + idx + '">' + p.icon + ' ' + escapeHtml(p.title) + ' (' + p.cost + ')</button>';
-            }).join("") +
-          '</div>' +
+          '<strong>2. Manage &amp; Add Clipboard Prizes</strong>' +
+          activeRewardsHtml +
+          presetsHtml +
           '<div class="kd-rw-icon-bar">' +
             ICON_CHOICES.map(function (ico) {
               return '<button type="button" class="kd-ico-pick' + (selectedNewIcon === ico ? " active" : "") + '" data-rw-ico="' + ico + '">' + ico + '</button>';
             }).join("") +
           '</div>' +
           '<div class="kd-rw-add-row">' +
-            '<input type="text" id="' + prefix + '_rwTitleInp" maxlength="36" placeholder="e.g. Time with Dad, Ditch Day, $10 Gift Card..." />' +
+            '<input type="text" id="' + prefix + '_rwTitleInp" maxlength="36" placeholder="e.g. Park Trip, Ditch Day, $10 Gift Card..." />' +
             '<input type="number" id="' + prefix + '_rwCostInp" min="1" max="5000" value="25" title="Point Cost" />' +
             '<label class="kd-rw-chk"><input type="checkbox" id="' + prefix + '_rwRepChk" checked /> Repeatable</label>' +
             '<button type="button" class="studio-action-pill gold" id="' + prefix + '_rwAddBtn">+ Add</button>' +
@@ -113776,8 +114036,39 @@ window.ORBIE_MATH_BGS = {
 
     Array.from(container.querySelectorAll("[data-rw-preset]")).forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var p = PRESET_CHIPS[Number(btn.getAttribute("data-rw-preset") || 0)];
+        var list = Array.isArray(store.presets) ? store.presets : DEFAULT_PRESET_CHIPS;
+        var p = list[Number(btn.getAttribute("data-rw-preset") || 0)];
         if (p) addNewReward(p);
+      });
+    });
+
+    Array.from(container.querySelectorAll("[data-rw-del-preset]")).forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (!Array.isArray(store.presets)) store.presets = JSON.parse(JSON.stringify(DEFAULT_PRESET_CHIPS));
+        var delIdx = Number(btn.getAttribute("data-rw-del-preset"));
+        if (!isNaN(delIdx) && delIdx >= 0 && delIdx < store.presets.length) {
+          store.presets.splice(delIdx, 1);
+          saveData();
+          renderClipboardModal();
+          renderParentModalSection();
+        }
+      });
+    });
+
+    Array.from(container.querySelectorAll("[data-rw-restore-presets]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        store.presets = JSON.parse(JSON.stringify(DEFAULT_PRESET_CHIPS));
+        saveData();
+        renderClipboardModal();
+        renderParentModalSection();
+      });
+    });
+
+    Array.from(container.querySelectorAll("[data-rw-del-active]")).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        deleteRewardByParent(btn.getAttribute("data-rw-del-active"));
       });
     });
 
@@ -113862,7 +114153,7 @@ window.ORBIE_MATH_BGS = {
 
     var slice = store.rewards.slice(chartPage * perPage, (chartPage + 1) * perPage);
     if (!slice.length) {
-      gridEl.innerHTML = '<div class="kd-cb-empty">Tap <strong>Parent Setup</strong> to add rewards like Ice Cream, Time with Dad, Gift Cards, or a Ditch Day!</div>';
+      gridEl.innerHTML = '<div class="kd-cb-empty">Tap <strong>Parent Setup</strong> to add rewards like Ice Cream, Family Movie Night, Gift Cards, or a Ditch Day!</div>';
     } else {
       gridEl.innerHTML = slice.map(function (rw) {
         var cost = Math.max(1, rw.cost || 1);
@@ -113923,10 +114214,12 @@ window.ORBIE_MATH_BGS = {
 
   function openRewardChart(openInParentMode) {
     ensureClipboardModal();
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+      window.KidsDeskNavOrigin.pushBeforeOpen("rewardClipboardModal");
+    }
     if (openInParentMode === "from_unlocked_parent") {
       parentEditUnlockedInChart = true;
-      var d0 = window.kidsDesk;
-      if (d0 && typeof d0.lockParentPinSession === "function") d0.lockParentPinSession();
+      window.__kdParentSubtoolAuthorized = true;
       clipboardModal.classList.remove("hidden");
       renderClipboardModal();
       return;
@@ -113949,12 +114242,17 @@ window.ORBIE_MATH_BGS = {
   }
 
   function closeRewardChart() {
-    if (parentEditUnlockedInChart) {
-      parentEditUnlockedInChart = false;
+    var wasParentUnlocked = parentEditUnlockedInChart;
+    parentEditUnlockedInChart = false;
+    window.__kdParentSubtoolAuthorized = false;
+    if (clipboardModal) clipboardModal.classList.add("hidden");
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+      if (window.KidsDeskNavOrigin.restoreAfterClose("rewardClipboardModal")) return;
+    }
+    if (wasParentUnlocked) {
       var desk = window.kidsDesk;
       if (desk && typeof desk.lockParentPinSession === "function") desk.lockParentPinSession();
     }
-    if (clipboardModal) clipboardModal.classList.add("hidden");
   }
 
   function renderParentModalSection() {
@@ -113975,8 +114273,6 @@ window.ORBIE_MATH_BGS = {
     var openBtn = document.getElementById("kdOpenChartFromParentBtn");
     if (openBtn) {
       openBtn.addEventListener("click", function () {
-        var pm = document.getElementById("parentModal");
-        if (pm) pm.classList.add("hidden");
         openRewardChart("from_unlocked_parent");
       });
     }
@@ -116751,7 +117047,7 @@ window.ORBIE_MATH_BGS = {
     });
     root.appendChild(fileTextInp);
 
-    document.getElementById("kdUpCloseBtn").addEventListener("click", closeUploader);
+    document.getElementById("kdUpCloseBtn").addEventListener("click", function () { closeUploader(false); });
     document.getElementById("kdUpSaveOnlyBtn").addEventListener("click", function () { saveUploadedBook(false); });
     document.getElementById("kdUpSaveAndReadBtn").addEventListener("click", function () { saveUploadedBook(true); });
 
@@ -117344,7 +117640,7 @@ window.ORBIE_MATH_BGS = {
     Array.from(ws.querySelectorAll("[data-up-open-bk]")).forEach(function (b) {
       b.addEventListener("click", function () {
         var bid = b.getAttribute("data-up-open-bk");
-        closeUploader();
+        if (window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.chainOriginTo) window.KidsDeskNavOrigin.chainOriginTo("kdParentBookUploaderModal", "bookshelfModal"); closeUploader(true);
         if (desk && desk.libraryApi && desk.libraryApi.openBookByQuery) {
           desk.libraryApi.openBookByQuery(bid);
         }
@@ -117481,10 +117777,10 @@ window.ORBIE_MATH_BGS = {
 
     // 2. Upsert onto top of My Created Books shelf + IndexedDB
     if (typeof desk.upsertCreatedBookOnShelf === "function") {
-      closeUploader();
+      if (window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.chainOriginTo) window.KidsDeskNavOrigin.chainOriginTo("kdParentBookUploaderModal", "bookshelfModal"); closeUploader(true);
       desk.upsertCreatedBookOnShelf(bookRecord, Boolean(openImmediately));
     } else if (typeof desk.addCreatedBookToShelf === "function") {
-      closeUploader();
+      if (window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.chainOriginTo) window.KidsDeskNavOrigin.chainOriginTo("kdParentBookUploaderModal", "bookshelfModal"); closeUploader(true);
       desk.addCreatedBookToShelf(bookRecord, Boolean(openImmediately));
     }
 
@@ -117508,10 +117804,13 @@ window.ORBIE_MATH_BGS = {
     renderUploaderBody();
   }
 
-  function closeUploader() {
+  function closeUploader(openingBookPreview) {
     closeCropper();
     if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
     if (modalEl) modalEl.classList.add("hidden");
+    if (!openingBookPreview && window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+      window.KidsDeskNavOrigin.restoreAfterClose("kdParentBookUploaderModal");
+    }
   }
 
   window.KidsDeskBookUploader = {
@@ -122764,6 +123063,9 @@ window.ORBIE_MATH_BGS = {
     var bpBtn = document.getElementById("kdPacksOpenBackpackBtn");
     if (bpBtn) {
       bpBtn.addEventListener("click", function () {
+        if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+          window.KidsDeskNavOrigin.pushBeforeOpen("packMyDeskModal");
+        }
         if (window.KidsDeskPackMyDesk && typeof window.KidsDeskPackMyDesk.open === "function") {
           window.KidsDeskPackMyDesk.open("grades");
         }
@@ -124820,11 +125122,13 @@ window.ORBIE_MATH_BGS = {
   async function openPacksStudio(targetHint) {
     ensurePacksModal();
     stopLessonVoiceAndMic();
-    // Hide Homework modal underneath if launched from Homework tab so ESC/Back is crisp
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+      window.KidsDeskNavOrigin.pushBeforeOpen("kdPacksStudioModal");
+    }
+    // Hide Homework modal underneath if launched from Homework tab so ESC/Back returns cleanly
     var hwM = document.getElementById("homeworkModal");
     if (hwM && !hwM.classList.contains("hidden")) {
-      var hwClose = document.getElementById("closeHomeworkBtn");
-      if (hwClose) hwClose.click();
+      hwM.classList.add("hidden");
     }
 
     prState.open = true;
@@ -124864,6 +125168,9 @@ window.ORBIE_MATH_BGS = {
     prState.open = false;
     if (unlockModalEl) unlockModalEl.classList.add("hidden");
     if (modalEl) modalEl.classList.add("hidden");
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+      window.KidsDeskNavOrigin.restoreAfterClose("kdPacksStudioModal");
+    }
   }
 
   window.KidsDeskPacks = {
@@ -131204,7 +131511,7 @@ window.NintendoGames = {
         var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
                          window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
         if (isLiveHttp) {
-          frame.src = "meet-josh.html?embed=1&v=92";
+          frame.src = "meet-josh.html?embed=1&v=113";
           frame.setAttribute("data-loaded", "1");
         } else {
           var htmlDoc = await ensureMeetJoshDecodedHtml();
@@ -131212,7 +131519,7 @@ window.NintendoGames = {
             frame.srcdoc = htmlDoc;
             frame.setAttribute("data-loaded", "1");
           } else {
-            frame.src = "meet-josh.html?embed=1&v=92";
+            frame.src = "meet-josh.html?embed=1&v=113";
             frame.setAttribute("data-loaded", "1");
           }
         }
@@ -131454,6 +131761,9 @@ window.NintendoGames = {
     }
 
     function openShareModal(skipFocus) {
+      if (!window.__KD_TOUR_ACTIVE__ && window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+        window.KidsDeskNavOrigin.pushBeforeOpen("kdShareDeskLinkModal");
+      }
       var drawer = document.getElementById("deskHamburgerDrawer");
       if (drawer) drawer.classList.add("hidden");
       var backdrop = document.getElementById("hamburgerBackdrop");
@@ -131470,9 +131780,17 @@ window.NintendoGames = {
 
     function closeShareModal() {
       modal.classList.add("hidden");
+      window.__kdParentSubtoolAuthorized = false;
+      if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+        if (window.KidsDeskNavOrigin.restoreAfterClose("kdShareDeskLinkModal")) return;
+      }
+      if (window.kidsDesk && typeof window.kidsDesk.lockParentPinSession === "function") {
+        window.kidsDesk.lockParentPinSession();
+      }
     }
     window.KidsDeskShareLink = {
       openQuietly: function () { openShareModal(true); },
+      openFromParentAccount: function () { openShareModal(false); },
       close: closeShareModal
     };
 
@@ -131500,8 +131818,26 @@ window.NintendoGames = {
       return { url: targetUrl, clean: clean, copied: copied };
     }
 
-    if (menuOpenBtn) menuOpenBtn.addEventListener("click", function (e) { e.preventDefault(); openShareModal(); });
-    if (tagOpenBtn) tagOpenBtn.addEventListener("click", function (e) { e.preventDefault(); openShareModal(); });
+    var backShareBtn = document.getElementById("kdBackShareLinkModalBtn");
+    if (backShareBtn) backShareBtn.addEventListener("click", closeShareModal);
+    if (menuOpenBtn) {
+      menuOpenBtn.innerHTML = "&#128274; &#128140; Send Desk Link with Any Name";
+      menuOpenBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        var backdrop = document.getElementById("hamburgerBackdrop");
+        if (backdrop) backdrop.classList.add("hidden");
+        if (window.kidsDesk && typeof window.kidsDesk.requireParentPin === "function") {
+          window.kidsDesk.requireParentPin("Share Personalized Desk Link", function () {
+            openShareModal();
+          });
+        } else {
+          openShareModal();
+        }
+      });
+    }
+    if (tagOpenBtn) {
+      tagOpenBtn.style.display = "none";
+    }
     if (closeBtn) closeBtn.addEventListener("click", closeShareModal);
     modal.addEventListener("click", function (ev) { if (ev.target === modal) closeShareModal(); });
     nameInp.addEventListener("input", function () { showToast(""); refreshShareModalUi(); });
@@ -131546,8 +131882,25 @@ window.NintendoGames = {
 
     window.addEventListener("message", function (ev) {
       var d = ev && ev.data;
-      if (d && d.type === "kidsDesk:closeMeetJosh") {
+      if (!d) return;
+      if (d.type === "kidsDesk:closeMeetJosh") {
         closeMeetJoshModal();
+        if (window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.restoreAfterClose) {
+          window.KidsDeskNavOrigin.restoreAfterClose("meetJoshCreatorModal");
+        }
+      } else if (d.type === "kidsDesk:openExternalUrlWithPin") {
+        var rawUrl = String(d.url || "").trim();
+        if (!/^(https?:|mailto:|tel:|sms:)/i.test(rawUrl)) return;
+        var labelTxt = String(d.label || "External Website").trim().slice(0, 48);
+        var deskApi = window.kidsDesk;
+        if (deskApi && typeof deskApi.requireParentPin === "function") {
+          deskApi.requireParentPin("Open External Link: " + labelTxt, function () {
+            window.open(rawUrl, "_blank", "noopener");
+            if (typeof deskApi.lockParentPinSession === "function") deskApi.lockParentPinSession();
+          });
+        } else {
+          window.open(rawUrl, "_blank", "noopener");
+        }
       }
     });
 
@@ -132494,18 +132847,50 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     "use strict";
 
     var activeParentTab = "now";
+    var savedParentScrollTop = 0;
     var LS_SESSION_TIMER_KEY = "kd_daytime_session_timer_v1";
+    function localDayKey() {
+      var d = new Date();
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
     var timerState = (function () {
       try {
         var raw = JSON.parse(localStorage.getItem(LS_SESSION_TIMER_KEY) || "{}");
         if (raw && typeof raw === "object") return raw;
       } catch (_e) {}
-      return { endAt: 0, totalMin: 0, warned5m: false, lockedTimeUp: false };
+      return { endAt: 0, totalMin: 0, warned5m: false, lockedTimeUp: false, lockedDate: "", startedDate: "" };
     })();
 
     function saveTimerState() {
       try { localStorage.setItem(LS_SESSION_TIMER_KEY, JSON.stringify(timerState)); } catch (_e) {}
       try { window.dispatchEvent(new CustomEvent("kidsDesk:sessionTimerUpdated")); } catch (_e2) {}
+    }
+
+    function clearExpiredYesterdayTimerLock() {
+      var today = localDayKey();
+      // Auto-clear yesterday's daytime session lock so opening the iPad the next morning is never stuck!
+      if (timerState.lockedTimeUp && timerState.lockedDate !== today) {
+        timerState.endAt = 0;
+        timerState.totalMin = 0;
+        timerState.warned5m = false;
+        timerState.lockedTimeUp = false;
+        timerState.lockedDate = "";
+        timerState.startedDate = "";
+        saveTimerState();
+        if (timeUpEl) timeUpEl.classList.add("hidden");
+        return true;
+      }
+      if (timerState.endAt > 0 && timerState.startedDate && timerState.startedDate !== today && Date.now() >= timerState.endAt) {
+        timerState.endAt = 0;
+        timerState.totalMin = 0;
+        timerState.warned5m = false;
+        timerState.lockedTimeUp = false;
+        timerState.lockedDate = "";
+        timerState.startedDate = "";
+        saveTimerState();
+        return true;
+      }
+      return false;
     }
 
     function getDesk() { return window.kidsDesk || null; }
@@ -132588,6 +132973,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     function triggerSessionTimeUpNow() {
       timerState.endAt = 0;
       timerState.lockedTimeUp = true;
+      timerState.lockedDate = localDayKey();
       timerState.warned5m = false;
       saveTimerState();
       if (window.KidsDeskBedtimeRemote && typeof window.KidsDeskBedtimeRemote.pauseGamesForParent === "function") {
@@ -132608,6 +132994,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       var mins = Math.max(1, Number(minutes) || 20);
       timerState.totalMin = mins;
       timerState.endAt = Date.now() + mins * 60 * 1000;
+      timerState.startedDate = localDayKey();
+      timerState.lockedDate = "";
       timerState.warned5m = mins <= 5;
       timerState.lockedTimeUp = false;
       saveTimerState();
@@ -132636,6 +133024,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       timerState.totalMin = 0;
       timerState.warned5m = false;
       timerState.lockedTimeUp = false;
+      timerState.lockedDate = "";
+      timerState.startedDate = "";
       saveTimerState();
       if (timeUpEl) timeUpEl.classList.add("hidden");
       if (announce) {
@@ -132647,15 +133037,24 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       refreshAllV111ParentSurfaces();
     }
 
+    clearExpiredYesterdayTimerLock();
     if (timerState.lockedTimeUp) {
       setTimeout(function () {
-        ensureTimeUpOverlay().classList.remove("hidden");
+        if (!clearExpiredYesterdayTimerLock()) {
+          ensureTimeUpOverlay().classList.remove("hidden");
+        }
       }, 90);
     } else if (timerState.endAt && Date.now() >= timerState.endAt) {
-      setTimeout(triggerSessionTimeUpNow, 120);
+      if (!clearExpiredYesterdayTimerLock()) {
+        setTimeout(triggerSessionTimeUpNow, 120);
+      }
     }
 
     setInterval(function () {
+      if (timerState.lockedTimeUp) {
+        clearExpiredYesterdayTimerLock();
+        return;
+      }
       if (timerState.endAt > 0) {
         var remMs = timerState.endAt - Date.now();
         if (remMs <= 0) {
@@ -132822,8 +133221,6 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       var nowCbBtn = document.getElementById("kdNowOpenClipboardBtn");
       if (nowCbBtn) {
         nowCbBtn.addEventListener("click", function () {
-          var pm = document.getElementById("parentModal");
-          if (pm) pm.classList.add("hidden");
           if (rwApi && typeof rwApi.openRewardChart === "function") rwApi.openRewardChart("from_unlocked_parent");
         });
       }
@@ -132886,11 +133283,16 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
           var ageMap = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10" };
           d.state.profile.grade = nextG;
           if (ageMap[nextG]) d.state.profile.age = ageMap[nextG];
+          d.state.profile.updatedAt = Date.now();
           var ntGrade = document.getElementById("inputHeroGrade");
           var ntAge = document.getElementById("inputHeroAge");
           if (ntGrade) ntGrade.value = nextG;
           if (ntAge && ageMap[nextG]) ntAge.value = ageMap[nextG];
           if (typeof d.saveState === "function") d.saveState();
+          if (typeof d.scheduleCloudIdentityPush === "function") d.scheduleCloudIdentityPush();
+          if (window.KidsDeskAuth && typeof window.KidsDeskAuth.syncIdentityToCloud === "function") {
+            window.KidsDeskAuth.syncIdentityToCloud();
+          }
           try {
             window.dispatchEvent(new CustomEvent("kidsDesk:profileUpdated", { detail: { grade: nextG, profile: d.state.profile } }));
           } catch (_e) {}
@@ -132902,7 +133304,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         lockChk.addEventListener("change", function () {
           if (!d || !d.state || !d.state.parent) return;
           d.state.parent.lockGradeLevel = Boolean(lockChk.checked);
-          if (typeof d.saveState === "function") d.saveState();
+          if (typeof d.markParentLimitsEditedByUser === "function") d.markParentLimitsEditedByUser();
+          else if (typeof d.saveState === "function") d.saveState();
           var ntGrade = document.getElementById("inputHeroGrade");
           var ntAge = document.getElementById("inputHeroAge");
           var ntBadge = document.getElementById("ntGradeLockedBadge");
@@ -132943,7 +133346,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         limTog.addEventListener("click", function () {
           if (d && d.state && d.state.parent) {
             d.state.parent.curiosityPracticeGate = !gateOn;
-            if (typeof d.saveState === "function") d.saveState();
+            if (typeof d.markParentLimitsEditedByUser === "function") d.markParentLimitsEditedByUser();
+            else if (typeof d.saveState === "function") d.saveState();
             try { window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated")); } catch (_e) {}
             ensureV111ParentCards();
           }
@@ -132955,6 +133359,71 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
           if (d && d.homeworkApi && typeof d.homeworkApi.resetCuriosityLadderToday === "function") {
             d.homeworkApi.resetCuriosityLadderToday();
             ensureV111ParentCards();
+          }
+        });
+      }
+
+      // 5. Owned Book Passes & Unlocked Content Summary Card (Tab: Account)
+      var passesCard = document.getElementById("kdParentOwnedPassesCard");
+      if (!passesCard) {
+        passesCard = document.createElement("div");
+        passesCard.id = "kdParentOwnedPassesCard";
+        passesCard.className = "parent-max-usage-card";
+        passesCard.setAttribute("data-parent-tab", "account");
+        parentBody.appendChild(passesCard);
+      }
+      var anth = window.KidsDeskAnthology;
+      var pCounts = (anth && typeof anth.getPrepaidPasses === "function")
+        ? anth.getPrepaidPasses()
+        : { tier1_499: 0, tier2_699: 0, bonusImages: 0 };
+      var allAcc = Boolean(d && typeof d.isMasterAllAccess === "function" && d.isMasterAllAccess());
+      var authApi = window.KidsDeskAuth;
+      var unlockedPacksArr = (authApi && typeof authApi.getUnlockedPacks === "function") ? authApi.getUnlockedPacks() : [];
+      var uploaderOwned = allAcc || Boolean(authApi && typeof authApi.isParentUploaderUnlocked === "function" && authApi.isParentUploaderUnlocked());
+      passesCard.innerHTML =
+        '<div class="parent-max-usage-top">' +
+          '<div>' +
+            '<strong>&#127903;&#65039; Owned Book Passes &amp; Unlocked Packages</strong>' +
+            '<p>Prepaid Storybook Passes and unlocked Homeschool Lesson Packs tied to this desk &amp; your withYou account.</p>' +
+          '</div>' +
+          '<button type="button" class="studio-action-pill" id="kdAccBrowsePacksQuickBtn">&#127890; Lesson Packs</button>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;">' +
+          '<span class="bs-page-badge" style="padding:5px 10px;">&#128214; $4.99 Storybook Passes: <strong>' + (allAcc ? "Unlimited" : pCounts.tier1_499) + '</strong></span>' +
+          '<span class="bs-page-badge" style="padding:5px 10px;">&#127912; $6.99 Story + Coloring Passes: <strong>' + (allAcc ? "Unlimited" : pCounts.tier2_699) + '</strong></span>' +
+          (pCounts.bonusImages > 0 ? '<span class="bs-page-badge" style="padding:5px 10px;">&#10024; Bonus Illustration Credits: <strong>' + pCounts.bonusImages + '</strong></span>' : '') +
+          '<span class="bs-page-badge" style="padding:5px 10px;">&#127890; Lesson Packs: <strong>' + (allAcc ? "All 50 Unlocked" : (unlockedPacksArr.length + " / 50 Unlocked")) + '</strong></span>' +
+          '<span class="bs-page-badge" style="padding:5px 10px;">&#128228; Book Uploader: <strong>' + (uploaderOwned ? "Unlocked" : "Free Preview Ready") + '</strong></span>' +
+        '</div>';
+      var accPacksBtn = document.getElementById("kdAccBrowsePacksQuickBtn");
+      if (accPacksBtn) {
+        accPacksBtn.addEventListener("click", function () {
+          if (d && typeof d.openLessonPacks === "function") d.openLessonPacks();
+        });
+      }
+
+      // 6. Send Personalized Desk Link Card inside Account (PIN-protected, away from kid Name Tag!)
+      var shareAccCard = document.getElementById("kdParentShareLinkCard");
+      if (!shareAccCard) {
+        shareAccCard = document.createElement("div");
+        shareAccCard.id = "kdParentShareLinkCard";
+        shareAccCard.className = "parent-max-usage-card";
+        shareAccCard.setAttribute("data-parent-tab", "account");
+        parentBody.appendChild(shareAccCard);
+      }
+      shareAccCard.innerHTML =
+        '<div class="parent-max-usage-top">' +
+          '<div>' +
+            '<strong>&#128140; Share Personalized Desk Link</strong>' +
+            '<p>Text or copy a custom <code>kidsdesk.alongwithyou.app</code> link pre-filled with another child&rsquo;s name.</p>' +
+          '</div>' +
+          '<button type="button" class="studio-action-pill gold" id="kdParentOpenShareLinkBtn">&#128140; Send Desk Link</button>' +
+        '</div>';
+      var pShareBtn = document.getElementById("kdParentOpenShareLinkBtn");
+      if (pShareBtn) {
+        pShareBtn.addEventListener("click", function () {
+          if (window.KidsDeskShareLink && typeof window.KidsDeskShareLink.openFromParentAccount === "function") {
+            window.KidsDeskShareLink.openFromParentAccount();
           }
         });
       }
@@ -132981,8 +133450,10 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       // Tab 4: ACCOUNT & PIN
       { id: "kdParentAccountMount",        tab: "account" },
       { id: "kdParentCreditsVoiceSection", tab: "account" },
+      { id: "kdParentOwnedPassesCard",     tab: "account" },
       { id: "kdParentSavedVoicesCard",     tab: "account" },
       { id: "kdParentPinStatusCard",       tab: "account" },
+      { id: "kdParentShareLinkCard",       tab: "account" },
       { id: "kdParentReturnWithYouBar",    tab: "account" }
     ];
 
@@ -133115,23 +133586,201 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         }
       });
     }
+    // ---------------- UNIVERSAL RETURN-TO-ORIGIN NAVIGATION CONTROLLER ----------------
+    var _navOriginsByModal = {};
+    var ROOM_LABELS = {
+      parentModal: "Settings",
+      nameTagModal: "Name Tag",
+      homeworkModal: "Homework",
+      bookshelfModal: "Library",
+      bookMakerModal: "Book Maker",
+      freeDrawModal: "Paint",
+      gameBoxModal: "gameBox",
+      orbiesMathModal: "Learning",
+      orbieSpellerCalcModal: "Calculator",
+      kdOrbieGameCartridgeModal: "Game",
+      kdPacksStudioModal: "Lesson Packs",
+      kdParentBookUploaderModal: "Uploader",
+      orbFaceModal: "Draw Orbie"
+    };
+    var DETECTABLE_OPEN_MODALS = [
+      "parentModal",
+      "kdParentBookUploaderModal",
+      "kdPacksStudioModal",
+      "rewardClipboardModal",
+      "packMyDeskModal",
+      "nameTagModal",
+      "orbFaceModal",
+      "homeworkModal",
+      "bookshelfModal",
+      "bookMakerModal",
+      "freeDrawModal",
+      "gameBoxModal",
+      "orbiesMathModal",
+      "orbieSpellerCalcModal",
+      "kdOrbieGameCartridgeModal"
+    ];
+
+    function syncTargetBackButtonLabel(targetModalId, originRec) {
+      var lbl = (originRec && ROOM_LABELS[originRec.modalId]) || "";
+      if (targetModalId === "kdPacksStudioModal") {
+        var pb = document.getElementById("kdPacksBackBtn");
+        if (pb) pb.innerHTML = "&#8592; " + (lbl || "Desk");
+      } else if (targetModalId === "orbFaceModal") {
+        var ob = document.querySelector("#orbFaceModal [data-close-orb]");
+        if (ob) ob.innerHTML = "&#8592;<span class=\"kd-port-hide-xs\"> " + (lbl || "Back") + "</span>";
+      } else if (targetModalId === "freeDrawModal") {
+        var fb = document.getElementById("closeFreeDrawBtn");
+        if (fb) fb.innerHTML = "&#8592;<span class=\"kd-port-hide-xs\"> " + (lbl || "Back") + "</span>";
+      } else if (targetModalId === "packMyDeskModal") {
+        var pmb = document.getElementById("pmdCloseBtn");
+        if (pmb) pmb.innerHTML = "&#8592; " + (lbl || "Back");
+      } else if (targetModalId === "kdParentBookUploaderModal") {
+        var upb = document.getElementById("kdUpCloseBtn");
+        if (upb) upb.innerHTML = '&#8592;<span class="kd-port-hide-xs"> ' + (lbl || 'Back') + '</span>';
+      } else if (targetModalId === "kdAdminVaultSeederModal") {
+        setTimeout(function () {
+          var sb = document.getElementById("kdCloseAdminSeederBtn");
+          if (sb) sb.innerHTML = "&#8592; " + (lbl || "Back");
+        }, 0);
+      }
+    }
+
+    window.KidsDeskNavOrigin = {
+      pushBeforeOpen: function (targetModalId) {
+        if (!targetModalId) return null;
+        var foundOrigin = null;
+        for (var i = 0; i < DETECTABLE_OPEN_MODALS.length; i++) {
+          var cid = DETECTABLE_OPEN_MODALS[i];
+          if (cid === targetModalId) continue;
+          var cel = document.getElementById(cid);
+          if (cel && !cel.classList.contains("hidden")) {
+            if (cid === "parentModal") {
+              var pBody = document.querySelector("#parentModal .parent-body");
+              savedParentScrollTop = pBody ? pBody.scrollTop : 0;
+              foundOrigin = {
+                modalId: "parentModal",
+                parentTab: activeParentTab || "now",
+                scrollTop: savedParentScrollTop
+              };
+              window.__kdParentSubtoolTransitioning = true;
+              window.__kdParentSubtoolAuthorized = true;
+              cel.classList.add("hidden");
+              setTimeout(function () { window.__kdParentSubtoolTransitioning = false; }, 60);
+            } else {
+              foundOrigin = { modalId: cid };
+              // Hide underlying modal cleanly if needed so top-level Back doesn't overlap two cards
+              if (cid === "nameTagModal" || cid === "parentModal") {
+                cel.classList.add("hidden");
+              }
+            }
+            break;
+          }
+        }
+        _navOriginsByModal[targetModalId] = foundOrigin;
+        syncTargetBackButtonLabel(targetModalId, foundOrigin);
+        return foundOrigin;
+      },
+      chainOriginTo: function (fromModalId, toModalId) {
+        _navOriginsByModal[toModalId] = { modalId: fromModalId };
+      },
+      peekOrigin: function (targetModalId) {
+        return _navOriginsByModal[targetModalId] || null;
+      },
+      restoreAfterClose: function (closedModalId) {
+        var rec = _navOriginsByModal[closedModalId];
+        delete _navOriginsByModal[closedModalId];
+        syncTargetBackButtonLabel(closedModalId, null);
+        if (!rec || !rec.modalId) return false;
+        if (rec.modalId === "parentModal") {
+          window.__kdParentSubtoolAuthorized = false;
+          window.__kdNextParentTabRequest = rec.parentTab || activeParentTab || "now";
+          window.__kdNextParentScrollTop = typeof rec.scrollTop === "number" ? rec.scrollTop : 0;
+          var d = getDesk();
+          if (d && typeof d.openParentModal === "function") {
+            d.openParentModal({ skipPinGate: true });
+          } else if (pmEl) {
+            pmEl.classList.remove("hidden");
+          }
+          return true;
+        }
+        if (rec.modalId === "kdParentBookUploaderModal" && window.KidsDeskBookUploader && typeof window.KidsDeskBookUploader.open === "function") {
+          var upEl = document.getElementById("kdParentBookUploaderModal");
+          if (upEl) upEl.classList.remove("hidden");
+          else window.KidsDeskBookUploader.open("manage");
+          return true;
+        }
+        var prevEl = document.getElementById(rec.modalId);
+        if (prevEl) {
+          prevEl.classList.remove("hidden");
+          return true;
+        }
+        return false;
+      }
+    };
+
+    // Also hook #kdWithYouAuthModal (Sign In / Create Account) and #closeBookshelfBtn so closing them restores their origin (e.g. Parent Controls -> Account or Book Uploader)!
+    document.addEventListener("click", function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest("#kdOpenSigninBtn, #kdOpenSignupBtn, #cvAddCreditsQuickBtn, #menuMeetJoshBtn") : null;
+      if (!t) return;
+      if (t.id === "menuMeetJoshBtn") {
+        window.KidsDeskNavOrigin.pushBeforeOpen("meetJoshCreatorModal");
+      } else {
+        window.KidsDeskNavOrigin.pushBeforeOpen("kdWithYouAuthModal");
+      }
+    }, true);
+
+    document.addEventListener("click", function (ev) {
+      var cAuth = ev.target && ev.target.closest ? ev.target.closest("#kdAuthCloseBtn, #kdAuthCancelBtn") : null;
+      if (cAuth) {
+        setTimeout(function () {
+          window.KidsDeskNavOrigin.restoreAfterClose("kdWithYouAuthModal");
+        }, 20);
+      }
+    });
+
+    // When Bookshelf closes completely to Desk (e.g. after previewing an uploaded book from Book Uploader), restore Book Uploader if it launched Bookshelf!
+    var bsElWatch = document.getElementById("bookshelfModal");
+    if (bsElWatch && typeof MutationObserver !== "undefined") {
+      var bsWasHidden = bsElWatch.classList.contains("hidden");
+      var bsObs = new MutationObserver(function () {
+        var bsNowHidden = bsElWatch.classList.contains("hidden");
+        if (!bsWasHidden && bsNowHidden) {
+          window.KidsDeskNavOrigin.restoreAfterClose("bookshelfModal");
+        }
+        bsWasHidden = bsNowHidden;
+      });
+      bsObs.observe(bsElWatch, { attributes: true, attributeFilter: ["class"] });
+    }
+
     if (pmEl && typeof MutationObserver !== "undefined") {
       var wasHidden = pmEl.classList.contains("hidden");
       var pmObs = new MutationObserver(function () {
         var nowHidden = pmEl.classList.contains("hidden");
         if (wasHidden && !nowHidden) {
+          window.__kdParentSubtoolAuthorized = false;
           var inTour = Boolean(window.KidsDeskTour && typeof window.KidsDeskTour.isRunning === "function" && window.KidsDeskTour.isRunning());
-          var reqTab = window.__kdNextParentTabRequest || (inTour ? "limits" : "now");
+          var reqTab = window.__kdNextParentTabRequest || (inTour ? "limits" : (activeParentTab || "now"));
+          var reqScroll = typeof window.__kdNextParentScrollTop === "number" ? window.__kdNextParentScrollTop : 0;
           window.__kdNextParentTabRequest = "";
+          window.__kdNextParentScrollTop = 0;
           if (typeof window.__kdRefreshParentArtGallery === "function") {
             try { window.__kdRefreshParentArtGallery(); } catch (_ge) {}
           }
           refreshAllV111ParentSurfaces();
           setParentControlsTab(reqTab);
+          if (reqScroll > 0) {
+            setTimeout(function () {
+              var pb = document.querySelector("#parentModal .parent-body");
+              if (pb) pb.scrollTop = reqScroll;
+            }, 25);
+          }
         } else if (!wasHidden && nowHidden) {
-          // Immediately re-lock the 3-minute RAM PIN grace window whenever Parent Controls closes or jumps to a sub-tool!
-          var d = getDesk();
-          if (d && typeof d.lockParentPinSession === "function") d.lockParentPinSession();
+          // Only lock the RAM PIN session when the parent truly exits Parent Controls — NOT when stepping into a Parent sub-tool!
+          if (!window.__kdParentSubtoolTransitioning && !window.__kdParentSubtoolAuthorized) {
+            var d = getDesk();
+            if (d && typeof d.lockParentPinSession === "function") d.lockParentPinSession();
+          }
         }
         wasHidden = nowHidden;
       });

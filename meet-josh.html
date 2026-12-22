@@ -1729,6 +1729,29 @@
         setActiveTab("ideas", document.getElementById("ideasIntroCard"));
       });
 
+      // Gate outbound external links (Amazon, DrDirt.earth, mailto, tel, sms) behind Parent PIN when inside kidsDesk
+      document.addEventListener("click", function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest("a[href]") : null;
+        if (!a) return;
+        var rawHref = String(a.getAttribute("href") || "").trim();
+        if (!rawHref || rawHref.charAt(0) === "#") return;
+        var isExternal = /^(https?:|mailto:|tel:|sms:)/i.test(rawHref);
+        if (!isExternal) return;
+        var embeddedNow = Boolean((window.parent && window.parent !== window) || window.__KD_EMBED_MODAL__ || /[?&]embed=1/.test(window.location.search || ""));
+        if (embeddedNow) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var lbl = String(a.textContent || rawHref).replace(/\s+/g, " ").trim().slice(0, 48);
+          try {
+            window.parent.postMessage({
+              type: "kidsDesk:openExternalUrlWithPin",
+              url: a.href || rawHref,
+              label: lbl || "External Website"
+            }, "*");
+          } catch (_pe) {}
+        }
+      }, true);
+
       // Back to kidsDesk button
       document.getElementById("backToDeskBtn").addEventListener("click", function () {
         let returnUrl = "https://kidsdesk.alongwithyou.app";
