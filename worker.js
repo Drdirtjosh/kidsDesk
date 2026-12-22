@@ -2860,8 +2860,14 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     heroName, heroAge, heroGrade, orbName, friendLabel,
     isComic, panelCount, dnaPrompt, anthSrc,
     storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea,
-    artStyle, customSibling, writingStyle
+    artStyle, customSibling, writingStyle, readingLevel
   } = planOpts;
+  const paidReadingLvl = (readingLevel === "young_learners" || readingLevel === "ready_readers") ? readingLevel : "young_readers";
+  const paidReadingLevelDirective = paidReadingLvl === "young_learners"
+    ? "4. READING LEVEL — YOUNG LEARNERS (Ages 3-5): Keep every page VERY SHORT and easy (12-18 simple everyday words per page, 1-2 short sentences or 1 playful 2-line rhyming couplet if rhyming). Zero fancy adult vocabulary!\n"
+    : (paidReadingLvl === "ready_readers"
+        ? "4. READING LEVEL — READY READERS (Ages 7-9): Write 32-48 clear, engaging, kid-friendly words per page (or 1 lively 4-line rhyming stanza if rhyming).\n"
+        : "4. READING LEVEL — YOUNG READERS (Ages 5-7): Keep every page crisp and kid-friendly (18-28 simple everyday words per page — 2-3 short sentences, or ONE compact 4-line rhyming stanza of 4-6 words per line if rhyming — so pages never feel crowded on a phone!).\n");
   const styleSpec = resolveIllustrationStyleSpec(artStyle);
   const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color");
   const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo");
@@ -2980,6 +2986,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       arcRule +
       storyStyleCraftRule +
       `3. Never lecture or sound preachy; weave heart naturally through action, wonder, and warmth. Never include plant/soil diagnostic lectures.\n` +
+      paidReadingLevelDirective +
       `Return JSON: { "title": "Memorable Book Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
       [{ text: fullCreativeBrief }],
       0.62,
@@ -3738,8 +3745,10 @@ async function handlePaidBookJob(request, env, ctx) {
     const plan = await authorAndDirectPaidBookPlan(env, {
       heroName, heroAge, heroGrade, orbName, friendLabel: customSibling ? customSibling.name : friendName,
       isComic, panelCount, dnaPrompt: cleanHeroDnaPrompt, anthSrc,
-            storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea,
-      artStyle, customSibling, writingStyle: String(body.writingStyle || "prose").slice(0, 36)
+      storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea,
+      artStyle, customSibling,
+      writingStyle: String(body.writingStyle || "prose").slice(0, 36),
+      readingLevel: String(body.readingLevel || "young_readers").slice(0, 28)
     });
 
     const waveState = {
@@ -6076,16 +6085,16 @@ async function handleFreeStoryScript(request, env) {
     let writingFormatRule = "";
     if (readingLevel === "young_learners") {
       writingFormatRule = wantFreeRhyme
-        ? `READING LEVEL: YOUNG LEARNERS (Ages 3-5). Write each of the 5 pages as ONE short, bouncy 4-line rhyming stanza (16-24 simple 1-to-2-syllable words per page total, AABB rhyme, playful kid sounds, easy sight words).`
-        : `READING LEVEL: YOUNG LEARNERS (Ages 3-5). Write each of the 5 pages as ONE short, crisp paragraph of 1-2 simple sentences (STRICTLY 14-22 easy everyday words per page! Playful sounds like "Ding-dong!", "Hop, hop!", "Whoosh!", zero long sentences, NO rhyming couplets).`;
+        ? `READING LEVEL: YOUNG LEARNERS (Ages 3-5). Write each of the 5 pages as ONE super-short 2-line rhyming couplet (STRICTLY 10-16 simple 1-to-2-syllable words per page total, 5-8 words per line, playful kid sounds, easy sight words).`
+        : `READING LEVEL: YOUNG LEARNERS (Ages 3-5). Write each of the 5 pages as 1-2 super-short, simple sentences (STRICTLY 10-16 easy everyday words per page! Playful sounds like "Ding-dong!", "Hop, hop!", "Whoosh!", zero long sentences, NO rhyming couplets).`;
     } else if (readingLevel === "ready_readers") {
       writingFormatRule = wantFreeRhyme
-        ? `READING LEVEL: READY READERS (Ages 7-9). Write each of the 5 pages as TWO bouncy 4-line rhyming stanzas separated by \n\n (40-54 clear, kid-friendly words per page, natural rhythm).`
-        : `READING LEVEL: READY READERS (Ages 7-9). Write each of the 5 pages as 3-4 clear, engaging kid-friendly sentences across TWO short paragraphs separated by \n\n (STRICTLY 38-52 words per page, fun dialogue and action, strictly NO rhyming couplets).`;
+        ? `READING LEVEL: READY READERS (Ages 7-9). Write each of the 5 pages as ONE lively 4-line rhyming stanza (STRICTLY 26-36 clear, kid-friendly words per page, natural rhythm).`
+        : `READING LEVEL: READY READERS (Ages 7-9). Write each of the 5 pages as 3-4 clear, engaging kid-friendly sentences (STRICTLY 32-45 words per page, fun dialogue and action, strictly NO rhyming couplets).`;
     } else {
       writingFormatRule = wantFreeRhyme
-        ? `READING LEVEL: YOUNG READERS (Ages 5-7). Write each of the 5 pages as ONE musical 4-line rhyming stanza (STRICTLY 22-32 simple, joyful words per page, AABB or ABCB rhyme).`
-        : `READING LEVEL: YOUNG READERS (Ages 5-7). Write each of the 5 pages as ONE clean paragraph of 2-3 short, friendly sentences (STRICTLY 22-34 kid-friendly words per page so a young child can read every page at a glance without scrolling! Strictly NO rhyming couplets).`;
+        ? `READING LEVEL: YOUNG READERS (Ages 5-7). Write each of the 5 pages as ONE short, punchy 4-line rhyming stanza of 4-6 words per line (STRICTLY 18-24 simple words per page total so every line fits on a phone screen with zero scrolling! AABB or ABCB rhyme).`
+        : `READING LEVEL: YOUNG READERS (Ages 5-7). Write each of the 5 pages as 2 short, friendly sentences (STRICTLY 18-26 simple kid-friendly words per page so a young child can read every page at a glance without scrolling! Strictly NO rhyming couplets).`;
     }
 
     const freeSys =
@@ -8170,7 +8179,7 @@ async function handleBookQuiz(request, env) {
     (prevQs.length ? `PREVIOUS_QUESTIONS (DO NOT REPEAT):\n- ${prevQs.join("\n- ")}\n` : "") +
     `Story Pages:\n${text}`;
 
-  const j = await callGeminiJson(env, sys, [{ text: userPayload }], 0.35, quizSchema);
+  const j = await callGeminiJson(env, sys, [{ text: userPayload }], 0.35, quizSchema, { fast: true, timeoutMs: 9500 });
   const rawList = (j && Array.isArray(j.questions)) ? j.questions : [];
   if (rawList.length < 3) {
     return jsonResponse({ ok: false }, 502);
