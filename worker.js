@@ -5702,21 +5702,183 @@ async function handleFreeStoryScript(request, env) {
     return jsonResponse({ ok: false, error: "Let's keep character names friendly and kid-safe!" }, 400);
   }
   const orbName = String(body.orbName || "Orbie").trim().slice(0, 24) || "Orbie";
-  const worldId = String(body.worldId || "treehouse").slice(0, 24);
+  const rawWorldId = String(body.worldId || "treehouse").slice(0, 24);
   const world = String(body.worldName || "Jungle Treehouse").slice(0, 110);
   const fmt = String(body.format || "storybook");
+  const routeIdx = Math.abs(Number(body.routeIdx) || 0) % 3;
 
-  const WORLD_LANDMARK_MENUS = {
-    forest: "Scenes in travel order: 'stone_footbridge' (mossy stone footbridge trail), 'creek_stones' (shallow forest creek with 4 mossy stepping stones to jump across), 'fairy_door_oak' (giant hollow oak tree with tiny wooden door in its roots), 'twilight_glade' (lantern-lit glade with carved stone pedestal & twilight trail home).",
-    treehouse: "Landmarks in travel order: banyan root ladder trail -> swaying rope suspension bridge obstacle -> woven bamboo lookout hatch & compass keyhole -> sunlit canopy terrace -> lantern staircase home.",
-    volcano: "Landmarks in travel order: palm lagoon path -> splashing basalt stepping stones across stream -> mossy waterfall stone alcove -> misty rainbow basin -> sunset beach trail home.",
-    ocean: "Landmarks in travel order: sandy coral cove -> bouncy tidepool sandbars -> glowing sea-arch grotto & pearl lockbox -> turquoise lagoon -> golden shore path home.",
-    space: "Landmarks in travel order: glass observation deck -> low-gravity crater stepping pads -> brass star-chart telescope pedestal -> Earth-view dome -> cozy moon-base airlock home.",
-    bakery: "Landmarks in travel order: cobblestone flower lane -> bubbly fountain stepping stones -> warm brick-oven cupboard door -> sunny pastry courtyard -> lantern lane home.",
-    castle: "Landmarks in travel order: lantern courtyard -> hop-scotch brass gear tiles -> astronomical clock cabinet -> starlight bell gallery -> warm library hearth & trail home.",
-    skatepark: "Landmarks in travel order: cedar bowl deck -> mossy pine-ridge balance blocks -> carved trailhead stump door -> mountain overlook clearing -> golden pine path home."
+  const WORLD_SCENES_8X8_SERVER = {
+    forest: {
+      scenes: [
+        ["s1_stone_footbridge", "mossy stone footbridge over a sparkling forest brook (hook)"],
+        ["s2_creek_stones", "four mossy stepping stones across shallow Whispering Creek (obstacle)"],
+        ["s3_fairy_door_oak", "giant hollow oak tree with a tiny arched wooden door in its roots (mystery)"],
+        ["s4_twilight_glade", "acorn-lantern woodland glade with a carved stone pedestal (climax)"],
+        ["s5_mushroom_ring", "birch clearing with a ring of golden toadstools around a mossy stump table (hook/climax)"],
+        ["s6_fallen_log_bridge", "mossy fallen redwood log footbridge over a fern brook ravine (obstacle)"],
+        ["s7_waterfall_grotto", "silver woodland waterfall cascading beside a carved stone alcove shelf (mystery)"],
+        ["s8_sunset_gate_home", "lantern-lit wooden woodland gate leading toward the glowing cottage home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_stone_footbridge", "s2_creek_stones", "s3_fairy_door_oak", "s4_twilight_glade", "s8_sunset_gate_home"],
+        ["s5_mushroom_ring", "s6_fallen_log_bridge", "s7_waterfall_grotto", "s4_twilight_glade", "s8_sunset_gate_home"],
+        ["s1_stone_footbridge", "s6_fallen_log_bridge", "s3_fairy_door_oak", "s5_mushroom_ring", "s8_sunset_gate_home"]
+      ]
+    },
+    treehouse: {
+      scenes: [
+        ["s1_banyan_courtyard", "sunlit banyan treehouse trail with a rope ladder ascending into the canopy (hook)"],
+        ["s2_rope_bridge", "swaying plank-and-rope suspension bridge between two banyan decks (obstacle)"],
+        ["s3_spiral_stairs", "carved wooden spiral staircase wrapping the banyan trunk with bamboo lanterns (hook/obstacle)"],
+        ["s4_compass_hatch_deck", "upper treehouse deck with a closed brass-compass trapdoor hatch & spyglass (mystery)"],
+        ["s5_brook_stepping_boulders", "four smooth river stepping boulders across the jungle brook below (obstacle)"],
+        ["s6_hollow_banyan_library", "cozy round bookshelf room inside the hollow trunk with a carved stump pedestal (mystery/climax)"],
+        ["s7_canopy_chime_lookout", "high treetop deck hung with bunting flags & bamboo wind chimes (climax)"],
+        ["s8_twilight_boardwalk_home", "sunset bamboo-lantern boardwalk winding down to the glowing cottage gate home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_banyan_courtyard", "s2_rope_bridge", "s4_compass_hatch_deck", "s7_canopy_chime_lookout", "s8_twilight_boardwalk_home"],
+        ["s3_spiral_stairs", "s5_brook_stepping_boulders", "s6_hollow_banyan_library", "s7_canopy_chime_lookout", "s8_twilight_boardwalk_home"],
+        ["s1_banyan_courtyard", "s3_spiral_stairs", "s4_compass_hatch_deck", "s6_hollow_banyan_library", "s8_twilight_boardwalk_home"]
+      ]
+    },
+    volcano: {
+      scenes: [
+        ["s1_waterfall_lagoon", "misty emerald waterfall lagoon trail below the warm volcanic ridge (hook)"],
+        ["s2_basalt_stepping_stones", "five hexagonal mossy basalt stepping stones across a hibiscus stream (obstacle)"],
+        ["s3_bamboo_canyon_bridge", "bamboo-and-rope footbridge spanning a misty plumeria waterfall canyon (obstacle)"],
+        ["s4_carved_stone_alcove", "sun-spiral carved volcanic archway hiding a tiny wooden niche door (mystery)"],
+        ["s5_crystal_waterfall_grotto", "sunbeam-lit grotto behind the waterfall glowing with amber & amethyst crystals (mystery/climax)"],
+        ["s6_rainbow_mist_pools", "terraced turquoise warm-spring pools crowned by a pastel rainbow arch (climax)"],
+        ["s7_palm_ridge_overlook", "hibiscus-and-palm ridge trail overlooking twin waterfalls & volcano valley (hook)"],
+        ["s8_sunset_bay_trail_home", "golden-peach sunset lantern path curving home to a thatched bay cottage (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_waterfall_lagoon", "s2_basalt_stepping_stones", "s4_carved_stone_alcove", "s6_rainbow_mist_pools", "s8_sunset_bay_trail_home"],
+        ["s7_palm_ridge_overlook", "s3_bamboo_canyon_bridge", "s5_crystal_waterfall_grotto", "s6_rainbow_mist_pools", "s8_sunset_bay_trail_home"],
+        ["s1_waterfall_lagoon", "s3_bamboo_canyon_bridge", "s4_carved_stone_alcove", "s5_crystal_waterfall_grotto", "s8_sunset_bay_trail_home"]
+      ]
+    },
+    ocean: {
+      scenes: [
+        ["s1_coral_arch_lagoon", "turquoise tidepool lagoon framed by a natural coral sea arch (hook/climax)"],
+        ["s2_coral_stepping_stones", "five flat coral-limestone stepping stones across clear pastel reef shallows (obstacle)"],
+        ["s3_seaside_spyglass_pier", "weathered cedar pier hung with sea-glass lanterns & a brass spyglass (hook)"],
+        ["s4_seashell_grotto_door", "sunlit sandy sea grotto hiding a seashell-inlaid wooden cupboard door (mystery)"],
+        ["s5_beached_sailboat_cabin", "friendly old wooden sailboat on a sunny sandbank with a tiny arched cabin door (mystery)"],
+        ["s6_floating_pontoon_bridge", "curving floating cedar-and-barrel pontoon walkway over the coral garden (obstacle)"],
+        ["s7_giant_clam_terrace", "sandstone tidepool terrace with a carved fluted giant-clam pedestal (climax)"],
+        ["s8_sunset_lighthouse_home", "sunset dune boardwalk lined with glowing conch-shell lanterns to the cottage lighthouse home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_coral_arch_lagoon", "s2_coral_stepping_stones", "s4_seashell_grotto_door", "s7_giant_clam_terrace", "s8_sunset_lighthouse_home"],
+        ["s3_seaside_spyglass_pier", "s6_floating_pontoon_bridge", "s5_beached_sailboat_cabin", "s7_giant_clam_terrace", "s8_sunset_lighthouse_home"],
+        ["s3_seaside_spyglass_pier", "s2_coral_stepping_stones", "s4_seashell_grotto_door", "s1_coral_arch_lagoon", "s8_sunset_lighthouse_home"]
+      ]
+    },
+    space: {
+      scenes: [
+        ["s1_earthview_dome", "glass-domed lunar observatory overlooking glowing blue Earth (hook)"],
+        ["s2_crater_bounce_pads", "five glowing brass-rimmed low-gravity bounce pads across a stardust crater (obstacle)"],
+        ["s3_retro_rocket_pad", "cozy red-and-cream storybook moon rocket on a flagstone lunar terrace (hook)"],
+        ["s4_planetarium_rotunda", "wood-and-brass planetarium with hanging planet rings & a star-keyhole cabinet door (mystery)"],
+        ["s5_moon_garden_biodome", "glass biodome conservatory filled with glowing pastel star-blossoms (hook/climax)"],
+        ["s6_moonstone_vault_tunnel", "arched moonstone crystal tunnel leading to an ornate round brass keyhole door (obstacle/mystery)"],
+        ["s7_starlight_pedestal_deck", "crystal-domed starlight terrace with moon-and-star pedestal under Saturn & Earth (climax)"],
+        ["s8_lantern_glass_walkway_home", "warm lantern-lit glass conservatory walkway leading to the lunar cottage door home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_earthview_dome", "s2_crater_bounce_pads", "s4_planetarium_rotunda", "s7_starlight_pedestal_deck", "s8_lantern_glass_walkway_home"],
+        ["s3_retro_rocket_pad", "s2_crater_bounce_pads", "s6_moonstone_vault_tunnel", "s5_moon_garden_biodome", "s8_lantern_glass_walkway_home"],
+        ["s5_moon_garden_biodome", "s6_moonstone_vault_tunnel", "s4_planetarium_rotunda", "s7_starlight_pedestal_deck", "s8_lantern_glass_walkway_home"]
+      ]
+    },
+    bakery: {
+      scenes: [
+        ["s1_bakery_square", "cobblestone square outside the warm timber-framed cinnamon bakery (hook)"],
+        ["s2_fountain_stepping_stones", "five flat stone stepping blocks across a bubbly village fountain stream (obstacle)"],
+        ["s3_brick_oven_kitchen", "warm brick bread-oven kitchen hiding a tiny wheat-carved cupboard door (mystery)"],
+        ["s4_waterwheel_mill_bridge", "arched wooden footbridge over a lavender millstream beside a flour-mill waterwheel (hook/obstacle)"],
+        ["s5_berry_trellis_pantry_door", "raspberry-and-rose trellis orchard path leading to an arched oak pantry door (mystery)"],
+        ["s6_bunting_pastry_terrace", "flower-box bakery terrace hung with pastel bunting around a pedestal table (climax)"],
+        ["s7_village_green_gazebo", "cream-and-sage wooden gazebo hung with paper lanterns & wind chimes (climax)"],
+        ["s8_twilight_cobble_lane_home", "golden-lavender dusk cobblestone lane with glowing streetlamps leading to cottage windows home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_bakery_square", "s2_fountain_stepping_stones", "s3_brick_oven_kitchen", "s6_bunting_pastry_terrace", "s8_twilight_cobble_lane_home"],
+        ["s1_bakery_square", "s4_waterwheel_mill_bridge", "s5_berry_trellis_pantry_door", "s7_village_green_gazebo", "s8_twilight_cobble_lane_home"],
+        ["s4_waterwheel_mill_bridge", "s2_fountain_stepping_stones", "s5_berry_trellis_pantry_door", "s6_bunting_pastry_terrace", "s8_twilight_cobble_lane_home"]
+      ]
+    },
+    castle: {
+      scenes: [
+        ["s1_clocktower_courtyard", "whimsical brass-gear clocktower courtyard lit by warm lanterns (hook)"],
+        ["s2_brass_gear_stepping_hall", "five raised golden brass clock-gear stepping tiles across a star basin (obstacle)"],
+        ["s3_spiral_library_stairs", "sweeping curved walnut library staircase lined with books & brass globes (obstacle)"],
+        ["s4_astronomical_clock_door", "carved oak astronomical clock base with brass gears & a tiny star-keyhole door (mystery)"],
+        ["s5_stained_glass_cloister", "arched stone cloister casting colorful sun, moon & star stained-glass beams (hook/mystery)"],
+        ["s6_rooftop_chime_belfry", "open stone belfry arch hung with golden tubular chimes & a stone pedestal (climax)"],
+        ["s7_sundial_sky_garden", "walled tower sky-garden blooming with lavender around a stone sundial pedestal (climax)"],
+        ["s8_twilight_stone_bridge_home", "sunset lantern-lit arched stone bridge leading from the clocktower to the cozy cottage home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_clocktower_courtyard", "s2_brass_gear_stepping_hall", "s4_astronomical_clock_door", "s6_rooftop_chime_belfry", "s8_twilight_stone_bridge_home"],
+        ["s5_stained_glass_cloister", "s3_spiral_library_stairs", "s4_astronomical_clock_door", "s7_sundial_sky_garden", "s8_twilight_stone_bridge_home"],
+        ["s1_clocktower_courtyard", "s3_spiral_library_stairs", "s5_stained_glass_cloister", "s6_rooftop_chime_belfry", "s8_twilight_stone_bridge_home"]
+      ]
+    },
+    skatepark: {
+      scenes: [
+        ["s1_cedar_skate_bowl", "sunny cedar-and-stone skatepark bowl nestled among tall mountain pines (hook)"],
+        ["s2_cedar_balance_rollers", "playful trail of split-log balance benches & rounded cedar skate rollers (obstacle)"],
+        ["s3_pine_creek_plank_bridge", "split-cedar plank footbridge over a clear mountain creek behind the skate bowl (obstacle)"],
+        ["s4_redwood_stump_door", "giant hollow redwood stump beside the half-pipe with a tiny arched root-door (mystery)"],
+        ["s5_stone_tunnel_cabinet", "mossy river-stone park underpass arch hiding a small wooden trail cabinet (mystery)"],
+        ["s6_mountain_overlook_deck", "high cedar overlook deck with pennant flags, wind chimes & stump table above snowy peaks (climax)"],
+        ["s7_pine_bell_pavilion", "cozy log picnic pavilion hung with brass trail bells beside wildflowers (hook/climax)"],
+        ["s8_sunset_pine_boardwalk_home", "sunset lantern-lit cedar boardwalk winding through pines toward glowing cabins home (conclusion_home)"]
+      ],
+      routes: [
+        ["s1_cedar_skate_bowl", "s2_cedar_balance_rollers", "s4_redwood_stump_door", "s6_mountain_overlook_deck", "s8_sunset_pine_boardwalk_home"],
+        ["s7_pine_bell_pavilion", "s3_pine_creek_plank_bridge", "s5_stone_tunnel_cabinet", "s6_mountain_overlook_deck", "s8_sunset_pine_boardwalk_home"],
+        ["s1_cedar_skate_bowl", "s3_pine_creek_plank_bridge", "s4_redwood_stump_door", "s7_pine_bell_pavilion", "s8_sunset_pine_boardwalk_home"]
+      ]
+    }
   };
-  const worldMenu = WORLD_LANDMARK_MENUS[worldId] || WORLD_LANDMARK_MENUS.forest;
+
+  const wKey = WORLD_SCENES_8X8_SERVER[rawWorldId] ? rawWorldId : "forest";
+  const wPack = WORLD_SCENES_8X8_SERVER[wKey];
+  const validIds = wPack.scenes.map(s => s[0]);
+  const validSet = new Set(validIds);
+  const activeRoute5 = wPack.routes[routeIdx % wPack.routes.length];
+  const worldMenu = wPack.scenes.map(s => `'${s[0]}' (${s[1]})`).join(", ");
+
+  function dedupeServerScenes(items, targetCount) {
+    const homeId = validIds[validIds.length - 1];
+    const fallback = activeRoute5.slice(0, 4);
+    if (targetCount > 5) {
+      for (const id of validIds) {
+        if (id !== homeId && !fallback.includes(id) && (fallback.length + 1) < targetCount) {
+          fallback.push(id);
+        }
+      }
+    }
+    fallback.push(homeId);
+    const used = new Set();
+    return items.slice(0, targetCount).map((it, idx) => {
+      const obj = Object.assign({}, it || {});
+      let cand = String(obj.sceneSubId || "").trim();
+      if (!validSet.has(cand) || used.has(cand)) {
+        cand = (!used.has(fallback[idx]) && fallback[idx])
+          || fallback.find(x => !used.has(x))
+          || validIds.find(x => !used.has(x))
+          || validIds[0];
+      }
+      used.add(cand);
+      obj.sceneSubId = cand;
+      return obj;
+    });
+  }
 
   if (fmt.startsWith("comic")) {
     const n = fmt === "comic8" ? 8 : 6;
@@ -5738,7 +5900,7 @@ async function handleFreeStoryScript(request, env) {
               sidekickPose: { type: "STRING" },
               climaxFx: { type: "STRING" }
             },
-            required: ["speakerRole", "dialogue", "beatIdx", "heroPose", "heroExpr", "sidekickPose", "climaxFx"]
+            required: ["speakerRole", "dialogue", "beatIdx", "sceneSubId", "heroPose", "heroExpr", "sidekickPose", "climaxFx"]
           }
         }
       },
@@ -5747,18 +5909,21 @@ async function handleFreeStoryScript(request, env) {
     const j = await callGeminiJson(
       env,
       `You are a children's comic author & art director creating a ${n}-panel comic in ${world} starring ${k1}${k2 ? ", " + k2 : ""}${sk ? ", " + sk : ""}, and ${orbName}. ` +
-      `World landmarks: ${worldMenu} ` +
-      `Give the comic a real cause-and-effect plot: 1) Hook/sound/clue (beatIdx 0), 2) Fun obstacle crossing on the way (beatIdx 1), 3) Finding & unlocking the hidden mystery door/box (beatIdx 2), 4) Big magical payoff bursting out (beatIdx 3, set climaxFx to 'butterflies_pixie_dust', 'starlight_chimes', or 'rainbow_bubbles'), and 5) Warm conclusion enjoying it before heading home (beatIdx 4, climaxFx 'twilight_fireflies'). ` +
+      `Available 8 painted scenes in THIS world ONLY: ${worldMenu}. ` +
+      `CRITICAL NON-REPEATING SCENE RULE: Every single panel MUST choose a DIFFERENT sceneSubId from [${validIds.join(", ")}] (NEVER repeat a sceneSubId twice, and end the final panel at '${validIds[validIds.length - 1]}'!). Suggested fresh route anchor for this story: [${activeRoute5.join(" -> ")}]. ` +
+      `Give the comic a real cause-and-effect plot: 1) Hook/sound/clue (beatIdx 0), 2) Fun obstacle crossing on the way (beatIdx 1), 3) Finding & unlocking the hidden mystery door/hatch/cabinet (beatIdx 2), 4) Big magical payoff bursting out (beatIdx 3, set climaxFx to 'butterflies_pixie_dust', 'starlight_chimes', or 'rainbow_bubbles'), and 5) Warm conclusion enjoying it before heading home (beatIdx 4, climaxFx 'twilight_fireflies'). ` +
       `Allowed heroPose: wave, point, sprint, jump, crouch, hold_clue, hero_hips, shrug, sneak, sit_cross, cover_gasp, victory_dance. ` +
       `Allowed heroExpr: happy_smile, big_laugh, curious_wonder, big_gasp, determined, silly_grin, proud_beam, cheering, calm_cozy. ` +
       `Allowed sidekickPose: perk_alert, leap_joy, play_bow_sniff, cheer_wonder, curl_cozy. ` +
       `Keep each panel's spoken dialogue 10-18 words (no 'Name:' prefix).`,
-      [{ text: `Create a complete ${n}-panel comic with a clear plot, magical payoff, and going-home conclusion in ${world}.` }],
-      0.60,
+      [{ text: `Create a complete ${n}-panel comic (Story Variant #${routeIdx + 1}) with ${n} distinct non-repeating scenes, a magical payoff, and going-home conclusion in ${world}.` }],
+      0.65,
       comicSchema,
       { fast: true }
     );
-    if (j && Array.isArray(j.panels) && j.panels.length >= n) return jsonResponse({ ok: true, title: j.title, panels: j.panels.slice(0, n) });
+    if (j && Array.isArray(j.panels) && j.panels.length >= n) {
+      return jsonResponse({ ok: true, title: j.title, routeIdx, panels: dedupeServerScenes(j.panels, n) });
+    }
   } else {
     const wantFreeRhyme = (body.writingStyle === "rhyming");
     const freeStorySchema = {
@@ -5780,7 +5945,7 @@ async function handleFreeStoryScript(request, env) {
               sidekickPose: { type: "STRING" },
               climaxFx: { type: "STRING" }
             },
-            required: ["beatIdx", "beatRole", "heroPose", "heroExpr", "handProp", "sidekickPose", "climaxFx"]
+            required: ["beatIdx", "beatRole", "sceneSubId", "heroPose", "heroExpr", "handProp", "sidekickPose", "climaxFx"]
           }
         }
       },
@@ -5791,30 +5956,35 @@ async function handleFreeStoryScript(request, env) {
       : `Write each of the 5 pages as TWO warm, vivid picture-book prose paragraphs separated by \n\n (45-68 words per page, natural expressive sentences, strictly NO rhyming couplets).`;
     const freeSys =
       `You are a master children's picture-book author and art director writing a COMPLETE 5-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with pet/sidekick " + sk : ""} and floating helper orb ${orbName}. ` +
-      `World landmarks: ${worldMenu} ` +
-      `MANDATORY 5-PAGE CAUSE-AND-EFFECT PLOT ARC (NEVER write disconnected random events, and ALWAYS give Page 4 a visual payoff and Page 5 a true going-home conclusion!): ` +
-      `Page 1 (beatIdx 0, beatRole '1_hook'): Hear, spot, or discover an intriguing spark that launches a clear goal. ` +
-      `Page 2 (beatIdx 1, beatRole '2_obstacle'): Cross, jump, climb, or navigate a playful terrain obstacle ON THE WAY to that goal. ` +
-      `Page 3 (beatIdx 2, beatRole '3_discovery'): Reach the mysterious spot (tiny tree door, hidden chest, secret hatch) and work together with ${sk || orbName} to find the key or unlock it (set climaxFx to 'brass_key_clue' or 'none'). ` +
-      `Page 4 (beatIdx 3, beatRole '4_climax_payoff'): Open or trigger what they found so something magical ACTUALLY emerges in both the text and picture — match your text to one climaxFx from ['butterflies_pixie_dust' (fluttering butterflies & golden pixie dust emerging from an opened box!), 'starlight_chimes' (floating golden musical notes & sparkles), 'rainbow_bubbles' (shimmering rainbow bubbles & pearls)]. ` +
-      `Page 5 (beatIdx 4, beatRole '5_conclusion_home'): Sit or relax together enjoying the chimes, butterflies, or sparkles they unlocked until twilight/suppertime calls and ${orbName} lights the path as it is time to head happily home (set climaxFx to 'twilight_fireflies'). ` +
-      `For each page's pageDirections, pick matching poses: heroPose in [wave, point, sprint, jump, crouch, hold_clue, hero_hips, shrug, sneak, sit_cross, cover_gasp, victory_dance], heroExpr in [happy_smile, big_laugh, curious_wonder, big_gasp, determined, silly_grin, proud_beam, cheering, calm_cozy], handProp in [none, magnifying_glass, flashlight, map, lantern, brass_key], sidekickPose in [perk_alert, leap_joy, play_bow_sniff, cheer_wonder, curl_cozy]${worldId === "forest" ? ", and sceneSubId in [stone_footbridge, creek_stones, fairy_door_oak, twilight_glade]" : ""}. ` +
+      `Available 8 painted scenes in THIS world ONLY: ${worldMenu}. ` +
+      `CRITICAL NON-REPEATING 5-SCENE ROUTE FOR THIS BOOK (Variant #${routeIdx + 1}): Follow this 5-scene route [${activeRoute5.join(" -> ")}] (or 5 other 100% DISTINCT sceneSubIds from [${validIds.join(", ")}] — NEVER repeat the same sceneSubId on two pages, NEVER cross into another world, and match every page's prose directly to the painted landmark of that page's sceneSubId!). ` +
+      `MANDATORY 5-PAGE CAUSE-AND-EFFECT PLOT ARC: ` +
+      `Page 1 (beatIdx 0, beatRole '1_hook', sceneSubId '${activeRoute5[0]}'): Hear, spot, or discover an intriguing spark at that exact landmark that launches a clear quest. ` +
+      `Page 2 (beatIdx 1, beatRole '2_obstacle', sceneSubId '${activeRoute5[1]}'): Cross, jump, climb, or balance across that scene's painted obstacle ON THE WAY to the goal. ` +
+      `Page 3 (beatIdx 2, beatRole '3_discovery', sceneSubId '${activeRoute5[2]}'): Reach that scene's hidden door, hatch, cupboard, or grotto and work together with ${sk || orbName} to uncover the key or unlock it (set climaxFx to 'brass_key_clue'). ` +
+      `Page 4 (beatIdx 3, beatRole '4_climax_payoff', sceneSubId '${activeRoute5[3]}'): Open what they found at that scene's pedestal/clearing so magic ACTUALLY emerges in both the text and picture — pick one climaxFx matching your text from ['butterflies_pixie_dust' (fluttering butterflies & golden pixie dust emerging from an opened box!), 'starlight_chimes' (floating golden musical notes & sparkles), 'rainbow_bubbles' (shimmering rainbow bubbles & pearls)]. ` +
+      `Page 5 (beatIdx 4, beatRole '5_conclusion_home', sceneSubId '${activeRoute5[4]}'): Enjoy the chimes, butterflies, or sparkles together until twilight/suppertime calls and ${orbName} lights the lantern path home in '${activeRoute5[4]}' (set climaxFx to 'twilight_fireflies'). ` +
+      `For each page's pageDirections, pick matching poses: heroPose in [wave, point, sprint, jump, crouch, hold_clue, hero_hips, shrug, sneak, sit_cross, cover_gasp, victory_dance], heroExpr in [happy_smile, big_laugh, curious_wonder, big_gasp, determined, silly_grin, proud_beam, cheering, calm_cozy], handProp in [none, magnifying_glass, flashlight, map, lantern, brass_key], sidekickPose in [perk_alert, leap_joy, play_bow_sniff, cheer_wonder, curl_cozy]. ` +
       writingFormatRule;
     const j = await callGeminiJson(
       env,
       freeSys,
-      [{ text: `Write a 5-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook in ${world} with a real cause-and-effect plot, magical Page-4 payoff, and true Page-5 going-home ending.` }],
-      0.60,
+      [{ text: `Write a fresh 5-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook (Route Variant #${routeIdx + 1}) in ${world} using 5 distinct non-repeating scenes [${activeRoute5.join(", ")}], a magical Page-4 payoff, and a true Page-5 going-home ending.` }],
+      0.65,
       freeStorySchema,
       { fast: true }
     );
     if (j && Array.isArray(j.pages) && j.pages.length >= 5) {
+      const dirs5 = Array.isArray(j.pageDirections) && j.pageDirections.length >= 5
+        ? dedupeServerScenes(j.pageDirections, 5)
+        : activeRoute5.map((sid, idx) => ({ beatIdx: idx, sceneSubId: sid }));
       return jsonResponse({
         ok: true,
         title: j.title,
+        routeIdx,
         isVerse: wantFreeRhyme,
         pages: j.pages.slice(0, 5),
-        pageDirections: Array.isArray(j.pageDirections) ? j.pageDirections.slice(0, 5) : []
+        pageDirections: dirs5
       });
     }
   }
@@ -8746,7 +8916,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v100-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v101-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/catalog.json\",\n  \"/books/catalog-index.json\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\";\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
