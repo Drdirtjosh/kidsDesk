@@ -2725,7 +2725,7 @@ document.title = "Orbie Chomp";
   var NUMBER_LEVELS = getActiveMunchPack().numbers;
 
   // =========================================================================
-  // 4. VERIFIED 21x15 PAC-MAN MAZE & 10 SEPARATE PERIMETER/CORNER LANDINGS
+  // 4. VERIFIED 21x15 ORBIE MUNCH MAZE & 10 SEPARATE PERIMETER/CORNER LANDINGS
   // =========================================================================
   var MAZE_TEMPLATE = [
     "#####################",
@@ -4603,7 +4603,7 @@ document.title = "Orbie Chomp";
   };
 
   // =========================================================================
-  // 8B. OLD-SCHOOL PAC-MAN 3D ROLLING ORBIE TRACKBALL & TRAILING-LEASH SWIPE STEERING
+  // 8B. OLD-SCHOOL ORBIE MUNCH 3D ROLLING ORBIE TRACKBALL & TRAILING-LEASH SWIPE STEERING
   //     - Orbie IS the 3D rolling arcade trackball!
   //     - Swipe or flick the Orbie ball (or swipe anywhere on the maze) to roll one way or the other!
   //     - True 3x3 Rodrigues 3D sphere rotation matrix (zero gimbal lock) + realistic ball bearing momentum!
@@ -5330,7 +5330,7 @@ document.title = "Orbie Chomp";
       trackball.velX = lerp(trackball.velX, instVx, 0.58);
       trackball.velY = lerp(trackball.velY, instVy, 0.58);
 
-      // Trailing-leash Pac-Man swipe steering: triggers in just 7px, and pivots direction in 12px without lifting!
+      // Trailing-leash Orbie Munch swipe steering: triggers in just 7px, and pivots direction in 12px without lifting!
       var ldx = clientX - gesture.leashX;
       var ldy = clientY - gesture.leashY;
       var ldist = Math.hypot(ldx, ldy);

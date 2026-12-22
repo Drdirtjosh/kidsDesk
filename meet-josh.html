@@ -1737,7 +1737,7 @@
         if (!rawHref || rawHref.charAt(0) === "#") return;
         var isExternal = /^(https?:|mailto:|tel:|sms:)/i.test(rawHref);
         if (!isExternal) return;
-        var embeddedNow = Boolean((window.parent && window.parent !== window) || window.__KD_EMBED_MODAL__ || /[?&]embed=1/.test(window.location.search || ""));
+        var embeddedNow = Boolean((window.parent && window.parent !== window) || window.__KD_EMBED_MODAL__ || /[?&]embed=1\b/.test(window.location.search || ""));
         if (embeddedNow) {
           ev.preventDefault();
           ev.stopPropagation();
