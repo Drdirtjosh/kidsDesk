@@ -8110,16 +8110,15 @@ async function handleBookQuiz(request, env) {
     ? body.previousQuestions.map((s) => String(s || "").trim().slice(0, 160)).filter(Boolean).slice(0, 20)
     : [];
 
-  let targetCount = 6;
-  if (childAge <= 6 || pageCount <= 4) {
+  let targetCount = 4;
+  if (pageCount >= 7 && childAge >= 7) {
     targetCount = 5;
-  } else if (childAge <= 9 || pageCount <= 8) {
-    targetCount = Math.min(8, Math.max(6, pageCount));
-  } else {
-    targetCount = Math.min(10, Math.max(8, Math.min(10, pageCount)));
   }
-  const mcChoiceCount = childAge <= 6 ? 3 : 4;
-  const tfTarget = Math.max(2, Math.round(targetCount * 0.3));
+  if (pageCount >= 14 && childAge >= 9) {
+    targetCount = 6;
+  }
+  const mcChoiceCount = childAge <= 5 ? 3 : 4;
+  const tfTarget = 1;
 
   const depthDirective = readNumber >= 2
     ? `RE-READ DEEPENER (Read #${readNumber}): The child has ALREADY read this book before. Do NOT repeat or paraphrase ANY question in PREVIOUS_QUESTIONS. Go noticeably DEEPER than a first read: focus on character motives ("why"), subtle clues across pages, cause-and-effect consequences, what a key word or phrase meant in context, and how the lesson connects to real life—while keeping language clear for a ${childAge}-year-old.`
@@ -8130,8 +8129,12 @@ async function handleBookQuiz(request, env) {
     "NEVER mention question numbers, totals, or 'Question 1' anywhere. NEVER repeat the book title inside every question.",
     depthDirective,
     `Create EXACTLY ${targetCount} questions ordered sequentially through the story, mixing Multiple Choice (kind='mc') and True/False (kind='tf', include about ${tfTarget} True/False questions spread naturally across the set).`,
-    "RULES FOR MULTIPLE CHOICE (kind='mc'):",
-    `- Provide EXACTLY ${mcChoiceCount} choices grounded in plausible story ideas/events (each choice concise, clear, 3-11 words). NEVER use silly unrelated joke choices like spaceships or penguins unless those are actually in the book.`,
+    "CRITICAL QUALITY & ANTI-FILLER RULES FOR MULTIPLE CHOICE (kind='mc'):",
+    `- Every question MUST match what ACTUALLY happened on that exact [Page N] (NEVER ask 'What problem or mystery popped up?' on a page where characters are simply traveling or jumping; NEVER force a moral/lesson question onto a fun adventure story that has no moral).`,
+    `- Test genuine reading comprehension: WHY a character did something, HOW they crossed an obstacle or solved a clue, WHAT key detail they discovered, and HOW one event caused the next.`,
+    `- Provide EXACTLY ${mcChoiceCount} choices (each concise, natural, 4-11 words, matching each other in tone and length).`,
+    `- PARAPHRASE THE CORRECT CHOICE in fresh, clear everyday words — NEVER copy-paste a raw sentence or rhyming line verbatim from the page!`,
+    `- EVERY WRONG CHOICE MUST BE A BELIEVABLE SAME-WORLD ALTERNATIVE (using objects, actions, or places that sound plausible in this story's setting) so a child must genuinely understand the story to pick the right one. NEVER use silly joke throwaways, gloomy adult arguments, or unrelated chores/pillow-fort filler!`,
     `- Set correctIndex to the 0-based index (0..${mcChoiceCount - 1}) of the single genuinely correct choice.`,
     "RULES FOR TRUE/FALSE (kind='tf'):",
     "- Phrase 'q' as a clear, natural true-or-false statement or 'True or false: ...' question about what happened or why in the story.",
