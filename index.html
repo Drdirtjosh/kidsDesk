@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         var TARGET_VER = "104";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v106-stable";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v108-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -25790,7 +25790,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = "kidsdesk-pwa-v106-stable";
+    var TARGET_CACHE = "kidsdesk-pwa-v108-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -27964,8 +27964,45 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return lerp(m.backHalfW, m.frontHalfW, t);
   }
 
+  function getPortraitChalkboardLayout(m) {
+    if (!m || !m.isPortrait) return null;
+    const W = m.W;
+    const wallH = m.wallBaseY || Math.round(m.deskTopY - 18);
+    if (wallH <= 40) return null;
+    const wainH = clamp(wallH * 0.25, 42, 68);
+    const wainTop = wallH - wainH;
+    const decorTop = clamp(wallH * 0.39, 86, 108);
+    const decorBot = Math.max(decorTop + 56, wainTop - 10);
+    const decorH = decorBot - decorTop;
+    const cbX = W * 0.315;
+    const cbW = W * 0.37;
+    const cbY = decorTop + 4;
+    const cbH = Math.max(48, decorH - 6);
+    const gridS = Math.round(clamp(Math.min((cbH - 12) * 0.80, cbW * 0.33), 36, 52));
+    const gx = Math.round(cbX + 9);
+    const gy = Math.round(cbY + 3 + (cbH - gridS) * 0.5);
+    return {
+      cbX: cbX,
+      cbY: cbY,
+      cbW: cbW,
+      cbH: cbH,
+      gx: gx,
+      gy: gy,
+      gridS: gridS,
+      gcx: gx + gridS * 0.5,
+      gcy: gy + gridS * 0.5
+    };
+  }
+
+  function getHiddenOrbieSecretCenter(m) {
+    return {
+      x: m.cx - m.frontHalfW * 0.72,
+      y: lerp(m.deskTopY, m.deskFrontY, 0.48)
+    };
+  }
+
   // SUNLIT STORYBOOK CLASSROOM WALL HEADER FOR NATIVE PORTRAIT MODE (0 .. m.wallBaseY)
-  function drawPortraitClassroomWall(ctx, m) {
+  function drawPortraitClassroomWall(ctx, m, litPropId) {
     const W = m.W;
     const wallH = m.wallBaseY || Math.round(m.deskTopY - 18);
     if (wallH <= 40) return;
@@ -28137,14 +28174,119 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     ctx.fillStyle = slateG;
     ctx.fill();
 
-    // Subtle friendly chalk ABC / star / sun accents
-    ctx.fillStyle = "rgba(255, 250, 234, 0.72)";
-    ctx.font = "700 " + Math.round(clamp(cbW * 0.088, 10, 14)) + "px Georgia, serif";
+    // Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right
+    const cbLayout = getPortraitChalkboardLayout(m);
+    const isCrosswordLit = (litPropId === "chalkboardCrossword");
+    const gx = cbLayout ? cbLayout.gx : Math.round(cbX + 9);
+    const gy = cbLayout ? cbLayout.gy : Math.round(cbY + 9);
+    const gridS = cbLayout ? cbLayout.gridS : 40;
+    const cellS = gridS / 4;
+    // Real intersecting 4x4 kid crossword: STAR (row 0), NETS (row 2), SUN (col 0), ANTS (col 2)!
+    const cwCells = [
+      ["S", "T", "A", "R"],
+      ["U", "",  "N", "" ],
+      ["N", "E", "T", "S"],
+      ["",  "",  "S", "" ]
+    ];
+
+    ctx.save();
+    if (isCrosswordLit) {
+      const gcx = gx + gridS * 0.5;
+      const gcy = gy + gridS * 0.5;
+      const halo = ctx.createRadialGradient(gcx, gcy, gridS * 0.12, gcx, gcy, gridS * 0.92);
+      halo.addColorStop(0, "rgba(255, 238, 138, 0.72)");
+      halo.addColorStop(0.58, "rgba(255, 214, 78, 0.34)");
+      halo.addColorStop(1, "rgba(255, 200, 60, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(gcx, gcy, gridS * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = "rgba(255, 224, 92, 0.98)";
+      ctx.shadowBlur = 14;
+    }
+
+    // Chalk crossword outer backing frame
+    roundedRectPath(ctx, gx - 2, gy - 2, gridS + 4, gridS + 4, 3.5);
+    ctx.fillStyle = isCrosswordLit ? "rgba(255, 236, 140, 0.24)" : "rgba(255, 250, 232, 0.08)";
+    ctx.fill();
+    ctx.strokeStyle = isCrosswordLit ? "#ffe985" : "rgba(255, 248, 222, 0.86)";
+    ctx.lineWidth = isCrosswordLit ? 2.0 : 1.25;
+    ctx.stroke();
+
+    // 4x4 crossword letter cells & shaded block squares
     ctx.textAlign = "center";
-    ctx.fillText("A B C  ✦  1 2 3", cbX + cbW * 0.5, cbY + cbH * 0.45);
-    ctx.font = "600 " + Math.round(clamp(cbW * 0.068, 8.5, 11.5)) + "px 'Trebuchet MS', sans-serif";
-    ctx.fillStyle = "rgba(255, 234, 168, 0.76)";
-    ctx.fillText("Dream • Read • Create", cbX + cbW * 0.5, cbY + cbH * 0.73);
+    ctx.textBaseline = "middle";
+    const cellFontPx = Math.max(6.5, Math.round(cellS * 0.66));
+    ctx.font = "800 " + cellFontPx + "px 'Trebuchet MS', Georgia, sans-serif";
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const cx0 = gx + c * cellS;
+        const cy0 = gy + r * cellS;
+        const ch = cwCells[r][c];
+        if (ch) {
+          ctx.fillStyle = isCrosswordLit ? "rgba(255, 242, 166, 0.38)" : "rgba(255, 252, 238, 0.16)";
+          ctx.fillRect(cx0 + 0.5, cy0 + 0.5, cellS - 1, cellS - 1);
+          ctx.strokeStyle = isCrosswordLit ? "#ffe882" : "rgba(255, 250, 232, 0.78)";
+          ctx.lineWidth = isCrosswordLit ? 1.3 : 0.95;
+          ctx.strokeRect(cx0 + 0.4, cy0 + 0.4, cellS - 0.8, cellS - 0.8);
+          ctx.fillStyle = isCrosswordLit ? "#fffef4" : "rgba(255, 252, 238, 0.95)";
+          ctx.fillText(ch, cx0 + cellS * 0.5, cy0 + cellS * 0.54);
+        } else {
+          ctx.fillStyle = isCrosswordLit ? "rgba(38, 72, 48, 0.78)" : "rgba(15, 38, 26, 0.62)";
+          ctx.fillRect(cx0 + 0.8, cy0 + 0.8, cellS - 1.6, cellS - 1.6);
+          ctx.strokeStyle = isCrosswordLit ? "rgba(255, 232, 130, 0.62)" : "rgba(255, 248, 222, 0.34)";
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(cx0 + 2, cy0 + cellS - 2);
+          ctx.lineTo(cx0 + cellS - 2, cy0 + 2);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // Twinkling golden chalk sparkles around the crossword when the magnifying glass passes over it!
+    if (isCrosswordLit) {
+      ctx.fillStyle = "#fff6b3";
+      [[gx - 5, gy - 3, 4.2], [gx + gridS + 5, gy + 2, 3.8], [gx + gridS + 4, gy + gridS - 2, 4.4], [gx - 4, gy + gridS + 2, 3.4]].forEach(function (sp) {
+        ctx.beginPath();
+        for (let si = 0; si < 8; si++) {
+          const sr = si % 2 === 0 ? sp[2] : sp[2] * 0.36;
+          const sa = (si * Math.PI) / 4;
+          const sx = sp[0] + Math.cos(sa) * sr;
+          const sy = sp[1] + Math.sin(sa) * sr;
+          if (si === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+
+    // Right-hand classroom chalk text balanced beside the crossword picture
+    const textLeft = gx + gridS + 7;
+    const textRight = cbX + cbW - 5;
+    const textMaxW = Math.max(44, textRight - textLeft);
+    const textCx = (textLeft + textRight) * 0.5;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "rgba(255, 250, 234, 0.78)";
+    let topChalkPx = Math.round(clamp(textMaxW * 0.135, 8.5, 12.5));
+    ctx.font = "700 " + topChalkPx + "px Georgia, serif";
+    while (topChalkPx > 8 && ctx.measureText("A B C ✦ 1 2 3").width > textMaxW) {
+      topChalkPx -= 0.5;
+      ctx.font = "700 " + topChalkPx + "px Georgia, serif";
+    }
+    ctx.fillText("A B C ✦ 1 2 3", textCx, cbY + cbH * 0.46);
+
+    let subChalkPx = Math.round(clamp(textMaxW * 0.102, 7.2, 10.5));
+    ctx.font = "600 " + subChalkPx + "px 'Trebuchet MS', sans-serif";
+    while (subChalkPx > 6.8 && ctx.measureText("Dream • Read • Create").width > textMaxW) {
+      subChalkPx -= 0.4;
+      ctx.font = "600 " + subChalkPx + "px 'Trebuchet MS', sans-serif";
+    }
+    ctx.fillStyle = "rgba(255, 234, 168, 0.80)";
+    ctx.fillText("Dream • Read • Create", textCx, cbY + cbH * 0.74);
 
     // Chalk ledge + colorful chalk pieces
     ctx.fillStyle = "#98622b";
@@ -28220,7 +28362,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   // BRIGHT, WARM SUNLIT MORNING MAPLE/BEECH PLAYROOM FLOORBOARDS (No more dark gloomy void!)
-  function drawRoomFloorboards(ctx, m) {
+  function drawRoomFloorboards(ctx, m, litPropId) {
     const W = m.W, H = m.H, cx = m.cx;
     const floorTopY = m.isPortrait ? (m.wallBaseY || Math.round(m.deskTopY - 18)) : 0;
 
@@ -28290,7 +28432,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     // In Native Portrait Mode, paint the crisp Sunlit Classroom Wall Header above floorTopY!
     if (m.isPortrait) {
-      drawPortraitClassroomWall(ctx, m);
+      drawPortraitClassroomWall(ctx, m, litPropId);
       // Soft floor shadow directly beneath baseboard molding
       const baseSh = ctx.createLinearGradient(0, floorTopY, 0, floorTopY + 11);
       baseSh.addColorStop(0, "rgba(58, 34, 12, 0.24)");
@@ -28666,7 +28808,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   // Draw foreshortened ~55 deg sunlit honey-oak desktop + 3D side bevels + carved pencil groove + rounded bullnose front edge
-  function drawDesktopSurface(ctx, m, insideLens) {
+  function drawDesktopSurface(ctx, m, insideLens, litPropId) {
     const cx = m.cx, deskTopY = m.deskTopY, deskFrontY = m.deskFrontY;
     const backHalfW = m.backHalfW, frontHalfW = m.frontHalfW;
     const bullnoseH = m.bullnoseH, bullnoseBottomY = m.bullnoseBottomY;
@@ -28787,8 +28929,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     ctx.fill();
 
     if (insideLens) {
-      drawGoldenSecret(ctx, cx - frontHalfW * 0.72, lerp(deskTopY, deskFrontY, 0.48), "tardigrade");
-      drawGoldenSecret(ctx, cx + frontHalfW * 0.70, lerp(deskTopY, deskFrontY, 0.52), "sprout");
+      // Left side (where jellyfish used to be): Hidden golden drawing of Orbie -> launches orbieMunch!
+      drawHiddenOrbieSecret(ctx, cx - frontHalfW * 0.72, lerp(deskTopY, deskFrontY, 0.48), litPropId === "hiddenOrbie");
+      // Right side (where the leaf/sprout used to be): Golden jellyfish!
+      drawGoldenSecret(ctx, cx + frontHalfW * 0.70, lerp(deskTopY, deskFrontY, 0.52), "tardigrade");
       drawGoldenSecret(ctx, cx - frontHalfW * 0.56, lerp(deskTopY, deskFrontY, 0.86), "compassRose");
       drawGoldenSecret(ctx, cx + frontHalfW * 0.58, lerp(deskTopY, deskFrontY, 0.22), "star");
     }
@@ -28809,6 +28953,93 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     ctx.lineWidth = 1.3;
     ctx.strokeStyle = "#48290e";
     ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHiddenOrbieSecret(ctx, x, y, isLit) {
+    ctx.save();
+    ctx.translate(x, y);
+    const r = 16;
+
+    if (isLit) {
+      const aura = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * 1.95);
+      aura.addColorStop(0, "rgba(255, 240, 150, 0.62)");
+      aura.addColorStop(0.55, "rgba(255, 210, 76, 0.26)");
+      aura.addColorStop(1, "rgba(255, 196, 52, 0)");
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = isLit ? "#fff4b8" : "rgba(255, 234, 136, 0.96)";
+    ctx.fillStyle = isLit ? "rgba(255, 226, 108, 0.40)" : "rgba(255, 218, 96, 0.28)";
+    ctx.shadowColor = isLit ? "rgba(255, 224, 88, 1)" : "rgba(255, 206, 78, 0.92)";
+    ctx.shadowBlur = isLit ? 15 : 8;
+    ctx.lineWidth = isLit ? 2.2 : 1.9;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Round armless Orbie sphere silhouette
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Curved top-left glossy sphere shine arc
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.76, -Math.PI * 0.82, -Math.PI * 0.52);
+    ctx.strokeStyle = isLit ? "rgba(255, 252, 230, 0.95)" : "rgba(255, 244, 190, 0.78)";
+    ctx.lineWidth = 1.45;
+    ctx.stroke();
+
+    // Cute Orbie cheek ovals
+    ctx.fillStyle = isLit ? "rgba(255, 238, 152, 0.55)" : "rgba(255, 224, 118, 0.38)";
+    [-9.2, 9.2].forEach(function (cxOff) {
+      ctx.beginPath();
+      ctx.ellipse(cxOff, 2.6, 2.6, 1.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Authentic Orbie twin oval eyes + specular catchlight dots
+    [-5.2, 5.2].forEach(function (ex) {
+      ctx.fillStyle = isLit ? "#fff9d6" : "rgba(255, 238, 150, 0.96)";
+      ctx.beginPath();
+      ctx.ellipse(ex, -2.4, 2.0, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#8a5612";
+      ctx.beginPath();
+      ctx.arc(ex + 0.4, -2.0, 0.85, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Little curved Orbie nose bridge
+    ctx.strokeStyle = isLit ? "#fff7c8" : "rgba(255, 236, 142, 0.95)";
+    ctx.lineWidth = 1.45;
+    ctx.beginPath();
+    ctx.arc(0, 0.6, 1.6, Math.PI * 1.15, Math.PI * 1.85);
+    ctx.stroke();
+
+    // Happy open Orbie Munch smile + tiny tongue curve
+    ctx.fillStyle = isLit ? "rgba(255, 242, 168, 0.52)" : "rgba(255, 224, 112, 0.34)";
+    ctx.strokeStyle = isLit ? "#fff7c8" : "rgba(255, 236, 142, 0.96)";
+    ctx.lineWidth = 1.65;
+    ctx.beginPath();
+    ctx.moveTo(-6.2, 3.8);
+    ctx.quadraticCurveTo(0, 4.8, 6.2, 3.8);
+    ctx.quadraticCurveTo(0, 11.4, -6.2, 3.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Two tiny golden munch dots right beside Orbie!
+    ctx.fillStyle = isLit ? "#fff8cc" : "rgba(255, 234, 136, 0.88)";
+    [[20.5, 0, 1.8], [25.5, 0, 1.5]].forEach(function (dot) {
+      ctx.beginPath();
+      ctx.arc(dot[0], dot[1], dot[2], 0, Math.PI * 2);
+      ctx.fill();
+    });
+
     ctx.restore();
   }
 
@@ -31300,6 +31531,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     lerp: lerp,
     roundedRectPath: roundedRectPath,
     computeDeskMetrics: computeDeskMetrics,
+    getPortraitChalkboardLayout: getPortraitChalkboardLayout,
+    getHiddenOrbieSecretCenter: getHiddenOrbieSecretCenter,
     halfWidthAtY: halfWidthAtY,
     drawRoomFloorboards: drawRoomFloorboards,
     drawFrontDeskLegs: drawFrontDeskLegs,
@@ -33124,13 +33357,50 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
     }
     if (hitTestNameTag(wx, wy)) return "nameTag";
+    if (hitTestHiddenOrbieSecret(wx, wy)) return "hiddenOrbie";
+    if (hitTestChalkboardCrossword(wx, wy)) return "chalkboardCrossword";
     return null;
+  }
+
+  function hitTestHiddenOrbieSecret(wx, wy) {
+    if (!metrics) return false;
+    const ho = Art.getHiddenOrbieSecretCenter(metrics);
+    const hitR = Math.max(28, getGrabbedGlassRadius(metrics) * 0.88);
+    return Math.hypot(wx - ho.x, wy - ho.y) <= hitR;
+  }
+
+  function hitTestChalkboardBoard(wx, wy) {
+    const cb = Art.getPortraitChalkboardLayout(metrics);
+    if (!cb) return false;
+    return (
+      wx >= cb.cbX - 6 &&
+      wx <= cb.cbX + cb.cbW + 6 &&
+      wy >= cb.cbY - 4 &&
+      wy <= cb.cbY + cb.cbH + 8
+    );
+  }
+
+  function hitTestChalkboardCrossword(wx, wy) {
+    const cb = Art.getPortraitChalkboardLayout(metrics);
+    if (!cb) return false;
+    const lensR = getGrabbedGlassRadius(metrics);
+    if (Math.hypot(wx - cb.gcx, wy - cb.gcy) <= Math.max(cb.gridS * 0.72, lensR * 0.92)) {
+      return true;
+    }
+    return hitTestChalkboardBoard(wx, wy);
   }
 
   function getPropScreenCenter(propId) {
     if (propId === "nameTag") {
       syncDynamicNameTagMetrics();
       return { x: metrics.nameTag.cx, y: metrics.nameTag.cy };
+    }
+    if (propId === "hiddenOrbie" && metrics) {
+      return Art.getHiddenOrbieSecretCenter(metrics);
+    }
+    if (propId === "chalkboardCrossword" && metrics) {
+      const cb = Art.getPortraitChalkboardLayout(metrics);
+      if (cb) return { x: cb.gcx, y: cb.gcy };
     }
     if (state.props && state.props[propId]) {
       return propToScreen(state.props[propId], metrics);
@@ -33222,7 +33492,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const insideLens = Boolean(opts && opts.insideLens);
     const litPropId = opts && opts.litPropId ? opts.litPropId : null;
 
-    Art.drawRoomFloorboards(targetCtx, metrics);
+    Art.drawRoomFloorboards(targetCtx, metrics, litPropId);
     Art.drawFrontDeskLegs(targetCtx, metrics);
     Art.drawCubbyInterior(targetCtx, metrics, insideLens);
 
@@ -33242,7 +33512,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     syncDynamicNameTagMetrics();
     Art.drawCubbyOverhangShadow(targetCtx, metrics);
-    Art.drawDesktopSurface(targetCtx, metrics, insideLens);
+    Art.drawDesktopSurface(targetCtx, metrics, insideLens, litPropId);
     if (litPropId === "openBook" && metrics && metrics.book) {
       targetCtx.save();
       const ob = metrics.book;
@@ -33401,10 +33671,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       gamebox:   { modalId: "gameBoxModal",   closeId: "closeGameBoxBtn" },
       orbiesmath:{ modalId: "orbiesMathModal",closeId: "closeOrbiesMathBtn" },
       calculator:{ modalId: "orbieSpellerCalcModal", closeId: "closeOrbieSpellerCalcBtn" },
-      speller:   { modalId: "orbieSpellerCalcModal", closeId: "closeOrbieSpellerCalcBtn" }
+      speller:   { modalId: "orbieSpellerCalcModal", closeId: "closeOrbieSpellerCalcBtn" },
+      orbiemunch:{ modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" },
+      crossword: { modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" }
     };
     Object.keys(map).forEach(function (k) {
-      if (k === targetStudioKey || ((k === "calculator" || k === "speller") && (targetStudioKey === "calculator" || targetStudioKey === "speller"))) return;
+      if (
+        k === targetStudioKey ||
+        ((k === "calculator" || k === "speller") && (targetStudioKey === "calculator" || targetStudioKey === "speller")) ||
+        ((k === "orbiemunch" || k === "crossword") && (targetStudioKey === "orbiemunch" || targetStudioKey === "crossword"))
+      ) return;
       const m = document.getElementById(map[k].modalId);
       if (m && !m.classList.contains("hidden")) {
         if (k === "bookshelf" && window.kidsDesk && window.kidsDesk.libraryApi && typeof window.kidsDesk.libraryApi.closeToDesk === "function") {
@@ -33501,6 +33777,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (chosenProp === "gameBox") { launchStudio("gamebox"); return true; }
     if (chosenProp === "hackySack") { launchStudio("orbiesmath"); return true; }
     if (chosenProp === "nameTag") { openNameTagModal(); return true; }
+    if (chosenProp === "hiddenOrbie") { launchStudio("orbiemunch"); return true; }
+    if (chosenProp === "chalkboardCrossword") { launchStudio("crossword"); return true; }
     return false;
   }
 
@@ -33586,6 +33864,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           const clickable =
             hitTestRestingGlass(wpt.x, wpt.y) ||
             hitTestOpenBook(wpt.x, wpt.y) ||
+            hitTestChalkboardBoard(wpt.x, wpt.y) ||
             Boolean(hitTestAnyProp(wpt.x, wpt.y));
           canvas.style.cursor = clickable ? "pointer" : "default";
         }
@@ -33659,6 +33938,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         state.glass.parkedProp = null;
         if (!wasMoved && hitTestOpenBook(wpt.x, wpt.y)) {
           launchStudio("bookmaker");
+        } else if (!wasMoved && hitTestChalkboardBoard(wpt.x, wpt.y)) {
+          launchStudio("crossword");
         }
         return;
       }
@@ -33708,7 +33989,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
 
-    // ONLY the center Book Maker book opens directly on tap without the Magnifying Glass!
+    // Direct tap on the Classroom Chalkboard (or its Crossword picture) opens the Crossword / Word Search game!
+    if (!wasMoved && !draggedProp && hitTestChalkboardBoard(wpt.x, wpt.y)) {
+      launchStudio("crossword");
+      return;
+    }
+
+    // Center Book Maker book opens directly on tap without the Magnifying Glass!
     if (!wasMoved && !draggedProp && hitTestOpenBook(wpt.x, wpt.y)) {
       launchStudio("bookmaker");
       return;
@@ -34716,7 +35003,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=106", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=108", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -34899,7 +35186,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   const FULLSCREEN_MODAL_IDS = [
     "bookshelfModal", "bookMakerModal", "homeworkModal",
-    "freeDrawModal", "gameBoxModal", "orbiesMathModal", "kdPacksStudioModal", "kdPacksModal", "orbFaceModal", "orbEditorModal", "packMyDeskModal"
+    "freeDrawModal", "gameBoxModal", "orbiesMathModal", "kdPacksStudioModal", "kdPacksModal", "orbFaceModal", "orbEditorModal", "packMyDeskModal", "kdOrbieGameCartridgeModal"
   ];
   function isDeskCoveredByFullscreenStudio() {
     if (document.hidden) return true;
@@ -47252,7 +47539,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     } catch (_e) {}
   }
 
+  function wipeOrbieSparkleTraceOverlay(commitInflight) {
+    if (window.__kdOrbieDrawAnimCancel) {
+      try { window.__kdOrbieDrawAnimCancel(Boolean(commitInflight)); } catch (_e) {}
+    }
+    const leftoverFx = document.getElementById("fdOrbieSparkleTraceCanvas");
+    if (leftoverFx) {
+      try {
+        const c2 = leftoverFx.getContext("2d");
+        if (c2) {
+          c2.setTransform(1, 0, 0, 1, 0, 0);
+          c2.clearRect(0, 0, leftoverFx.width, leftoverFx.height);
+        }
+        leftoverFx.width = 1;
+        leftoverFx.height = 1;
+        leftoverFx.style.display = "none";
+      } catch (_e2) {}
+    }
+  }
+
   function restoreUndoSnapshot() {
+    wipeOrbieSparkleTraceOverlay(false);
     if (!fdState.undoStack.length) return;
     try {
       fdState.redoStack.push(captureFullCanvasState());
@@ -47264,6 +47571,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function restoreRedoSnapshot() {
+    wipeOrbieSparkleTraceOverlay(false);
     if (!fdState.redoStack.length) return;
     try {
       fdState.undoStack.push(captureFullCanvasState());
@@ -49165,16 +49473,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (orientChooserEl && !orientChooserEl.classList.contains("hidden")) {
       orientChooserEl.classList.add("hidden");
     }
-    const bsz = getLogicalBoardSize();
-    if (Math.min(bsz.w, bsz.h) < 700) {
-      let tuckedAny = false;
-      if (holderEl && !holderEl.classList.contains("hidden")) { holderEl.classList.add("hidden"); tuckedAny = true; }
-      if (paletteCardEl && !paletteCardEl.classList.contains("hidden")) { paletteCardEl.classList.add("hidden"); tuckedAny = true; }
-      if (tuckedAny) {
-        syncTopTogglePills();
-        syncOrientLockBadgeUI();
-      }
-    }
+    // Finish & clear any active Orbie sparkle trace if the child starts drawing right away,
+    // while keeping the Tool Jar and Paint Palette open until their 'X' button is explicitly hit!
+    wipeOrbieSparkleTraceOverlay(true);
     const pt = getElementCanvasPoint(e, paintCanvas);
 
     // Brass Magnifying Glass Mode on Board:
@@ -49827,13 +50128,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (toggleTrayBtn && holderEl) {
     toggleTrayBtn.addEventListener("click", function () {
       holderEl.classList.toggle("hidden");
+      fdState._userDismissedHolder = holderEl.classList.contains("hidden");
       syncTopTogglePills();
     });
   }
   const hideHolderBtn = document.getElementById("fdHideHolderBtn");
   if (hideHolderBtn && holderEl) {
-    hideHolderBtn.addEventListener("click", function () {
+    hideHolderBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    hideHolderBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
       holderEl.classList.add("hidden");
+      fdState._userDismissedHolder = true;
       syncTopTogglePills();
     });
   }
@@ -49841,13 +50146,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (togglePaletteBtn && paletteCardEl) {
     togglePaletteBtn.addEventListener("click", function () {
       paletteCardEl.classList.toggle("hidden");
+      fdState._userDismissedPalette = paletteCardEl.classList.contains("hidden");
       syncTopTogglePills();
     });
   }
   const hidePaletteBtn = document.getElementById("fdHidePaletteBtn");
   if (hidePaletteBtn && paletteCardEl) {
-    hidePaletteBtn.addEventListener("click", function () {
+    hidePaletteBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    hidePaletteBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
       paletteCardEl.classList.add("hidden");
+      fdState._userDismissedPalette = true;
       syncTopTogglePills();
     });
   }
@@ -49888,6 +50197,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   document.getElementById("fdUndoBtn").addEventListener("click", restoreUndoSnapshot);
 
   function performUndoableClearAll(alsoClearLines) {
+    wipeOrbieSparkleTraceOverlay(false);
     pushUndoSnapshot();
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
     snapshotCpuPaintBackup(false);
@@ -50857,13 +51167,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       brassGlassState.bx = centerBoard.bx;
       brassGlassState.by = centerBoard.by;
       brassGlassState.initialized = true;
-      const bsz = getLogicalBoardSize();
-      if (Math.min(bsz.w, bsz.h) < 700) {
-        let tucked = false;
-        if (holderEl && !holderEl.classList.contains("hidden")) { holderEl.classList.add("hidden"); tucked = true; }
-        if (paletteCardEl && !paletteCardEl.classList.contains("hidden")) { paletteCardEl.classList.add("hidden"); tucked = true; }
-        if (tucked) { syncTopTogglePills(); syncOrientLockBadgeUI(); }
-      }
       if (!silentToast && stickerHintEl) {
         stickerHintEl.textContent = "\uD83D\uDD0D Slide the brass magnifying glass over your drawing to enlarge, then tap to zoom in!";
         stickerHintEl.classList.remove("hidden");
@@ -51127,12 +51430,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (quickToolsCornerBtn && holderEl) {
     quickToolsCornerBtn.addEventListener("click", function () {
       holderEl.classList.remove("hidden");
+      fdState._userDismissedHolder = false;
       syncTopTogglePills();
     });
   }
   if (quickColorsCornerBtn && paletteCardEl) {
     quickColorsCornerBtn.addEventListener("click", function () {
       paletteCardEl.classList.remove("hidden");
+      fdState._userDismissedPalette = false;
       syncTopTogglePills();
     });
   }
@@ -51211,6 +51516,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   };
 
   document.getElementById("closeFreeDrawBtn").addEventListener("click", function () {
+    wipeOrbieSparkleTraceOverlay(false);
     if (typeof closeUnifiedColorWheelTool === "function") closeUnifiedColorWheelTool();
     closeArtFolderModal();
     releaseDrawOrientationLock();
@@ -51259,11 +51565,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.dispatchEvent(new Event("resize"));
     if (orientChooserEl) orientChooserEl.classList.add("hidden");
     fdState.lockedOrientation = "landscape";
-    const bsz = getLogicalBoardSize();
-    if (Math.min(bsz.w, bsz.h) < 460) {
-      if (holderEl) holderEl.classList.add("hidden");
-      if (paletteCardEl) paletteCardEl.classList.add("hidden");
-    }
+    wipeOrbieSparkleTraceOverlay(false);
+    if (holderEl && !fdState._userDismissedHolder) holderEl.classList.remove("hidden");
+    if (paletteCardEl && !fdState._userDismissedPalette) paletteCardEl.classList.remove("hidden");
     if (!fdState.hasUserPaintStrokes && !fdState.cpuLineBackup && !fdState.cpuPaintBackup) {
       requestAnimationFrame(function () {
         resizeBlankCanvasesToFullBoard("landscape");
@@ -51922,8 +52226,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       });
       targetCtx.restore();
       fdState.hasUserPaintStrokes = true;
-      if (targetCv === lineCanvas) snapshotCpuLineBackup(true);
-      else if (targetCv === paintCanvas) snapshotCpuPaintBackup(true);
+      if (targetCanvas === lineCanvas) snapshotCpuLineBackup(true);
+      else if (targetCanvas === paintCanvas) snapshotCpuPaintBackup(true);
     }
 
     if (!ops.length || totalTraceLen < 5) {
@@ -51956,14 +52260,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     function releaseFxCanvasBackingStore() {
       try {
         fxCtx.setTransform(1, 0, 0, 1, 0, 0);
-        fxCtx.setTransform(fxScale, 0, 0, fxScale, 0, 0);
-      fxCtx.clearRect(0, 0, fxLogicalW, fxLogicalH);
+        fxCtx.clearRect(0, 0, fxCv.width, fxCv.height);
         fxCv.width = 1;
         fxCv.height = 1;
+        fxCv.style.display = "none";
       } catch (_efx) {}
       verifyAndRecoverFreeDrawCanvases();
       if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
     }
+    fxCv.style.display = "block";
 
     const sparkles = [];
     const traceDurMs = Math.min(2300, Math.max(1180, totalTraceLen * 0.95));
@@ -52138,35 +52443,46 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     function tick(now) {
-      const elapsed = now - tStart;
-      const prog = Math.min(1, elapsed / traceDurMs);
-      window.__kdOrbieDrawAnimState.progress = prog;
-      fxCtx.clearRect(0, 0, fxCv.width, fxCv.height);
+      try {
+        const elapsed = now - tStart;
+        const prog = Math.min(1, elapsed / traceDurMs);
+        window.__kdOrbieDrawAnimState.progress = prog;
+        // Clear full untransformed backing store so scaled 0.5x coordinates clear 100% of x=0..fxLogicalW!
+        fxCtx.save();
+        fxCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fxCtx.clearRect(0, 0, fxCv.width, fxCv.height);
+        fxCtx.restore();
 
-      if (prog < 1) {
-        const eased = prog < 0.5 ? (2 * prog * prog * 0.35 + prog * 0.65) : (1 - Math.pow(-2 * prog + 2, 2) * 0.175);
-        const tip = renderPartialOps(totalTraceLen * Math.min(1, eased));
-        spawnSparkleBurst(tip.x, tip.y, 2);
-        drawGlowingOrbiePenNib(fxCtx, tip.x, tip.y);
-      } else if (!finishedFinalPaint) {
-        finishedFinalPaint = true;
-        commitAllOpsOntoTarget(baseImgData);
-        spawnSparkleBurst(cx, cy - 30, 14);
-      }
+        if (prog < 1) {
+          const eased = prog < 0.5 ? (2 * prog * prog * 0.35 + prog * 0.65) : (1 - Math.pow(-2 * prog + 2, 2) * 0.175);
+          const tip = renderPartialOps(totalTraceLen * Math.min(1, eased));
+          spawnSparkleBurst(tip.x, tip.y, 2);
+          drawGlowingOrbiePenNib(fxCtx, tip.x, tip.y);
+        } else if (!finishedFinalPaint) {
+          finishedFinalPaint = true;
+          commitAllOpsOntoTarget(baseImgData);
+          spawnSparkleBurst(cx, cy - 30, 14);
+        }
 
-      for (let s = sparkles.length - 1; s >= 0; s--) {
-        const sp = sparkles[s];
-        sp.x += sp.vx;
-        sp.y += sp.vy;
-        sp.rot += sp.vrot;
-        sp.life -= sp.decay;
-        if (sp.life <= 0) sparkles.splice(s, 1);
-        else drawFourPointStar(fxCtx, sp.x, sp.y, sp.r, sp.rot, sp.col, sp.life);
-      }
+        for (let s = sparkles.length - 1; s >= 0; s--) {
+          const sp = sparkles[s];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.rot += sp.vrot;
+          sp.life -= sp.decay;
+          if (sp.life <= 0) sparkles.splice(s, 1);
+          else drawFourPointStar(fxCtx, sp.x, sp.y, sp.r, sp.rot, sp.col, sp.life);
+        }
 
-      if (prog < 1 || (elapsed < traceDurMs + fadeTailMs && sparkles.length > 0)) {
-        rafId = requestAnimationFrame(tick);
-      } else {
+        if (prog < 1 || (elapsed < traceDurMs + fadeTailMs && sparkles.length > 0)) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          window.__kdOrbieDrawAnimState.active = false;
+          window.__kdOrbieDrawAnimCancel = null;
+          releaseFxCanvasBackingStore();
+        }
+      } catch (_tickErr) {
+        rafId = 0;
         window.__kdOrbieDrawAnimState.active = false;
         window.__kdOrbieDrawAnimCancel = null;
         releaseFxCanvasBackingStore();
@@ -68602,18 +68918,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           let cH = col.clientHeight;
           let cW = col.clientWidth;
           if (cH < 20 || cW < 14) return;
-          let fs = 12.6;
+          let fs = 11.4;
           tEl.style.setProperty("font-size", fs.toFixed(1) + "px", "important");
           let guard = 0;
-          while ((tEl.scrollHeight > cH + 1 || tEl.scrollWidth > cW + 1) && fs > 8.4 && guard < 18) {
+          while ((tEl.scrollHeight > cH + 1 || tEl.scrollWidth > cW + 1) && fs > 7.8 && guard < 22) {
             fs -= 0.4;
             tEl.style.setProperty("font-size", fs.toFixed(1) + "px", "important");
             guard++;
           }
-          // If a multi-word title still wraps wider than the spine, gently widen this book's spine so every word shows uncut!
+          // Keep true book-spine proportions (48-55px base, capped at 60px even for 4-line titles)
           if (tEl.scrollWidth > col.clientWidth + 1) {
-            const extraW = Math.min(36, Math.ceil(tEl.scrollWidth - col.clientWidth) + 8);
-            const newW = Math.min(126, spBtn.offsetWidth + extraW);
+            const extraW = Math.min(10, Math.ceil(tEl.scrollWidth - col.clientWidth) + 4);
+            const newW = Math.min(60, spBtn.offsetWidth + extraW);
             spBtn.style.setProperty("width", newW + "px", "important");
             spBtn.style.setProperty("min-width", newW + "px", "important");
             spBtn.style.setProperty("max-width", newW + "px", "important");
@@ -72101,7 +72417,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     openBedtimeStory: function (choiceSpec) {
       if (!choiceSpec) return Promise.resolve(false);
       // Close any other open studio modals so the Bedtime Story opens cleanly front-and-center!
-      ["homeworkModal", "orbieSpellerCalcModal", "orbiesMathModal", "gameBoxModal", "freeDrawModal", "calculatorModal", "bookMakerModal", "parentModal", "nameTagModal"].forEach(function (mid) {
+      ["homeworkModal", "orbieSpellerCalcModal", "kdOrbieGameCartridgeModal", "orbiesMathModal", "gameBoxModal", "freeDrawModal", "calculatorModal", "bookMakerModal", "parentModal", "nameTagModal"].forEach(function (mid) {
         const mEl = document.getElementById(mid);
         if (mEl) mEl.classList.add("hidden");
       });
@@ -110094,6 +110410,7 @@ window.ORBIE_MATH_BGS = {
     if (checkOpen("bookMakerModal")) return "bookmaker";
     if (checkOpen("gameBoxModal")) return "gamebox";
     if (checkOpen("orbiesMathModal")) return "orbiesmath";
+    if (checkOpen("kdOrbieGameCartridgeModal")) return "orbiegame";
     if (checkOpen("orbieSpellerCalcModal")) return "spellercalc";
     if (checkOpen("homeworkModal")) return "homework";
     return "desk";
@@ -110105,7 +110422,7 @@ window.ORBIE_MATH_BGS = {
     if (window.KidsDeskPacks && window.KidsDeskPacks.isOpen && window.KidsDeskPacks.isOpen()) {
       window.KidsDeskPacks.close();
     }
-    ["freeDrawModal", "bookshelfModal", "bookMakerModal", "gameBoxModal", "orbiesMathModal", "homeworkModal", "orbieSpellerCalcModal", "orbFaceModal", "meetJoshCreatorModal"].forEach(function (id) {
+    ["freeDrawModal", "bookshelfModal", "bookMakerModal", "gameBoxModal", "orbiesMathModal", "homeworkModal", "orbieSpellerCalcModal", "kdOrbieGameCartridgeModal", "orbFaceModal", "meetJoshCreatorModal"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el && !el.classList.contains("hidden")) {
         const closeBtn =
@@ -113909,7 +114226,7 @@ window.ORBIE_MATH_BGS = {
       "rewardClipboardModal", "kdPacksStudioModal", "kdIndividualPackUnlockModal",
       "kdCustomVoiceModal", "kdParentBookUploaderModal", "kdPhotoCropperModal",
       "kdWithYouAuthModal", "kdPdfChoiceModal", "orbiesMathModal", "packMyDeskModal",
-      "kdShareDeskLinkModal", "meetJoshCreatorModal", "orbieSpellerCalcModal"
+      "kdShareDeskLinkModal", "meetJoshCreatorModal", "orbieSpellerCalcModal", "kdOrbieGameCartridgeModal"
     ].forEach(function (id) {
       const el = document.getElementById(id);
       if (el) el.classList.add("hidden");
@@ -130081,6 +130398,171 @@ window.NintendoGames = {
   </script>
   <script>if(window.kidsDesk&&window.kidsDesk.studios){window.kidsDesk.studios._gameboxRealLoaded=true;}</script>
 
+  <div id="kdOrbieGameCartridgeModal" class="studio-fullscreen kd-orbie-cartridge-modal hidden" role="dialog" aria-modal="true" aria-label="Orbie Game">
+    <button id="closeKdOrbieGameCartridgeBtn" class="studio-back-btn kd-cartridge-close-x" type="button" title="Back to Desk" aria-label="Close Game and Return to Desk">&#10005;</button>
+    <iframe id="kdOrbieGameCartridgeFrame" class="kd-orbie-cartridge-frame" allow="autoplay; fullscreen" title="Orbie Learning Game"></iframe>
+  </div>
+  <style id="kdV108OrbieCartridgeStyles">
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal,
+    #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      margin: 0 !important;
+      padding-top: max(0px, env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) !important;
+      padding-left: max(0px, env(safe-area-inset-left, 0px), var(--kd-ios-side-safe, 0px)) !important;
+      padding-right: max(0px, env(safe-area-inset-right, 0px), var(--kd-ios-side-safe, 0px)) !important;
+      padding-bottom: 0 !important;
+      background: #160c1f !important;
+      z-index: 1260 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      overflow: hidden !important;
+    }
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-crossword-theme {
+      background: #241004 !important;
+    }
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.hidden {
+      display: none !important;
+    }
+    #kdOrbieGameCartridgeModal .kd-orbie-cartridge-frame {
+      width: 100% !important;
+      height: 100% !important;
+      flex: 1 1 auto !important;
+      border: 0 !important;
+      display: block !important;
+      background: transparent !important;
+    }
+    #kdOrbieGameCartridgeModal #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x {
+      position: absolute !important;
+      top: calc(max(0px, env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) + 4px) !important;
+      left: calc(max(0px, env(safe-area-inset-left, 0px), var(--kd-ios-side-safe, 0px)) + 10px) !important;
+      width: 36px !important;
+      height: 36px !important;
+      min-width: 36px !important;
+      min-height: 36px !important;
+      padding: 0 !important;
+      border-radius: 999px !important;
+      border: 2px solid #f6d58e !important;
+      background: linear-gradient(180deg, #fff8e6 0%, #e4c07a 100%) !important;
+      color: #2b1605 !important;
+      font-size: 17px !important;
+      font-weight: 900 !important;
+      line-height: 1 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 2px 0 #6e471b, 0 4px 10px rgba(0, 0, 0, 0.45) !important;
+      cursor: pointer !important;
+      z-index: 40 !important;
+    }
+    #kdOrbieGameCartridgeModal.is-crossword-theme #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x {
+      top: calc(max(0px, env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) + 14px) !important;
+      left: calc(max(0px, env(safe-area-inset-left, 0px), var(--kd-ios-side-safe, 0px)) + 18px) !important;
+    }
+    #kdOrbieGameCartridgeModal #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x:active {
+      transform: translateY(1.5px) scale(0.95) !important;
+    }
+  </style>
+  <script>
+  (function () {
+    function getUniversalVoiceId() {
+      try {
+        if (window.kidsDesk && window.kidsDesk.state) {
+          var st = window.kidsDesk.state;
+          var vid = (st.orbFace && st.orbFace.voiceId) || (st.profile && st.profile.voiceBuddy) || "";
+          if (vid && (vid === "KCQ1wApH6YWfIiTbVTjf" || String(vid).indexOf("custom_el_") === 0)) {
+            return String(vid);
+          }
+        }
+      } catch (_e) {}
+      return "KCQ1wApH6YWfIiTbVTjf";
+    }
+
+    function openOrbieCartridgeGame(kind) {
+      var cleanKind = kind === "orbiemunch" ? "orbiemunch" : "crossword";
+      var modal = document.getElementById("kdOrbieGameCartridgeModal");
+      var frame = document.getElementById("kdOrbieGameCartridgeFrame");
+      var root = document.getElementById("appLandscapeRoot");
+      if (!modal || !frame) return;
+      if (root && modal.parentNode !== root) root.appendChild(modal);
+
+      try {
+        if (window.kidsDesk && typeof window.kidsDesk.pauseOrbieEverywhereNow === "function") {
+          window.kidsDesk.pauseOrbieEverywhereNow();
+        } else if (window.kidsDesk && typeof window.kidsDesk.stopSpeech === "function") {
+          window.kidsDesk.stopSpeech();
+        }
+        var globalOrbieApi = window.KidsDeskGlobalOrbie || window.KidsDeskGlobalHelper;
+        if (globalOrbieApi && typeof globalOrbieApi.yieldToStudioRoom === "function") {
+          globalOrbieApi.yieldToStudioRoom();
+        }
+      } catch (_qe) {}
+
+      modal.classList.toggle("is-crossword-theme", cleanKind === "crossword");
+      modal.setAttribute("aria-label", cleanKind === "orbiemunch" ? "Orbie Munch Game" : "Orbie Crossword & Word Search");
+      modal.classList.remove("hidden");
+
+      var activeVid = getUniversalVoiceId();
+      var targetFile = cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&v=108";
+      if (frame.getAttribute("data-active-src") !== targetSrc) {
+        frame.src = targetSrc;
+        frame.setAttribute("data-active-src", targetSrc);
+      }
+    }
+
+    function closeOrbieCartridgeGame() {
+      var modal = document.getElementById("kdOrbieGameCartridgeModal");
+      var frame = document.getElementById("kdOrbieGameCartridgeFrame");
+      if (frame) {
+        try {
+          if (frame.contentWindow) {
+            frame.contentWindow.postMessage({ type: "kidsDesk:pauseGame" }, "*");
+          }
+        } catch (_pe) {}
+        frame.removeAttribute("data-active-src");
+        frame.src = "about:blank";
+      }
+      if (modal) {
+        modal.classList.add("hidden");
+      }
+    }
+
+    function isOrbieCartridgeOpen() {
+      var modal = document.getElementById("kdOrbieGameCartridgeModal");
+      return Boolean(modal && !modal.classList.contains("hidden"));
+    }
+
+    var closeBtn = document.getElementById("closeKdOrbieGameCartridgeBtn");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        closeOrbieCartridgeGame();
+      });
+    }
+
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && isOrbieCartridgeOpen()) {
+        closeOrbieCartridgeGame();
+      }
+    });
+
+    window.KidsDeskOrbieGames = {
+      openMunch: function () { openOrbieCartridgeGame("orbiemunch"); },
+      openCrossword: function () { openOrbieCartridgeGame("crossword"); },
+      close: closeOrbieCartridgeGame,
+      isOpen: isOrbieCartridgeOpen
+    };
+
+    if (window.kidsDesk && window.kidsDesk.studios) {
+      window.kidsDesk.studios.orbiemunch = function () { openOrbieCartridgeGame("orbiemunch"); };
+      window.kidsDesk.studios.crossword = function () { openOrbieCartridgeGame("crossword"); };
+    }
+  })();
+  </script>
+
   <div id="meetJoshCreatorModal" class="kd-meet-josh-modal hidden" role="dialog" aria-modal="true" aria-label="Meet Josh (The Creator)">
     <iframe id="meetJoshCreatorFrame" class="kd-meet-josh-frame" title="Meet Josh — Creator of kidsDesk"></iframe>
   </div>
@@ -131284,20 +131766,32 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     background: linear-gradient(90deg, transparent, rgba(255, 246, 224, 0.55), transparent) !important;
   }
 
-  /* 100% Uncut Spine Titles on All Zoomed Shelves (Overrides 2-class !important ellipsis rule) */
+  /* True Book-Spine Thickness (48-55px matching red-line markup) + Dead-Centered Uncut Vertical Titles */
+  #bookshelfModal .wy-mahogany-track {
+    gap: 6px !important;
+    padding: 8px 10px 0 !important;
+  }
   #bookshelfModal .wy-fulltitle-spine,
   body.is-native-portrait #bookshelfModal .wy-fulltitle-spine {
-    width: clamp(82px, calc(var(--lh, 100dvh) * 0.175), 102px) !important;
-    min-width: 82px !important;
-    max-width: 126px !important;
-    padding: 5px 4px 5px 4px !important;
+    width: clamp(48px, 13.2vw, 54px) !important;
+    min-width: 48px !important;
+    max-width: 60px !important;
+    padding: 5px 2px 5px 2px !important;
     gap: 2px !important;
+    align-items: center !important;
   }
   #bookshelfModal .wy-fulltitle-spine.has-remove-chip {
-    padding-top: 17px !important;
+    padding-top: 16px !important;
+  }
+  #bookshelfModal .wy-fulltitle-spine .wy-spine-remove-chip {
+    top: 2px !important;
+    right: 2px !important;
+    width: 15px !important;
+    height: 15px !important;
+    font-size: 9px !important;
   }
   #bookshelfModal .wy-fulltitle-spine .wy-ft-icon {
-    font-size: 12.5px !important;
+    font-size: 11.5px !important;
     line-height: 1 !important;
   }
   #bookshelfModal .wy-fulltitle-spine .wy-ft-spine-text-col {
@@ -131312,6 +131806,10 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   }
   #bookshelfModal .wy-fulltitle-spine .wy-ft-title {
     display: block !important;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 auto !important;
     -webkit-line-clamp: unset !important;
     -webkit-box-orient: unset !important;
     text-overflow: clip !important;
@@ -131324,8 +131822,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     overflow-wrap: normal !important;
     word-wrap: normal !important;
     hyphens: none !important;
-    font-size: 12.2px !important;
-    line-height: 1.10 !important;
+    font-size: 11.2px !important;
+    line-height: 1.07 !important;
     letter-spacing: 0 !important;
     max-height: 100% !important;
     max-width: 100% !important;
@@ -131333,9 +131831,13 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     text-align: center !important;
   }
   #bookshelfModal .wy-fulltitle-spine .wy-ft-author {
-    font-size: 9px !important;
-    line-height: 1.04 !important;
-    max-height: 22px !important;
+    font-size: 7.6px !important;
+    line-height: 1.03 !important;
+    max-height: 24px !important;
+    width: 100% !important;
+    text-align: center !important;
+    white-space: normal !important;
+    overflow-wrap: break-word !important;
     overflow: hidden !important;
   }
 
