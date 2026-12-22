@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "104";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v113-stable";
+        var TARGET_VER = "115";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v115-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k.indexOf("v104") === -1) {
+                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v115") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -64,7 +64,7 @@
               navigator.serviceWorker.getRegistrations().then(function (regs) {
                 regs.forEach(function (r) {
                   var sUrl = (r && r.active && r.active.scriptURL) || "";
-                  if (sUrl.indexOf("v=104") === -1) {
+                  if (sUrl.indexOf("v=" + TARGET_VER) === -1) {
                     try { r.update(); } catch (_ru) {}
                   }
                 });
@@ -25964,7 +25964,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = "kidsdesk-pwa-v108-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v115-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -26014,8 +26014,14 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <button id="closeHamburgerBtn" class="close-card-btn" type="button" aria-label="Close Menu">&times;</button>
         </div>
 
-        <div class="drawer-section-label">Places on Desk</div>
-        <div class="drawer-nav-grid">
+        <button id="kdDrawerPlacesToggleBtn" class="kd-places-accordion-btn" type="button" aria-expanded="false" aria-controls="kdDrawerPlacesGrid">
+          <span class="kd-places-acc-left">
+            <span class="kd-places-acc-title">&#129517; Places on Desk</span>
+            <span class="kd-places-acc-icons" aria-hidden="true">&#127912; &#128214; &#128218; &#128397; &#127918; &#128203;</span>
+          </span>
+          <span id="kdDrawerPlacesToggleCue" class="kd-places-acc-cue">Open &#9662;</span>
+        </button>
+        <div id="kdDrawerPlacesGrid" class="drawer-nav-grid is-collapsed">
           <button class="drawer-jump-btn" data-jump="herocreator" type="button">
             <span class="jump-ico">&#127912;</span>
             <span>
@@ -34267,10 +34273,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
+  const kdDrawerPlacesToggleBtn = document.getElementById("kdDrawerPlacesToggleBtn");
+  const kdDrawerPlacesGrid = document.getElementById("kdDrawerPlacesGrid");
+  const kdDrawerPlacesToggleCue = document.getElementById("kdDrawerPlacesToggleCue");
+
+  function setDrawerPlacesExpanded(expanded) {
+    const isExp = Boolean(expanded);
+    if (kdDrawerPlacesGrid) kdDrawerPlacesGrid.classList.toggle("is-collapsed", !isExp);
+    if (kdDrawerPlacesToggleBtn) kdDrawerPlacesToggleBtn.setAttribute("aria-expanded", isExp ? "true" : "false");
+    if (kdDrawerPlacesToggleCue) kdDrawerPlacesToggleCue.innerHTML = isExp ? "Hide &#9652;" : "Open &#9662;";
+  }
+
+  if (kdDrawerPlacesToggleBtn) {
+    kdDrawerPlacesToggleBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const currentlyOpen = kdDrawerPlacesToggleBtn.getAttribute("aria-expanded") === "true";
+      setDrawerPlacesExpanded(!currentlyOpen);
+    });
+  }
+
   function openHamburgerMenu() {
     state.glass.grabbed = false;
+    setDrawerPlacesExpanded(false);
     syncHamburgerMenuUI();
-  setTimeout(syncCompanionNameUI, 60);
+    setTimeout(syncCompanionNameUI, 60);
     hamburgerBackdrop.classList.remove("hidden");
     hamburgerBtn.setAttribute("aria-expanded", "true");
   }
@@ -34278,6 +34305,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function closeHamburgerMenu() {
     hamburgerBackdrop.classList.add("hidden");
     hamburgerBtn.setAttribute("aria-expanded", "false");
+    setDrawerPlacesExpanded(false);
   }
 
   hamburgerBtn.addEventListener("click", function () {
@@ -35287,7 +35315,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=108", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=115", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -36163,9 +36191,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   // Lazy-load 50 Homeschool Lesson Packs Engine (`pack-runner.js`) ONLY when opened (0 KB startup cost!)
   let packsLoadPromise = null;
   function openLessonPacks(targetHint) {
-    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
-      window.KidsDeskNavOrigin.pushBeforeOpen("kdPacksStudioModal");
-    }
     const hb = document.getElementById("hamburgerBackdrop");
     if (hb) hb.classList.add("hidden");
 
@@ -37520,7 +37545,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '</label>' +
           '<div id="kdAuthStatusMsg" class="kd-auth-status" aria-live="polite"></div>' +
           '<div class="kd-auth-actions">' +
-            '<button type="button" id="kdAuthCancelBtn" class="secondary-wood-btn">Cancel</button>' +
+            '<button type="button" id="kdAuthCancelBtn" class="secondary-wood-btn">&#8592; Back</button>' +
             '<button type="submit" id="kdAuthSubmitBtn" class="primary-forest-btn">Sign In &amp; Sync Credits</button>' +
           '</div>' +
         '</form>' +
@@ -37602,6 +37627,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function openSignInModal(initialMode) {
     ensureAuthModal();
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+      window.KidsDeskNavOrigin.pushBeforeOpen("kdWithYouAuthModal");
+    }
     setAuthTabMode(initialMode === "signup" ? "signup" : "signin");
     authModalEl.classList.remove("hidden");
     setTimeout(function () {
@@ -37612,6 +37640,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function closeSignInModal() {
     if (authModalEl) authModalEl.classList.add("hidden");
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+      window.KidsDeskNavOrigin.restoreAfterClose("kdWithYouAuthModal");
+    }
   }
 
   function renderParentSettingsAccountCard() {
@@ -38718,7 +38749,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v77-packdesk");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v115-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -38857,7 +38888,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v77-packdesk");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v115-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -67687,10 +67718,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (typeof onVerified === "function") onVerified({ approvedBy: "creator_bypass" });
       return;
     }
-    // Honor active unlocked Parent Controls session or an active Parent Controls sub-tool session (eliminates double-PIN prompts!)
+    // Honor active unlocked Parent Controls session or an active visible Parent Controls sub-tool (auto-clears if closed!)
+    var AUTHORIZED_SUBTOOL_IDS = [
+      "kdCustomVoiceModal",
+      "kdParentBookUploaderModal",
+      "kdPacksStudioModal",
+      "rewardClipboardModal",
+      "packMyDeskModal",
+      "kdWithYouAuthModal",
+      "kdShareDeskLinkModal",
+      "kdAdminVaultSeederModal",
+      "freeDrawModal"
+    ];
+    var subtoolVisibleNow = Boolean(
+      window.__kdParentSubtoolAuthorized &&
+      (window.__kdParentSubtoolTransitioning || AUTHORIZED_SUBTOOL_IDS.some(function (mid) {
+        var el = document.getElementById(mid);
+        return Boolean(el && !el.classList.contains("hidden"));
+      }))
+    );
+    if (window.__kdParentSubtoolAuthorized && !subtoolVisibleNow) {
+      window.__kdParentSubtoolAuthorized = false;
+    }
     var pmUnlockedNow = Boolean(
       (document.getElementById("parentModal") && !document.getElementById("parentModal").classList.contains("hidden")) ||
-      window.__kdParentSubtoolAuthorized
+      subtoolVisibleNow
     );
     if (!o.forcePrompt && (pmUnlockedNow || hasRecentParentPinSession())) {
       lastParentPinVerifiedAt = Date.now();
@@ -123862,7 +123914,7 @@ window.ORBIE_MATH_BGS = {
           '<div class="kd-quest-victory-btns">' +
             '<button type="button" id="kdQuestAgainBtn" class="primary-forest-btn">&#9654; Next Quest (' + goal + ' Qs)</button>' +
             '<button type="button" id="kdQuestSwitchBtn" class="studio-action-pill gold">' + (isFreeLesson ? "&#127898; Change Level / Mode" : "&#128218; Pick Another Pack") + '</button>' +
-            '<button type="button" id="kdQuestDeskBtn" class="studio-action-pill">&#127968; Back to Desk</button>' +
+            '<button type="button" id="kdQuestDeskBtn" class="studio-action-pill">' + ((window.KidsDeskNavOrigin && window.KidsDeskNavOrigin.peekOrigin && window.KidsDeskNavOrigin.peekOrigin("kdPacksStudioModal") && window.KidsDeskNavOrigin.peekOrigin("kdPacksStudioModal").modalId === "parentModal") ? "&#8592; Back to Settings" : "&#127968; Back to Desk") + '</button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -131511,7 +131563,7 @@ window.NintendoGames = {
         var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
                          window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
         if (isLiveHttp) {
-          frame.src = "meet-josh.html?embed=1&v=113";
+          frame.src = "meet-josh.html?embed=1&v=115";
           frame.setAttribute("data-loaded", "1");
         } else {
           var htmlDoc = await ensureMeetJoshDecodedHtml();
@@ -131519,7 +131571,7 @@ window.NintendoGames = {
             frame.srcdoc = htmlDoc;
             frame.setAttribute("data-loaded", "1");
           } else {
-            frame.src = "meet-josh.html?embed=1&v=113";
+            frame.src = "meet-josh.html?embed=1&v=115";
             frame.setAttribute("data-loaded", "1");
           }
         }
@@ -132841,6 +132893,118 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     padding: 2px 8px !important;
     min-height: 36px !important;
   }
+
+  /* === kidsDesk v115: Collapsible & Condensed 'Places on Desk' Accordion in Quick Jump === */
+  body.is-native-portrait #hamburgerBackdrop {
+    padding-top: max(12px, var(--kd-ios-top-safe, env(safe-area-inset-top, 0px))) !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+    align-items: center !important;
+  }
+  body.is-native-portrait #appLandscapeRoot #hamburgerDrawer.parchment-drawer {
+    max-height: calc(var(--lh, 100dvh) - max(24px, calc(var(--kd-ios-top-safe, env(safe-area-inset-top, 0px)) + 16px))) !important;
+  }
+  #hamburgerDrawer .kd-places-accordion-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 13px;
+    margin: 0;
+    border-radius: 13px;
+    border: 2px solid #9c6b36;
+    background: linear-gradient(180deg, #fffaf0 0%, #efe0c2 100%);
+    color: #2c1a09;
+    cursor: pointer;
+    box-shadow: 0 2px 7px rgba(45, 25, 6, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    text-align: left;
+    font-family: inherit;
+  }
+  #hamburgerDrawer .kd-places-accordion-btn[aria-expanded="true"] {
+    background: linear-gradient(180deg, #f7e6c4 0%, #e7cfa1 100%);
+    border-color: #1f5c39;
+  }
+  #hamburgerDrawer .kd-places-acc-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  #hamburgerDrawer .kd-places-acc-title {
+    font-size: 13.5px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: #193f2b;
+    white-space: nowrap;
+  }
+  #hamburgerDrawer .kd-places-acc-icons {
+    font-size: 12.5px;
+    opacity: 0.88;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #hamburgerDrawer .kd-places-accordion-btn[aria-expanded="true"] .kd-places-acc-icons {
+    display: none;
+  }
+  #hamburgerDrawer .kd-places-acc-cue {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 900;
+    color: #193f2b;
+    background: rgba(25, 63, 43, 0.10);
+    border: 1px solid rgba(25, 63, 43, 0.25);
+    padding: 3px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  #hamburgerDrawer #kdDrawerPlacesGrid.is-collapsed {
+    display: none !important;
+  }
+  /* Condensed 2-column (portrait) / 4-column (landscape) Places grid with zero text overflow */
+  #hamburgerDrawer #kdDrawerPlacesGrid:not(.is-collapsed) {
+    gap: 6px !important;
+    margin-top: 2px !important;
+    margin-bottom: 2px !important;
+  }
+  #hamburgerDrawer .drawer-jump-btn {
+    padding: 6px 8px !important;
+    min-height: 38px !important;
+    gap: 6px !important;
+    border-radius: 11px !important;
+    overflow: hidden !important;
+  }
+  body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .drawer-jump-btn {
+    min-height: 38px !important;
+    padding: 6px 8px !important;
+  }
+  #hamburgerDrawer .drawer-jump-btn > span:last-child {
+    min-width: 0 !important;
+    flex: 1 1 0% !important;
+    overflow: hidden !important;
+  }
+  #hamburgerDrawer .drawer-jump-btn .jump-ico {
+    font-size: 16px !important;
+    flex: 0 0 auto !important;
+  }
+  #hamburgerDrawer .drawer-jump-btn strong,
+  body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .drawer-jump-btn strong {
+    font-size: 12px !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  #hamburgerDrawer .drawer-jump-btn small,
+  body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .drawer-jump-btn small {
+    font-size: 9.8px !important;
+    line-height: 1.12 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
 </style>
   <script id="kdParentControlsV111Hub">
   (function () {
@@ -133605,6 +133769,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     };
     var DETECTABLE_OPEN_MODALS = [
       "parentModal",
+      "kdCustomVoiceModal",
       "kdParentBookUploaderModal",
       "kdPacksStudioModal",
       "rewardClipboardModal",
@@ -133626,6 +133791,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       if (targetModalId === "kdPacksStudioModal") {
         var pb = document.getElementById("kdPacksBackBtn");
         if (pb) pb.innerHTML = "&#8592; " + (lbl || "Desk");
+        var qdb = document.getElementById("kdQuestDeskBtn");
+        if (qdb) qdb.innerHTML = (lbl ? ("&#8592; Back to " + lbl) : "&#127968; Back to Desk");
       } else if (targetModalId === "orbFaceModal") {
         var ob = document.querySelector("#orbFaceModal [data-close-orb]");
         if (ob) ob.innerHTML = "&#8592;<span class=\"kd-port-hide-xs\"> " + (lbl || "Back") + "</span>";
@@ -133661,20 +133828,36 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
               foundOrigin = {
                 modalId: "parentModal",
                 parentTab: activeParentTab || "now",
-                scrollTop: savedParentScrollTop
+                scrollTop: savedParentScrollTop,
+                wasParentSubtoolAuth: true,
+                pushedAt: Date.now()
               };
               window.__kdParentSubtoolTransitioning = true;
               window.__kdParentSubtoolAuthorized = true;
               cel.classList.add("hidden");
-              setTimeout(function () { window.__kdParentSubtoolTransitioning = false; }, 60);
+              setTimeout(function () { window.__kdParentSubtoolTransitioning = false; }, 120);
             } else {
-              foundOrigin = { modalId: cid };
-              // Hide underlying modal cleanly if needed so top-level Back doesn't overlap two cards
-              if (cid === "nameTagModal" || cid === "parentModal") {
+              foundOrigin = {
+                modalId: cid,
+                wasParentSubtoolAuth: Boolean(window.__kdParentSubtoolAuthorized),
+                pushedAt: Date.now()
+              };
+              // Hide underlying modal cleanly if needed so top-level Back doesn't stack overlapping modals
+              if (cid === "nameTagModal" || cid === "parentModal" || (cid === "kdCustomVoiceModal" && targetModalId === "kdWithYouAuthModal")) {
                 cel.classList.add("hidden");
               }
             }
             break;
+          }
+        }
+        // Never overwrite an already-captured origin with null during a double-open or async transition!
+        if (!foundOrigin) {
+          var existing = _navOriginsByModal[targetModalId];
+          var targetEl = document.getElementById(targetModalId);
+          var targetOpenNow = Boolean(targetEl && !targetEl.classList.contains("hidden"));
+          if (existing && (window.__kdParentSubtoolTransitioning || targetOpenNow || (Date.now() - Number(existing.pushedAt || 0) < 2500))) {
+            syncTargetBackButtonLabel(targetModalId, existing);
+            return existing;
           }
         }
         _navOriginsByModal[targetModalId] = foundOrigin;
@@ -133682,16 +133865,36 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         return foundOrigin;
       },
       chainOriginTo: function (fromModalId, toModalId) {
-        _navOriginsByModal[toModalId] = { modalId: fromModalId };
+        _navOriginsByModal[toModalId] = {
+          modalId: fromModalId,
+          wasParentSubtoolAuth: Boolean(window.__kdParentSubtoolAuthorized),
+          pushedAt: Date.now()
+        };
       },
       peekOrigin: function (targetModalId) {
         return _navOriginsByModal[targetModalId] || null;
       },
       restoreAfterClose: function (closedModalId) {
+        var wasSubtoolAuth = Boolean(window.__kdParentSubtoolAuthorized);
         var rec = _navOriginsByModal[closedModalId];
         delete _navOriginsByModal[closedModalId];
         syncTargetBackButtonLabel(closedModalId, null);
-        if (!rec || !rec.modalId) return false;
+
+        // Always reset __kdParentSubtoolAuthorized unconditionally unless returning directly into a still-authorized parent sub-tool!
+        var returningToAuthorizedSubtool = Boolean(
+          rec &&
+          rec.wasParentSubtoolAuth &&
+          (rec.modalId === "kdCustomVoiceModal" || rec.modalId === "kdParentBookUploaderModal")
+        );
+        window.__kdParentSubtoolAuthorized = returningToAuthorizedSubtool;
+
+        if (!rec || !rec.modalId) {
+          if (wasSubtoolAuth) {
+            var d0 = getDesk();
+            if (d0 && typeof d0.lockParentPinSession === "function") d0.lockParentPinSession();
+          }
+          return false;
+        }
         if (rec.modalId === "parentModal") {
           window.__kdParentSubtoolAuthorized = false;
           window.__kdNextParentTabRequest = rec.parentTab || activeParentTab || "now";
@@ -133713,31 +133916,27 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         var prevEl = document.getElementById(rec.modalId);
         if (prevEl) {
           prevEl.classList.remove("hidden");
+          if (wasSubtoolAuth && !returningToAuthorizedSubtool) {
+            var d1 = getDesk();
+            if (d1 && typeof d1.lockParentPinSession === "function") d1.lockParentPinSession();
+          }
           return true;
+        }
+        if (wasSubtoolAuth) {
+          var d2 = getDesk();
+          if (d2 && typeof d2.lockParentPinSession === "function") d2.lockParentPinSession();
         }
         return false;
       }
     };
 
-    // Also hook #kdWithYouAuthModal (Sign In / Create Account) and #closeBookshelfBtn so closing them restores their origin (e.g. Parent Controls -> Account or Book Uploader)!
+    // Track origin when opening Meet Josh from Quick Menu (while another room may be open)
     document.addEventListener("click", function (ev) {
-      var t = ev.target && ev.target.closest ? ev.target.closest("#kdOpenSigninBtn, #kdOpenSignupBtn, #cvAddCreditsQuickBtn, #menuMeetJoshBtn") : null;
-      if (!t) return;
-      if (t.id === "menuMeetJoshBtn") {
+      var t = ev.target && ev.target.closest ? ev.target.closest("#menuMeetJoshBtn") : null;
+      if (t) {
         window.KidsDeskNavOrigin.pushBeforeOpen("meetJoshCreatorModal");
-      } else {
-        window.KidsDeskNavOrigin.pushBeforeOpen("kdWithYouAuthModal");
       }
     }, true);
-
-    document.addEventListener("click", function (ev) {
-      var cAuth = ev.target && ev.target.closest ? ev.target.closest("#kdAuthCloseBtn, #kdAuthCancelBtn") : null;
-      if (cAuth) {
-        setTimeout(function () {
-          window.KidsDeskNavOrigin.restoreAfterClose("kdWithYouAuthModal");
-        }, 20);
-      }
-    });
 
     // When Bookshelf closes completely to Desk (e.g. after previewing an uploaded book from Book Uploader), restore Book Uploader if it launched Bookshelf!
     var bsElWatch = document.getElementById("bookshelfModal");
