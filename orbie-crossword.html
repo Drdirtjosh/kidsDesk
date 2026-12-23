@@ -4381,7 +4381,10 @@
       }
     });
 
-    window.onload = () => {
+    let crosswordBootedOnce = false;
+    function bootCrosswordImmediately() {
+      if (crosswordBootedOnce) return;
+      crosswordBootedOnce = true;
       state.gradeLocked = readHostGradeLockFlag();
       // Always default to the child's Name Tag grade first when opened from kidsDesk!
       const hostThemeId = readHostNameTagThemeId();
@@ -4409,7 +4412,11 @@
       syncIphoneDynamicIslandInset();
       renderGradePickerModalOptions();
       generateBoard(false);
-    };
+    }
+    bootCrosswordImmediately();
+    window.addEventListener('load', () => {
+      syncIphoneDynamicIslandInset();
+    });
   </script>
 </body>
 </html>
