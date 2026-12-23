@@ -2155,8 +2155,20 @@ function parseLooseJsonObject(rawTxt) {
   const candidates = [cleaned];
   const firstBrace = cleaned.indexOf("{");
   const lastBrace = cleaned.lastIndexOf("}");
-  if (firstBrace !== -1 && lastBrace > firstBrace) {
-    candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+  const firstBracket = cleaned.indexOf("[");
+  const lastBracket = cleaned.lastIndexOf("]");
+  if (firstBracket !== -1 && lastBracket > firstBracket && (firstBrace === -1 || firstBracket < firstBrace)) {
+    candidates.push(cleaned.slice(firstBracket, lastBracket + 1));
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+  } else {
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      candidates.push(cleaned.slice(firstBrace, lastBrace + 1));
+    }
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      candidates.push(cleaned.slice(firstBracket, lastBracket + 1));
+    }
   }
   for (const cand of candidates) {
     try {
@@ -2321,7 +2333,7 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
           ? {
               systemInstruction: { role: "system", parts: [{ text: systemInstruction }] },
               contents: [{ role: "user", parts: userParts }],
-              generationConfig: { temperature, maxOutputTokens: genCfg.maxOutputTokens, responseMimeType: "application/json" }
+              generationConfig: genCfg
             }
           : {
               systemInstruction: { parts: [{ text: systemInstruction }] },
@@ -8022,7 +8034,7 @@ function buildCrawlerOpenGraphHtmlResponse(url) {
   const canonicalOrigin = (url.hostname && (url.hostname.includes("cryptobotman") || url.hostname.endsWith(".workers.dev")))
     ? "https://kidsdesk.alongwithyou.app"
     : url.origin;
-  const imgUrl = `${canonicalOrigin}/api/og-nametag.png?name=${encodeURIComponent(cleanName || "kidsDesk")}&v=129`;
+  const imgUrl = `${canonicalOrigin}/api/og-nametag.png?name=${encodeURIComponent(cleanName || "kidsDesk")}&v=130`;
   const isPathStyle = /^\/(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(url.pathname || "");
   const pageUrl = cleanName
     ? (isPathStyle ? `${canonicalOrigin}${url.pathname}${url.search || ""}` : `${canonicalOrigin}/?name=${encodeURIComponent(cleanName)}`)
@@ -8790,168 +8802,179 @@ async function handleAuthRoutes(request, env, pathname) {
 }
 
 // Build 61 Preserved AI Endpoints: Comprehension (/api/book-quiz, /api/book-eval, /api/book-qa) & Homeschool Packs (/api/pack-eval, /api/custom-deck, /api/spelling-custom-word)
+const QUIZ_STOPWORDS = new Set([
+  "the","and","for","that","with","this","from","they","were","have","had","has","was","are","but",
+  "not","you","all","can","her","his","him","she","one","our","out","who","what","when","where","why",
+  "how","into","onto","over","under","very","just","like","then","than","them","some","said","says",
+  "will","would","could","should","about","after","before","there","their","been","being","each","more",
+  "most","other","such","only","same","also","back","down","even","made","make","many","much","must",
+  "well","went","came","come","here","upon","once","time","little","every","while","through","around",
+  "because","page","story","book"
+]);
+
+function extractPageContentWordsForQuiz(pageStr, choiceStr, explainStr = "") {
+  const pWords = String(pageStr || "")
+    .replace(/[^A-Za-z0-9'\s-]/g, " ")
+    .split(/\s+/)
+    .map((w) => w.replace(/^'+|'+$/g, "").trim())
+    .filter((w) => w.length >= 4 && !QUIZ_STOPWORDS.has(w.toLowerCase()));
+  const toWordSet = (s) => new Set(
+    String(s || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9'\s-]/g, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !QUIZ_STOPWORDS.has(w))
+  );
+  const choiceSet = toWordSet(choiceStr);
+  const explainSet = toWordSet(explainStr);
+  const matchesSet = (low, setObj) => {
+    if (setObj.has(low)) return true;
+    if (low.length >= 5) {
+      for (const aw of setObj) {
+        if (aw.length >= 5 && aw.slice(0, 4) === low.slice(0, 4)) return true;
+      }
+    }
+    return false;
+  };
+  const choiceHits = [];
+  const explainHits = [];
+  const other = [];
+  const seen = new Set();
+  for (const w of pWords) {
+    const low = w.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    if (matchesSet(low, choiceSet)) choiceHits.push(w);
+    else if (matchesSet(low, explainSet)) explainHits.push(w);
+    else other.push(w);
+  }
+  return choiceHits.concat(explainHits, other).slice(0, 5);
+}
+
 async function handleBookQuiz(request, env) {
   const body = await request.json().catch(() => ({}));
-  const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 65, "daily");
+  const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 140, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
 
   const rawTitle = String(body.title || "Storybook").replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim().slice(0, 100) || "Storybook";
   const text = String(body.text || "").slice(0, 12000);
+  if (text.length < 40) return jsonResponse({ ok: false, error: "Story text too short" }, 400);
+
   const pageCount = Math.max(1, Math.min(60, Number(body.pageCount || 6) || 6));
   const childAge = Math.max(3, Math.min(16, Number(body.childAge || 8) || 8));
   const childGrade = String(body.childGrade !== undefined ? body.childGrade : "").trim().slice(0, 12);
+  const whyLesson = String(body.whyLesson || "").trim().slice(0, 220);
   const readNumber = Math.max(1, Math.min(20, Number(body.readNumber || 1) || 1));
   const prevQs = Array.isArray(body.previousQuestions)
     ? body.previousQuestions.map((s) => String(s || "").trim().slice(0, 160)).filter(Boolean).slice(0, 20)
     : [];
 
-  let targetCount = 4;
-  if (pageCount >= 7 && childAge >= 7) {
-    targetCount = 5;
+  const targetCount = pageCount >= 10 ? 5 : (pageCount <= 1 ? 2 : 4);
+  const minValidCount = pageCount <= 1 ? 2 : (pageCount === 2 ? 3 : 4);
+
+  // Build lookup of [Page N] -> page prose for deterministic highlightWords & spoken accept keywords
+  const pageTextByIdx = {};
+  const pageBlocks = text.split(/(?=\[Page\s+\d+\])/i);
+  for (const blk of pageBlocks) {
+    const m = blk.match(/^\[Page\s+(\d+)\]\s*([\s\S]*)$/i);
+    if (m) {
+      const idx0 = Math.max(0, parseInt(m[1], 10) - 1);
+      pageTextByIdx[idx0] = String(m[2] || "").trim();
+    }
   }
-  if (pageCount >= 14 && childAge >= 9) {
-    targetCount = 6;
-  }
-  const mcChoiceCount = childAge <= 5 ? 3 : 4;
-  const tfTarget = 1;
 
   const depthDirective = readNumber >= 2
-    ? `RE-READ DEEPENER (Read #${readNumber}): The child has ALREADY read this book before. Do NOT repeat or paraphrase ANY question in PREVIOUS_QUESTIONS. Go noticeably DEEPER than a first read: focus on character motives ("why"), subtle clues across pages, cause-and-effect consequences, what a key word or phrase meant in context, and how the lesson connects to real life—while keeping language clear for a ${childAge}-year-old.`
-    : `FIRST READ: Build a smooth story arc from opening events -> middle turning point -> character feelings/motives -> how it resolved -> big takeaway, calibrated naturally for a ${childAge}-year-old${childGrade ? " (grade " + childGrade + ")" : ""}.`;
+    ? `RE-READ SESSION (Read #${readNumber}): The child has ALREADY read this story before. Do NOT repeat or paraphrase ANY question in PREVIOUS_QUESTIONS. Write ${targetCount} fresh, deeper comprehension questions exploring character motives (why someone acted), cause-and-effect clues across pages, and what a key turning point or lesson meant.`
+    : `FIRST-READ SESSION: Write ${targetCount} crisp, teacher-grade reading comprehension questions ordered chronologically from the beginning -> middle -> turning point -> ending of the story, calibrated for a ${childAge}-year-old${childGrade ? " (grade " + childGrade + ")" : ""}.`;
 
   const sys = [
-    `You are a warm, perceptive human reading partner crafting ${targetCount} reading comprehension questions strictly from the provided [Page N] story text.`,
-    "NEVER mention question numbers, totals, or 'Question 1' anywhere. NEVER repeat the book title inside every question.",
+    `You are an expert elementary reading teacher creating a ${targetCount}-question "Let's Talk Story" multiple-choice reading comprehension worksheet strictly from the provided [Page N] story text.`,
     depthDirective,
-    `Create EXACTLY ${targetCount} questions ordered sequentially through the story, mixing Multiple Choice (kind='mc') and True/False (kind='tf', include about ${tfTarget} True/False questions spread naturally across the set).`,
-    "CRITICAL QUALITY & ANTI-FILLER RULES FOR MULTIPLE CHOICE (kind='mc'):",
-    `- Every question MUST match what ACTUALLY happened on that exact [Page N] (NEVER ask 'What problem or mystery popped up?' on a page where characters are simply traveling or jumping; NEVER force a moral/lesson question onto a fun adventure story that has no moral).`,
-    `- Test genuine reading comprehension: WHY a character did something, HOW they crossed an obstacle or solved a clue, WHAT key detail they discovered, and HOW one event caused the next.`,
-    `- Provide EXACTLY ${mcChoiceCount} choices (each concise, natural, 4-11 words, matching each other in tone and length).`,
-    `- PARAPHRASE THE CORRECT CHOICE in fresh, clear everyday words — NEVER copy-paste a raw sentence or rhyming line verbatim from the page!`,
-    `- EVERY WRONG CHOICE MUST BE A BELIEVABLE SAME-WORLD ALTERNATIVE (using objects, actions, or places that sound plausible in this story's setting) so a child must genuinely understand the story to pick the right one. NEVER use silly joke throwaways, gloomy adult arguments, or unrelated chores/pillow-fort filler!`,
-    `- Set correctIndex to the 0-based index (0..${mcChoiceCount - 1}) of the single genuinely correct choice.`,
-    "RULES FOR TRUE/FALSE (kind='tf'):",
-    "- Phrase 'q' as a clear, natural true-or-false statement or 'True or false: ...' question about what happened or why in the story.",
-    "- Set choices to EXACTLY ['True', 'False'] and correctIndex to 0 (if True) or 1 (if False). Mix both True and False correct answers naturally.",
-    "FOR EVERY QUESTION INCLUDE:",
-    "- kind: 'mc' or 'tf'",
-    "- q: 1 warm, clear, natural spoken question or True/False statement (under 22 words).",
-    "- choices: array of strings",
-    "- correctIndex: 0-based integer index into choices",
-    "- pageIndex: exact 0-based page integer matching the [Page N] tag where the answer clue lives ([Page 1] -> 0, [Page 2] -> 1).",
-    "- highlightWords: 3-5 exact content words appearing verbatim on that page.",
-    "- hint: 1 gentle Socratic clue pointing to what happened on that page without giving away the answer (under 20 words).",
-    "- explainOneSentence: 1 warm, plain-English sentence explaining what really happened on that page (under 22 words).",
-    "- echoComplete: 1 warm, natural spoken praise sentence confirming what happened in the story (under 22 words).",
-    "- accept: 5-8 key story words or short everyday phrases capturing the right idea if the child answers in their own words."
+    "STRICT QUALITY RULES:",
+    "1. Every question MUST be 4-option multiple choice (choices array of EXACTLY 4 strings: A, B, C, D). NEVER write True/False questions. NEVER put '1.' or 'A)' prefixes inside 'q' or 'choices'.",
+    "2. Ask concrete, story-specific Where, Why, How, or What questions about real settings, motives, problems, clues, or discoveries on that exact [Page N]. NEVER ask vague filler like 'Right at the beginning of the story, what happens first?'.",
+    "3. ZERO ANSWER LEAKING: NEVER include words or descriptive adjectives from the correct choice inside the question stem (e.g., NEVER ask 'What graceful white bird...' if a choice is 'A graceful white swan').",
+    "4. PARALLEL SAME-STORY CHOICES: All 4 choices MUST match in grammar and length (4 to 13 words each; e.g., four 'Because ...' clauses for a Why question, four place phrases for a Where question, four observation/action phrases for a What question).",
+    "5. BELIEVABLE SAME-WORLD DISTRACTORS: All 3 wrong choices MUST be plausible places, motives, objects, or details from THIS story's own world so a child who truly read the story recognizes the right answer, while guessing fails. NEVER use silly jokes or modern playground/chore filler.",
+    "6. Vary correctIndex naturally across 0, 1, 2, and 3. Map pageIndex to the exact 0-based page ([Page 1] -> 0, [Page 2] -> 1).",
+    'Return ONLY valid JSON matching this exact structure: {"questions":[{"pageIndex":0,"q":"...","choices":["...","...","...","..."],"correctIndex":1,"hint":"1 gentle clue pointing to that part of the page without spoiling the answer","explain":"1 short complete sentence stating what happened on that page"}]}'
   ].join("\n");
 
-  const quizSchema = {
-    type: "OBJECT",
-    properties: {
-      questions: {
-        type: "ARRAY",
-        items: {
-          type: "OBJECT",
-          properties: {
-            kind: { type: "STRING" },
-            q: { type: "STRING" },
-            choices: { type: "ARRAY", items: { type: "STRING" } },
-            correctIndex: { type: "INTEGER" },
-            pageIndex: { type: "INTEGER" },
-            highlightWords: { type: "ARRAY", items: { type: "STRING" } },
-            hint: { type: "STRING" },
-            explainOneSentence: { type: "STRING" },
-            echoComplete: { type: "STRING" },
-            accept: { type: "ARRAY", items: { type: "STRING" } }
-          },
-          required: ["kind", "q", "choices", "correctIndex", "pageIndex", "highlightWords", "hint", "explainOneSentence", "echoComplete", "accept"]
-        }
-      }
-    },
-    required: ["questions"]
-  };
-
-  const userPayload = `Title: ${rawTitle}\nChild Age: ${childAge}\nRead Number: ${readNumber}\n` +
+  const userPayload =
+    `Title: ${rawTitle}\n` +
+    (whyLesson ? `Story Moral / Lesson: ${whyLesson}\n` : "") +
+    `Total Pages: ${pageCount} | Reader Age: ${childAge}${childGrade ? " (Grade " + childGrade + ")" : ""} | Read #${readNumber}\n` +
     (prevQs.length ? `PREVIOUS_QUESTIONS (DO NOT REPEAT):\n- ${prevQs.join("\n- ")}\n` : "") +
-    `Story Pages:\n${text}`;
+    `Story Text:\n${text}`;
 
-  const j = await callGeminiJson(env, sys, [{ text: userPayload }], 0.35, quizSchema, { fast: true, timeoutMs: 9500 });
-  const rawList = (j && Array.isArray(j.questions)) ? j.questions : [];
-  if (rawList.length < 3) {
-    return jsonResponse({ ok: false }, 502);
+  function parseAndNormalizeQuizResult(jObj) {
+    const rawList = Array.isArray(jObj)
+      ? jObj
+      : (Array.isArray(jObj?.questions) ? jObj.questions : (Array.isArray(jObj?.quiz) ? jObj.quiz : (Array.isArray(jObj?.items) ? jObj.items : [])));
+    if (!rawList.length) return [];
+    const maxPageIdx = Math.max(0, pageCount - 1);
+    return rawList.slice(0, 8).map((item, idx) => {
+      if (!item || typeof item !== "object") return null;
+      const choices = Array.isArray(item.choices)
+        ? item.choices.map((c) => String(c || "").replace(/^\s*[A-Da-d][)\.:\-]\s*/, "").trim()).filter(Boolean).slice(0, 4)
+        : [];
+      if (choices.length < 4) return null;
+      if (/^true$/i.test(choices[0]) && /^false$/i.test(choices[1])) return null;
+      let cIdx = Number(item.correctIndex);
+      if (!Number.isFinite(cIdx) || cIdx < 0 || cIdx >= choices.length) cIdx = 0;
+      cIdx = Math.round(cIdx);
+      let pIdx = Number(item.pageIndex);
+      if (!Number.isFinite(pIdx)) pIdx = Math.min(maxPageIdx, idx);
+      pIdx = Math.max(0, Math.min(maxPageIdx, Math.round(pIdx)));
+      const qClean = String(item.q || item.question || "").replace(/^\s*(?:Question\s*)?\d+[)\.:\-]\s*/i, "").trim();
+      if (qClean.length < 8) return null;
+
+      const rightChoice = choices[cIdx];
+      const pgProse = pageTextByIdx[pIdx] || "";
+      const autoHighlights = Array.isArray(item.highlightWords) && item.highlightWords.length >= 2
+        ? item.highlightWords.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 5)
+        : extractPageContentWordsForQuiz(pgProse, rightChoice, String(item.explain || item.explainOneSentence || ""));
+      const explainClean = String(item.explain || item.explainOneSentence || rightChoice).trim().replace(/^That'?s right[!.,\s-]*/i, "");
+      const explainSent = /[.!?]$/.test(explainClean) ? explainClean : (explainClean + ".");
+      const hintClean = String(item.hint || "Look closely at the clues right on this page.").trim();
+      const acceptList = Array.isArray(item.accept) && item.accept.length
+        ? [rightChoice].concat(item.accept.map((a) => String(a || "").trim()).filter(Boolean)).slice(0, 8)
+        : [rightChoice].concat(autoHighlights).slice(0, 8);
+
+      return {
+        kind: "mc",
+        q: qClean,
+        choices,
+        correctIndex: cIdx,
+        pageIndex: pIdx,
+        highlightWords: autoHighlights,
+        hint: hintClean,
+        explainOneSentence: explainSent,
+        echoComplete: "That's right! " + explainSent,
+        accept: acceptList
+      };
+    }).filter(Boolean);
   }
 
-  const maxPageIdx = Math.max(0, pageCount - 1);
-  const cleanQuestions = rawList.slice(0, 12).map((item, idx) => {
-    const isTf = String(item.kind || "").toLowerCase() === "tf" ||
-      (Array.isArray(item.choices) && item.choices.length === 2 && /^true$/i.test(String(item.choices[0] || "").trim()));
-    let choices = isTf
-      ? ["True", "False"]
-      : (Array.isArray(item.choices) ? item.choices.map((c) => String(c || "").trim()).filter(Boolean).slice(0, mcChoiceCount) : []);
-    if (!isTf && choices.length < 2) {
-      choices = ["Yes, right away", "Not at first", "At the very end"].slice(0, mcChoiceCount);
+  // Primary call on gemini-2.5-flash (fast: false, no responseSchema choke — exact proven 2.1s Vertex signature!)
+  let j = await callGeminiJson(env, sys, [{ text: userPayload }], 0.35, null, { fast: false, maxTokens: 1650, timeoutMs: 8500 });
+  let cleanQuestions = parseAndNormalizeQuizResult(j);
+
+  // Automatic 1-time retry if first response was truncated or malformed
+  if (cleanQuestions.length < minValidCount) {
+    j = await callGeminiJson(env, sys, [{ text: userPayload }], 0.42, null, { fast: false, maxTokens: 1800, timeoutMs: 8500 });
+    const retryQuestions = parseAndNormalizeQuizResult(j);
+    if (retryQuestions.length > cleanQuestions.length) {
+      cleanQuestions = retryQuestions;
     }
-    let cIdx = Number(item.correctIndex || 0);
-    if (!Number.isFinite(cIdx) || cIdx < 0 || cIdx >= choices.length) cIdx = 0;
-    let pIdx = Number(item.pageIndex);
-    if (!Number.isFinite(pIdx)) pIdx = Math.min(maxPageIdx, Math.floor((idx / Math.max(1, rawList.length)) * pageCount));
-    pIdx = Math.max(0, Math.min(maxPageIdx, Math.round(pIdx)));
+  }
 
-    return {
-      kind: isTf ? "tf" : "mc",
-      q: String(item.q || "").replace(/\[(?:TEST|SAMPLE|DRAFT)\]\s*/gi, "").replace(/\bQuestion\s*\d+[:.)\s-]*/gi, "").trim(),
-      choices,
-      correctIndex: cIdx,
-      pageIndex: pIdx,
-      highlightWords: Array.isArray(item.highlightWords) ? item.highlightWords.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 6) : [],
-      hint: String(item.hint || "").trim().slice(0, 180),
-      explainOneSentence: String(item.explainOneSentence || "").trim().slice(0, 200),
-      echoComplete: String(item.echoComplete || "").trim().slice(0, 200),
-      accept: Array.isArray(item.accept) ? item.accept.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 10) : []
-    };
-  }).filter((q) => q.q.length >= 6);
+  if (cleanQuestions.length < Math.min(2, minValidCount)) {
+    return jsonResponse({ ok: false, diag: _lastGeminiTextDiag }, 502);
+  }
 
-  const quizCompat = {
-    sprout: cleanQuestions,
-    explorer: cleanQuestions,
-    scholar: cleanQuestions,
-    _liveAgeTuned: true,
-    _childAge: childAge,
-    _readNumber: readNumber
-  };
-  return jsonResponse({
-    ok: cleanQuestions.length >= 3,
-    readNumber,
-    childAge,
-    questions: cleanQuestions,
-    quiz: quizCompat
-  });
-}
-
-function sanitizeGradedFeedback(rawFeedback, kidAnswer, isCorrect, bookTitle) {
-  let fb = String(rawFeedback || "").replace(/[*#_`~]/g, "").replace(/\s+/g, " ").trim();
-  const ansNorm = String(kidAnswer || "").trim().toLowerCase();
-  // Never allow rubber-stamp echoing templates
-  if (/we see how\s+/i.test(fb) || /was an important part of what happened/i.test(fb)) {
-    fb = isCorrect
-      ? `Nice thinking! You connected what really happened in ${bookTitle || "the story"}!`
-      : `Hmm, let's think back to what really happened in ${bookTitle || "the story"}—want a hint, or tap Show Page to check?`;
-  }
-  if (!isCorrect && /^exactly right/i.test(fb)) {
-    fb = fb.replace(/^exactly right[!.,\s-]*/i, "Nice try! ");
-  }
-  if (!isCorrect) {
-    fb = fb.replace(/^(?:ooh[,\s]+|oh[,\s]+|aw[,\s]+)?(?:super\s+close|very\s+close|so\s+close|close\s+one|close|almost(?:\s+there)?|nearly)[!.,\s—–-]*/i, "Not quite—");
-  }
-  // Keep concise so left-side speech bubble never overflows
-  if (fb.length > 185) {
-    const cut = fb.slice(0, 182);
-    const lastPunct = Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?"));
-    fb = lastPunct > 70 ? cut.slice(0, lastPunct + 1) : (cut.trim() + "...");
-  }
-  return fb;
+  cleanQuestions.sort((a, b) => a.pageIndex - b.pageIndex);
+  return jsonResponse({ ok: true, liveAi: true, questions: cleanQuestions });
 }
 
 async function handleCheckComprehension(request, env) {
@@ -9571,7 +9594,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v129",
+        version: "v131",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -9765,7 +9788,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v129-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v131-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {

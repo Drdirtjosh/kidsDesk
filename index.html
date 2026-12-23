@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "129";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v129-stable";
+        var TARGET_VER = "131";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v131-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
             function cleanHeadSharedName(rawVal) {
@@ -154,7 +154,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v129") === -1) {
+                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v131") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -26183,7 +26183,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v129-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v131-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -35687,7 +35687,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=129", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=130", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -39127,7 +39127,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v129-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v131-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -39266,7 +39266,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v129-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v131-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -59783,10 +59783,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       window.indexedDB.deleteDatabase("kidsDesk_comprehension_v4");
       window.indexedDB.deleteDatabase("kidsDesk_comprehension_v5");
       window.indexedDB.deleteDatabase("kidsDesk_comprehension_v6");
+      window.indexedDB.deleteDatabase("kidsDesk_comprehension_v7");
+      window.indexedDB.deleteDatabase("kidsDesk_comprehension_v130");
     }
   } catch (_eDel) {}
-  var IDB_NAME = "kidsDesk_comprehension_v7";
-  var IDB_STORE = "book_quizzes_v7";
+  var IDB_NAME = "kidsDesk_comprehension_v131";
+  var IDB_STORE = "book_quizzes_v131";
   var idbConnPromise = null;
 
   var LETTER_SPOKEN = {
@@ -59907,1153 +59909,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   // 2. CURATED MEANING-FIRST STORY COMPREHENSION LIBRARY
   //    Focuses on WHY, HOW, character choices, cause & effect, and main lesson!
   // =========================================================================
-  var CURATED_STORY_QUIZZES = {
-    "bird-of-paradise": {
-      sprout: [
-        {
-          q: "When the traveling bird landed in Hawaiʻi, how did he act as he started eating worms?",
-          pageIndex: 1,
-          accept: ["greedy", "selfish", "forgot his manners", "rushing", "mine", "bulldozer"],
-          highlightWords: ["greedily", "manners", "bulldozer"],
-          echoComplete: "Yes! Right when he landed in The Bird of Paradise, the traveling bird forgot his manners and acted greedy.",
-          hint: "Look at page two—did he share nicely, or did he act greedy and say everything was his?"
-        },
-        {
-          q: "Which friendly local bird perched on a branch and warned the traveler to slow down and be mindful?",
-          pageIndex: 2,
-          choices: ["A friendly local owl", "A swimming sea turtle", "A noisy penguin"],
-          correctIndex: 0,
-          accept: ["owl", "pueo", "friendly local owl"],
-          highlightWords: ["owl", "branch", "mindful"],
-          echoComplete: "That's right! A friendly local owl perched on a branch and warned the traveler bird to slow down.",
-          hint: "Check page three—which wise night bird called out from a low tree branch?"
-        },
-        {
-          q: "Because the bird didn't listen and bit the blind snake, where did his beak sprout deep roots?",
-          pageIndex: 5,
-          accept: ["earth", "soil", "dirt", "ground", "land", "aina"],
-          highlightWords: ["roots", "earth", "leaves"],
-          echoComplete: "You got it! His beak sprouted deep roots into the soil and his feathers turned into green leaves!",
-          hint: "Look at page six—where do a plant's roots grow down deep?"
-        },
-        {
-          q: "What did the traveling bird transform into at the end of the story?",
-          pageIndex: 6,
-          choices: ["The first bird of paradise plant", "A tall coconut palm tree", "A shiny green lizard"],
-          correctIndex: 0,
-          accept: ["plant", "flower", "bird of paradise", "leaves", "rooted"],
-          highlightWords: ["first", "bird", "paradise", "plant"],
-          echoComplete: "Exactly! The traveler bird became the very first bird of paradise plant!",
-          hint: "Check page seven—what colorful living thing with green leaves did he become forever?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why did the friendly owl warn the traveling bird to slow down when picking snacks out of the soil?",
-          pageIndex: 2,
-          accept: ["blind snake", "snake", "mad", "protect", "aina", "respect", "mindful", "disturb"],
-          highlightWords: ["protect", "disturb", "blind", "snake", "mindful"],
-          echoComplete: "That's right—the owl wanted to protect the ʻāina and warned him not to disturb the blind snake by rushing!",
-          hint: "Look on page three—who lived in the soil that would get super mad if disturbed?"
-        },
-        {
-          q: "Why did the bird accidentally snap his beak onto the blind snake instead of a worm?",
-          pageIndex: 3,
-          accept: ["looked alike", "same", "greedy", "didn't listen", "rushing", "believed everything belonged"],
-          highlightWords: ["greedy", "listen", "alike", "snapped", "snake"],
-          echoComplete: "Yes! Because he didn't listen and rushed greedily, he mistook the blind snake for a worm since they looked alike!",
-          hint: "Check page four—he wasn't paying attention, and what did the blind snake look just like?"
-        },
-        {
-          q: "How did the blind snake stop the selfish bird from flying away?",
-          pageIndex: 4,
-          accept: ["locked his jaws", "held on", "wouldn't let go", "anchored", "bit back", "held firm"],
-          highlightWords: ["locked", "jaws", "anchoring", "ground"],
-          echoComplete: "Sharp catch! The blind snake locked his jaws tight and anchored the bird to the ground until roots sprouted!",
-          hint: "Look at page five—what did the snake do with his jaws when the bird tried to pull back?"
-        },
-        {
-          q: "What big lesson does The Bird of Paradise teach us when we visit somewhere new?",
-          pageIndex: 6,
-          accept: ["respect", "manners", "mindful", "malama", "care", "gentle", "listen", "not greedy"],
-          highlightWords: ["respect", "beautiful", "places", "visit"],
-          echoComplete: "Beautifully said! The Bird of Paradise teaches us to be mindful and respect the places and land we visit.",
-          hint: "Look at page seven—how should travelers treat the beautiful places they visit?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How did the traveling bird's attitude on page two clash with the Hawaiian value of Mālama ʻĀina?",
-          pageIndex: 1,
-          accept: ["greedy", "mine", "belonged to him", "took", "respect", "care", "protect", "sharing", "family"],
-          highlightWords: ["greedily", "paradise", "everything", "mine"],
-          echoComplete: "Insightful answer! While the bird acted like everything belonged to him, Mālama ʻĀina means caring for the land gently rather than taking greedily.",
-          hint: "Compare page two where he thought 'everything is mine' with caring for the land gently."
-        },
-        {
-          q: "Why didn't the bird notice the danger in the soil even after the owl gave him fair warning?",
-          pageIndex: 3,
-          accept: ["didn't listen", "greedy", "selfish", "rushing", "believed everything belonged", "careless", "ignored"],
-          highlightWords: ["greedy", "listen", "belonged", "accidentally"],
-          echoComplete: "Exactly right—his greed and refusal to listen kept him rushing blindly until he snapped onto the snake.",
-          hint: "Look at page four—what attitude stopped him from listening to local wisdom?"
-        },
-        {
-          q: "How does the bird's physical transformation into a rooted plant match the mistake he made?",
-          pageIndex: 5,
-          accept: ["stuck", "roots", "anchored", "couldn't leave", "reminder", "respect", "land", "earth", "soil", "dirt"],
-          highlightWords: ["sprout", "roots", "earth", "leaves", "stuck"],
-          echoComplete: "Great connection! The traveler who rushed to take from the soil became permanently rooted in it as a reminder of respect.",
-          hint: "Look at pages six and seven—he wanted to take everything and fly off, so what happened to him instead?"
-        },
-        {
-          q: "In your own words, what does Mālama ʻĀina mean on the final page of the book?",
-          pageIndex: 7,
-          accept: ["care", "protect", "open heart", "gentle", "respect", "earth", "soil", "dirt", "land", "give back", "mindful"],
-          highlightWords: ["open", "heart", "gentle", "feet", "earth"],
-          isOpenSummary: true,
-          echoComplete: "Wonderful explanation! Mālama ʻĀina means caring for and respecting the land with an open heart and gentle feet.",
-          hint: "Look at page eight—how does it describe walking through the world and treating the earth?"
-        }
-      ]
-    },
-
-    "nosy-rooster": {
-      sprout: [
-        {
-          q: "Before he got stuck in the tree, who walked with the rooster pecking and caring for the grass?",
-          pageIndex: 0,
-          choices: ["His flock of chickens.", "A pack of wild wolves.", "Swimming pond ducks."],
-          correctIndex: 0,
-          accept: ["chickens", "hens", "other roosters", "flock"],
-          highlightWords: ["chickens", "roosters", "grass"],
-          echoComplete: "Yes! The chickens walked together with the rooster pecking and caring for the grass.",
-          hint: "Look at page one—which farm birds followed the rooster through the grass?"
-        },
-        {
-          q: "Why did the extra-nosy rooster stay high up in the branches for days and days?",
-          pageIndex: 3,
-          accept: ["watching", "nosy", "jealous", "envied", "everyone else", "cars", "world", "minding business"],
-          highlightWords: ["branches", "minding", "business", "watched", "envied"],
-          echoComplete: "That's right! He stayed high in the branches watching and envying the outside world instead of caring for his home.",
-          hint: "Check page four—whose business was he minding up in the branches?"
-        },
-        {
-          q: "What happened to the rooster's body when he sat on the branch and refused to come down?",
-          pageIndex: 4,
-          accept: ["tree", "branches", "leaves", "moss", "sprout", "turned into a tree"],
-          highlightWords: ["moss", "leaves", "branches"],
-          echoComplete: "You got it! Moss covered his feet and his feathers and bones turned into leaves and tree branches!",
-          hint: "Look at page five—what grew over his feet and turned his feathers green?"
-        }
-      ],
-      explorer: [
-        {
-          q: "How was this rooster different from the other roosters who climbed trees from time to time?",
-          pageIndex: 1,
-          accept: ["didn't come down", "stayed up", "extra nosy", "envied", "forgot his chickens"],
-          highlightWords: ["climb", "back", "down", "tend", "extra", "nosy"],
-          echoComplete: "Exactly! The other roosters always climbed back down to care for their chickens and grass, while he stayed up!",
-          hint: "Look at page two—what did the other roosters always do after peering out?"
-        },
-        {
-          q: "What did the rooster lose while he spent days envying cars, bikes, and birds far away?",
-          pageIndex: 3,
-          accept: ["chickens", "wandered away", "grass grew wild", "home", "friends"],
-          highlightWords: ["chickens", "wandered", "away", "grass", "wild"],
-          echoComplete: "Sharp catch! While he envied the rest of the world, his chickens wandered away and his grass grew wild!",
-          hint: "Check page four—when he finally looked down at the trunk, who had wandered away?"
-        },
-        {
-          q: "What big lesson did the nosy rooster learn after watching the world go by from his tree?",
-          pageIndex: 5,
-          isOpenSummary: true,
-          accept: ["enough", "grateful", "thankful", "simple life", "chickens and grass", "appreciate", "time moves on", "time passes", "life goes on", "mind your own business", "pay attention", "too late", "lost"],
-          highlightWords: ["simple", "life", "grass", "chickens", "enough"],
-          echoComplete: "Yes! He learned that time moves on while you envy others, and that his simple life with his chickens and grass was more than enough!",
-          hint: "Look at page six—what did he realize about his simple life with his grass, chickens, and tree?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Why did watching cars, bicycles, and soaring birds make the rooster unhappy with his life in the median?",
-          pageIndex: 2,
-          accept: ["envied", "jealous", "wanted what others had", "compared", "wasn't part of it", "didn't have"],
-          highlightWords: ["wonder", "others", "entire", "world"],
-          echoComplete: "Great insight—comparing his life to things others had made him envious and blind to what he already enjoyed.",
-          hint: "Look at page three—what started bothering him as he watched things he did not have?"
-        },
-        {
-          q: "Even after noticing his chickens were gone, what choice sealed the rooster's fate in the tree?",
-          pageIndex: 4,
-          accept: ["refused to come down", "sulked", "stayed on the branch", "gave up", "stubborn"],
-          highlightWords: ["refused", "come", "down", "sulked", "moss"],
-          echoComplete: "Exactly—instead of climbing down to rebuild, he sulked and refused to come down until moss and branches overtook him.",
-          hint: "Check page five—did he climb down to look for his chickens, or what did he do instead?"
-        },
-        {
-          q: "What deeper lesson does The Nosy Rooster teach about curiosity versus envy and gratitude?",
-          pageIndex: 5,
-          accept: ["grateful", "thankful", "appreciate", "enough", "care for your own", "present", "envy", "jealous"],
-          highlightWords: ["wishing", "simple", "life", "enough"],
-          isOpenSummary: true,
-          echoComplete: "Thoughtful takeaway! Healthy curiosity still cares for home, while envy makes us neglect what is already more than enough.",
-          hint: "Look at page six—what truth did he understand too late about what he already had?"
-        }
-      ]
-    },
-
-    "twisting-twin-stalks": {
-      sprout: [
-        {
-          q: "How did brother Tim pack his dirt down compared to Tom's open, light soil?",
-          pageIndex: 1,
-          accept: ["tractor", "heavy steel", "machines", "flat", "packed", "tight"],
-          highlightWords: ["packed", "heavy", "steel", "flat"],
-          echoComplete: "Right! Tim used heavy steel machines to pack his soil down flat and tight.",
-          hint: "Look at page two—what heavy thing did Tim brag would make his dirt flat?"
-        },
-        {
-          q: "What happened to Tim's cornstalks when the heavy rainstorm hit the valley?",
-          pageIndex: 2,
-          accept: ["twisted", "drooped", "fell", "spun"],
-          highlightWords: ["cornstalks", "twisted", "drooped", "ground"],
-          echoComplete: "Yes! Tim's packed-down cornstalks twisted in circles and drooped to the ground!",
-          hint: "Check page three—what did Tim's cornstalks do in the heavy rain?"
-        },
-        {
-          q: "What natural helpers woke up in the soil after Dr. Dirt spread Garden Gypsum and Alfalfa Meal?",
-          pageIndex: 7,
-          accept: ["microbes", "bacteria", "roots", "oxygen", "aggregates"],
-          highlightWords: ["calcium", "microbes", "aggregates", "oxygen"],
-          echoComplete: "Awesome! Friendly microbes wove soil aggregates so oxygen rose and Tim's roots woke right up!",
-          hint: "Look at page eight—which tiny soil builders wove aggregates underground?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why did packing the soil down tight with heavy tractors hurt Tim's corn during the rainstorm?",
-          pageIndex: 4,
-          accept: ["oxygen", "no air", "choked", "couldn't breathe", "bacteria", "mud", "tight"],
-          highlightWords: ["choked", "tractors", "tight", "oxygen"],
-          echoComplete: "Sharp catch! Packing the clay down pushed out the oxygen and choked the roots and good soil bacteria!",
-          hint: "Look at page five—what gas ran out when heavy tractors packed the earth too tight?"
-        },
-        {
-          q: "How did Garden Gypsum and green Alfalfa Meal work together to rescue Tim's compacted soil?",
-          pageIndex: 5,
-          accept: ["calcium", "push clay apart", "feed bacteria", "microbes", "aggregates", "broke up"],
-          highlightWords: ["Gypsum", "clay", "calcium"],
-          echoComplete: "Exactly! Calcium in the gypsum pushed the tight clay apart while alfalfa meal fed the good bacteria!",
-          hint: "Check pages six and seven—what did the calcium dust do to the clay, and who ate the alfalfa meal?"
-        }
-      ],
-      scholar: [
-        {
-          q: "What did Dr. Dirt's low Redox reading reveal about the chemistry and oxygen inside Tim's wet clay?",
-          pageIndex: 3,
-          accept: ["oxygen", "choked", "no air", "electrical", "anaerobic", "compacted", "wet clay"],
-          highlightWords: ["Redox", "heavy", "clay", "oxygen"],
-          echoComplete: "Great soil science! The low Redox score showed that compaction had driven out the oxygen and choked the root zone.",
-          hint: "Look at pages four and five—what happened to the oxygen and electrical score in the wet mud?"
-        },
-        {
-          q: "Why was feeding soil microbes with Alfalfa Meal essential after Gypsum pushed the clay apart?",
-          pageIndex: 7,
-          accept: ["aggregates", "structure", "keep it open", "bacteria", "oxygen", "water ran deep", "living soil"],
-          highlightWords: ["microbes", "wove", "aggregates", "oxygen"],
-          isOpenSummary: true,
-          echoComplete: "Fantastic understanding! Microbes wove lasting soil aggregates so oxygen and rainwater could flow deep around the roots.",
-          hint: "Check page eight—what did the microbes weave underground to keep the soil breathing?"
-        }
-      ]
-    },
-
-    "holiday-pine-patch": {
-      sprout: [
-        {
-          q: "What happened to the valley's holiday pine trees when the bitter winter frost arrived?",
-          pageIndex: 0,
-          accept: ["snapping", "weak", "fell", "broke", "drooped"],
-          highlightWords: ["snapping", "branches", "weak"],
-          echoComplete: "Yes! Their branches were weak and snapping in the winter snow!",
-          hint: "Look at page one—were the pine branches strong, or weak and snapping?"
-        },
-        {
-          q: "Who was missing around the pine roots when Dr. Dirt looked through his microscope?",
-          pageIndex: 3,
-          accept: ["fungi", "fungus", "mycorrhizae", "microbes", "friends", "alone"],
-          highlightWords: ["alone", "fungi", "home"],
-          echoComplete: "That's right! The pine roots were all alone without their helpful mycorrhizal fungi partners!",
-          hint: "Check page four—the root was completely alone without which underground helper?"
-        },
-        {
-          q: "How did the pine trees stand after the fungal hyphae unlocked minerals in the soil?",
-          pageIndex: 5,
-          accept: ["straight", "strong", "tall", "brushed off the frost"],
-          highlightWords: ["hyphae", "minerals", "straight", "frost"],
-          echoComplete: "You got it! The pine trees stood straight and strong right through the winter frost!",
-          hint: "Look at page six—how did the pine trees stand in the frost storm?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why couldn't the pine trees get enough phosphorus to build strong cell walls on their own?",
-          pageIndex: 3,
-          accept: ["no fungi", "alone", "missing fungi", "hyphae", "unlock minerals"],
-          highlightWords: ["alone", "fungi", "phosphorus", "strong"],
-          echoComplete: "Exactly! Without good mycorrhizal fungi partners on their roots, the pines couldn't unlock the phosphorus they needed!",
-          hint: "Look at page four—phosphorus makes cell structures strong, so who was missing to help deliver it?"
-        },
-        {
-          q: "How did Fish Bone Meal and Fungal Spores team up to save the pine nursery?",
-          pageIndex: 4,
-          accept: ["phosphorus", "hyphae", "threads", "unlock minerals", "fungi", "friends"],
-          highlightWords: ["Fish", "Bone", "phosphorus", "fungal", "spore"],
-          echoComplete: "Sharp catch! Fish Bone Meal supplied phosphorus while the fungal spores grew hyphae threads to unlock and share it with the roots!",
-          hint: "Check pages five and six—what mineral did Fish Bone Meal add, and what threads did the spores sprout?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Explain the underground partnership between pine roots and fungal hyphae in Holiday Pine Patch.",
-          pageIndex: 5,
-          accept: ["hyphae", "phosphorus", "minerals", "unlock", "cell", "strong", "fungi", "roots"],
-          highlightWords: ["spores", "hyphae", "unlocking", "minerals"],
-          isOpenSummary: true,
-          echoComplete: "Super clear explanation! Fungal hyphae reach deep into the soil to unlock phosphorus and minerals that strengthen the pine trees' cells.",
-          hint: "Look at pages four through six—what do hyphae threads unlock in the soil that roots struggle to reach alone?"
-        }
-      ]
-    },
-
-    "potato-and-tomato": {
-      sprout: [
-        {
-          q: "Who are the two garden characters who fell in love in this story?",
-          pageIndex: 0,
-          accept: ["potato", "tomato", "spud"],
-          highlightWords: ["potato", "tomato"],
-          echoComplete: "Yes! A young potato and a young tomato fell in love right in the garden!",
-          hint: "Look at page one—which two garden foods are the stars of this story?"
-        },
-        {
-          q: "Why did the potato and the tomato have to separate when they grew older?",
-          pageIndex: 4,
-          accept: ["college", "scholarship", "far away", "fields", "work", "moved"],
-          highlightWords: ["scholarship", "college", "fields"],
-          echoComplete: "That's right! The tomato went away to college on a scholarship while the potato stayed to work in the fields.",
-          hint: "Look at page five—where did the tomato go on a scholarship?"
-        },
-        {
-          q: "What delicious pair did the potato and the tomato transform into so they could finally be together happily ever after?",
-          pageIndex: 8,
-          accept: ["french fries", "fries", "ketchup", "fries and ketchup"],
-          highlightWords: ["ketchup", "French", "fries", "happily"],
-          echoComplete: "You got it! They transformed into French fries and ketchup and lived happily ever after!",
-          hint: "Check page nine—what tasty foods made from potatoes and tomatoes ended up together?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why couldn't the tomato feel truly happy on the inside even after she married another tomato?",
-          pageIndex: 5,
-          accept: ["loved the potato", "thought about the potato", "missed him", "potato"],
-          highlightWords: ["happy", "inside", "thought", "potato"],
-          echoComplete: "Exactly—even though she smiled on the outside, she never stopped thinking about the potato!",
-          hint: "Look at page six—who did she still think about on the inside?"
-        },
-        {
-          q: "How did changing into French fries and ketchup help the older potato and tomato start a new chapter together?",
-          pageIndex: 8,
-          accept: ["makeover", "flexible", "changed", "together", "fries", "ketchup", "belong"],
-          highlightWords: ["tomato", "potato", "ketchup", "French", "fries"],
-          echoComplete: "Sharp catch! Instead of giving up when they grew old and wrinkled, adapting into French fries and ketchup brought them back together!",
-          hint: "Check pages seven through nine—how did their makeovers bring them together?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How does The Potato and the Tomato show patience and flexibility across a whole lifetime?",
-          pageIndex: 8,
-          accept: ["patience", "patient", "flexible", "adapt", "change", "never gave up", "waited", "fries", "ketchup"],
-          highlightWords: ["ketchup", "French", "fries", "happily"],
-          isOpenSummary: true,
-          echoComplete: "Thoughtful reflection! Even after years apart and growing wrinkled, staying flexible let them reinvent themselves as ketchup and French fries.",
-          hint: "Think about how both characters adapted when their old skins were wrinkled—what lesson does that show?"
-        }
-      ]
-    },
-
-    "rainy-day-rust": {
-      sprout: [
-        {
-          q: "What went wrong with the indoor rose leaves on that cold, wet rainy day?",
-          pageIndex: 1,
-          accept: ["black rust", "rust", "fell off", "brown", "sick"],
-          highlightWords: ["black", "rust", "leaves", "fell"],
-          echoComplete: "Yes! Black rust hit the rose leaves and made them drop into dusty brown piles!",
-          hint: "Look at page two—what dark sickness showed up on the rose leaves?"
-        },
-        {
-          q: "Which yellow testing tool did Dr. Dirt push into the potting soil to diagnose the roses?",
-          pageIndex: 3,
-          accept: ["ph meter", "ph", "meter", "probe"],
-          highlightWords: ["yellow", "pH", "meter", "probe"],
-          echoComplete: "That's right! Dr. Dirt tested the potting soil with his yellow pH meter probe!",
-          hint: "Check page four—what yellow meter did he push into the potting soil?"
-        },
-        {
-          q: "What natural soil helpers did Dr. Dirt knead into the pots instead of using chemical sprays?",
-          pageIndex: 5,
-          accept: ["worm castings", "castings", "alfalfa", "organic", "worms"],
-          highlightWords: ["Worm", "Castings", "Alfalfa", "Meal"],
-          echoComplete: "You got it! He added rich Worm Castings and green Alfalfa Meal to balance the soil naturally!",
-          hint: "Look at page six—what rich dark castings and green meal did he mix in?"
-        }
-      ],
-      explorer: [
-        {
-          q: "What problem did Dr. Dirt's pH meter find inside the store-bought potting soil?",
-          pageIndex: 3,
-          accept: ["too high", "eight", "8.04", "wrong chemistry", "alkaline", "ph"],
-          highlightWords: ["pH", "eight", "high"],
-          echoComplete: "Sharp catch! The pH meter read 8.04—way too high for roses to thrive!",
-          hint: "Look at page four—when the screen read eight point oh four, was that too high or too low?"
-        },
-        {
-          q: "Why did Dr. Dirt fix the soil with Worm Castings and Alfalfa Meal rather than spraying the leaves?",
-          pageIndex: 5,
-          accept: ["soil", "dirt", "chemistry", "true home", "organic", "roots", "respect"],
-          highlightWords: ["chemical", "sprays", "soil", "organic"],
-          echoComplete: "Exactly! Respecting where a plant dwells and balancing its living soil solves the root problem without chemical sprays.",
-          hint: "Check pages five and six—where was the real chemistry problem hiding?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How does Rainy Day Rust illustrate the difference between treating leaf symptoms and restoring soil chemistry?",
-          pageIndex: 4,
-          accept: ["chemistry", "ph", "soil", "dirt", "store-bought", "worm castings", "alfalfa", "root", "respect"],
-          highlightWords: ["chemistry", "respect", "dwell", "soil"],
-          isOpenSummary: true,
-          echoComplete: "Great diagnostic thinking! High 8.04 pH in store-bought mix weakened the roses, and restoring balanced organic soil cured the rust at its source.",
-          hint: "Look at pages four through six—why did leaf rust appear when the potting mix pH hit 8.04?"
-        }
-      ]
-    },
-
-    "sleepy-strawberries": {
-      sprout: [
-        {
-          q: "What was happening to the sleepy strawberry plants along the fence in Hawaiʻi?",
-          pageIndex: 1,
-          accept: ["shrivel", "thrips", "blight", "bugs", "sick", "weak"],
-          highlightWords: ["shrivel", "thrips", "blight"],
-          echoComplete: "Yes! The strawberry leaves were shriveling and covered in thrips and blight!",
-          hint: "Look at page two—what tiny pests and sickness were covering the strawberry leaves?"
-        },
-        {
-          q: "What ocean plant meal did Dr. Dirt spread to feed the microbes and raise the strawberries' sugars to ten?",
-          pageIndex: 3,
-          accept: ["kelp", "kelp meal", "seaweed", "langbeinite", "ocean"],
-          highlightWords: ["Kelp", "Meal", "microbes", "sugars", "ten"],
-          echoComplete: "Awesome! Ocean Kelp Meal woke up the microbes so the strawberries' sugars climbed to a healthy ten!",
-          hint: "Check page four—which meal from cold ocean floors opened the microbes' doors?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why do pests like thrips attack plants when their Brix sugar score is too low?",
-          pageIndex: 2,
-          accept: ["weak", "no power", "proteins", "sugars", "calls out to pests", "can't fight"],
-          highlightWords: ["low", "Brix", "fight", "proteins", "sugars", "pests"],
-          echoComplete: "Exactly right! Low Brix means the plant lacks complex sugars and proteins to defend itself, calling out to pests!",
-          hint: "Look at page three—what can't a low-Brix plant build properly to fight off bugs?"
-        },
-        {
-          q: "What changed inside the strawberry leaves once Kelp Meal and microbes pushed their Brix score up to ten?",
-          pageIndex: 3,
-          accept: ["cell walls", "tough", "sugars", "strong", "healthy", "bugs left"],
-          highlightWords: ["sugars", "ten", "cell", "walls", "tough"],
-          echoComplete: "Sharp catch! High sugars and tough cell walls gave the strawberry plants natural strength against pests!",
-          hint: "Check page four—what happened to the sugars and cell walls when Brix reached ten?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Explain how Brix levels connect soil microbe nutrition to a plant's natural pest resistance in Sleepy Strawberries.",
-          pageIndex: 2,
-          accept: ["brix", "sugars", "proteins", "cell walls", "microbes", "kelp", "pests", "thrips"],
-          highlightWords: ["Brix", "complex", "proteins", "sugars", "pests"],
-          isOpenSummary: true,
-          echoComplete: "Clear plant science! Well-fed soil microbes help plants build high-Brix complex sugars, proteins, and tough cell walls that pests leave alone.",
-          hint: "Compare page three's low-Brix weakness with page four's microbial boost."
-        }
-      ]
-    },
-
-    "standstill-squash": {
-      sprout: [
-        {
-          q: "Why were the squash vines stuck and unable to grow for the two stubborn Dans?",
-          pageIndex: 2,
-          accept: ["salt", "sodium", "thirsty", "water", "salty"],
-          highlightWords: ["sodium", "salt", "water", "thirsty"],
-          echoComplete: "Yes! High sodium salt locked up the water and left the squash roots too thirsty to grow!",
-          hint: "Look at page three—what salty mineral was holding the water away from the roots?"
-        },
-        {
-          q: "How did the squash vines grow after Dr. Dirt flushed the salt out slowly and patiently?",
-          pageIndex: 3,
-          accept: ["expanded", "heavy green squash", "big", "left and right", "healthy"],
-          highlightWords: ["squash", "vines", "expanded", "heavy", "green"],
-          echoComplete: "You got it! The squash vines expanded left and right with heavy green squash!",
-          hint: "Check page four—what happened to the squash vines once the salt cleared?"
-        }
-      ],
-      explorer: [
-        {
-          q: "How did high sodium salt stop the squash roots from drinking even when moisture was in the ground?",
-          pageIndex: 2,
-          accept: ["holds the water", "tight", "thirsty", "salt", "blocks"],
-          highlightWords: ["sodium", "salt", "holds", "water", "tight", "thirsty"],
-          echoComplete: "Sharp catch! High sodium salt holds onto water molecules so tightly that plant roots stay thirsty!",
-          hint: "Look at page three—what does high sodium salt do to the water in the soil?"
-        },
-        {
-          q: "What lesson about patience did Dr. Dirt model while flushing the salt from the squash patch?",
-          pageIndex: 2,
-          accept: ["slowly", "patience", "patient", "watch", "process", "take time"],
-          highlightWords: ["flush", "salt", "slowly", "watch"],
-          echoComplete: "Exactly! Healing salty soil takes patience—flushing slowly and watching carefully rather than forcing things.",
-          hint: "Check page three—did Dr. Dirt rush the flush, or go slowly and watch?"
-        }
-      ],
-      scholar: [
-        {
-          q: "What does an EC meter measure in Standstill Squash, and why did Gypsum plus a slow water flush rescue the vines?",
-          pageIndex: 2,
-          accept: ["salt", "sodium", "conductivity", "water", "flush", "gypsum", "calcium", "slowly"],
-          highlightWords: ["sodium", "salt", "water", "flush", "slowly"],
-          isOpenSummary: true,
-          echoComplete: "Excellent soil diagnostics! High electrical conductivity pointed to excess sodium salt holding water tight, which calcium gypsum and a gentle water flush released.",
-          hint: "Look at pages two and three—how does excess sodium affect root water uptake?"
-        }
-      ]
-    },
-
-    "drowning-taro-patch": {
-      sprout: [
-        {
-          q: "What happened to King Arthur's lowest taro plants in the deep muddy wetland?",
-          pageIndex: 1,
-          accept: ["yellow", "fell", "groan", "drooped", "drowning", "couldn't breathe"],
-          highlightWords: ["leaves", "yellow", "stems", "fell", "groan"],
-          echoComplete: "Yes! Their leaves turned yellow and their stems drooped down in the airless mud!",
-          hint: "Look at page two—what color did the taro leaves turn when the plants started to groan?"
-        },
-        {
-          q: "What did Dr. Dirt say the soil needed so the taro roots could be healthy again?",
-          pageIndex: 2,
-          accept: ["breathe", "air", "oxygen", "respect", "microbes"],
-          highlightWords: ["respect", "ecosystem", "soil", "breathe", "roots"],
-          echoComplete: "That's right! Even wetland taro needs living, breathing soil balance around its roots!",
-          hint: "Check page three—what must we let the soil do for the roots and the seeds?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why wasn't bossing the mud around like a king enough for Arthur to grow healthy taro?",
-          pageIndex: 2,
-          accept: ["respect", "ecosystem", "breathe", "oxygen", "balance", "nature"],
-          highlightWords: ["respect", "ecosystem", "needs", "breathe"],
-          echoComplete: "Exactly! You cannot boss an ecosystem around—you have to respect what the soil and roots need to breathe.",
-          hint: "Look at pages two and three—instead of force, what did Dr. Dirt say we must respect?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Why can even wetland crops like kalo suffer in stagnant mud, and how did Dr. Dirt restore balance gently?",
-          pageIndex: 2,
-          accept: ["oxygen", "breathe", "redox", "anaerobic", "stagnant", "microbes", "sulfur", "respect", "no tractors"],
-          highlightWords: ["respect", "ecosystem", "soil", "breathe", "tractors"],
-          isOpenSummary: true,
-          echoComplete: "Strong ecological insight! Stagnant anaerobic mud starves roots of oxygen exchange, so gentle microbial and mineral balance restores flow without heavy machines.",
-          hint: "Look at page three—what did the roots need in the mud, and why did Dr. Dirt skip heavy tractors?"
-        }
-      ]
-    },
-
-    "star-shaped-sickness": {
-      sprout: [
-        {
-          q: "How were the low-valley growers planting their fields before the sickness arrived?",
-          pageIndex: 0,
-          accept: ["single crop", "one crop", "monoculture", "monocure", "all the same"],
-          highlightWords: ["single", "crop", "line"],
-          echoComplete: "Yes! They grew only a single crop in a straight row with zero variety!",
-          hint: "Look at page one—did they grow many kinds of plants together, or just a single crop?"
-        },
-        {
-          q: "What tool did Dr. Dirt set up on a log in the ocean fog to inspect the soil biology?",
-          pageIndex: 1,
-          accept: ["microscope", "magnifying light", "slide"],
-          highlightWords: ["microscope", "log", "slide", "magnifying"],
-          echoComplete: "You got it! He set his microscope on a log to inspect a slide of the soil life!",
-          hint: "Check page two—which magnifying tool with a glass slide did he set on a log?"
-        }
-      ],
-      explorer: [
-        {
-          q: "According to Dr. Dirt on page three, what keeps pests and sickness in check inside healthy soil?",
-          pageIndex: 2,
-          accept: ["diverse community", "diversity", "balance", "natural protectors", "microbes", "worm castings"],
-          highlightWords: ["appreciate", "diverse", "community", "balanced", "protectors"],
-          echoComplete: "Sharp catch! A diverse, balanced community of soil organisms brings natural protectors to keep crops healthy!",
-          hint: "Look at page three—what kind of community inside the soil brings natural protectors?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Why did growing a single monoculture crop make the valley fields vulnerable in Star-Shaped Sickness?",
-          pageIndex: 2,
-          accept: ["diverse", "diversity", "balance", "protectors", "microbes", "monoculture", "single crop"],
-          highlightWords: ["diverse", "community", "balanced", "natural", "protectors"],
-          isOpenSummary: true,
-          echoComplete: "Great systems thinking! Monoculture strips away microbial diversity, whereas a diverse soil community supports natural protectors that keep pathogens in balance.",
-          hint: "Compare page one's single-crop line with page three's diverse community of natural protectors."
-        }
-      ]
-    },
-
-    "brittle-bamboo": {
-      sprout: [
-        {
-          q: "What happened to Brenda's tall bamboo stalks when the first tropical trade wind blew through?",
-          pageIndex: 1,
-          accept: ["shattered", "snapped", "cracked", "broke", "fell"],
-          highlightWords: ["trade", "wind", "bamboo", "shattered", "snapped"],
-          echoComplete: "Yes! Brenda's brittle bamboo stalks snapped and shattered in the tropical wind!",
-          hint: "Look at page two—did her bamboo bend smoothly in the wind, or snap and shatter?"
-        },
-        {
-          q: "Which mineral was locked up in the clay, leaving Brenda's bamboo cell walls weak?",
-          pageIndex: 2,
-          accept: ["calcium", "minerals", "oyster shell"],
-          highlightWords: ["calcium", "minerals", "locked", "clay", "cell"],
-          echoComplete: "That's right! Calcium minerals were locked in the clay, leaving the bamboo cell walls brittle!",
-          hint: "Check page three—which bone-and-cell-building mineral was locked inside the clay?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why did Brenda's bamboo shatter in the wind instead of flexing strong and steady?",
-          pageIndex: 2,
-          accept: ["calcium", "locked in clay", "weak cell walls", "ph", "rushed"],
-          highlightWords: ["calcium", "locked", "clay", "cell", "walls", "weak"],
-          echoComplete: "Exactly! Because calcium was locked in the clay, the bamboo's cell walls grew weak and brittle!",
-          hint: "Look at page three—what happened to the cell walls when calcium stayed locked in the clay?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How do soil pH and available calcium connect to structural strength and self-sustainability in Brittle Bamboo?",
-          pageIndex: 2,
-          accept: ["calcium", "cell walls", "ph", "clay", "oyster shell", "strong", "sustainable"],
-          highlightWords: ["calcium", "locked", "cell", "walls", "self-sustainable"],
-          isOpenSummary: true,
-          echoComplete: "Sharp botanical insight! Balanced soil pH and oyster-shell calcium unlock the minerals bamboo needs to build flexible, wind-resistant cell walls.",
-          hint: "Check page three—what mineral builds strong cell walls once soil pH is balanced?"
-        }
-      ]
-    },
-
-    "stubborn-seed": {
-      sprout: [
-        {
-          q: "Where was the rare tropical seed sitting all alone when Dr. Dirt checked it with his microscope?",
-          pageIndex: 2,
-          accept: ["sand", "dry sand", "deserted", "alone", "rhizosphere"],
-          highlightWords: ["microscope", "sand", "rhizosphere", "deserted"],
-          echoComplete: "Yes! The seed was deserted in dry sand without moisture or helpful fungi around its root zone!",
-          hint: "Look at page three—what dry gritty material was the rare seed sitting in?"
-        },
-        {
-          q: "What did Dr. Dirt dust onto the seed along with humic acid to give the young root a true friend?",
-          pageIndex: 3,
-          accept: ["fungal spores", "fungi", "spores", "mycorrhizae", "microbes"],
-          highlightWords: ["humic", "moisture", "Fungal", "Spore", "friend"],
-          echoComplete: "You got it! Humic castings held moisture while a Fungal Spore blend gave the new root a true friend!",
-          hint: "Check page four—what spore blend gave the rare root a true friend?"
-        }
-      ],
-      explorer: [
-        {
-          q: "How did Humic Castings and Fungal Spores each help the stubborn seed finally wake up?",
-          pageIndex: 3,
-          accept: ["moisture", "water", "fungi", "spores", "friend", "bonds", "roots"],
-          highlightWords: ["humic", "moisture", "bonds", "Fungal", "Spore", "friend"],
-          echoComplete: "Sharp catch! Humic acid held steady moisture around the seed while mycorrhizal spores partnered directly with the emerging root!",
-          hint: "Look at page four—what did humic acid hold in place, and what did the fungal spores provide?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Why did chasing 'instant giant treats' in bare sand fail in Stubborn Seed, and what did the rhizosphere actually need?",
-          pageIndex: 2,
-          accept: ["rhizosphere", "humic", "moisture", "fungi", "mycorrhizal", "spores", "patience", "biology"],
-          highlightWords: ["rhizosphere", "deserted", "sand"],
-          isOpenSummary: true,
-          echoComplete: "Great takeaway! Seeds wake up through patient rhizosphere biology—moisture-holding humic matter and symbiotic fungi—not bare sand and hype.",
-          hint: "Compare page one's brag of instant treats with what Dr. Dirt found missing in the rhizosphere on pages three and four."
-        }
-      ]
-    },
-
-    "blue-acre-blight": {
-      sprout: [
-        {
-          q: "What happened to the berry leaves in the youth aquaponics loop when the pH climbed to eight?",
-          pageIndex: 0,
-          accept: ["yellow", "yellowing", "droop", "drooping", "sad", "shock"],
-          highlightWords: ["aquaponics", "yellowing", "droop"],
-          echoComplete: "Yes! The berry patch fell into a sad yellowing droop!",
-          hint: "Look at page one—what color and shape did the drooping leaves turn?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why did the berry patch go into shock when the pH hit eight in Blue-Acre Blight?",
-          pageIndex: 1,
-          accept: ["micronutrients lock", "locked", "nutrients", "balance", "neutral", "too high"],
-          highlightWords: ["eight", "micronutrients", "lock", "neutral"],
-          echoComplete: "Exactly! At pH eight, micronutrients lock up so plants starve until gentle balance brings it back toward neutral!",
-          hint: "Check page two—what happens to micronutrients when pH climbs to eight?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Explain nutrient lockout at pH 8 in Blue-Acre Blight and why bringing the root zone toward neutral healed the plants.",
-          pageIndex: 1,
-          accept: ["micronutrients", "lock", "lockout", "neutral", "ph", "balance", "sulfur", "kelp"],
-          highlightWords: ["eight", "micronutrients", "lock", "balance", "neutral"],
-          isOpenSummary: true,
-          echoComplete: "Sharp catch chemistry! Alkaline pH 8 chemically locks up micronutrients, while nudging the system back toward neutral lets roots absorb them freely.",
-          hint: "Look at page two—why couldn't the berry plants use the nutrients already in the loop at pH 8?"
-        }
-      ]
-    },
-
-    "leaf-rolling-thrips": {
-      sprout: [
-        {
-          q: "What did Farmer Jean want to spray on her greens before Dr. Dirt checked her plants?",
-          pageIndex: 0,
-          accept: ["spray", "chemicals", "poison", "bug spray"],
-          highlightWords: ["thrips", "biting", "boxes"],
-          echoComplete: "Yes! Farmer Jean was ready to spray her boxes until Dr. Dirt tested why the plants were weak!",
-          hint: "Look at page one—what was Farmer Jean about to do to the thrips?"
-        },
-        {
-          q: "What did the leaf-rolling thrips do once the plants' Brix sugars climbed up to a healthy ten?",
-          pageIndex: 2,
-          accept: ["packed their bags", "left", "went away", "not seen again", "stopped biting"],
-          highlightWords: ["sugars", "ten", "thrips", "packed", "bags"],
-          echoComplete: "You got it! When the plant sugars climbed to ten, the thrips packed their bags and left for good!",
-          hint: "Check page three—what did the thrips do when the sugars climbed to ten?"
-        }
-      ],
-      explorer: [
-        {
-          q: "What did Dr. Dirt's Brix score of three reveal about why thrips were attacking Farmer Jean's greens?",
-          pageIndex: 1,
-          accept: ["sap too weak", "low sugar", "low brix", "weak", "undone"],
-          highlightWords: ["Brix", "three", "sap", "weak", "thrips"],
-          echoComplete: "Sharp catch! A low Brix score of three meant the plant sap was weak, signaling an easy meal to the thrips!",
-          hint: "Look at page two—what did Dr. Dirt say about the plant sap when the Brix score was only three?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Why did nourishing the soil to raise Brix from 3 to 10 solve Farmer Jean's thrips problem permanently without pesticides?",
-          pageIndex: 2,
-          accept: ["brix", "sugars", "sap", "ten", "strong", "self-sustainable", "langbeinite", "feather meal"],
-          highlightWords: ["sugars", "ten", "thrips", "packed"],
-          isOpenSummary: true,
-          echoComplete: "Awesome regenerative insight! Raising Brix from 3 to 10 strengthened the plant sap so sap-sucking thrips naturally moved on without toxic sprays.",
-          hint: "Compare the weak sap at Brix 3 on page two with what happened at Brix 10 on page three."
-        }
-      ]
-    },
-
-    "living-soil-seed": {
-      sprout: [
-        {
-          q: "What dark, crumbly garden gift woke up the sleeping microbes down by the seed's feet?",
-          pageIndex: 2,
-          accept: ["worm castings", "castings", "worms", "compost", "microbes"],
-          highlightWords: ["worm", "castings", "crumbly", "microbes"],
-          echoComplete: "Yes! Dark, crumbly worm castings woke up the microbes so they danced and fed the seed!",
-          hint: "Look at page three—what dark, crumbly gift did he sprinkle to wake up the microbes?"
-        }
-      ],
-      explorer: [
-        {
-          q: "Why didn't plain water and singing wake the seed until worm castings and microbes joined in?",
-          pageIndex: 2,
-          accept: ["microbes", "living soil", "food", "pass food", "biology", "worm castings"],
-          highlightWords: ["worm", "castings", "microbes", "danced", "food"],
-          echoComplete: "Exactly! Plain dirt needs living soil microbes to wake up and pass good food right to the seed's roots!",
-          hint: "Check page three—once the microbes woke up and danced, what did they pass to the seed?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How does With Good Living Soil show the difference between lifeless dirt and living soil?",
-          pageIndex: 2,
-          accept: ["microbes", "worm castings", "food", "living", "biology", "roots", "seed"],
-          highlightWords: ["worm", "castings", "microbes", "Passing", "food"],
-          isOpenSummary: true,
-          echoComplete: "Well said! Living soil teems with microbes from worm castings that actively cycle nutrients to waking roots.",
-          hint: "Compare page one's quiet dirt with page three's dancing microbes."
-        }
-      ]
-    },
-
-    "great-tiller-tussle": {
-      sprout: [
-        {
-          q: "Who stepped out and yelled 'Stop!' before the big tractor's iron blades could chop up the garden?",
-          pageIndex: 1,
-          accept: ["grandpa", "grandfather"],
-          highlightWords: ["blades", "grandpa", "stepped", "Stop"],
-          echoComplete: "Yes! Grandpa stepped right out and called 'Stop!' before the tiller blades dropped!",
-          hint: "Look at page two—which family member stepped forward and shouted 'Stop!'?"
-        },
-        {
-          q: "What happened to the big farmer's soil once he parked his tractor and spread Biochar, Leaf Compost, and mulch?",
-          pageIndex: 6,
-          accept: ["earthworms", "fungi", "worms", "living soil", "moved in", "soft"],
-          highlightWords: ["mulch", "earthworms", "fungi", "living", "soil"],
-          echoComplete: "You got it! Earthworms and helpful fungi moved in fast and brought living soil back to the farm!",
-          hint: "Check page seven—which wiggly and underground helpers moved in at top pace?"
-        }
-      ],
-      explorer: [
-        {
-          q: "What did Grandpa prove when they pushed the thin metal rod into both gardens?",
-          pageIndex: 3,
-          accept: ["hard clay", "packed", "hardpan", "roots stall", "tractor packed it", "couldn't push deep"],
-          highlightWords: ["roots", "clay", "curl", "stall", "tractor"],
-          echoComplete: "Sharp catch! Heavy tilling created a packed clay hardpan underneath where roots curled up and stalled!",
-          hint: "Look at pages three and four—what happened when roots hit the hard clay layer under the tractor?"
-        },
-        {
-          q: "How did Biochar, Leaf Compost, mulch, and seeds replace the farmer's iron tiller blades?",
-          pageIndex: 5,
-          accept: ["worms", "earthworms", "fungi", "roots", "loosen soil", "natural", "living soil"],
-          highlightWords: ["tractor", "Biochar", "Leaf", "Compost"],
-          echoComplete: "Exactly! Biochar, compost, mulch, and deep roots invited earthworms and fungi to loosen the soil naturally without iron blades!",
-          hint: "Check pages six and seven—instead of iron blades, who loosened and enriched the soil under the mulch?"
-        }
-      ],
-      scholar: [
-        {
-          q: "Why does repeated tractor tilling create a compacted hardpan layer, and how does biological no-till fix it in Great Tiller Tussle?",
-          pageIndex: 5,
-          accept: ["hardpan", "clay", "compacted", "roots", "biochar", "compost", "mulch", "earthworms", "fungi"],
-          highlightWords: ["Biochar", "Leaf", "Compost", "tractor"],
-          isOpenSummary: true,
-          echoComplete: "Excellent soil mechanics! Heavy blades smear a dense clay pan right below blade depth, whereas biochar, compost, mulch, fungi, and worms rebuild deep porous structure.",
-          hint: "Compare the metal rod hitting clay on page four with the biochar, compost, and earthworms on pages six and seven."
-        }
-      ]
-    },
-
-    "great-sprayer-showdown": {
-      sprout: [
-        {
-          q: "What was the big rumbling machine hauling across the field at the start of Great Sprayer Showdown?",
-          pageIndex: 0,
-          accept: ["tanks", "sprayer", "spray", "chemicals", "nozzles"],
-          highlightWords: ["tanks", "sprayed", "machine", "wheels"],
-          echoComplete: "Yes! He was driving a giant sprayer rig ready to mist his fields!",
-          hint: "Look at pages one and two—what kind of tanks and nozzles were on his big machine?"
-        },
-        {
-          q: "What natural blanket did Dr. Dirt recommend spreading on the ground to shade out weeds and shelter soil creatures?",
-          pageIndex: 5,
-          accept: ["mulch", "thick mulch", "green cover", "compost", "cover crops"],
-          highlightWords: ["Thick", "mulch", "green", "cover", "shade", "weeds"],
-          echoComplete: "That's right! Thick mulch and living green cover shaded out the weeds and protected every small soil creature!",
-          hint: "Check page six—what thick layer and green cover shade out weeds naturally?"
-        }
-      ],
-      explorer: [
-        {
-          q: "What happened to the sprayed field's topsoil and rainwater compared to Grandpa's living garden?",
-          pageIndex: 3,
-          accept: ["washed off", "blew dry", "hardpan", "roots struggled", "bare", "runoff"],
-          highlightWords: ["rain", "washes", "topsoil", "dry", "hardpan"],
-          echoComplete: "Sharp catch! Without living cover, rain washed right off and topsoil blew dry over the hardpan!",
-          hint: "Look at page four—what happened when rain fell on the bare sprayed ground?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How do thick mulch and living cover crops solve both weed pressure and water runoff at the same time in Great Sprayer Showdown?",
-          pageIndex: 5,
-          accept: ["shade", "weeds", "mulch", "cover", "moisture", "rain", "earthworms", "fungi", "microbes"],
-          highlightWords: ["Thick", "mulch", "green", "cover", "shade", "weeds", "creatures"],
-          isOpenSummary: true,
-          echoComplete: "Great agroecology answer! Thick mulch and living cover block sunlight from weed seeds while holding rainwater and feeding earthworms and fungi.",
-          hint: "Look at pages four through seven—how does covering the soil stop weeds AND help rain soak in?"
-        }
-      ]
-    },
-
-    "the-last-gardener": {
-      sprout: [
-        {
-          q: "Where do the narrator and his wife set up their three tables early on Sunday mornings?",
-          pageIndex: 0,
-          accept: ["farmers market", "market", "puna", "hawaii"],
-          highlightWords: ["Sunday", "tables", "farmers", "market", "Puna"],
-          echoComplete: "Yes! Every Sunday morning they set up three tables at a rural farmers market in Puna!",
-          hint: "Look at page one—where in rural Puna do neighbors bring bags of soil on Sunday mornings?"
-        },
-        {
-          q: "How big was old Walt's thriving front-yard garden along the postal route?",
-          pageIndex: 3,
-          accept: ["living room rug", "small", "front yard", "rug"],
-          highlightWords: ["front", "yard", "size", "living", "room", "rug"],
-          echoComplete: "That's right! Walt's front-yard garden was only the size of a living room rug, and it was plenty!",
-          hint: "Check page four—what household item did the author compare Walt's small front yard to?"
-        }
-      ],
-      explorer: [
-        {
-          q: "According to The Last Gardener, how did people learn to garden for most of human history before gardening books?",
-          pageIndex: 5,
-          accept: ["passed down", "family", "watching", "being around people", "like learning to talk", "chants", "hula"],
-          highlightWords: ["passed", "down", "learned", "talk", "people"],
-          echoComplete: "Exactly! People learned by working beside older gardeners—just like learning to talk—and in Hawaiʻi through chant and hula!",
-          hint: "Look at pages six and seven—how did children learn to garden before books?"
-        },
-        {
-          q: "What important life lessons does a child learn by spending summers working in a garden?",
-          pageIndex: 9,
-          accept: ["patience", "cause and effect", "can't be hurried", "care", "observation", "attention"],
-          highlightWords: ["patience", "hurried"],
-          echoComplete: "Beautifully put! A garden teaches patience, cause and effect, and caring for living systems that cannot be hurried.",
-          hint: "Check pages ten and eleven—what virtues left when the family garden disappeared?"
-        }
-      ],
-      scholar: [
-        {
-          q: "How did traditional Hawaiian land divisions treat the landscape from mountains to sea on page twelve of The Last Gardener?",
-          pageIndex: 11,
-          accept: ["connected system", "mountains to the sea", "whole slice", "ahupuaa", "forest", "streams", "ocean", "community"],
-          highlightWords: ["connected", "system", "mountains", "sea", "community"],
-          echoComplete: "Deep connection! Traditional Hawaiian divisions managed a connected slice from mountain forest to ocean reef as one living system.",
-          hint: "Look at page twelve—how were mountains, streams, gardens, and the sea managed together?"
-        },
-        {
-          q: "Why does the author say 'blame is the wrong tool' on the final page of The Last Gardener?",
-          pageIndex: 13,
-          accept: ["defensive", "don't change", "not their fault", "teach", "pass it on", "invite", "curiosity"],
-          highlightWords: ["Blame", "wrong", "tool", "defensive", "change"],
-          isOpenSummary: true,
-          echoComplete: "Thoughtful synthesis! Blame makes people defensive so they shut down, whereas patient curiosity invites families back to the soil.",
-          hint: "Check page fourteen—what does blame make people feel, and why doesn't that help them change?"
-        }
-      ]
-    },
-    "free-three-little-pigs": {
-      sprout: [
-        { q: "Which little pig's house stood strong when the wolf huffed and puffed?", pageIndex: 3, choices: ["The sturdy red brick house", "The yellow straw house", "The twiggy stick cabin"], correctIndex: 0, accept: ["brick", "bricks", "third pig"], highlightWords: ["brick", "strong"], echoComplete: "Yes! The third little pig's brick house kept all three brothers safe!", hint: "Straw and sticks blew down—which strong material stayed standing?" },
-        { q: "What lesson did the brother pigs learn from the third little pig?", pageIndex: 4, isOpenSummary: true, accept: ["work hard", "take time", "build strong", "plan", "patience"], highlightWords: ["brick", "hearth"], echoComplete: "Wonderful takeaway! Doing careful, steady work builds something strong that lasts!", hint: "Compare rushing with straw to taking time to build with bricks!" }
-      ],
-      explorer: [
-        { q: "Why did the brick house stand firm while the straw and stick houses blew down?", pageIndex: 3, isOpenSummary: true, accept: ["brick", "strong", "worked hard", "rushed", "straw", "time"], highlightWords: ["tumbled", "brick"], echoComplete: "Sharp catch! Taking time to build solid brick walls beat rushing with straw and twigs!", hint: "Think about how each brother chose his building materials!" },
-        { q: "What warm treat did the three brother pigs share together in the brick kitchen?", pageIndex: 4, choices: ["Warm cinnamon apple pie", "Cold ice cream cones", "Salty seaweed"], correctIndex: 0, accept: ["apple pie", "pie", "cinnamon"], highlightWords: ["cinnamon", "apple", "pie"], echoComplete: "Yum! They shared warm cinnamon apple pie around the hearth!", hint: "Check page five—what baked fruit treat was waiting by the hearth?" }
-      ],
-      scholar: [
-        { q: "What real-life lesson does The Three Little Pigs teach about quick shortcuts versus patient preparation?", pageIndex: 4, isOpenSummary: true, accept: ["shortcut", "prepare", "work hard", "patience", "foundation", "time"], highlightWords: ["warm", "brick", "hearth"], echoComplete: "Thoughtful answer! Quick shortcuts fail under pressure, while patient preparation builds lasting security.", hint: "Think about what happened when the wolf tested each brother's work!" }
-      ]
-    },
-    "free-red-riding-hood": {
-      sprout: [
-        { q: "What treats did Little Red Riding Hood pack in her basket for Grandmother?", pageIndex: 0, choices: ["Blackberry muffins and herbal tea", "Pepperoni pizza", "Dry hay"], correctIndex: 0, accept: ["muffins", "blackberry", "tea"], highlightWords: ["blackberry", "muffins", "tea"], echoComplete: "Yes! She packed warm blackberry muffins and herbal tea!", hint: "Look at page one—what berry baked goods and warm drink were in her basket?" },
-        { q: "Who burst in and chased the disguised Wolf right out of the woods?", pageIndex: 3, choices: ["The friendly Woodcutter", "A circus clown", "A tiny frog"], correctIndex: 0, accept: ["woodcutter", "lumberjack"], highlightWords: ["Woodcutter", "chased", "Wolf"], echoComplete: "That's right! The friendly Woodcutter chased the disguised Wolf out of the woods!", hint: "Check page four—who heard Grandmother's brass whistle?" }
-      ],
-      explorer: [
-        { q: "Why did the sneaky Wolf trick Red Riding Hood into stopping to pick wildflowers?", pageIndex: 1, isOpenSummary: true, accept: ["race ahead", "first", "trick", "distract", "slow", "cottage"], highlightWords: ["tricked", "wildflowers", "raced", "ahead"], echoComplete: "Sharp thinking! He distracted her so he could race ahead to Grandmother's cottage first!", hint: "Look at page two—where did the Wolf run while she paused?" },
-        { q: "How did clever Grandmother stay safe and call for help when the Wolf arrived?", pageIndex: 2, isOpenSummary: true, accept: ["pantry", "locked", "whistle", "woodcutter"], highlightWords: ["locked", "pantry", "whistle"], echoComplete: "Sharp catch! She locked herself in the sturdy pantry and blew her whistle out the window!", hint: "Check page three—where did Grandmother hide, and what did she blow?" }
-      ],
-      scholar: [
-        { q: "Why had Red Riding Hood's mother told her to stay on the sunlit path, and what lesson did she learn?", pageIndex: 1, isOpenSummary: true, accept: ["listen", "path", "stranger", "trick", "safe", "distract"], highlightWords: ["sunlit", "path", "tricked"], echoComplete: "Great insight! Staying mindful of wise guidance keeps us safe from persuasive distractions.", hint: "Think about how leaving the sunlit path gave the Wolf his opening!" }
-      ]
-    },
-    "free-goldilocks-three-bears": {
-      sprout: [
-        { q: "Whose bowl of porridge tasted 'just right' to Goldilocks?", pageIndex: 1, choices: ["Little Wee Bear's bowl", "Papa Bear's hot bowl", "Mama Bear's cold bowl"], correctIndex: 0, accept: ["little bear", "wee bear", "baby bear"], highlightWords: ["Little", "Bear"], echoComplete: "Yes! Little Wee Bear's porridge tasted just right!", hint: "Papa's was too hot and Mama's was too cold—whose small bowl worked?" },
-        { q: "What should Goldilocks have done instead of walking into the bears' house uninvited?", pageIndex: 3, isOpenSummary: true, accept: ["knock", "ask", "wait", "respect", "manners", "permission"], highlightWords: ["eating", "porridge"], echoComplete: "Exactly! Asking permission and respecting others' homes shows good manners!", hint: "Should we walk into a neighbor's cottage without knocking or asking?" }
-      ],
-      explorer: [
-        { q: "What happened when Goldilocks sat down in Little Wee Bear's small wooden chair?", pageIndex: 2, choices: ["It broke right underneath her", "It flew into the sky", "It turned to gold"], correctIndex: 0, accept: ["broke", "cracked", "pieces"], highlightWords: ["chairs", "Little", "Bear"], echoComplete: "Right! Little Wee Bear's small wooden chair broke!", hint: "Was Little Bear's tiny chair strong enough to hold her?" },
-        { q: "What lesson does Goldilocks teach about curiosity versus respecting other people's things?", pageIndex: 3, isOpenSummary: true, accept: ["respect", "belong", "permission", "manners", "ask"], highlightWords: ["bears", "returned"], echoComplete: "Well said! Curiosity never excuses taking or breaking things without permission.", hint: "Think about how Little Bear felt finding his breakfast gone and his chair broken!" }
-      ],
-      scholar: [
-        { q: "How does the 'too hot, too cold, just right' idea in Goldilocks describe healthy balance in nature too?", pageIndex: 1, isOpenSummary: true, accept: ["balance", "middle", "just right", "extreme", "harmony"], highlightWords: ["cottage", "porridge"], echoComplete: "Awesome connection! Healthy balance between extremes works in manners, living soil, and planetary science!", hint: "Think about avoiding 'too much' and 'too little'!" }
-      ]
-    },
-    "free-tortoise-and-hare": {
-      sprout: [
-        { q: "Why did fast Hare lose the race against slow Tortoise?", pageIndex: 2, choices: ["He stopped to take a boastful nap", "He wore snow boots", "He ran backward"], correctIndex: 0, accept: ["nap", "slept", "asleep", "bragged"], highlightWords: ["time", "Tortoise"], echoComplete: "Yes! Hare stopped for a nap and steady Tortoise crossed the finish line!", hint: "What did Hare stop to do halfway down the hill?" },
-        { q: "What lesson did patient Tortoise prove by keeping on going?", pageIndex: 3, isOpenSummary: true, accept: ["slow and steady", "keep going", "never give up", "patient", "patience"], highlightWords: ["patient", "step", "finish"], echoComplete: "Sharp catch! Slow, steady effort beats bragging and quitting early!", hint: "How did Tortoise walk all the way to the ribbon?" }
-      ],
-      explorer: [
-        { q: "How did Hare's overconfidence cause him to lose a race he was fast enough to win?", pageIndex: 2, isOpenSummary: true, accept: ["bragged", "overconfident", "nap", "slept", "underestimated", "time"], highlightWords: ["horizon", "time"], echoComplete: "Great answer! Overconfidence made Hare underestimate Tortoise and nap away his lead!", hint: "Why did Hare think he had plenty of time to sleep?" }
-      ],
-      scholar: [
-        { q: "How does The Tortoise and the Hare apply to practicing a real skill like music, gardening, or math?", pageIndex: 3, isOpenSummary: true, accept: ["consistent", "practice", "steady", "daily", "patience", "effort"], highlightWords: ["patient", "step", "finish"], echoComplete: "Brilliant connection! Steady daily practice outperforms inconsistent bursts of talent.", hint: "Compare practicing steadily every day to rushing once and stopping!" }
-      ]
-    },
-    "free-ugly-duckling": {
-      sprout: [
-        { q: "What graceful white bird had the 'ugly duckling' grown into when spring arrived?", pageIndex: 3, choices: ["A graceful white swan", "A bright green parrot", "A tiny hummingbird"], correctIndex: 0, accept: ["swan", "white swan", "swans"], highlightWords: ["graceful", "white", "swans"], echoComplete: "Yes! He had been a young swan all along!", hint: "Check page four—which graceful white birds glided across the spring lake?" }
-      ],
-      explorer: [
-        { q: "Why was it unfair for the barnyard birds to tease the young bird for looking different?", pageIndex: 1, isOpenSummary: true, accept: ["different", "kind", "growing", "swan", "feelings", "inside", "unique"], highlightWords: ["teased", "gray", "feathers"], echoComplete: "Kind and true! Everyone grows at their own pace, and looking different can hide wonderful strengths!", hint: "Was there anything wrong with him, or was he simply a different kind of bird still growing up?" }
-      ],
-      scholar: [
-        { q: "What deeper message does The Ugly Duckling share about patience with growing up and belonging?", pageIndex: 3, isOpenSummary: true, accept: ["grow", "time", "belong", "unique", "kindness", "judge", "swan"], highlightWords: ["spring", "graceful", "swans"], echoComplete: "Thoughtful reflection! Time and perseverance help us grow into our true strengths and find where we belong.", hint: "Think about how winter hardship led into spring discovery!" }
-      ]
-    },
-    "free-little-red-hen": {
-      sprout: [
-        { q: "What golden seeds did Little Red Hen plant and harvest all by herself?", pageIndex: 0, choices: ["Golden wheat seeds for bread", "Watermelon seeds", "Pinecones"], correctIndex: 0, accept: ["wheat", "wheat seeds", "grain", "bread"], highlightWords: ["golden", "wheat", "seeds"], echoComplete: "Yes! She planted golden wheat seeds to bake fresh bread!", hint: "Look at page one—what golden grain makes flour for warm bread?" }
-      ],
-      explorer: [
-        { q: "Why were Dog, Cat, and Duck eager to help at the very end when they said 'Not I!' to every chore before?", pageIndex: 3, isOpenSummary: true, accept: ["eat", "bread", "easy", "work", "lazy", "share", "help"], highlightWords: ["eat", "fresh", "warm", "bread"], echoComplete: "Sharp catch! Everyone wanted to eat the warm bread even though nobody helped plant, harvest, or knead!", hint: "Compare planting and kneading dough to eating warm fresh bread!" }
-      ],
-      scholar: [
-        { q: "What lesson does The Little Red Hen teach a family or team about sharing work and rewards?", pageIndex: 3, isOpenSummary: true, accept: ["teamwork", "pitch in", "help", "fair", "earn", "share", "work"], highlightWords: ["eat", "warm", "bread"], echoComplete: "Great life lesson! Pitching in on the hard work is how we earn our share of the harvest.", hint: "How do teammates make big jobs lighter together?" }
-      ]
-    },
-    "free-jack-beanstalk": {
-      sprout: [
-        { q: "What grew all the way up through the clouds outside Jack's window overnight?", pageIndex: 1, choices: ["A giant twisting green beanstalk", "A tall wooden ladder", "A red brick tower"], correctIndex: 0, accept: ["beanstalk", "vines", "beans"], highlightWords: ["green", "vines", "clouds"], echoComplete: "Yes! A giant green magic beanstalk grew right up to the clouds!", hint: "What sprouted from Jack's five shimmering magic beans?" }
-      ],
-      explorer: [
-        { q: "Which two friendly treasures did Jack rescue from the castle in the clouds?", pageIndex: 2, choices: ["A singing golden harp and a cheerful hen", "A bicycle and a flashlight", "A snow sled and mittens"], correctIndex: 0, accept: ["harp", "golden harp", "hen", "chicken"], highlightWords: ["golden", "harp", "hen"], echoComplete: "You got it! He found a singing golden harp and a cheerful hen!", hint: "Check page three—which musical instrument sang by itself alongside a feathered friend?" }
-      ],
-      scholar: [
-        { q: "How did curiosity and quick thinking both play a role in Jack and the Magic Beanstalk?", pageIndex: 3, isOpenSummary: true, accept: ["curious", "brave", "quick", "climb", "careful", "home"], highlightWords: ["harp", "hen", "beanstalk"], echoComplete: "Nice analysis! Bold curiosity led Jack up the vine, and quick thinking brought him safely back home!", hint: "Think about climbing into the unknown and getting safely back down!" }
-      ]
-    },
-    "free-billy-goats-gruff": {
-      sprout: [
-        { q: "Who lived under the wooden plank bridge and roared when hooves went trip-trap?", pageIndex: 1, choices: ["A grumpy bridge troll", "A sleepy butterfly", "A friendly postman"], correctIndex: 0, accept: ["troll", "grumpy troll"], highlightWords: ["BRIDGE", "troll"], echoComplete: "Yes! A grumpy troll hid underneath the wooden bridge!", hint: "Who yelled 'WHO'S THAT TRIPPING OVER MY BRIDGE'?" }
-      ],
-      explorer: [
-        { q: "How did Little Billy Goat and Middle Billy Goat outsmart the grumpy troll without fighting?", pageIndex: 2, isOpenSummary: true, accept: ["bigger brother", "wait", "clever", "next goat", "smart"], highlightWords: ["Middle", "Billy", "Goat", "troll"], echoComplete: "Clever thinking! They calmly told the greedy troll to wait for their much bigger brother coming next!", hint: "What did the two smaller goats tell the troll to wait for?" }
-      ],
-      scholar: [
-        { q: "How did teamwork between brains and strength help all Three Billy Goats Gruff reach the green meadow?", pageIndex: 3, isOpenSummary: true, accept: ["teamwork", "clever", "strong", "big brother", "together", "plan"], highlightWords: ["Big", "Billy", "Goat", "troll"], echoComplete: "Great synthesis! Quick wits got the smaller brothers across first while Big Billy Goat's strength cleared the bully off the bridge!", hint: "Compare how the first two brothers crossed versus the third brother!" }
-      ]
-    },
-    "free-town-country-mouse": {
-      sprout: [
-        { q: "Which scary pet pounced into the fancy dining room and chased both mice into a wall crack?", pageIndex: 2, choices: ["A sleek house cat", "A baby turtle", "A goldfish"], correctIndex: 0, accept: ["cat", "house cat", "kitty"], highlightWords: ["MEOW", "cat", "pounced"], echoComplete: "Yes! A sleek house cat pounced right into the dining room!", hint: "Who hissed and said MEOW on page three?" }
-      ],
-      explorer: [
-        { q: "Why did Country Mouse pack his knapsack and go back to his simple oak-tree home?", pageIndex: 3, isOpenSummary: true, accept: ["peace", "safe", "calm", "cat", "scary", "danger", "happy"], highlightWords: ["knapsack", "fancy", "cakes"], echoComplete: "Exactly! Simple acorns eaten in peace and safety beat fancy cakes eaten in fear!", hint: "Why wasn't fancy honey cake worth staying in the town dining room?" }
-      ],
-      scholar: [
-        { q: "Explain Country Mouse's final lesson about peace of mind versus luxury.", pageIndex: 3, isOpenSummary: true, accept: ["peace", "safety", "content", "simple", "luxury", "fear", "stress"], highlightWords: ["fancy", "cakes"], echoComplete: "Wise takeaway! A modest life filled with peace and safety brings deeper happiness than luxury surrounded by stress.", hint: "Compare a quiet oak-root supper to a banquet table patrolled by a cat!" }
-      ]
-    },
-    "free-gingerbread-man": {
-      sprout: [
-        { q: "Why did the running Gingerbread Man have to stop when he reached the river?", pageIndex: 2, choices: ["Water would make his cookie dough soggy", "He forgot his surfboard", "The river was frozen solid"], correctIndex: 0, accept: ["soggy", "water", "couldn't swim", "cookie", "melt"], highlightWords: ["river", "swim", "soggy"], echoComplete: "That's right! Jumping in the river would make a gingerbread cookie soggy!", hint: "What happens to a baked cookie if it jumps into river water?" }
-      ],
-      explorer: [
-        { q: "How did the clever Fox trick the boasting Gingerbread Man halfway across the river?", pageIndex: 3, isOpenSummary: true, accept: ["climb", "back", "nose", "water rose", "deeper", "ride"], highlightWords: ["river", "water", "Fox"], echoComplete: "Sharp catch! Fox offered a ride and invited him from his tail up to his back and right onto his nose!", hint: "Where did Fox tell the Gingerbread Man to hop as the river got deeper?" }
-      ],
-      scholar: [
-        { q: "How did the Gingerbread Man's bragging make him easy for the clever Fox to fool?", pageIndex: 3, isOpenSummary: true, accept: ["brag", "proud", "flatter", "trust", "careless", "trick"], highlightWords: ["river", "Fox"], echoComplete: "Great insight! Being overly proud of outrunning everyone made him careless about trusting a sly flatterer.", hint: "Think about how shouting 'You can't catch me!' made him overlook danger!" }
-      ]
-    },
-    "free-lion-and-mouse": {
-      sprout: [
-        { q: "How did tiny Little Mouse rescue mighty King Lion when he got trapped?", pageIndex: 3, choices: ["She chewed right through the hunter's ropes", "She lifted the tree with one paw", "She drove a tractor"], correctIndex: 0, accept: ["chewed", "teeth", "nibble", "ropes", "net"], highlightWords: ["Mouse", "teeth", "nibble", "chewing"], echoComplete: "Yes! She nibbled right through the thick ropes to free the mighty Lion!", hint: "Look at page four—how did Little Mouse use her sharp front teeth?" }
-      ],
-      explorer: [
-        { q: "What surprising lesson did mighty Lion learn from tiny Little Mouse?", pageIndex: 3, isOpenSummary: true, accept: ["small", "little", "help", "kindness", "friend", "anyone", "size"], highlightWords: ["Little", "Mouse", "teeth"], echoComplete: "Beautifully said! Even the smallest friend can be a mighty helper, and kindness always comes back around!", hint: "At first Lion doubted a tiny mouse could ever help a king—what changed his mind?" }
-      ],
-      scholar: [
-        { q: "Why was Lion's choice to show mercy on page two the real reason he survived on page four?", pageIndex: 1, isOpenSummary: true, accept: ["kindness", "mercy", "forgive", "let go", "returned", "friend", "small"], highlightWords: ["forgive", "promise", "help"], echoComplete: "Deep truth! Showing mercy when you are strong builds loyal friendships that can save you when you are vulnerable.", hint: "Connect Lion sparing Mouse on page two to Mouse hearing Lion's roar a week later!" }
-      ]
-    },
-    "free-cinderella-glass-slipper": {
-      sprout: [
-        { q: "What garden vegetable did the Fairy Godmother tap with her wand to turn into a sparkling coach?", pageIndex: 1, choices: ["A plump orange pumpkin", "A tiny green pea", "A spicy chili pepper"], correctIndex: 0, accept: ["pumpkin", "orange pumpkin"], highlightWords: ["Fairy", "Godmother", "wand", "orange"], echoComplete: "Yes! A plump orange garden pumpkin became her sparkling coach!", hint: "Look at page two—which round orange vine vegetable turned into a coach?" }
-      ],
-      explorer: [
-        { q: "Why did Ella have to dash down the palace steps right when the clock tower struck twelve?", pageIndex: 2, isOpenSummary: true, accept: ["midnight", "magic", "wear off", "turn back", "twelve", "pumpkin"], highlightWords: ["clock", "tower", "chime"], echoComplete: "That's right! At the twelfth chime of midnight, the magic spell ended and the coach turned back into a pumpkin!", hint: "What happens to the Fairy Godmother's spell at midnight?" }
-      ],
-      scholar: [
-        { q: "What character qualities made Ella shine long before her Fairy Godmother arrived?", pageIndex: 0, isOpenSummary: true, accept: ["kind", "kindness", "cheerful", "gentle", "patient", "mice", "heart"], highlightWords: ["Kindhearted", "Ella", "cheerful"], echoComplete: "Sharp catch! Ella's steady kindness and grace under unfair treatment defined her character long before any magic gown.", hint: "Look at page one—how did Ella treat the little mice and handle chores?" }
-      ]
-    },
-    "free-bremen-musicians": {
-      sprout: [
-        { q: "Which four farm animals teamed up to sing together on the road to Bremen?", pageIndex: 1, choices: ["Donkey, Dog, Cat, and Rooster", "Shark, Whale, Crab, and Seal", "Penguin, Walrus, Bear, and Owl"], correctIndex: 0, accept: ["donkey", "dog", "cat", "rooster"], highlightWords: ["Cat", "Rooster"], echoComplete: "Yes! Donkey, Dog, Cat, and Rooster joined voices together!", hint: "Think of the four farm friends who met along the dusty road!" }
-      ],
-      explorer: [
-        { q: "How did the four animal friends scare the greedy robbers out of the cozy cottage without a fight?", pageIndex: 3, isOpenSummary: true, accept: ["sang", "music", "harmony", "loud", "together", "noise", "window"], highlightWords: ["four-part", "harmony", "robbers", "dashed"], echoComplete: "Awesome teamwork! Singing a booming four-part harmony together startled the robbers into running away!", hint: "Check page four—what loud sound made the robbers dash out the door?" }
-      ],
-      scholar: [
-        { q: "What does The Bremen Town Musicians show about friends who feel overlooked on their own?", pageIndex: 3, isOpenSummary: true, accept: ["together", "teamwork", "belong", "strength", "friends", "combine"], highlightWords: ["harmony", "robbers"], echoComplete: "Heartwarming point! Combining unique voices in teamwork turns overlooked individuals into an unstoppable community.", hint: "Think about how each older animal felt alone versus when all four joined together!" }
-      ]
-    },
-    "free-boy-cried-wolf": {
-      sprout: [
-        { q: "Why didn't the villagers come right away on the third evening when a REAL Wolf crept toward the sheep?", pageIndex: 2, isOpenSummary: true, accept: ["tricked", "lied", "false alarm", "joke", "didn't believe", "trust"], highlightWords: ["third", "real", "gray", "Wolf"], echoComplete: "Exactly right! After two pretend alarms, the villagers didn't know whether to believe him!", hint: "What had the shepherd boy done twice before just for a laugh?" }
-      ],
-      explorer: [
-        { q: "Who barked an honest alarm to help save every lamb on the hillside?", pageIndex: 3, choices: ["His faithful sheepdog", "A passing butterfly", "A sleeping turtle"], correctIndex: 0, accept: ["sheepdog", "dog", "loyal dog"], highlightWords: ["faithful", "sheepdog", "barked", "honest"], echoComplete: "Yes! His faithful sheepdog sounded an honest alarm in time to save the flock!", hint: "Look at page four—which loyal furry helper barked for help?" }
-      ],
-      scholar: [
-        { q: "Why is trust hard to rebuild once broken, according to The Shepherd Boy and the Wolf?", pageIndex: 3, isOpenSummary: true, accept: ["trust", "honest", "truth", "believe", "words", "matter"], highlightWords: ["honest", "alarm", "save"], echoComplete: "Important life wisdom! People trust consistent honesty; false alarms teach others to doubt us right when we truly need help.", hint: "Think about what happens to your words when you use emergencies as a joke!" }
-      ]
-    },
-    "free-thumbelina-garden": {
-      sprout: [
-        { q: "What floated Tiny Thumbelina gently down the sunny stream on page two?", pageIndex: 1, choices: ["A round green water-lily leaf", "A giant steel submarine", "A wooden dump truck"], correctIndex: 0, accept: ["lily leaf", "water-lily", "leaf", "butterfly"], highlightWords: ["stream", "green", "water-lily", "leaf"], echoComplete: "Yes! She drifted down the stream on a round green water-lily leaf!", hint: "Check page two—what green pond plant leaf acted like her little boat?" }
-      ],
-      explorer: [
-        { q: "How did Thumbelina's kindness during the cold winter come back to bless her in the spring?", pageIndex: 3, isOpenSummary: true, accept: ["swallow", "bird", "helped", "cared", "flew", "warm", "grateful"], highlightWords: ["grateful", "Swallow", "feathery", "soared"], echoComplete: "Beautiful connection! Nursing the chilled Swallow back to health meant her grateful friend flew her to a warm sunny flower meadow in spring!", hint: "Who did Thumbelina care for underground during winter, and what did he do in spring?" }
-      ],
-      scholar: [
-        { q: "How does Thumbelina's Garden Journey show that small size doesn't limit big compassion?", pageIndex: 3, isOpenSummary: true, accept: ["kindness", "compassion", "small", "care", "swallow", "courage", "help"], highlightWords: ["grateful", "Swallow", "soared"], echoComplete: "Lovely reflection! Even someone thumb-tall can show life-saving compassion that lifts both friends to brighter places.", hint: "Think about how tiny Thumbelina helped a bird much larger than herself!" }
-      ]
-    },
-    "free-ant-and-grasshopper": {
-      sprout: [
-        { q: "While Grasshopper played his leaf fiddle all summer, what was Little Ant busy doing?", pageIndex: 1, choices: ["Storing grain seeds for winter", "Building a sandcastle", "Flying a kite"], correctIndex: 0, accept: ["storing food", "grain", "seeds", "working", "winter"], highlightWords: ["Ant", "wiped", "brow"], echoComplete: "Yes! Little Ant gathered and stored grain seeds before winter snow arrived!", hint: "Why was Little Ant working so hard before cold weather came?" }
-      ],
-      explorer: [
-        { q: "How did both Ant and Grasshopper make the NEXT summer even better after sharing hot grain soup?", pageIndex: 3, isOpenSummary: true, accept: ["both", "work and play", "together", "helped", "music", "stored", "balance"], highlightWords: ["warm", "lantern", "soup", "summer"], echoComplete: "Sharp catch! Kind Ant shared soup, and next summer they balanced work AND music together!", hint: "Check page four—what did Ant and Grasshopper do together the next summer?" }
-      ],
-      scholar: [
-        { q: "What balanced lesson does this gentle edition of The Ant and the Grasshopper teach about work, rest, and kindness?", pageIndex: 3, isOpenSummary: true, accept: ["balance", "prepare", "work", "play", "music", "kindness", "share", "future"], highlightWords: ["Ant", "lantern", "soup"], echoComplete: "Wise takeaway! Preparing responsibly for tomorrow lets us share generously and enjoy music and play without worry.", hint: "Think about combining Ant's planning with kindness and joyful music!" }
-      ]
-    }
-  };
+  var CURATED_STORY_QUIZZES = {};
 
   // =========================================================================
   // 3. INDEXED-DB CACHE HELPERS
@@ -61118,16 +59974,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       heroName = String(desk.state.profile.name || "Reader").trim() || "Reader";
       if (isNaN(age)) age = 8;
     }
-    var pgCnt = Math.max(1, Number(optPageCount || 6) || 6);
+    var pgCnt = Math.max(1, Number(optPageCount || 4) || 4);
+    var targetCnt = pgCnt >= 10 ? 5 : 4;
     if (age <= 6 || grade <= 0) {
-      return { tier: "sprout", age: age, grade: grade, heroName: heroName, count: 5, mcChoices: 3, label: "Early Reader (Ages 4–6)" };
+      return { tier: "sprout", age: age, grade: grade, heroName: heroName, count: 4, mcChoices: 4, label: "Early Reader (Ages 4–6)" };
     }
     if (age <= 9 || grade <= 3) {
-      var midCnt = Math.min(8, Math.max(6, pgCnt <= 4 ? 5 : pgCnt));
-      return { tier: "explorer", age: age, grade: grade, heroName: heroName, count: midCnt, mcChoices: 4, label: "Explorer (Ages 7–9)" };
+      return { tier: "explorer", age: age, grade: grade, heroName: heroName, count: targetCnt, mcChoices: 4, label: "Explorer (Ages 7–9)" };
     }
-    var olderCnt = Math.min(10, Math.max(8, pgCnt <= 5 ? 6 : Math.min(10, pgCnt)));
-    return { tier: "scholar", age: age, grade: grade, heroName: heroName, count: olderCnt, mcChoices: 4, label: "Scholar (Ages 10+)" };
+    return { tier: "scholar", age: age, grade: grade, heroName: heroName, count: targetCnt, mcChoices: 4, label: "Scholar (Ages 10+)" };
   }
 
   var COMP_HIST_STORAGE_KEY = "kd_comp_read_history_v76";
@@ -61175,29 +60030,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     var lines = [];
     var cur = qList[idx];
     if (cur) {
-      if (idx === 0) lines.push("Let's just do a couple quick ones! " + cur.q);
+      if (typeof ensureDisplayChoicesInitialized === "function") {
+        ensureDisplayChoicesInitialized(cur, idx + 1);
+      }
       if (cur.q) lines.push(cur.q);
       var opts = Array.isArray(cur._displayChoices)
         ? cur._displayChoices.map(function (c) { return c.txt; })
         : (Array.isArray(cur.choices) ? cur.choices : []);
       var lets = ["A", "B", "C", "D"];
+      var allLineParts = [];
       opts.forEach(function (txt, oi) {
         if (!txt) return;
         if (cur.kind === "tf" || (opts.length === 2 && /^(true|false)$/i.test(txt))) {
           lines.push(txt);
         } else {
           lines.push(lets[oi] + ". " + txt);
-          lines.push(txt);
+          allLineParts.push(lets[oi] + ": " + txt + ".");
         }
       });
+      if (allLineParts.length) lines.push(allLineParts.join(" "));
       if (cur.echoComplete) lines.push(cur.echoComplete);
       if (cur.hint) lines.push(cur.hint);
-      if (cur.explainOneSentence) lines.push(cur.explainOneSentence);
     }
     var nxt = qList[idx + 1];
-    if (nxt && nxt.q) lines.push(nxt.q);
+    if (nxt) {
+      if (typeof ensureDisplayChoicesInitialized === "function") {
+        ensureDisplayChoicesInitialized(nxt, idx + 2);
+      }
+      if (nxt.q) lines.push(nxt.q);
+    }
     if (lines.length) {
-      try { window.KidsDeskOrb.prefetchPhrases(lines.slice(0, 12), true); } catch (_ep) {}
+      try { window.KidsDeskOrb.prefetchPhrases(lines.slice(0, 10), true); } catch (_ep) {}
     }
   }
 
@@ -61534,32 +60397,38 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return (heroName ? (heroName + " discovered an important clue") : "They discovered an important story clue");
   }
 
-  var SAFE_DISTRACTOR_PHRASES = [
-    { txt: "They stayed home building a tall fort out of couch pillows.", forbid: ["pillow", "couch"] },
-    { txt: "They spent the afternoon flying paper airplanes across the yard.", forbid: ["airplane", "airplanes"] },
-    { txt: "They baked blueberry muffins and took a quiet afternoon nap.", forbid: ["muffin", "muffins", "blueberry"] },
-    { txt: "They painted colorful rainbows on cardboard boxes indoors.", forbid: ["cardboard"] },
-    { txt: "They rode tricycles around the driveway until lunchtime.", forbid: ["tricycle", "driveway"] },
-    { txt: "They sorted seashells and marbles into glass jars at home.", forbid: ["marble", "marbles"] },
-    { txt: "They planted sunflower seeds in small clay pots on the porch.", forbid: ["sunflower", "clay pots"] },
-    { txt: "They practiced jumping rope on the playground all morning.", forbid: ["jumping rope", "playground"] }
+  var STORY_MORAL_CONTRAST_POOL = [
+    "Why Listening Carefully to Helpers Protects Everyone",
+    "Why Taking Steady Steps Beats Rushing Past Warning Signs",
+    "Why Sharing the Work Fairly Helps the Whole Group Succeed",
+    "Why Speaking Honestly Builds Trust When Trouble Arrives",
+    "Why Patience and Steady Practice Help New Skills Grow",
+    "Why Caring for Shared Spaces Keeps Everyone Safe"
   ];
 
-  function buildMeaningfulPreReaderChoices(rightPhrase, bookVocabSet, seedNum) {
+  function buildSameStoryGroundedChoices(rightPhrase, siblingPhrases, isMoralQ, seedNum) {
     var rightClean = String(rightPhrase || "").trim();
     var dists = [];
-    for (var i = 0; i < SAFE_DISTRACTOR_PHRASES.length && dists.length < 2; i++) {
-      var cand = SAFE_DISTRACTOR_PHRASES[(seedNum * 3 + i) % SAFE_DISTRACTOR_PHRASES.length];
-      var collides = cand.forbid.some(function (w) { return bookVocabSet.has(w); });
-      if (!collides && cand.txt !== rightClean && dists.indexOf(cand.txt) === -1) {
-        dists.push(cand.txt);
+    var pool = (Array.isArray(siblingPhrases) ? siblingPhrases : []).filter(function (p) {
+      var pc = String(p || "").trim();
+      return pc.length >= 8 && pc.toLowerCase() !== rightClean.toLowerCase();
+    });
+    for (var i = 0; i < pool.length && dists.length < 3; i++) {
+      var pick = pool[(seedNum + i) % pool.length];
+      if (dists.indexOf(pick) === -1 && pick.toLowerCase() !== rightClean.toLowerCase()) {
+        dists.push(pick);
       }
     }
-    for (var k = 0; k < SAFE_DISTRACTOR_PHRASES.length && dists.length < 2; k++) {
-      var fb = SAFE_DISTRACTOR_PHRASES[k].txt;
-      if (fb !== rightClean && dists.indexOf(fb) === -1) dists.push(fb);
+    var backupPool = isMoralQ ? STORY_MORAL_CONTRAST_POOL : STORY_MORAL_CONTRAST_POOL.map(function (m) {
+      return m.replace(/^Why\s+/i, "Learning how ");
+    });
+    for (var k = 0; k < backupPool.length && dists.length < 3; k++) {
+      var fb = backupPool[(seedNum + k * 2) % backupPool.length];
+      if (fb.toLowerCase() !== rightClean.toLowerCase() && dists.indexOf(fb) === -1) {
+        dists.push(fb);
+      }
     }
-    return [rightClean, dists[0], dists[1]];
+    return [rightClean].concat(dists.slice(0, 3));
   }
 
   var NON_NOUN_HINT_SKIP = new Set([
@@ -61796,9 +60665,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           echoComplete: les.echo,
           hint: composeSocraticPageHint(pgObj.text, pageKws, charName, "lesson", lessonStr || scorecardTakeaway)
         };
-        if (tier === "sprout") {
+        if (true) {
           var rightLesPhrase = buildPreReaderPhraseFromBeat(beat.text, lessonStr || scorecardTakeaway, true, heroName);
-          qLes.choices = buildMeaningfulPreReaderChoices(rightLesPhrase, bookVocabSet, hashSeed + slotSalt + 7);
+          qLes.choices = buildSameStoryGroundedChoices(rightLesPhrase, [], true, hashSeed + slotSalt + 7);
           qLes.correctIndex = 0;
         }
         return qLes;
@@ -61853,9 +60722,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         hint: composeSocraticPageHint(pgObj.text, pageKws, charName, positionLabel, lessonStr)
       };
 
-      if (tier === "sprout") {
+      if (true) {
         var rightPhrase = buildPreReaderPhraseFromBeat(beat.text, lessonStr, false, charName || heroName);
-        qEvent.choices = buildMeaningfulPreReaderChoices(rightPhrase, bookVocabSet, hashSeed + slotSalt);
+        var sibEventPhrases = validPages.filter(function (vp) { return vp.idx !== pgObj.idx; }).map(function (vp) { var ob = extractBestBeatFromPage(vp.text, heroName, friendName); return buildPreReaderPhraseFromBeat(ob.text, "", false, charName || heroName); });
+        qEvent.choices = buildSameStoryGroundedChoices(rightPhrase, sibEventPhrases, positionLabel === "lesson", hashSeed + slotSalt);
         qEvent.correctIndex = 0;
       }
       return qEvent;
@@ -61905,49 +60775,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     };
 
     if (curMapped) {
-      var mergeCuratedTier = function (tierName, minTarget, sibOrder) {
-        var out = (curMapped[tierName] || []).map(function (q) { return Object.assign({}, q); });
-        var hasQ = function (cand) {
-          return out.some(function (x) {
-            return x.q === cand.q || (typeof x.pageIndex === "number" && x.pageIndex === cand.pageIndex && out.length >= 2);
-          });
-        };
-        sibOrder.forEach(function (sib) {
-          (curMapped[sib] || []).forEach(function (cand) {
-            if (out.length < minTarget && !hasQ(cand)) {
-              out.push(Object.assign({}, cand));
-            }
-          });
+      var swapCuratedTier = function (tierName) {
+        var src = (curMapped[tierName] && curMapped[tierName].length) ? curMapped[tierName] : (curMapped.explorer || curMapped.sprout || []);
+        return src.map(function (q) {
+          var qc = Object.assign({}, q);
+          qc.kind = "mc";
+          qc.q = swapStoryTokensForQuiz(qc.q);
+          qc.hint = swapStoryTokensForQuiz(qc.hint);
+          qc.echoComplete = swapStoryTokensForQuiz(qc.echoComplete);
+          qc.explainOneSentence = swapStoryTokensForQuiz(qc.explainOneSentence || qc.echoComplete);
+          if (Array.isArray(qc.choices)) {
+            qc.choices = qc.choices.map(swapStoryTokensForQuiz);
+          }
+          return qc;
         });
-        if (out.length < minTarget && !dynQuiz._isFallbackTitleOnly) {
-          (dynQuiz[tierName] || []).forEach(function (dCand) {
-            if (out.length < minTarget && !out.some(function (x) { return x.pageIndex === dCand.pageIndex; })) {
-              out.push(Object.assign({}, dCand));
-            }
-          });
-          (dynQuiz[tierName] || []).forEach(function (dCand) {
-            if (out.length < minTarget && !out.some(function (x) { return x.q === dCand.q; })) {
-              out.push(Object.assign({}, dCand));
-            }
-          });
-        }
-        if (tierName === "sprout") {
-          out.forEach(function (sq, sqIdx) {
-            if (!Array.isArray(sq.choices) || sq.choices.length < 2) {
-              var baseEcho = String(sq.echoComplete || "").replace(/^[^!?.]{2,26}[!.—]\s*/, "");
-              var rPh = buildPreReaderPhraseFromBeat(baseEcho, sq.whyLesson || lessonStr, false, heroName);
-              sq.choices = buildMeaningfulPreReaderChoices(rPh, bookVocabSet, hashSeed + sqIdx + 11);
-              sq.correctIndex = 0;
-            }
-          });
-        }
-        out.sort(function (a, b) { return (a.pageIndex || 0) - (b.pageIndex || 0); });
-        return out;
       };
       return {
-        sprout: mergeCuratedTier("sprout", 3, ["explorer", "scholar"]),
-        explorer: mergeCuratedTier("explorer", 3, ["sprout", "scholar"]),
-        scholar: mergeCuratedTier("scholar", 3, ["explorer", "sprout"])
+        _isCuratedGrounded: true,
+        sprout: swapCuratedTier("sprout"),
+        explorer: swapCuratedTier("explorer"),
+        scholar: swapCuratedTier("scholar")
       };
     }
 
@@ -61998,8 +60845,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function tryEnrichQuizFromWorker(book, pages, cacheKey, onUpgraded) {
-    if (typeof fetch !== "function" || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
-    var swappedPages = pages.map(function (t) {
+    var finishCb = function (resObj) {
+      if (typeof onUpgraded === "function") onUpgraded(resObj || null);
+    };
+    if (typeof fetch !== "function" || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+      finishCb(null);
+      return;
+    }
+    var swappedPages = (pages || []).map(function (t) {
       return (window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
         ? window.KidsDeskHDReader.swapHeroAndFriendTokens(String(t || ""))
         : String(t || "");
@@ -62007,33 +60860,51 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     var joined = swappedPages.map(function (t, idx) {
       return "[Page " + (idx + 1) + "] " + String(t || "").replace(/\s+/g, " ").trim();
     }).join("\n").slice(0, 11500);
-    if (joined.length < 45) return;
+    if (joined.length < 45) {
+      finishCb(null);
+      return;
+    }
 
-    var tierInfo = getKidTierInfo(pages.length);
+    var tierInfo = getKidTierInfo(swappedPages.length || 6);
     var hist = getBookReadHistoryRecord(book);
+    var minNeeded = swappedPages.length <= 1 ? 2 : 3;
+    var payloadStr = JSON.stringify({
+      bookId: book.id || "book",
+      title: cleanSpokenBookTitle(book.title || "Storybook"),
+      whyLesson: String(book.whyLesson || book.scorecardTakeaway || "").trim(),
+      pageCount: swappedPages.length,
+      text: joined,
+      childAge: tierInfo.age,
+      childGrade: String(tierInfo.grade),
+      childName: tierInfo.heroName,
+      readNumber: hist.nextReadNumber,
+      previousQuestions: hist.askedQuestions
+    });
 
-    fetch("/api/book-quiz", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bookId: book.id || "book",
-        title: cleanSpokenBookTitle(book.title || "Storybook"),
-        pageCount: pages.length,
-        text: joined,
-        childAge: tierInfo.age,
-        childGrade: String(tierInfo.grade),
-        childName: tierInfo.heroName,
-        readNumber: hist.nextReadNumber,
-        previousQuestions: hist.askedQuestions
-      })
-    }).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        var rawQs = (data && Array.isArray(data.questions) && data.questions.length >= 3)
+    function runAttempt(attemptNum) {
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var tid = ctrl ? setTimeout(function () { ctrl.abort(); }, 10500) : 0;
+      fetch("/api/book-quiz", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payloadStr,
+        signal: ctrl ? ctrl.signal : undefined
+      }).then(function (r) {
+        if (tid) clearTimeout(tid);
+        return r.ok ? r.json() : null;
+      }).then(function (data) {
+        var rawQs = (data && Array.isArray(data.questions) && data.questions.length >= minNeeded)
           ? data.questions
           : (data && data.quiz && Array.isArray(data.quiz[tierInfo.tier]) ? data.quiz[tierInfo.tier] : null);
-        if (!rawQs || rawQs.length < 3) return;
-        var normQs = normalizeLiveQuestionsList(rawQs, swappedPages);
-        if (normQs.length < 3) return;
+        var normQs = rawQs ? normalizeLiveQuestionsList(rawQs, swappedPages) : [];
+        if (!normQs || normQs.length < minNeeded) {
+          if (attemptNum < 2) {
+            setTimeout(function () { runAttempt(attemptNum + 1); }, 650);
+            return;
+          }
+          finishCb(null);
+          return;
+        }
         var liveQuiz = {
           _isLiveAiGenerated: true,
           _readNumber: hist.nextReadNumber,
@@ -62042,10 +60913,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           explorer: normQs,
           scholar: normQs
         };
-        idbPutQuiz(cacheKey, liveQuiz);
+        if (cacheKey) idbPutQuiz(cacheKey, liveQuiz);
         prewarmQuizVoiceLinesForIndex(normQs, 0);
-        if (typeof onUpgraded === "function") onUpgraded(liveQuiz);
-      }).catch(function () {});
+        finishCb(liveQuiz);
+      }).catch(function () {
+        if (tid) clearTimeout(tid);
+        if (attemptNum < 2 && !(typeof navigator !== "undefined" && navigator.onLine === false)) {
+          setTimeout(function () { runAttempt(attemptNum + 1); }, 650);
+          return;
+        }
+        finishCb(null);
+      });
+    }
+
+    runAttempt(1);
   }
 
   // =========================================================================
@@ -62491,11 +61372,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return true;
     }
 
-    if (/\b(quiz me|story quiz|ask me questions|start quiz|test me)\b/.test(low)) {
+    if (/\b(let'?s talk story|lets talk story|talk story|quiz me|story quiz|ask me questions|start quiz|test me)\b/.test(low)) {
       if (state.bedtimeStoryMode || (state.activeBook && state.activeBook._bedtimeNoQuiz)) {
-        var calmMsg = "No story quiz tonight—just relax and enjoy our bedtime story!";
+        var calmMsg = "No Let's Talk Story tonight—just relax and enjoy our bedtime story!";
         setOrbieBubble(calmMsg);
         if (window.kidsDesk) window.kidsDesk.speakText(calmMsg, { forceSound: true });
+        return true;
+      }
+      if (!canOfferLetsTalkStory(state.activeBook)) {
+        var readFirstMsg = "Read through the story first, and then we'll do Let's Talk Story right at the end!";
+        setOrbieBubble(readFirstMsg);
+        if (window.kidsDesk) window.kidsDesk.speakText(readFirstMsg, { forceSound: true });
         return true;
       }
       startComprehensionQuiz();
@@ -62944,6 +61831,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function restoreActiveReaderBookSurface() {
+    if (dockEl && !(state.activeBook && state.activeBook.isMasterAnthology)) {
+      dockEl.classList.remove("hidden");
+    }
     var bookFrame = document.getElementById("bsHdBookFrame");
     var sunVp = document.getElementById("bsSundayComicSheetWrap");
     var foldedWrap = document.getElementById("bsFoldedComicTableWrap");
@@ -63032,11 +61922,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       { label: "\uD83C\uDFA4 Talk", gold: false, onClick: function () { if (desk) desk.stopSpeech(); startHelpMicListener(); } },
       { label: "\u2714 Keep Reading", gold: true, onClick: function () { exitWordHelpMode(true); } }
     ];
-    if (state.activeBook && !state.activeBook.isMasterAnthology) {
-      var whIa = (state.activeBook.isInteractiveBook && state.bridge && state.bridge.getInteractiveState) ? state.bridge.getInteractiveState() : null;
-      if (!state.bedtimeStoryMode && !state.activeBook._bedtimeNoQuiz && (!state.activeBook.isInteractiveBook || (whIa && whIa.canQuiz))) {
-        whBtns.push({ label: "\u2728 Story Quiz", gold: false, onClick: function () { startComprehensionQuiz(); } });
-      }
+    if (state.activeBook && !state.activeBook.isMasterAnthology && canOfferLetsTalkStory(state.activeBook)) {
+      whBtns.push({ label: "\u2728 Let's Talk Story", gold: false, onClick: function () { startComprehensionQuiz(); } });
     }
     setOrbieActions(whBtns);
 
@@ -63207,6 +62094,285 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  // =========================================================================
+  // v131 PENULTIMATE-PAGE LIVE AI TRIGGER & ANTI-FLY-THROUGH READING GATE
+  // =========================================================================
+  function isBuiltInTitlePageZero(bk, pages) {
+    if (!bk || !Array.isArray(pages) || !pages.length) return false;
+    var p0 = String(pages[0] || "").trim();
+    if (!p0 || p0.length > 88) return false;
+    var tShort = String(bk.title || "").trim().toLowerCase().slice(0, 10);
+    return Boolean(tShort && p0.toLowerCase().indexOf(tShort) === 0 && /written by|\bby\s+/i.test(p0));
+  }
+
+  function clearPageDwellTimer() {
+    if (state.dwellQualifyTimer) {
+      clearTimeout(state.dwellQualifyTimer);
+      state.dwellQualifyTimer = null;
+    }
+    if (state.iaBeatQualifyTimer) {
+      clearTimeout(state.iaBeatQualifyTimer);
+      state.iaBeatQualifyTimer = null;
+    }
+  }
+
+  function resetReadingEngagementTracker(bk) {
+    clearPageDwellTimer();
+    state.qualifiedPages = {};
+    state.pageDwellAccumMs = {};
+    state.activeDwellPageIdx = -99;
+    state.activeDwellStartMs = 0;
+    state.penultimateFetchStarted = false;
+    state.penultimateChapterQuizzes = {};
+    state.penultimateChapterPromises = {};
+    state.iaQualifiedBeats = {};
+    state.iaActiveBeatKey = "";
+    state.iaSeenBeatKeys = {};
+    state.inflightQuizPromise = null;
+  }
+
+  function flushCurrentPageDwellAccum() {
+    if (typeof state.activeDwellPageIdx === "number" && state.activeDwellPageIdx >= 0 && state.activeDwellStartMs > 0) {
+      var delta = Math.max(0, Date.now() - state.activeDwellStartMs);
+      state.pageDwellAccumMs = state.pageDwellAccumMs || {};
+      state.pageDwellAccumMs[state.activeDwellPageIdx] = (state.pageDwellAccumMs[state.activeDwellPageIdx] || 0) + delta;
+      state.activeDwellStartMs = Date.now();
+    }
+  }
+
+  function computeMinReadDwellMsForPage(pageText, isFinalPage) {
+    var words = String(pageText || "").trim().split(/\s+/).filter(Boolean).length;
+    var minFloor = isFinalPage ? 1200 : 1550;
+    var maxCap = isFinalPage ? 1950 : 2450;
+    var scaled = Math.round(words * (isFinalPage ? 42 : 52));
+    return Math.max(minFloor, Math.min(maxCap, scaled));
+  }
+
+  function getStoryPageSpanBounds(bk, pages, chapterObj) {
+    var total = Array.isArray(pages) ? pages.length : 0;
+    if (total <= 0) return { startIdx: 0, endIdx: 0, penultIdx: 0, preCount: 1 };
+    if (chapterObj && typeof chapterObj.startPage === "number" && typeof chapterObj.endPage === "number") {
+      var cs = Math.max(0, chapterObj.startPage);
+      var ce = Math.min(total - 1, Math.max(cs, chapterObj.endPage));
+      var cPen = (ce > cs) ? (ce - 1) : ce;
+      return { startIdx: cs, endIdx: ce, penultIdx: cPen, preCount: Math.max(1, cPen - cs + 1) };
+    }
+    var sIdx = (total > 1 && isBuiltInTitlePageZero(bk, pages)) ? 1 : 0;
+    var eIdx = Math.max(sIdx, total - 1);
+    var pIdx = (eIdx > sIdx) ? (eIdx - 1) : eIdx;
+    return { startIdx: sIdx, endIdx: eIdx, penultIdx: pIdx, preCount: Math.max(1, pIdx - sIdx + 1) };
+  }
+
+  function hasQualifiedThroughPenultimate(bkArg, chapterObj) {
+    var bk = bkArg || state.activeBook;
+    if (!bk || bk.isMasterAnthology || state.bedtimeStoryMode || bk._bedtimeNoQuiz) return false;
+    if (bk.isInteractiveBook) {
+      var iaInfo = (state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
+      if (!iaInfo) return false;
+      var seenCount = Object.keys(state.iaSeenBeatKeys || {}).length;
+      var qualCount = Object.keys(state.iaQualifiedBeats || {}).length;
+      return Boolean(qualCount >= Math.max(2, Math.ceil(Math.max(2, seenCount) * 0.65)));
+    }
+    var pages = (state.bridge && state.bridge.getPages && state.activeBook === bk) ? state.bridge.getPages() : (bk.pages || []);
+    if (!pages.length) return false;
+    var isComicBk = isActiveBookComic(bk);
+    if (isComicBk && pages.length <= 1) {
+      return Boolean(state.qualifiedPages && state.qualifiedPages[0]);
+    }
+    var b = getStoryPageSpanBounds(bk, pages, chapterObj);
+    var qMap = state.qualifiedPages || {};
+    if (!qMap[b.penultIdx]) return false;
+    var count = 0;
+    for (var i = b.startIdx; i <= b.penultIdx; i++) {
+      if (qMap[i]) count++;
+    }
+    var required = Math.max(1, Math.ceil(b.preCount * 0.75));
+    return count >= required;
+  }
+
+  function canOfferLetsTalkStory(bkArg, chapterObj) {
+    var bk = bkArg || state.activeBook;
+    if (!bk || bk.isMasterAnthology || state.bedtimeStoryMode || bk._bedtimeNoQuiz) return false;
+    if (bk.isInteractiveBook) {
+      var iaInfo = (state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
+      if (!iaInfo || !(iaInfo.isScorecard || iaInfo.completed || iaInfo.isEndingNode)) return false;
+      return hasQualifiedThroughPenultimate(bk, null);
+    }
+    var pages = (state.bridge && state.bridge.getPages && state.activeBook === bk) ? state.bridge.getPages() : (bk.pages || []);
+    if (!pages.length) return false;
+    var isComicBk = isActiveBookComic(bk);
+    if (isComicBk && pages.length <= 1) {
+      return Boolean(state.qualifiedPages && state.qualifiedPages[0] && state.bridge && state.bridge.isComicUnfolded && state.bridge.isComicUnfolded());
+    }
+    if (!hasQualifiedThroughPenultimate(bk, chapterObj)) return false;
+    var b = getStoryPageSpanBounds(bk, pages, chapterObj);
+    return Boolean(state.qualifiedPages && state.qualifiedPages[b.endIdx]);
+  }
+
+  function refreshReaderLetsTalkStoryUi() {
+    if (state.bridge && typeof state.bridge.refreshNavButtons === "function") {
+      state.bridge.refreshNavButtons();
+    }
+    if (state.mode === "self_read") {
+      syncSelfReadDockUi();
+    }
+  }
+
+  function triggerChapterQuizInBackground(bk, allPages, chapterObj) {
+    if (!bk || !chapterObj) return null;
+    var chKey = "ch_" + chapterObj.num;
+    state.penultimateChapterQuizzes = state.penultimateChapterQuizzes || {};
+    state.penultimateChapterPromises = state.penultimateChapterPromises || {};
+    if (state.penultimateChapterQuizzes[chKey]) return Promise.resolve(state.penultimateChapterQuizzes[chKey]);
+    if (state.penultimateChapterPromises[chKey]) return state.penultimateChapterPromises[chKey];
+
+    var chSlice = allPages.slice(chapterObj.startPage, chapterObj.endPage + 1);
+    var chCacheId = "quiz_v131_ch_" + String(bk.id || "bk") + "_c" + chapterObj.num;
+    var chProxyBk = Object.assign({}, bk, {
+      id: chCacheId,
+      title: cleanSpokenBookTitle(bk.title || "Book") + " — " + chapterObj.title
+    });
+
+    var p = new Promise(function (resolve) {
+      tryEnrichQuizFromWorker(chProxyBk, chSlice, chCacheId, function (upQ) {
+        if (upQ && Array.isArray(upQ.explorer)) {
+          upQ.explorer.forEach(function (q) {
+            q.pageIndex = Math.min(chapterObj.endPage, chapterObj.startPage + Number(q.pageIndex || 0));
+            q._chapterNum = chapterObj.num;
+            q._chapterTitle = chapterObj.title;
+          });
+          upQ.sprout = upQ.explorer;
+          upQ.scholar = upQ.explorer;
+          if (state.activeBook === bk) {
+            state.penultimateChapterQuizzes[chKey] = upQ;
+          }
+        }
+        resolve(upQ || null);
+      });
+    }).finally(function () {
+      if (state.penultimateChapterPromises) delete state.penultimateChapterPromises[chKey];
+    });
+    state.penultimateChapterPromises[chKey] = p;
+    return p;
+  }
+
+  function maybeTriggerPenultimateBackgroundWorksheet() {
+    var bk = state.activeBook;
+    if (!bk || bk.isMasterAnthology || state.bedtimeStoryMode || bk._bedtimeNoQuiz) return;
+    var pages = (state.bridge && state.bridge.getPages) ? state.bridge.getPages() : (bk.pages || []);
+    if (bk.isInteractiveBook) {
+      var iaInfo = (state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
+      if (iaInfo && (iaInfo.isEndingNode || iaInfo.isScorecard) && !state.penultimateFetchStarted && hasQualifiedThroughPenultimate(bk, null)) {
+        state.penultimateFetchStarted = true;
+        prepareBookQuizInBackground(bk, extractBookPagesForWorksheet(bk));
+      }
+      return;
+    }
+    if (!pages.length) return;
+
+    var pState = (state.bridge && state.bridge.getPageState) ? state.bridge.getPageState() : null;
+    var curIdx = pState ? Number(pState.pageIndex || 0) : 0;
+    var chInfo = getActiveChapterAtPage(bk, pages, curIdx);
+    if (chInfo && chInfo.chapter) {
+      if (hasQualifiedThroughPenultimate(bk, chInfo.chapter)) {
+        triggerChapterQuizInBackground(bk, pages, chInfo.chapter);
+      }
+      return;
+    }
+
+    if (!state.penultimateFetchStarted && hasQualifiedThroughPenultimate(bk, null)) {
+      state.penultimateFetchStarted = true;
+      prepareBookQuizInBackground(bk, pages);
+    }
+  }
+
+  function markStoryPageGenuinelyRead(pIdx) {
+    var bk = state.activeBook;
+    if (!bk || bk.isMasterAnthology || pIdx < 0) return;
+    state.qualifiedPages = state.qualifiedPages || {};
+    var wasAlready = Boolean(state.qualifiedPages[pIdx]);
+    state.qualifiedPages[pIdx] = true;
+    maybeTriggerPenultimateBackgroundWorksheet();
+    if (!wasAlready) {
+      var pages = (state.bridge && state.bridge.getPages) ? state.bridge.getPages() : (bk.pages || []);
+      var b = getStoryPageSpanBounds(bk, pages, null);
+      var chInfo = getActiveChapterAtPage(bk, pages, pIdx);
+      if (pIdx >= b.endIdx || (chInfo && chInfo.atChapterEnd)) {
+        refreshReaderLetsTalkStoryUi();
+      }
+    }
+  }
+
+  function syncActivePageReadingDwellTracker() {
+    clearPageDwellTimer();
+    flushCurrentPageDwellAccum();
+
+    var bk = state.activeBook;
+    if (!bk || bk.isMasterAnthology || state.bedtimeStoryMode || bk._bedtimeNoQuiz || state.mode === "quiz" || state.mode === "quiz_done" || state.mode === "idle") {
+      state.activeDwellPageIdx = -99;
+      state.activeDwellStartMs = 0;
+      return;
+    }
+
+    if (bk.isInteractiveBook) {
+      var iaInfo = (state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
+      if (!iaInfo || iaInfo.isScorecard) return;
+      var beatKey = "beat_" + String(iaInfo.nodeId || Object.keys(state.iaSeenBeatKeys || {}).length);
+      state.iaSeenBeatKeys = state.iaSeenBeatKeys || {};
+      state.iaSeenBeatKeys[beatKey] = true;
+      state.iaActiveBeatKey = beatKey;
+      if (!state.iaQualifiedBeats[beatKey]) {
+        state.iaBeatQualifyTimer = setTimeout(function () {
+          if (state.activeBook !== bk || state.iaActiveBeatKey !== beatKey) return;
+          state.iaQualifiedBeats[beatKey] = true;
+          maybeTriggerPenultimateBackgroundWorksheet();
+          refreshReaderLetsTalkStoryUi();
+        }, 1750);
+      } else {
+        maybeTriggerPenultimateBackgroundWorksheet();
+      }
+      return;
+    }
+
+    var pages = (state.bridge && state.bridge.getPages) ? state.bridge.getPages() : (bk.pages || []);
+    var pState = (state.bridge && state.bridge.getPageState) ? state.bridge.getPageState() : null;
+    if (!pState || pState.onTitleSpread || pState.pageIndex < 0) {
+      state.activeDwellPageIdx = -99;
+      state.activeDwellStartMs = 0;
+      return;
+    }
+    var pIdx = Number(pState.pageIndex || 0);
+    if (pIdx === 0 && pages.length > 1 && isBuiltInTitlePageZero(bk, pages)) {
+      state.activeDwellPageIdx = -99;
+      state.activeDwellStartMs = 0;
+      return;
+    }
+    if (isActiveBookComic(bk) && state.bridge && state.bridge.isComicUnfolded && !state.bridge.isComicUnfolded()) {
+      state.activeDwellPageIdx = -99;
+      state.activeDwellStartMs = 0;
+      return;
+    }
+
+    state.activeDwellPageIdx = pIdx;
+    state.activeDwellStartMs = Date.now();
+    if (state.qualifiedPages && state.qualifiedPages[pIdx]) {
+      maybeTriggerPenultimateBackgroundWorksheet();
+      return;
+    }
+
+    var b = getStoryPageSpanBounds(bk, pages, null);
+    var isFinal = (pIdx >= b.endIdx);
+    var reqMs = computeMinReadDwellMsForPage(pages[pIdx] || "", isFinal);
+    var alreadyMs = (state.pageDwellAccumMs && state.pageDwellAccumMs[pIdx]) || 0;
+    var remainMs = Math.max(120, reqMs - alreadyMs);
+
+    state.dwellQualifyTimer = setTimeout(function () {
+      if (state.activeBook !== bk || state.activeDwellPageIdx !== pIdx) return;
+      flushCurrentPageDwellAccum();
+      markStoryPageGenuinelyRead(pIdx);
+    }, remainMs);
+  }
+
   function syncSelfReadDockUi() {
     shutMicCompletelyOff();
     var bk = state.activeBook;
@@ -63218,24 +62384,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
     updateFurthestPageSeen();
+    syncActivePageReadingDwellTracker();
     var orbName = ((window.kidsDesk && window.kidsDesk.getCompanionName && window.kidsDesk.getCompanionName()) || "Orbie");
     if (bk && bk.isInteractiveBook) {
       var iaInfo = (state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
-      var canQuizIa = Boolean(iaInfo && iaInfo.canQuiz);
       var atScorecard = Boolean(iaInfo && (iaInfo.isScorecard || iaInfo.completed));
-      setOrbieBubble(atScorecard ? "Great adventure! Tap Story Quiz!" : "");
+      var allowTalkIa = canOfferLetsTalkStory(bk, null);
+      setOrbieBubble((atScorecard && allowTalkIa) ? "Great adventure! Tap Let's Talk Story!" : "");
       var iaBtns = [
-        { label: "\u25B6 " + orbName + " Read", gold: !atScorecard, onClick: function () { beginOrbieReadMode(); } }
+        { label: "\u25B6 " + orbName + " Read", gold: !(atScorecard && allowTalkIa), onClick: function () { beginOrbieReadMode(); } }
       ];
-      if (canQuizIa) {
-        iaBtns.unshift({ label: "\u2728 Story Quiz", gold: atScorecard, onClick: function () { startComprehensionQuiz(); } });
+      if (allowTalkIa) {
+        iaBtns.unshift({ label: "\u2728 Let's Talk Story", gold: atScorecard, onClick: function () { startComprehensionQuiz(); } });
       }
       setOrbieActions(iaBtns);
       return;
     }
-    var isComicBk = Boolean(bk && (bk.isComicBook || (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[0] && bk.pageArtSpecs[0].kind === "comic")));
+    var isComicBk = isActiveBookComic(bk);
     var atEnd = isComicBk ? Boolean(state.furthestPageSeen >= 0 && state.bridge && state.bridge.isComicUnfolded && state.bridge.isComicUnfolded()) : isAtFinalPage();
-    var readCouplePages = isComicBk ? atEnd : (state.furthestPageSeen >= 1);
     if (state.bedtimeStoryMode || (bk && bk._bedtimeNoQuiz)) {
       setOrbieBubble(atEnd ? "Sweet dreams! Tap Goodnight when you're ready for sleep." : "🌙 Bedtime Story — relax and read or tap " + orbName + " Read!");
       setOrbieActions([
@@ -63255,24 +62421,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     var chDock = getActiveChapterAtPage(state.activeBook, dockPages, dockPIdx);
     var chQuizzedMap = state._quizzedChaptersByBook || {};
     var chKey = state.activeBook && chDock ? (String(state.activeBook.id || "") + ":" + chDock.chapter.num) : "";
-    var atUnquizzedChapterEnd = Boolean(chDock && chDock.atChapterEnd && !chQuizzedMap[chKey]);
+    var canOfferChapterTalk = Boolean(chDock && chDock.atChapterEnd && canOfferLetsTalkStory(state.activeBook, chDock.chapter));
+    var atUnquizzedChapterEnd = Boolean(canOfferChapterTalk && !chQuizzedMap[chKey]);
+    var canOfferBookTalk = Boolean(!chDock && atEnd && canOfferLetsTalkStory(state.activeBook, null));
 
-    if (chDock && chDock.atChapterEnd) {
-      setOrbieBubble("End of Chapter " + chDock.chapter.num + ": " + chDock.chapter.title + "! Try a quick Chapter Quiz or continue reading.");
+    if (chDock && chDock.atChapterEnd && canOfferChapterTalk) {
+      setOrbieBubble("End of Chapter " + chDock.chapter.num + ": " + chDock.chapter.title + "! Ready for Let's Talk Story or continue reading?");
     } else {
-      setOrbieBubble(atEnd ? "Finished the book? Tap Story Quiz for just a couple quick questions!" : "");
+      setOrbieBubble(canOfferBookTalk ? "Finished the book? Tap Let's Talk Story!" : "");
     }
     var btns = [
       { label: "\u25B6 " + orbName + " Read", gold: false, onClick: function () { beginOrbieReadMode(); } }
     ];
     if (chDock) {
-      btns.unshift({
-        label: "\u2728 Ch. " + chDock.chapter.num + " Quiz",
-        gold: Boolean(atUnquizzedChapterEnd || atEnd),
-        onClick: function () { startComprehensionQuiz({ chapter: chDock.chapter }); }
-      });
+      if (canOfferChapterTalk) {
+        btns.unshift({
+          label: "\u2728 Let's Talk Story",
+          gold: Boolean(atUnquizzedChapterEnd || atEnd),
+          onClick: function () { startComprehensionQuiz({ chapter: chDock.chapter }); }
+        });
+      }
       if (chDock.atChapterEnd && chDock.nextChapter) {
-        btns.splice(1, 0, {
+        btns.splice(canOfferChapterTalk ? 1 : 0, 0, {
           label: "\uD83D\uDCD6 Ch. " + chDock.nextChapter.num + " \u2192",
           gold: !atUnquizzedChapterEnd,
           onClick: function () {
@@ -63280,8 +62450,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           }
         });
       }
-    } else if (atEnd || readCouplePages) {
-      btns.unshift({ label: "\u2728 Story Quiz", gold: atEnd, onClick: function () { startComprehensionQuiz(); } });
+    } else if (canOfferBookTalk) {
+      btns.unshift({ label: "\u2728 Let's Talk Story", gold: true, onClick: function () { startComprehensionQuiz(); } });
     }
     setOrbieActions(btns);
   }
@@ -63308,10 +62478,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
     shutMicCompletelyOff();
     updateFurthestPageSeen();
+    syncActivePageReadingDwellTracker();
     if (dockEl) dockEl.classList.remove("hidden");
-    var isIa = Boolean(state.activeBook && state.activeBook.isInteractiveBook);
-    var iaInfo = (isIa && state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
-    var showQuizBtn = !isIa || Boolean(iaInfo && iaInfo.canQuiz);
+    var showTalkStoryBtn = Boolean(isAtFinalPage() && canOfferLetsTalkStory(state.activeBook));
     var isBedStory = Boolean(state.bedtimeStoryMode || (state.activeBook && state.activeBook._bedtimeNoQuiz));
     setOrbieBubble(isBedStory ? "🌙 Reading your bedtime story softly—just relax and listen!" : "");
     var actBtns = [
@@ -63336,9 +62505,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           }
         }
       });
-    } else if (showQuizBtn) {
+    } else if (showTalkStoryBtn) {
       actBtns.push({
-        label: "\u2728 Story Quiz",
+        label: "\u2728 Let's Talk Story",
         gold: false,
         onClick: function () { startComprehensionQuiz(); }
       });
@@ -63380,13 +62549,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
     shutMicCompletelyOff();
     updateFurthestPageSeen();
+    syncActivePageReadingDwellTracker();
     restoreActiveReaderBookSurface();
     if (quizCoverCardEl) quizCoverCardEl.classList.add("hidden");
 
-    var isIa = Boolean(state.activeBook && state.activeBook.isInteractiveBook);
-    var iaInfo = (isIa && state.bridge && typeof state.bridge.getInteractiveState === "function") ? state.bridge.getInteractiveState() : null;
-    var showQuizBtn = !isIa || Boolean(iaInfo && iaInfo.canQuiz);
-
+    var showTalkStoryBtn = Boolean(isAtFinalPage() && canOfferLetsTalkStory(state.activeBook));
     var isBedStory = Boolean(state.bedtimeStoryMode || (state.activeBook && state.activeBook._bedtimeNoQuiz));
     setOrbieBubble(isBedStory ? "🌙 Reading your bedtime story softly—just relax and listen!" : "");
     var actBtns = [
@@ -63411,9 +62578,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           }
         }
       });
-    } else if (showQuizBtn) {
+    } else if (showTalkStoryBtn) {
       actBtns.push({
-        label: "\u2728 Story Quiz",
+        label: "\u2728 Let's Talk Story",
         gold: false,
         onClick: function () { startComprehensionQuiz(); }
       });
@@ -63438,6 +62605,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     state.bedtimeStoryMode = Boolean((opts && opts.bedtimeStory) || (bk && bk._bedtimeNoQuiz));
     state._comicWasFoldedBeforeQuiz = false;
     state._comicWasUnfoldedBeforeQuiz = false;
+    resetReadingEngagementTracker(bk);
     restoreActiveReaderBookSurface();
     if (quizCoverCardEl) quizCoverCardEl.classList.add("hidden");
     updateFurthestPageSeen();
@@ -63462,7 +62630,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
 
-    prepareBookQuizInBackground(bk, pages);
+    // NOTE (v131): Do NOT generate worksheet on Page 1! Live AI worksheet generates in the background right when finishing the penultimate page.
 
     var inAutoTourNow = Boolean(
       (opts && opts.quietTour) ||
@@ -63489,6 +62657,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     state.mode = "entry_choice";
     state._entryChoiceOpenedAt = Date.now();
+    syncActivePageReadingDwellTracker();
     var orbName = ((window.kidsDesk && window.kidsDesk.getCompanionName && window.kidsDesk.getCompanionName()) || "Orbie");
     var promptLine = "Want to read this yourself, or want me to read it?";
     setOrbieBubble(promptLine);
@@ -63565,70 +62734,88 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function prepareBookQuizInBackground(bk, pagesInput) {
-    if (!bk || bk.isMasterAnthology) return;
-    var pages = Array.isArray(pagesInput) && pagesInput.length ? pagesInput : (bk.pages || []);
-    var authoredFreeQuiz = (window.KidsDeskFreeVault && typeof window.KidsDeskFreeVault.buildAuthoredRouteComprehensionQuiz === "function")
-      ? window.KidsDeskFreeVault.buildAuthoredRouteComprehensionQuiz(bk, pages)
-      : null;
-    var localQuiz = authoredFreeQuiz || buildLocalGroundedQuiz(bk, pages);
-    state.cachedQuiz = localQuiz;
-    state.inflightQuizPromise = null;
-    if (localQuiz && localQuiz._isFallbackTitleOnly) return;
-    if (state.bedtimeStoryMode || (bk && bk._bedtimeNoQuiz)) return;
+    if (!bk || bk.isMasterAnthology || state.bedtimeStoryMode || bk._bedtimeNoQuiz) {
+      return Promise.resolve(null);
+    }
+    if (state.activeBook === bk && state.cachedQuiz && state.cachedQuiz._isLiveAiGenerated) {
+      return Promise.resolve(state.cachedQuiz);
+    }
+    if (state.activeBook === bk && state.inflightQuizPromise) {
+      return state.inflightQuizPromise;
+    }
+
+    var pages = Array.isArray(pagesInput) && pagesInput.length ? pagesInput : extractBookPagesForWorksheet(bk);
+    if (!pages.length) return Promise.resolve(null);
 
     var tierInfo = getKidTierInfo(pages.length);
     var hist = getBookReadHistoryRecord(bk);
-    var cacheKey = "quiz_v106_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    var cacheKey = "quiz_v131_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    var isOfflineNow = (typeof navigator !== "undefined" && navigator.onLine === false);
 
-    state.inflightQuizPromise = tryLoadPackedOfflineComprehension(bk, pages, hist.nextReadNumber).then(function (packedOfflineQuiz) {
-      if (packedOfflineQuiz && state.activeBook === bk && state.mode !== "quiz") {
-        state.cachedQuiz = packedOfflineQuiz;
-        prewarmQuizVoiceLinesForIndex(packedOfflineQuiz[tierInfo.tier], 0);
-      }
-      var isOfflineNow = (typeof navigator !== "undefined" && navigator.onLine === false);
-      if (packedOfflineQuiz && (isOfflineNow || hist.nextReadNumber <= 2)) {
-        return packedOfflineQuiz;
-      }
-      return idbGetQuiz(cacheKey).then(function (saved) {
-        if (saved && saved._isLiveAiGenerated && Array.isArray(saved[tierInfo.tier]) && saved[tierInfo.tier].length >= 3) {
-          if (state.activeBook === bk && state.mode !== "quiz") {
-            state.cachedQuiz = saved;
-            prewarmQuizVoiceLinesForIndex(saved[tierInfo.tier], 0);
-          }
-          return saved;
+    if (isOfflineNow) {
+      var offPromise = tryLoadPackedOfflineComprehension(bk, pages, hist.nextReadNumber).then(function (packed) {
+        if (packed) return packed;
+        return idbGetQuiz(cacheKey);
+      }).then(function (savedOff) {
+        if (savedOff && savedOff._isLiveAiGenerated && state.activeBook === bk && state.mode !== "quiz") {
+          state.cachedQuiz = savedOff;
+          prewarmQuizVoiceLinesForIndex(savedOff[tierInfo.tier] || savedOff.explorer || [], 0);
         }
-        return new Promise(function (resolveLive) {
-          var settled = false;
-          var done = function (qRes) {
-            if (settled) return;
-            settled = true;
-            resolveLive(qRes || null);
-          };
-          setTimeout(function () { done(null); }, 8500);
-          tryEnrichQuizFromWorker(bk, pages, cacheKey, function (upgradedQuiz) {
-            if (state.activeBook === bk && state.mode !== "quiz" && upgradedQuiz && !upgradedQuiz._isFallbackTitleOnly) {
-              state.cachedQuiz = upgradedQuiz;
-            }
-            done(upgradedQuiz);
-          });
-          if (typeof navigator !== "undefined" && navigator.onLine === false) done(null);
-        });
+        return (savedOff && savedOff._isLiveAiGenerated) ? savedOff : null;
+      }).catch(function () { return null; }).finally(function () {
+        if (state.activeBook === bk) state.inflightQuizPromise = null;
       });
-    }).catch(function () { return null; }).finally(function () {
-      state.inflightQuizPromise = null;
+      state.inflightQuizPromise = offPromise;
+      return offPromise;
+    }
+
+    // 100% Live AI Generation via /api/book-quiz!
+    var livePromise = new Promise(function (resolveLive) {
+      var settled = false;
+      var done = function (qRes) {
+        if (settled) return;
+        settled = true;
+        resolveLive(qRes || null);
+      };
+      var guardTid = setTimeout(function () { done(null); }, 18500);
+      tryEnrichQuizFromWorker(bk, pages, cacheKey, function (upgradedQuiz) {
+        clearTimeout(guardTid);
+        if (upgradedQuiz && upgradedQuiz._isLiveAiGenerated) {
+          if (state.activeBook === bk && state.mode !== "quiz") {
+            state.cachedQuiz = upgradedQuiz;
+          }
+          done(upgradedQuiz);
+          return;
+        }
+        // Fallback to any previously saved real AI quiz in IDB only if network dropped mid-flight
+        idbGetQuiz(cacheKey).then(function (savedAi) {
+          if (savedAi && savedAi._isLiveAiGenerated) {
+            if (state.activeBook === bk && state.mode !== "quiz") state.cachedQuiz = savedAi;
+            done(savedAi);
+          } else {
+            done(null);
+          }
+        }).catch(function () { done(null); });
+      });
+    }).finally(function () {
+      if (state.activeBook === bk) state.inflightQuizPromise = null;
     });
+
+    state.inflightQuizPromise = livePromise;
+    return livePromise;
   }
 
-  function onBookPagesUpdated(bk, pages) {
+  function onBookPagesUpdated(bk, _pages) {
     updateFurthestPageSeen();
     if (state.activeBook === bk && state.mode !== "quiz") {
-      prepareBookQuizInBackground(bk, pages);
+      syncActivePageReadingDwellTracker();
     }
   }
 
   function onPageTurned() {
     clearWordHighlights();
     updateFurthestPageSeen();
+    syncActivePageReadingDwellTracker();
     if (state.wordHelpActive) {
       exitWordHelpMode(true);
       return;
@@ -63652,6 +62839,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     updateFurthestPageSeen();
     if (state.activeBook.isInteractiveBook && state.bridge && typeof state.bridge.getInteractiveState === "function") {
       var ia = state.bridge.getInteractiveState();
+      var iaKey = "beat_" + String((ia && ia.nodeId) || Object.keys(state.iaSeenBeatKeys || {}).length);
+      state.iaSeenBeatKeys = state.iaSeenBeatKeys || {};
+      state.iaSeenBeatKeys[iaKey] = true;
+      state.iaQualifiedBeats = state.iaQualifiedBeats || {};
+      state.iaQualifiedBeats[iaKey] = true;
+      maybeTriggerPenultimateBackgroundWorksheet();
+
       if (ia && ia.hasAutoNextBeat && state.mode === "orbie_read" && typeof state.bridge.stepInteractiveNextBeat === "function") {
         setTimeout(function () {
           if (state.mode !== "orbie_read") return;
@@ -63683,33 +62877,40 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
 
+    var narPages = state.bridge && state.bridge.getPages ? state.bridge.getPages() : ((state.activeBook && state.activeBook.pages) || []);
+    var narPState = state.bridge && state.bridge.getPageState ? state.bridge.getPageState() : null;
+    var narPIdx = narPState ? Number(narPState.pageIndex || 0) : 0;
+    if (narPState && !narPState.onTitleSpread && narPIdx >= 0 && !(narPIdx === 0 && narPages.length > 1 && isBuiltInTitlePageZero(state.activeBook, narPages))) {
+      markStoryPageGenuinelyRead(narPIdx);
+    }
+
     if (state.mode !== "orbie_read" || !state.bridge) {
       if (state.mode === "self_read") syncSelfReadDockUi();
       return;
     }
-    var narPages = state.bridge && state.bridge.getPages ? state.bridge.getPages() : ((state.activeBook && state.activeBook.pages) || []);
-    var narPState = state.bridge && state.bridge.getPageState ? state.bridge.getPageState() : null;
-    var narPIdx = narPState ? Number(narPState.pageIndex || 0) : 0;
     var narCh = (!state.bedtimeStoryMode && !(state.activeBook && state.activeBook._bedtimeNoQuiz))
       ? getActiveChapterAtPage(state.activeBook, narPages, narPIdx)
       : null;
 
     if (narCh && narCh.atChapterEnd && !narCh.isFinalChapter) {
       state.mode = "self_read";
-      var chPrompt = "We finished Chapter " + narCh.chapter.num + ", " + narCh.chapter.title + "! Want a quick chapter check-in, or keep reading Chapter " + narCh.nextChapter.num + "?";
-      setOrbieBubble(chPrompt);
-      setOrbieActions([
-        { label: "\u2728 Ch. " + narCh.chapter.num + " Quiz", gold: true, onClick: function () { startComprehensionQuiz({ chapter: narCh.chapter }); } },
-        { label: "\uD83D\uDCD6 Next Chapter \u2192", gold: false, onClick: function () {
-            if (state.bridge && state.bridge.goToPage) state.bridge.goToPage(narCh.nextChapter.startPage);
-            beginOrbieReadMode();
+      var allowChTalk = canOfferLetsTalkStory(state.activeBook, narCh.chapter);
+      if (allowChTalk) {
+        var chPrompt = "We finished Chapter " + narCh.chapter.num + ", " + narCh.chapter.title + "! Ready for Let's Talk Story, or keep reading Chapter " + narCh.nextChapter.num + "?";
+        setOrbieBubble(chPrompt);
+        setOrbieActions([
+          { label: "\u2728 Let's Talk Story", gold: true, onClick: function () { startComprehensionQuiz({ chapter: narCh.chapter }); } },
+          { label: "\uD83D\uDCD6 Next Chapter \u2192", gold: false, onClick: function () {
+              if (state.bridge && state.bridge.goToPage) state.bridge.goToPage(narCh.nextChapter.startPage);
+              beginOrbieReadMode();
+            }
           }
+        ]);
+        if (window.kidsDesk) {
+          window.kidsDesk.speakText(chPrompt, { forceSound: true, fullFluentClip: true });
         }
-      ]);
-      if (window.kidsDesk) {
-        window.kidsDesk.speakText(chPrompt, { forceSound: true, fullFluentClip: true });
+        return;
       }
-      return;
     }
 
     if (!isAtFinalPage()) {
@@ -63742,14 +62943,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         return;
       }
       state.mode = "self_read";
-      setOrbieBubble("We finished the story! Want to try just a couple quick questions, or head back to your shelves?");
+      refreshReaderLetsTalkStoryUi();
+      if (!canOfferLetsTalkStory(state.activeBook, null)) {
+        setOrbieBubble("We reached the last page! Read from the beginning anytime, or head back to your shelves.");
+        setOrbieActions([
+          { label: "\uD83D\uDCDA Shelves", gold: true, onClick: function () { if (state.bridge) state.bridge.backToShelves(); } }
+        ]);
+        return;
+      }
+      setOrbieBubble("We finished the story! Ready for Let's Talk Story, or head back to your shelves?");
       setOrbieActions([
-        { label: "\u2728 Start Story Chat", gold: true, onClick: function () { startComprehensionQuiz(); } },
+        { label: "\u2728 Let's Talk Story", gold: true, onClick: function () { startComprehensionQuiz(); } },
         { label: "\uD83D\uDDA8\uFE0F Worksheet", gold: false, onClick: function () { printWorksheetForActiveBook(true); } },
         { label: "\uD83D\uDCDA Shelves", gold: false, onClick: function () { if (state.bridge) state.bridge.backToShelves(); } }
       ]);
       if (window.kidsDesk) {
-        window.kidsDesk.speakText("We finished the story! Tap Start Story Chat for just a couple quick questions!", {
+        window.kidsDesk.speakText("We finished the story! Tap Let's Talk Story for four quick story questions!", {
           forceSound: true
         });
       }
@@ -63903,67 +63112,45 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     clearWordHighlights();
     updateFurthestPageSeen();
 
-    var activeBkAtTap = state.activeBook;
-    var isOnlineNow = !(typeof navigator !== "undefined" && navigator.onLine === false);
-
-    // If live Gemini /api/book-quiz is still finishing in the background, wait up to 3.8s instead of flashing mechanical scraped questions!
-    if (isOnlineNow && !(quizOpts && quizOpts._waitedLive) && state.inflightQuizPromise && (!state.cachedQuiz || !state.cachedQuiz._isLiveAiGenerated)) {
-      setOrbieBubble("Thinking up a couple great story questions...");
-      setOrbieActions([]);
-      Promise.race([
-        state.inflightQuizPromise,
-        new Promise(function (res) { setTimeout(res, 550); })
-      ]).then(function () {
-        if (state.activeBook === activeBkAtTap) {
-          startComprehensionQuiz(Object.assign({}, quizOpts || {}, { _waitedLive: true }));
-        }
-      });
-      return;
-    }
-
     var allPages = state.bridge ? state.bridge.getPages() : (state.activeBook.pages || []);
     var curPageState = (state.bridge && state.bridge.getPageState) ? state.bridge.getPageState() : null;
     var curPageIdx = curPageState ? Number(curPageState.pageIndex || 0) : Math.max(0, Number(state.furthestPageSeen || 0));
     var chCtx = getActiveChapterAtPage(state.activeBook, allPages, curPageIdx);
     var explicitChapter = (quizOpts && quizOpts.chapter) || (chCtx ? chCtx.chapter : null);
 
+    if (!(quizOpts && quizOpts.forceDirect) && !canOfferLetsTalkStory(state.activeBook, explicitChapter)) {
+      return;
+    }
+
+    var activeBkAtTap = state.activeBook;
     state.activeQuizChapter = explicitChapter || null;
     state.activeQuizNextChapter = (chCtx && explicitChapter && chCtx.chapter.num === explicitChapter.num) ? chCtx.nextChapter : null;
 
     if (explicitChapter) {
-      var chSlice = allPages.slice(explicitChapter.startPage, explicitChapter.endPage + 1);
-      var chProxyId = "quiz_v106_ch_" + String(state.activeBook.id || "bk") + "_c" + explicitChapter.num;
-      if (isOnlineNow && !(quizOpts && quizOpts._chFetched)) {
-        setOrbieBubble("Thinking up questions for " + explicitChapter.title + "...");
+      var chKey = "ch_" + explicitChapter.num;
+      var readyChQuiz = (quizOpts && quizOpts._liveChapterQuiz) || (state.penultimateChapterQuizzes && state.penultimateChapterQuizzes[chKey]);
+      if (!readyChQuiz && !(quizOpts && quizOpts._chFetched)) {
+        setOrbieBubble("Getting Let's Talk Story ready for " + explicitChapter.title + "...");
         setOrbieActions([]);
-        var chDone = false;
-        var finishChFetch = function (liveChQ) {
-          if (chDone || state.activeBook !== activeBkAtTap) return;
-          chDone = true;
-          startComprehensionQuiz(Object.assign({}, quizOpts || {}, { _chFetched: true, _liveChapterQuiz: liveChQ || null }));
-        };
-        setTimeout(function () { finishChFetch(null); }, 750);
-        var chProxyBk = Object.assign({}, state.activeBook, {
-          id: chProxyId,
-          title: cleanSpokenBookTitle(state.activeBook.title || "Book") + " — " + explicitChapter.title
-        });
-        tryEnrichQuizFromWorker(chProxyBk, chSlice, chProxyId, function (upQ) {
-          if (upQ && Array.isArray(upQ.explorer)) {
-            upQ.explorer.forEach(function (q) { q.pageIndex = Math.min(explicitChapter.endPage, explicitChapter.startPage + Number(q.pageIndex || 0)); });
-            upQ.sprout = upQ.explorer;
-            upQ.scholar = upQ.explorer;
+        triggerChapterQuizInBackground(state.activeBook, allPages, explicitChapter).then(function (liveChQ) {
+          if (state.activeBook === activeBkAtTap) {
+            startComprehensionQuiz(Object.assign({}, quizOpts || {}, { _chFetched: true, _liveChapterQuiz: liveChQ || null }));
           }
-          finishChFetch(upQ);
         });
         return;
       }
-      var chQuiz = (quizOpts && quizOpts._liveChapterQuiz) || buildChapterScopedGroundedQuiz(state.activeBook, allPages, explicitChapter);
+      if (!readyChQuiz || !readyChQuiz._isLiveAiGenerated) {
+        var chRetryMsg = (typeof navigator !== "undefined" && navigator.onLine === false)
+          ? "Connect to Wi-Fi so I can build fresh Let's Talk Story questions for this chapter!"
+          : "Tap Let's Talk Story one more time to load your story questions!";
+        setOrbieBubble(chRetryMsg);
+        syncSelfReadDockUi();
+        return;
+      }
       var chTierInfo = getKidTierInfo(explicitChapter.endPage - explicitChapter.startPage + 1);
-      var chBank = (chQuiz[chTierInfo.tier] || chQuiz.explorer || chQuiz.sprout || []).slice();
-      var chCount = Math.min(4, Math.max(2, chBank.length));
-      var chPicked = chBank.slice(0, chCount);
-      chPicked.sort(function (a, b) { return (a.pageIndex || 0) - (b.pageIndex || 0); });
-      state.quizQuestions = chPicked;
+      var chBank = (readyChQuiz[chTierInfo.tier] || readyChQuiz.explorer || readyChQuiz.sprout || []).slice(0, 5);
+      chBank.sort(function (a, b) { return (a.pageIndex || 0) - (b.pageIndex || 0); });
+      state.quizQuestions = chBank;
       if (!state.quizQuestions.length) return;
       state.mode = "quiz";
       state._saidJustACoupleIntro = false;
@@ -63977,40 +63164,40 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
 
-    var isIaOrComic = Boolean(state.activeBook.isInteractiveBook || state.activeBook.isComicBook || (Array.isArray(state.activeBook.pageArtSpecs) && state.activeBook.pageArtSpecs[0] && state.activeBook.pageArtSpecs[0].kind === "comic"));
-    var rawSeen = (typeof state.furthestPageSeen === "number" && state.furthestPageSeen >= 0)
-      ? state.furthestPageSeen
-      : (allPages.length - 1);
-    var maxReadIdx = Math.max(0, rawSeen);
-    var finishedWholeBook = isIaOrComic || (rawSeen <= 0 || maxReadIdx >= allPages.length - 1);
+    // Standard Full-Book "Let's Talk Story" — 100% Live AI Generated (normally 0ms ready from penultimate-page trigger!)
+    if (!state.cachedQuiz || !state.cachedQuiz._isLiveAiGenerated) {
+      if (!(quizOpts && quizOpts._waitedLive)) {
+        setOrbieBubble("Getting Let's Talk Story ready...");
+        setOrbieActions([]);
+        var waitProm = state.inflightQuizPromise || prepareBookQuizInBackground(state.activeBook, allPages);
+        Promise.resolve(waitProm).then(function () {
+          if (state.activeBook === activeBkAtTap) {
+            startComprehensionQuiz(Object.assign({}, quizOpts || {}, { _waitedLive: true }));
+          }
+        });
+        return;
+      }
+      var netMsg = (typeof navigator !== "undefined" && navigator.onLine === false)
+        ? "Connect to Wi-Fi so I can create fresh Let's Talk Story questions for this book!"
+        : "One quick tap on Let's Talk Story to try loading your questions again!";
+      setOrbieBubble(netMsg);
+      setOrbieActions([
+        { label: "\u2728 Retry Let's Talk Story", gold: true, onClick: function () {
+            state.cachedQuiz = null;
+            state.inflightQuizPromise = null;
+            startComprehensionQuiz({ forceDirect: true });
+          }
+        },
+        { label: "\uD83D\uDCDA Shelves", gold: false, onClick: function () { if (state.bridge) state.bridge.backToShelves(); } }
+      ]);
+      return;
+    }
 
     var quizSource = state.cachedQuiz;
-    var hasHighQualityQuiz = Boolean(quizSource && (quizSource._isLiveAiGenerated || quizSource._isAuthoredFreeRouteQuiz || quizSource._isCuratedGrounded));
-    if (!hasHighQualityQuiz && (!quizSource || quizSource._isFallbackTitleOnly || state.activeBook.isInteractiveBook || (!finishedWholeBook && allPages.length > 3))) {
-      var pagesReadSlice = finishedWholeBook ? allPages : allPages.slice(0, maxReadIdx + 1);
-      var authoredFree = (window.KidsDeskFreeVault && typeof window.KidsDeskFreeVault.buildAuthoredRouteComprehensionQuiz === "function")
-        ? window.KidsDeskFreeVault.buildAuthoredRouteComprehensionQuiz(state.activeBook, allPages)
-        : null;
-      quizSource = authoredFree || buildLocalGroundedQuiz(state.activeBook, pagesReadSlice);
-      if (finishedWholeBook && !quizSource._isFallbackTitleOnly) state.cachedQuiz = quizSource;
-    }
-
-    var tierInfo = getKidTierInfo(allPages.length);
-    var bank = (quizSource[tierInfo.tier] || quizSource.explorer || quizSource.sprout || []).filter(function (q) {
-      return finishedWholeBook || (q.pageIndex || 0) <= maxReadIdx;
-    });
-    if (!bank.length) {
-      bank = (quizSource.sprout || []).slice();
-    }
-
-    var picked;
-    if (quizSource._isLiveAiGenerated) {
-      picked = bank.slice(0, 10);
-    } else {
-      picked = bank.length <= tierInfo.count ? bank.slice() : shuffleCopy(bank).slice(0, tierInfo.count);
-      picked.sort(function (a, b) { return (a.pageIndex || 0) - (b.pageIndex || 0); });
-    }
-    state.quizQuestions = picked;
+    var tierInfo = getKidTierInfo(allPages.length || 6);
+    var bank = (quizSource[tierInfo.tier] || quizSource.explorer || quizSource.sprout || []).slice(0, 10);
+    bank.sort(function (a, b) { return (a.pageIndex || 0) - (b.pageIndex || 0); });
+    state.quizQuestions = bank;
     if (!state.quizQuestions.length) return;
 
     state.mode = "quiz";
@@ -64688,7 +63875,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       { label: "\uD83D\uDD0A Question", gold: false, onClick: function () { speakAndListenInQuiz(qObj.q, 0); } },
       { label: "\uD83D\uDCD6 Show Page", gold: false, onClick: function () { openStoryPageForPeek(qObj); } }
     ]);
-    armQuizMicListener();
+    shutMicCompletelyOff();
   }
 
   function submitTypedOrSpokenQuizAnswer(rawInput) {
@@ -64849,9 +64036,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function showClosedQuizCard(qObj, qNum, totalNum) {
     hideActiveReaderBookSurfaceForQuiz();
+    if (dockEl) dockEl.classList.add("hidden");
     if (!quizCoverCardEl) return;
     quizCoverCardEl.classList.remove("hidden");
-    var bkTitle = cleanSpokenBookTitle((state.activeBook && state.activeBook.title) || "Story Chat");
+    var bkTitle = cleanSpokenBookTitle((state.activeBook && state.activeBook.title) || "Let's Talk Story");
 
     ensureDisplayChoicesInitialized(qObj, qNum || 1);
     var disp = qObj._displayChoices || [];
@@ -64865,10 +64053,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     var mcHtml =
       '<div class="bs-quiz-top-audio-row">' +
-        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizBackToBookBtn">&#8592; Back to Book</button>' +
-        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizReplayQuestionBtn">&#128266; Hear Question</button>' +
-        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizReadChoicesBtn">&#128266; Hear All Options</button>' +
-        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizPrintWorksheetBtn">&#128424;&#65039; Print Worksheet</button>' +
+        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizBackToBookBtn">&#8592; Book</button>' +
+        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizShowPageBtn">&#128214; Show Page</button>' +
+        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizReplayQuestionBtn">&#128266; Question</button>' +
+        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizReadChoicesBtn">&#128266; Options</button>' +
+        '<button type="button" class="kd-mc-read-answers-btn" id="bsQuizPrintWorksheetBtn">&#128424;&#65039; Worksheet</button>' +
       '</div>' +
       '<div class="bs-quiz-mc-grid' + (isTf ? ' is-tf-grid' : '') + '" role="group" aria-label="Answer Choices">' +
         disp.map(function (item, idx) {
@@ -64892,8 +64081,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         '</button>' +
       '</div>';
 
+    var qHeaderPill = (qNum && totalNum) ? ('Let\'s Talk Story \u2022 Question ' + qNum + ' of ' + totalNum) : 'Let\'s Talk Story \u2022 Tap an Option to Hear It';
     quizCoverCardEl.innerHTML =
-      '<div class="bs-quiz-badge">' + (isTf ? 'True or False \u2022 Tap to Hear, Then Lock In' : 'Tap an Option to Hear It \u2022 Then Lock It In') + '</div>' +
+      '<div class="bs-quiz-badge">' + qHeaderPill + '</div>' +
       '<h3 class="bs-quiz-book-title">' + escapeHtmlSimple(bkTitle) + '</h3>' +
       '<p class="bs-quiz-question-text">' + formatQuestionWithVisualUnderlines(qObj.q) + '</p>' +
       mcHtml +
@@ -64910,9 +64100,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         clearTimeout(state.quizSilenceTimer);
         shutMicCompletelyOff();
         if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
-        state.mode = "reading";
-        quizCoverCardEl.classList.add("hidden");
-        restoreReaderBookSurfaceAfterQuiz();
+        beginSelfReadMode();
+      });
+    }
+    var showPgBtn = quizCoverCardEl.querySelector("#bsQuizShowPageBtn");
+    if (showPgBtn) {
+      showPgBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openStoryPageForPeek(qObj);
       });
     }
     var replayQBtn = quizCoverCardEl.querySelector("#bsQuizReplayQuestionBtn");
@@ -64983,10 +64179,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         shutMicCompletelyOff();
         if (window.kidsDesk && typeof window.kidsDesk.speakText === "function") {
           window.kidsDesk.speakText(spokenOpt, {
-            forceSound: true,
-            onEnd: function () {
-              if (state.mode === "quiz") armQuizMicListener();
-            }
+            forceSound: true
           });
         }
       });
@@ -65066,28 +64259,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       { label: "\uD83D\uDCD6 Show Page", gold: false, onClick: function () { openStoryPageForPeek(qObj); } }
     ]);
 
-    prewarmQuizVoiceLinesForIndex(state.quizQuestions, state.quizIndex);
-    var quizSpokenLine = qObj.q;
-    if (state.quizIndex === 0 && !state._saidJustACoupleIntro) {
-      state._saidJustACoupleIntro = true;
-      quizSpokenLine = "Let's just do a couple quick ones! " + qObj.q;
-    }
-    speakAndListenInQuiz(quizSpokenLine, 0);
+    var curPrewarmIdx = state.quizIndex;
+    speakAndListenInQuiz(qObj.q, 0, null, function () {
+      prewarmQuizVoiceLinesForIndex(state.quizQuestions, curPrewarmIdx);
+    });
   }
 
-  function speakAndListenInQuiz(spokenLine, silenceTimeoutMs, onSilenceElapsed) {
+  function speakAndListenInQuiz(spokenLine, silenceTimeoutMs, onSilenceElapsed, onSpeechStarted) {
     clearTimeout(state.quizSilenceTimer);
     shutMicCompletelyOff();
     if (!window.kidsDesk) return;
 
     window.kidsDesk.speakText(spokenLine, {
       forceSound: true,
+      onStart: function () {
+        if (typeof onSpeechStarted === "function") {
+          try { onSpeechStarted(); } catch (_osErr) {}
+        }
+      },
       onEnd: function () {
         if (state.mode !== "quiz") return;
-        var hasMicPermAlready = Boolean(window.kidsDesk && typeof window.kidsDesk.hasAppMicPermission === "function" && window.kidsDesk.hasAppMicPermission());
-        if (hasMicPermAlready) {
-          armQuizMicListener();
-        }
         if (silenceTimeoutMs > 0 && typeof onSilenceElapsed === "function") {
           clearTimeout(state.quizSilenceTimer);
           state.quizSilenceTimer = setTimeout(function () {
@@ -65314,10 +64505,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       : ("Wonderful job talking through " + baseTitle + "! You really understood this story!" + ptsMsg);
 
     hideActiveReaderBookSurfaceForQuiz();
+    if (dockEl && !(state.activeBook && state.activeBook.isMasterAnthology)) {
+      dockEl.classList.remove("hidden");
+    }
     if (quizCoverCardEl) {
       quizCoverCardEl.classList.remove("hidden");
       quizCoverCardEl.innerHTML =
-        '<div class="bs-quiz-badge">\uD83C\uDFC6 ' + (finCh ? ("Chapter " + finCh.num + " Complete!") : "Story Chat Complete!") + '</div>' +
+        '<div class="bs-quiz-badge">\uD83C\uDFC6 ' + (finCh ? ("Chapter " + finCh.num + " Let's Talk Story Complete!") : "Let's Talk Story Complete!") + '</div>' +
         '<h3 class="bs-quiz-book-title">' + escapeHtmlSimple(title) + '</h3>' +
         (earnedPts > 0 ? '<div class="bs-quiz-pts-earned">+' + earnedPts + ' \u2B50 Added to Reward Chart!</div>' : '') +
         '<p class="bs-quiz-question-text">' +
@@ -65373,6 +64567,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function onBookClosed() {
+    clearPageDwellTimer();
     clearTimeout(state.quizSilenceTimer);
     state.spellSeq = (state.spellSeq || 0) + 1;
     shutMicCompletelyOff();
@@ -65451,15 +64646,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   function prebuildQuizForBook(bk) {
     if (!bk || bk.isMasterAnthology) return null;
-    var pages = (state.bridge && state.activeBook === bk && state.bridge.getPages) ? state.bridge.getPages() : (Array.isArray(bk.pages) ? bk.pages : []);
-    var localQuiz = buildLocalGroundedQuiz(bk, pages);
-    if (localQuiz && localQuiz._isFallbackTitleOnly) return localQuiz;
-    var cacheKey = "quiz_v6_" + (bk.id || bk.title || "book") + "_" + pages.length + "_" + (bk.updatedAt || "");
-    idbPutQuiz(cacheKey, localQuiz);
-    var stdKey = "quiz_v6_" + (bk.id || bk.title || "book") + "_" + pages.length;
-    idbPutQuiz(stdKey, localQuiz);
-    tryEnrichQuizFromWorker(bk, pages, stdKey, function () {});
-    return localQuiz;
+    var pages = extractBookPagesForWorksheet(bk);
+    if (!pages.length) return null;
+    var tierInfo = getKidTierInfo(pages.length);
+    var hist = getBookReadHistoryRecord(bk);
+    var cacheKey = "quiz_v131_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    tryEnrichQuizFromWorker(bk, pages, cacheKey, function (liveQ) {
+      if (liveQ && liveQ._isLiveAiGenerated && state.activeBook === bk && state.mode !== "quiz") {
+        state.cachedQuiz = liveQ;
+      }
+    });
+    return null;
   }
 
   function extractBookPagesForWorksheet(bookObj) {
@@ -65494,50 +64691,40 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function resolveQuestionsForWorksheetAsync(bookObj) {
     var pages = extractBookPagesForWorksheet(bookObj);
     var tierInfo = getKidTierInfo(pages.length || 6);
-    var authoredWsQuiz = (window.KidsDeskFreeVault && typeof window.KidsDeskFreeVault.buildAuthoredRouteComprehensionQuiz === "function")
-      ? window.KidsDeskFreeVault.buildAuthoredRouteComprehensionQuiz(bookObj, pages)
-      : null;
-    if (authoredWsQuiz && Array.isArray(authoredWsQuiz[tierInfo.tier]) && authoredWsQuiz[tierInfo.tier].length >= 3) {
-      return Promise.resolve(authoredWsQuiz[tierInfo.tier].slice());
-    }
-    if (state.activeBook === bookObj && Array.isArray(state.quizQuestions) && state.quizQuestions.length >= 3) {
+    if (state.activeBook === bookObj && Array.isArray(state.quizQuestions) && state.quizQuestions.length >= 2) {
       return Promise.resolve(state.quizQuestions.slice());
     }
-    if (state.activeBook === bookObj && state.cachedQuiz && state.cachedQuiz._isLiveAiGenerated && Array.isArray(state.cachedQuiz[tierInfo.tier]) && state.cachedQuiz[tierInfo.tier].length >= 3) {
+    if (state.activeBook === bookObj && state.cachedQuiz && state.cachedQuiz._isLiveAiGenerated && Array.isArray(state.cachedQuiz[tierInfo.tier]) && state.cachedQuiz[tierInfo.tier].length >= 2) {
       return Promise.resolve(state.cachedQuiz[tierInfo.tier].slice());
     }
-    var hist = getBookReadHistoryRecord(bookObj);
-    return tryLoadPackedOfflineComprehension(bookObj, pages, hist.nextReadNumber).then(function (packed) {
-      if (packed && Array.isArray(packed[tierInfo.tier]) && packed[tierInfo.tier].length >= 3) {
-        return packed[tierInfo.tier];
-      }
-      var cacheKey = "quiz_v106_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
-      return idbGetQuiz(cacheKey).then(function (saved) {
-        if (saved && saved._isLiveAiGenerated && Array.isArray(saved[tierInfo.tier]) && saved[tierInfo.tier].length >= 3) {
-          return saved[tierInfo.tier];
+    if (state.activeBook === bookObj && state.inflightQuizPromise) {
+      return state.inflightQuizPromise.then(function (qRes) {
+        if (qRes && qRes._isLiveAiGenerated && Array.isArray(qRes[tierInfo.tier])) {
+          return qRes[tierInfo.tier].slice();
         }
-        return new Promise(function (resolve) {
-          var settled = false;
-          var done = function (list) {
-            if (settled) return;
-            settled = true;
-            resolve(list);
-          };
-          var timer = setTimeout(function () {
-            var fb = buildLocalGroundedQuiz(bookObj, pages);
-            done((fb && fb[tierInfo.tier]) || []);
-          }, 5500);
-          if (typeof navigator !== "undefined" && navigator.onLine === false) {
-            clearTimeout(timer);
-            var fbOff = buildLocalGroundedQuiz(bookObj, pages);
-            done((fbOff && fbOff[tierInfo.tier]) || []);
-            return;
-          }
-          tryEnrichQuizFromWorker(bookObj, pages, cacheKey, function (upgraded) {
-            clearTimeout(timer);
-            done((upgraded && upgraded[tierInfo.tier]) || []);
-          });
+        return [];
+      });
+    }
+    var hist = getBookReadHistoryRecord(bookObj);
+    var cacheKey = "quiz_v131_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return tryLoadPackedOfflineComprehension(bookObj, pages, hist.nextReadNumber).then(function (packed) {
+        if (packed && Array.isArray(packed[tierInfo.tier])) return packed[tierInfo.tier].slice();
+        return idbGetQuiz(cacheKey).then(function (saved) {
+          return (saved && saved._isLiveAiGenerated && Array.isArray(saved[tierInfo.tier])) ? saved[tierInfo.tier].slice() : [];
         });
+      });
+    }
+    return new Promise(function (resolve) {
+      tryEnrichQuizFromWorker(bookObj, pages, cacheKey, function (upgraded) {
+        if (upgraded && upgraded._isLiveAiGenerated && Array.isArray(upgraded[tierInfo.tier])) {
+          if (state.activeBook === bookObj && state.mode !== "quiz") state.cachedQuiz = upgraded;
+          resolve(upgraded[tierInfo.tier].slice());
+          return;
+        }
+        idbGetQuiz(cacheKey).then(function (saved) {
+          resolve((saved && saved._isLiveAiGenerated && Array.isArray(saved[tierInfo.tier])) ? saved[tierInfo.tier].slice() : []);
+        }).catch(function () { resolve([]); });
       });
     });
   }
@@ -65664,7 +64851,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         '</style>' +
         '<div class="kd-ws-screen-bar">' +
           '<button type="button" class="kd-ws-bar-btn secondary" id="kdWsBackBtn">&#8592; Back to kidsDesk</button>' +
-          '<div style="font-weight:800;font-size:14px;">' + escapeHtmlSimple(title) + ' &bull; Reading Comprehension Worksheet</div>' +
+          '<div style="font-weight:800;font-size:14px;">' + escapeHtmlSimple(title) + ' &bull; Let\'s Talk Story Worksheet</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<button type="button" class="kd-ws-bar-btn secondary" id="kdWsToggleKeyBtn">' + (showAnswerKey ? '&#9745; Answer Key Included' : '&#9744; Include Answer Key') + '</button>' +
             '<button type="button" class="kd-ws-bar-btn" id="kdWsPrintNowBtn">&#128424;&#65039; Print / Save PDF</button>' +
@@ -65676,7 +64863,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               (headerArt ? '<div class="kd-ws-art-wrap"><img src="' + headerArt + '" alt="kidsDesk Reading Header" /></div>' : '') +
               '<div class="kd-ws-ribbon">' +
                 '<span class="kd-ws-brand">&#10022; kidsDesk</span>' +
-                '<span class="kd-ws-sub">Reading Comprehension Worksheet</span>' +
+                '<span class="kd-ws-sub">Let\'s Talk Story &bull; Comprehension Worksheet</span>' +
               '</div>' +
             '</header>' +
             '<div class="kd-ws-meta-bar">' +
@@ -65757,6 +64944,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     notifyReaderPlayStopped: notifyReaderPlayStopped,
     onBookClosed: onBookClosed,
     startComprehensionQuiz: startComprehensionQuiz,
+    canOfferLetsTalkStory: canOfferLetsTalkStory,
+    hasQualifiedThroughPenultimate: hasQualifiedThroughPenultimate,
     getChapterBoundaryState: function (bk, pages, pageIdx) {
       var info = getActiveChapterAtPage(bk, pages, pageIdx);
       if (!info) return null;
@@ -71362,26 +70551,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const prevBtn = document.getElementById("bsPrevPageBtn");
     const nextBtn = document.getElementById("bsNextPageBtn");
     if (prevBtn) prevBtn.disabled = Boolean(disablePrev);
-    const _curBk = (typeof bk !== "undefined" && bk) ? bk : (readerState && (readerState.activeBook || readerState.book));
+    const _curBk = readerState && (readerState.activeBook || readerState.book);
     const isBedtimeNoQuiz = Boolean(_curBk && _curBk._bedtimeNoQuiz);
+    const Comp = window.KidsDeskComprehension;
     let atChapterQuizStop = false;
-    if (!isBedtimeNoQuiz && !atLastStoryPage && _curBk && !readerState.onTitleSpread && window.KidsDeskComprehension && typeof window.KidsDeskComprehension.getChapterBoundaryState === "function") {
+    let activeChapterObj = null;
+    if (!isBedtimeNoQuiz && !atLastStoryPage && _curBk && !readerState.onTitleSpread && Comp && typeof Comp.getChapterBoundaryState === "function") {
       const pagesNow = typeof getActiveBookPages === "function" ? getActiveBookPages(_curBk) : ((_curBk && _curBk.pages) || []);
-      const stepSpan = 1;
-      const rightMostIdx = Math.min(pagesNow.length - 1, (readerState.pageIndex || 0) + (stepSpan - 1));
-      const chSt = window.KidsDeskComprehension.getChapterBoundaryState(_curBk, pagesNow, rightMostIdx);
+      const rightMostIdx = Math.min(pagesNow.length - 1, readerState.pageIndex || 0);
+      const chSt = Comp.getChapterBoundaryState(_curBk, pagesNow, rightMostIdx);
       if (chSt && chSt.atChapterEnd && !chSt.alreadyQuizzed) {
-        atChapterQuizStop = true;
+        activeChapterObj = chSt.chapter;
+        if (!Comp.canOfferLetsTalkStory || Comp.canOfferLetsTalkStory(_curBk, activeChapterObj)) {
+          atChapterQuizStop = true;
+        }
       }
     }
-    const triggerQuizNow = Boolean(!isBedtimeNoQuiz && (atLastStoryPage || atChapterQuizStop));
+    const allowEndTalkStory = Boolean(
+      !isBedtimeNoQuiz &&
+      atLastStoryPage &&
+      (!Comp || typeof Comp.canOfferLetsTalkStory !== "function" || Comp.canOfferLetsTalkStory(_curBk, null))
+    );
+    const triggerQuizNow = Boolean(!isBedtimeNoQuiz && (allowEndTalkStory || atChapterQuizStop));
+    const disableNextAtEnd = Boolean(atLastStoryPage && !isBedtimeNoQuiz && !allowEndTalkStory);
+
     if (nextBtn) {
-      nextBtn.disabled = false;
+      nextBtn.disabled = disableNextAtEnd;
       nextBtn.dataset.quizTrigger = triggerQuizNow ? "1" : "";
       nextBtn.dataset.bedtimeFinish = (isBedtimeNoQuiz && atLastStoryPage) ? "1" : "";
       nextBtn.innerHTML = atLastStoryPage
-        ? (isBedtimeNoQuiz ? "Goodnight &#127769;" : "Quiz &#10024;")
-        : (atChapterQuizStop ? "Ch. Quiz &#10024;" : "&#8594;");
+        ? (isBedtimeNoQuiz ? "Goodnight &#127769;" : (allowEndTalkStory ? "Let&#39;s Talk Story &#10024;" : "&#8594;"))
+        : (atChapterQuizStop ? "Let&#39;s Talk Story &#10024;" : "&#8594;");
     }
     ensureBookEdgeArrows();
     if (bsEdgePrevBtn) {
@@ -71389,13 +70589,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       bsEdgePrevBtn.classList.toggle("is-disabled", Boolean(disablePrev));
     }
     if (bsEdgeNextBtn) {
-      bsEdgeNextBtn.disabled = false;
+      bsEdgeNextBtn.disabled = disableNextAtEnd;
+      bsEdgeNextBtn.classList.toggle("is-disabled", disableNextAtEnd);
       bsEdgeNextBtn.dataset.quizTrigger = triggerQuizNow ? "1" : "";
       bsEdgeNextBtn.dataset.bedtimeFinish = (isBedtimeNoQuiz && atLastStoryPage) ? "1" : "";
       bsEdgeNextBtn.innerHTML = atLastStoryPage
-        ? (isBedtimeNoQuiz ? "&#127769;" : "&#10024;")
+        ? (isBedtimeNoQuiz ? "&#127769;" : (allowEndTalkStory ? "&#10024;" : "&#8250;"))
         : (atChapterQuizStop ? "&#10024;" : "&#8250;");
-      bsEdgeNextBtn.title = triggerQuizNow ? (atChapterQuizStop ? "Start Chapter Quiz" : "Start Story Quiz") : "Turn to Next Page";
+      bsEdgeNextBtn.title = triggerQuizNow ? "Let's Talk Story" : "Turn to Next Page";
     }
   }
 
@@ -72748,7 +71949,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (bsEdgeNextBtn) bsEdgeNextBtn.classList.add("hidden");
     if (readPageBtn) {
       readPageBtn.classList.remove("hidden");
-      if (!readerState.readingNow) readPageBtn.innerHTML = "&#9654; Play";
+      if (!readerState.readingNow) readPageBtn.innerHTML = "&#9654;<span class='kd-port-hide-xs'> Play</span>";
     }
     if (viewModeBtn) viewModeBtn.classList.add("hidden");
     if (colorKidPageBtn) colorKidPageBtn.classList.add("hidden");
@@ -72848,7 +72049,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             '<div class="kd-sc-actions-row">' +
               '<button type="button" class="kd-sc-restart-btn" id="bsIaRestartStoryBtn">&#8635; Start again from the beginning</button>' +
               '<button type="button" class="kd-sc-another-btn" id="bsIaAnotherAdventureBtn">&#128218; Choose another adventure</button>' +
-              '<button type="button" class="studio-action-pill gold" id="bsIaComprehensionBtn">&#127891; ' + escapeHtml((desk && desk.getCompanionName && desk.getCompanionName()) || "Orbie") + ' Story Understanding &amp; Points</button>' +
+              ((!window.KidsDeskComprehension || !window.KidsDeskComprehension.canOfferLetsTalkStory || window.KidsDeskComprehension.canOfferLetsTalkStory(bk))
+                ? '<button type="button" class="studio-action-pill gold" id="bsIaComprehensionBtn">&#10024; Let&#39;s Talk Story</button>'
+                : '') +
               
             '</div>' +
           '</div>' +
@@ -72869,7 +72072,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (compBtn) compBtn.addEventListener("click", function () {
         stopReaderNarration();
         if (window.KidsDeskComprehension) {
-          window.KidsDeskComprehension.prebuildQuizForBook(bk);
           window.KidsDeskComprehension.startComprehensionQuiz();
         }
       });
@@ -73231,7 +72433,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (readPageBtn) {
       // v35: Always show Play button on ALL books, including folded/unfolded Custom Comic Books & Custom Storybooks!
       readPageBtn.classList.remove("hidden");
-      if (!readerState.readingNow) readPageBtn.innerHTML = "&#9654; Play";
+      if (!readerState.readingNow) readPageBtn.innerHTML = "&#9654;<span class='kd-port-hide-xs'> Play</span>";
     }
     if (viewModeBtn) {
       viewModeBtn.classList.toggle("hidden", isComicPlate);
@@ -73638,7 +72840,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function setPlayButtonSpeakingUi(isSpeaking) {
     if (readPageBtn) {
       readPageBtn.classList.toggle("is-speaking-active", Boolean(isSpeaking));
-      readPageBtn.innerHTML = isSpeaking ? "&#9208; Stop" : "&#9654; Play";
+      readPageBtn.innerHTML = isSpeaking ? "&#9208;<span class='kd-port-hide-xs'> Stop</span>" : "&#9654;<span class='kd-port-hide-xs'> Play</span>";
     }
     const iaInlinePlay = document.getElementById("bsIaInlinePlayBtn");
     if (iaInlinePlay) {
@@ -74498,6 +73700,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         const choicesRevealed = Boolean(!hasChoices || (sess.revealedChoiceNodes && sess.revealedChoiceNodes[sess.currentNodeId]));
         const promptText = (hasChoices && node) ? HDR.swapHeroAndFriendTokens(node.prompt || "What should [HERO] do?") : "";
         return {
+          nodeId: String(sess.currentNodeId || ""),
           isScorecard: isScorecard,
           completed: Boolean(sess.completed),
           waitingForChoice: hasChoices,
@@ -74535,7 +73738,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (!readerState.readingNow) readCurrentPageOutLoud();
       },
       stopNarration: function () { stopReaderNarration(); },
-      backToShelves: function () { closeActiveBookBackToShelves(); }
+      backToShelves: function () { closeActiveBookBackToShelves(); },
+      refreshNavButtons: function () {
+        if (!readerState.activeBook || readerState.step !== "reading") return;
+        if (readerState.activeBook.isInteractiveBook) {
+          const HDR2 = window.KidsDeskHDReader;
+          const sess2 = (HDR2 && HDR2.getInteractiveSession) ? HDR2.getInteractiveSession(readerState.activeBook.id, readerState.activeBook) : null;
+          if (sess2 && sess2.view === "scorecard") renderHdReaderSpread();
+          return;
+        }
+        const pages2 = getActiveBookPages(readerState.activeBook);
+        const builtIn2 = hasBuiltInTitlePage(readerState.activeBook, pages2);
+        const showingTitle2 = Boolean(readerState.onTitleSpread || (builtIn2 && readerState.pageIndex === 0));
+        if (showingTitle2) {
+          syncNavAndEdgeButtons(true, false);
+        } else {
+          syncNavAndEdgeButtons(false, readerState.pageIndex >= pages2.length - 1);
+        }
+      }
     });
   }
 
@@ -116839,7 +116059,7 @@ window.ORBIE_MATH_BGS = {
       earned += cfg.readingNoHintBonus;
     }
 
-    var res = grantPointsInternal(earned, "Reading Quiz!");
+    var res = grantPointsInternal(earned, "Let's Talk Story!");
     if (res.awarded > 0) {
       store.booksRewardedToday[bookId] = true;
       saveData();
@@ -116946,7 +116166,7 @@ window.ORBIE_MATH_BGS = {
           '<div class="kd-cb-topbar">' +
             '<div class="kd-cb-points-hero">' +
               '<span class="kd-cb-star-big">\u2B50 <strong id="kdCbPointsVal">0</strong> pts</span>' +
-              '<span id="kdCbProgressSub" class="kd-cb-sub">Earn points in Math/Homework, Lesson Packs, Story Quizzes &amp; gameBox!</span>' +
+              '<span id="kdCbProgressSub" class="kd-cb-sub">Earn points in Math/Homework, Lesson Packs, Let&#39;s Talk Story &amp; gameBox!</span>' +
             '</div>' +
             '<div class="kd-cb-actions">' +
               '<button id="kdCbPrevPageBtn" class="seg-btn hidden" type="button">&#8592;</button>' +
@@ -117145,7 +116365,7 @@ window.ORBIE_MATH_BGS = {
             '<label>Daily Cap: <input type="number" min="0" max="500" value="' + cfg.dailyPointCap + '" data-rw-cfg="dailyPointCap" /> pts</label>' +
           '</div>' +
           '<div class="kd-rw-inline-row">' +
-            '<label>Reading Quiz: <input type="number" min="1" max="25" value="' + cfg.readingQuizPoints + '" data-rw-cfg="readingQuizPoints" /> pts</label>' +
+            '<label>Let&#39;s Talk Story: <input type="number" min="1" max="25" value="' + cfg.readingQuizPoints + '" data-rw-cfg="readingQuizPoints" /> pts</label>' +
             '<label>No-Hint Bonus: +<input type="number" min="0" max="10" value="' + cfg.readingNoHintBonus + '" data-rw-cfg="readingNoHintBonus" /> pt</label>' +
             '<label class="kd-rw-chk"><input type="checkbox" ' + (cfg.uniqueBookPerDay ? "checked" : "") + ' data-rw-cfg-bool="uniqueBookPerDay" /> 1x/book/day</label>' +
             '<label class="kd-rw-chk"><input type="checkbox" ' + (cfg.allowPackPoints !== false ? "checked" : "") + ' data-rw-cfg-bool="allowPackPoints" /> Lesson Packs earn pts</label>' +
@@ -117307,7 +116527,7 @@ window.ORBIE_MATH_BGS = {
     var capNote = cfg.dailyPointCap > 0 ? (" \u2022 Today: " + store.dailyPointsEarned + "/" + cfg.dailyPointCap + " pts") : "";
     if (subEl) {
       subEl.textContent = "Next Math/Homework Point: " + (store.batchAnswerProgress || 0) + " of " + needed +
-        " answers \u2022 Reading Quiz: +" + cfg.readingQuizPoints + " pts" + capNote;
+        " answers \u2022 Let's Talk Story: +" + cfg.readingQuizPoints + " pts" + capNote;
     }
 
     if (parentToggle) {
@@ -117436,7 +116656,7 @@ window.ORBIE_MATH_BGS = {
       '<div class="kd-parent-rw-header">' +
         '<div>' +
           '<strong>\uD83D\uDCCB Educational Point System &amp; Reward Chart</strong>' +
-          '<p style="margin:2px 0 6px;font-size:11.5px;color:#5a4024;">Points are earned in Math &amp; Homework practice, Lesson Packs, Story Quizzes, and gameBox.</p>' +
+          '<p style="margin:2px 0 6px;font-size:11.5px;color:#5a4024;">Points are earned in Math &amp; Homework practice, Lesson Packs, Let&#39;s Talk Story, and gameBox.</p>' +
         '</div>' +
         '<button type="button" class="studio-action-pill gold" id="kdOpenChartFromParentBtn">\uD83D\uDCCB View Kid Clipboard</button>' +
       '</div>' +
@@ -120413,7 +119633,7 @@ window.ORBIE_MATH_BGS = {
                     '</label>' +
                   '</div>' +
                   '<label class="field-block">' +
-                    '<span>Short Subtitle or Story Lesson (helps ' + escapeHtml((window.kidsDesk && window.kidsDesk.getCompanionName && window.kidsDesk.getCompanionName()) || "Orbie") + '\'s Comprehension Quiz!)</span>' +
+                    '<span>Short Subtitle or Story Lesson (helps ' + escapeHtml((window.kidsDesk && window.kidsDesk.getCompanionName && window.kidsDesk.getCompanionName()) || "Orbie") + '\'s Let\'s Talk Story!)</span>' +
                     '<input type="text" id="kdUpDescInp" maxlength="95" placeholder="e.g. Moral: Patience and caring for living soil" value="' + escapeHtml(upState.desc) + '" />' +
                   '</label>' +
                   '<div class="kd-up-row-split">' +
@@ -134425,7 +133645,7 @@ window.NintendoGames = {
       var activeGrade = getActiveNameTagGradeStr();
       var isLocked = Boolean(window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.lockGradeLevel);
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=129";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=130";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -134590,7 +133810,7 @@ window.NintendoGames = {
         var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
                          window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
         if (isLiveHttp) {
-          frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=129" : "meet-josh.html?embed=1&v=129");
+          frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=130" : "meet-josh.html?embed=1&v=130");
           frame.setAttribute("data-loaded", "1");
         } else {
           var htmlDoc = await ensureMeetJoshDecodedHtml();
@@ -134598,7 +133818,7 @@ window.NintendoGames = {
             frame.srcdoc = htmlDoc;
             frame.setAttribute("data-loaded", "1");
           } else {
-            frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=129" : "meet-josh.html?embed=1&v=129");
+            frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=130" : "meet-josh.html?embed=1&v=130");
             frame.setAttribute("data-loaded", "1");
           }
         }
@@ -135094,7 +134314,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=129";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=130";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -135899,6 +135119,25 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     gap: 4px !important;
     flex-wrap: nowrap !important;
     min-width: 0 !important;
+  }
+  #bookshelfModal #bsNextPageBtn[data-quiz-trigger="1"] {
+    background: linear-gradient(180deg, #ffd96a 0%, #f1b636 100%) !important;
+    color: #231404 !important;
+    font-weight: 900 !important;
+    border-radius: 999px !important;
+    padding: 4px 9px !important;
+    white-space: nowrap !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18) !important;
+  }
+  @media (max-width: 430px) {
+    body.is-native-portrait #bookshelfModal #bsNextPageBtn[data-quiz-trigger="1"] {
+      font-size: 10.5px !important;
+      padding: 4px 7px !important;
+      letter-spacing: -0.01em !important;
+    }
+    body.is-native-portrait #bookshelfModal #bsReaderToolbar:has(#bsNextPageBtn[data-quiz-trigger="1"]) #bsReadPageBtn .kd-port-hide-xs {
+      display: none !important;
+    }
   }
   #bookshelfModal #bsReaderToolbar .studio-action-pill,
   #bookshelfModal .studio-topbar .studio-back-btn {
