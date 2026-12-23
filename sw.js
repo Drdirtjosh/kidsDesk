@@ -1,5 +1,5 @@
 // === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v135-stable";
+const CACHE_NAME = "kidsdesk-pwa-v139-stable";
 const BASE_SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -51,7 +51,7 @@ self.addEventListener("message", (event) => {
               const u = new URL(rawUrl, self.location.origin);
               return Promise.all([
                 cache.delete(rawUrl),
-                cache.delete(u.pathname, { ignoreSearch: true })
+                u.pathname.startsWith("/api/") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })
               ]);
             } catch (_e) {
               return cache.delete(rawUrl);
@@ -100,7 +100,10 @@ self.addEventListener("fetch", (event) => {
         return (await cache.match("/index.html", { ignoreSearch: true })) ||
           (await cache.match("/", { ignoreSearch: true }));
       }
-      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));
+      const exactHit = await cache.match(req);
+      if (exactHit) return exactHit;
+      if (u.pathname.startsWith("/api/")) return undefined;
+      return await cache.match(u.pathname, { ignoreSearch: true });
     };
 
     // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off

@@ -1448,7 +1448,7 @@
               <label class="photo-pick-btn" for="reqPhotoInput">
                 <span>+ Add Photos</span>
               </label>
-              <input id="reqPhotoInput" class="hidden" type="file" accept="image/*" multiple />
+              <input id="reqPhotoInput" class="hidden" type="file" accept="image/*,.heic,.heif" multiple />
             </div>
             <div id="reqPhotoThumbs" class="photo-thumbs"></div>
           </div>
@@ -1889,40 +1889,157 @@
       document.getElementById("optPaperback").addEventListener("change", updateCustomSummary);
       document.getElementById("optHardback").addEventListener("change", updateCustomSummary);
 
-      // Client-side Photo Compression & Thumbnails (Max 3)
-      function compressImageFile(file) {
-        return new Promise(function (resolve) {
-          const reader = new FileReader();
-          reader.onload = function (ev) {
-            const img = new Image();
-            img.onload = function () {
-              const maxSide = 820;
-              let w = img.width || 600;
-              let h = img.height || 600;
-              if (w > maxSide || h > maxSide) {
-                if (w >= h) {
-                  h = Math.round((h * maxSide) / w);
-                  w = maxSide;
-                } else {
-                  w = Math.round((w * maxSide) / h);
-                  h = maxSide;
+      // Client-side Photo Compression & Thumbnails (Max 3 — Universal iPhone HEIC / 48MP / empty-MIME safe!)
+      function mjSniffPhotoMime(u8, fallbackType) {
+        if (u8 && u8.length >= 12) {
+          if (u8[0] === 0xFF && u8[1] === 0xD8 && u8[2] === 0xFF) return "image/jpeg";
+          if (u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) return "image/png";
+          if (u8[0] === 0x47 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x38) return "image/gif";
+          if (u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 &&
+              u8[8] === 0x57 && u8[9] === 0x45 && u8[10] === 0x42 && u8[11] === 0x50) return "image/webp";
+          if (u8[4] === 0x66 && u8[5] === 0x74 && u8[6] === 0x79 && u8[7] === 0x70) {
+            const brand = String.fromCharCode(u8[8], u8[9], u8[10], u8[11]).toLowerCase();
+            if (/^(?:heic|heix|hevc|hevx|mif1|msf1|heif)$/.test(brand)) return "image/heic";
+            if (/^(?:avif|avis)$/.test(brand)) return "image/avif";
+          }
+        }
+        const ft = String(fallbackType || "").trim().toLowerCase();
+        return ft.indexOf("image/") === 0 ? ft : "image/jpeg";
+      }
+
+      function mjExtractEmbeddedJpeg(u8) {
+        if (!u8 || u8.length < 512) return null;
+        let bestStart = -1, bestLen = 0, i = 0;
+        const lim = u8.length - 3;
+        while (i < lim) {
+          if (u8[i] === 0xFF && u8[i + 1] === 0xD8 && u8[i + 2] === 0xFF) {
+            let foundEnd = -1;
+            for (let k = i + 128; k <= u8.length - 2; k++) {
+              if (u8[k] === 0xFF && u8[k + 1] === 0xD9) foundEnd = k + 2;
+            }
+            if (foundEnd > i && (foundEnd - i) > bestLen) {
+              bestStart = i;
+              bestLen = foundEnd - i;
+              i = foundEnd;
+              continue;
+            }
+          }
+          i++;
+        }
+        return (bestStart >= 0 && bestLen >= 256) ? u8.slice(bestStart, bestStart + bestLen) : null;
+      }
+
+      function mjScaleDrawableToJpeg(drawable, fileName, rawW, rawH) {
+        const maxSide = 820;
+        let w = Math.max(1, Number(rawW) || 600);
+        let h = Math.max(1, Number(rawH) || 600);
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) {
+            h = Math.max(1, Math.round((h * maxSide) / w));
+            w = maxSide;
+          } else {
+            w = Math.max(1, Math.round((w * maxSide) / h));
+            h = maxSide;
+          }
+        }
+        const cv = document.createElement("canvas");
+        cv.width = w;
+        cv.height = h;
+        const ctx = cv.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(drawable, 0, 0, w, h);
+        return {
+          name: String(fileName || "photo.jpg").slice(0, 48),
+          dataUrl: cv.toDataURL("image/jpeg", 0.78)
+        };
+      }
+
+      async function compressImageFile(file) {
+        if (!file) return null;
+        const safeName = String(file.name || "photo.jpg").slice(0, 48);
+        try {
+          if (window.parent && window.parent !== window && typeof window.parent.KidsDeskDecodeAnyPhoto === "function") {
+            const pRes = await window.parent.KidsDeskDecodeAnyPhoto(file, { maxDim: 820, quality: 0.78 });
+            if (pRes && pRes.ok && pRes.dataUrl) {
+              return { name: safeName, dataUrl: pRes.dataUrl };
+            }
+          }
+        } catch (_pe) {}
+
+        let buf = null;
+        try {
+          if (typeof file.arrayBuffer === "function") buf = await file.arrayBuffer();
+        } catch (_be) { buf = null; }
+        if (!buf || !buf.byteLength) {
+          buf = await new Promise(function (res) {
+            try {
+              const fr = new FileReader();
+              fr.onload = function () { res(fr.result || null); };
+              fr.onerror = function () { res(null); };
+              fr.readAsArrayBuffer(file);
+            } catch (_fe) { res(null); }
+          });
+        }
+        if (buf && buf.byteLength) {
+          const u8 = new Uint8Array(buf);
+          const mime = mjSniffPhotoMime(u8, file.type);
+          const tryBlobDecode = function (bytesArr, blobMime) {
+            return new Promise(function (resolve) {
+              const blob = new Blob([bytesArr], { type: blobMime });
+              const url = URL.createObjectURL(blob);
+              const img = new Image();
+              let done = false;
+              const tid = setTimeout(function () {
+                if (!done) { done = true; URL.revokeObjectURL(url); resolve(null); }
+              }, 8000);
+              img.onload = function () {
+                if (done) return;
+                done = true;
+                clearTimeout(tid);
+                try {
+                  const out = mjScaleDrawableToJpeg(img, safeName, img.naturalWidth || img.width, img.naturalHeight || img.height);
+                  URL.revokeObjectURL(url);
+                  resolve(out);
+                } catch (_ce) {
+                  URL.revokeObjectURL(url);
+                  resolve(null);
                 }
-              }
-              const cv = document.createElement("canvas");
-              cv.width = w;
-              cv.height = h;
-              const ctx = cv.getContext("2d");
-              ctx.drawImage(img, 0, 0, w, h);
-              resolve({
-                name: String(file.name || "photo.jpg").slice(0, 48),
-                dataUrl: cv.toDataURL("image/jpeg", 0.78)
-              });
-            };
-            img.onerror = function () { resolve(null); };
-            img.src = String(ev.target.result || "");
+              };
+              img.onerror = function () {
+                if (done) return;
+                done = true;
+                clearTimeout(tid);
+                URL.revokeObjectURL(url);
+                resolve(null);
+              };
+              img.src = url;
+            });
           };
-          reader.onerror = function () { resolve(null); };
-          reader.readAsDataURL(file);
+          let decoded = await tryBlobDecode(u8, mime);
+          if (!decoded) {
+            const emb = mjExtractEmbeddedJpeg(u8);
+            if (emb) decoded = await tryBlobDecode(emb, "image/jpeg");
+          }
+          if (decoded) return decoded;
+        }
+
+        return new Promise(function (resolve) {
+          try {
+            const reader = new FileReader();
+            reader.onload = function (ev) {
+              const img = new Image();
+              img.onload = function () {
+                try {
+                  resolve(mjScaleDrawableToJpeg(img, safeName, img.naturalWidth || img.width, img.naturalHeight || img.height));
+                } catch (_e2) { resolve(null); }
+              };
+              img.onerror = function () { resolve(null); };
+              img.src = String((ev && ev.target && ev.target.result) || "");
+            };
+            reader.onerror = function () { resolve(null); };
+            reader.readAsDataURL(file);
+          } catch (_e3) { resolve(null); }
         });
       }
 
@@ -1961,12 +2078,17 @@
           return;
         }
         const picked = files.slice(0, slotsLeft);
+        let anyFailed = false;
         for (let i = 0; i < picked.length; i++) {
           const compressed = await compressImageFile(picked[i]);
           if (compressed) state.photos.push(compressed);
+          else anyFailed = true;
         }
-        ev.target.value = "";
+        try { ev.target.value = ""; } catch (_clr) {}
         renderPhotoThumbs();
+        if (anyFailed) {
+          showToast("Couldn't open that photo format — open it once in Photos or pick another picture.");
+        }
       });
 
       // Submit Custom Request — Scrolls Straight to Missing Field or Confirmation Card

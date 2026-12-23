@@ -1564,12 +1564,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   var activeViewMode = ((_initParams && _initParams.get("mode") === "speller") || _onlyParam === "speller") ? "speller" : "calc"; // "speller" | "calc"
 
   function tryLockHardwareLandscape() {
-    if (document.body.classList.contains("in-hw-panel") || window.innerHeight > window.innerWidth) return;
-    try {
-      if (screen.orientation && typeof screen.orientation.lock === "function") {
-        screen.orientation.lock("landscape").catch(function () {});
-      }
-    } catch (_e) {}
+    // Native portrait & landscape supported freely without hardware orientation lock traps
   }
 
   function applyLandscapeViewportLock() {
@@ -2787,11 +2782,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
             if (mySeq === activeSeq) speaking = false;
             resolve();
           };
+          // Strict Orbie-Only Neural Voice Rule: NEVER speak with robotic browser speechSynthesis!
           activeOnDone = finish;
-          u.onend = finish;
-          u.onerror = finish;
-          safetyEndTimer = setTimeout(finish, clamp(text.length * 95 + 650, 700, 4000));
-          window.speechSynthesis.speak(u);
+          safetyEndTimer = setTimeout(finish, 220);
         } catch (_e) {
           speaking = false;
           resolve();
