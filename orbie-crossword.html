@@ -4360,6 +4360,56 @@
     window.addEventListener('message', ev => {
       const d = ev && ev.data;
       if (!d || typeof d !== 'object') return;
+      if (d.type === 'kidsDesk:tourCue') {
+        if (window.__cwTourTimers) {
+          window.__cwTourTimers.forEach(t => clearTimeout(t));
+        }
+        window.__cwTourTimers = [];
+        const runSilentSwipeOnFirstTarget = (markFoundAtEnd) => {
+          const tgt = state.targets && state.targets.find(t => !t.found && Array.isArray(t.cells) && t.cells.length >= 2);
+          if (!tgt) return;
+          state.selected = [];
+          updateSelectionVisuals();
+          tgt.cells.forEach((cell, idx) => {
+            const tid = setTimeout(() => {
+              state.selected = tgt.cells.slice(0, idx + 1).map(p => ({ r: p.r, c: p.c }));
+              updateSelectionVisuals();
+              if (markFoundAtEnd && idx === tgt.cells.length - 1) {
+                const tid2 = setTimeout(() => {
+                  tgt.found = true;
+                  state.selected = [];
+                  updateSelectionVisuals();
+                  renderNotepadList();
+                }, 520);
+                window.__cwTourTimers.push(tid2);
+              }
+            }, idx * 210);
+            window.__cwTourTimers.push(tid);
+          });
+        };
+        if (d.action === 'resetSpellingQuietly') {
+          abortActiveCelebration();
+          state.mode = 'spelling';
+          generateBoard(false);
+        } else if (d.action === 'swipeFirstTargetQuietly') {
+          abortActiveCelebration();
+          if (state.mode !== 'spelling') {
+            state.mode = 'spelling';
+            generateBoard(false);
+          }
+          runSilentSwipeOnFirstTarget(true);
+        } else if (d.action === 'switchToMathAndSwipeQuietly') {
+          abortActiveCelebration();
+          state.mode = 'math';
+          state.mathSub = 'plus';
+          generateBoard(false);
+          const tidM = setTimeout(() => {
+            runSilentSwipeOnFirstTarget(false);
+          }, 360);
+          window.__cwTourTimers.push(tidM);
+        }
+        return;
+      }
       if (d.type === 'kidsDesk:pauseGame') {
         abortActiveCelebration();
         try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_e) {}

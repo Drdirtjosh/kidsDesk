@@ -36270,6 +36270,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   let tourLensRaf = 0;
 
   function getWorldCenterForTourTarget(targetKey) {
+    if (targetKey === "chalkboardCrossword") {
+      const cb = Art.getPortraitChalkboardLayout(metrics);
+      return cb ? { x: cb.gcx, y: cb.gcy } : null;
+    }
     if (targetKey === "nameTag" && metrics.nameTag) {
       return { x: metrics.nameTag.cx, y: metrics.nameTag.cy };
     }
@@ -36292,13 +36296,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const startX = state.glass.grabbed ? state.glass.x : restPos.x;
     const startY = state.glass.grabbed ? state.glass.y : (restPos.y - 18);
     const dest = getWorldCenterForTourTarget(targetKey);
+    if (!dest) {
+      return Promise.resolve(true);
+    }
     const dur = Math.max(120, Number(durationMs) || 680);
     const t0 = performance.now();
 
     state.glass.grabbed = true;
     state.glass.x = startX;
     state.glass.y = startY;
-    tourForcedLitProp = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "gameBox", "hackySack"].indexOf(targetKey) !== -1 ? targetKey : null;
+    tourForcedLitProp = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "gameBox", "hackySack", "chalkboardCrossword"].indexOf(targetKey) !== -1 ? targetKey : null;
 
     return new Promise(function (resolve) {
       function stepLens(now) {
@@ -47534,6 +47541,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     lastY: 0,
     undoStack: [],
     redoStack: [],
+    traceHapticDots: [],
     activeShape: null,
     shapeStartPt: null,
     shapePreviewSnap: null,
@@ -48773,7 +48781,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.undoStack = [];
     fdState.redoStack = [];
     paintCtx.clearRect(0, 0, nextW, nextH);
-    lineCtx.clearRect(0, 0, nextW, nextH);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, nextW, nextH);
     snapshotCpuPaintBackup(false);
     snapshotCpuLineBackup(false);
     renderBackgroundLayer();
@@ -48878,7 +48886,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       customBgHex: fdState.customBgHex || null,
       template: fdState.template,
       isPageDirty: Boolean(fdState.isPageDirty),
-      hasUserPaintStrokes: Boolean(fdState.hasUserPaintStrokes)
+      hasUserPaintStrokes: Boolean(fdState.hasUserPaintStrokes),
+      traceHapticDots: Array.isArray(fdState.traceHapticDots) ? fdState.traceHapticDots.map(function (d) { return { x: d.x, y: d.y, hit: false }; }) : []
     };
   }
 
@@ -48917,6 +48926,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         snapshotCpuLineBackup(false);
       }
     }
+    fdState.traceHapticDots = Array.isArray(snap.traceHapticDots) ? snap.traceHapticDots.map(function (d) { return { x: d.x, y: d.y, hit: false }; }) : [];
     fitProportionalPageBox();
     syncOrientLockBadgeUI();
     syncKidUndoRedoButtonsUI();
@@ -49074,7 +49084,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function renderTemplateLayer() {
     const W = lineCanvas.width;
     const H = lineCanvas.height;
-    lineCtx.clearRect(0, 0, W, H);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, W, H);
     const id = fdState.template;
     if (!id || id === "none") {
       snapshotCpuLineBackup(false);
@@ -50916,7 +50926,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.lastX = pt.x;
     fdState.lastY = pt.y;
     try { paintCanvas.setPointerCapture(e.pointerId); } catch (_err) {}
+    resetPaintTraceDotsForNewStroke();
     strokeSegment(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1);
+    checkPaintTraceDotHapticsAlongSegment(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1, Boolean(e && e.isTrusted));
   });
 
   paintCanvas.addEventListener("pointermove", function (e) {
@@ -50943,6 +50955,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return;
     }
     strokeSegment(fdState.lastX, fdState.lastY, pt.x, pt.y);
+    checkPaintTraceDotHapticsAlongSegment(fdState.lastX, fdState.lastY, pt.x, pt.y, Boolean(e && e.isTrusted));
     fdState.lastX = pt.x;
     fdState.lastY = pt.y;
   });
@@ -51600,7 +51613,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (alsoClearLines || !pendingBookReturnCallback) {
       fdState.template = "none";
       if (templateSelect) templateSelect.value = "none";
-      lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+      fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
       snapshotCpuLineBackup(false);
     }
     if (!pendingBookReturnCallback) {
@@ -51893,7 +51906,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
     }
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
 
     let pendingLoads = 0;
     function finishLayerLoad() {
@@ -51942,7 +51955,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.customBgHex = null;
     renderBackgroundLayer();
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
     snapshotCpuPaintBackup(false);
     drawWhiteToTransparentInkOntoLineLayer(item.lineDataUrl);
     if (fdState.tool === "eraser") setActiveTool("crayon");
@@ -52220,7 +52233,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.customBgHex = null;
     renderBackgroundLayer();
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
     snapshotCpuPaintBackup(false);
     snapshotCpuLineBackup(false);
     setActiveTool("pen");
@@ -52780,7 +52793,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           d[i + 3] = inkAlpha;
         }
       }
-      lineCtx.clearRect(0, 0, W, H);
+      fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, W, H);
       lineCtx.putImageData(idata, 0, 0);
       fdState.hasUserPaintStrokes = true;
       snapshotCpuLineBackup(true);
@@ -52861,7 +52874,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     bgSelect.value = fdState.bg;
     fdState.customBgHex = null;
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
     renderBackgroundLayer();
 
     if (opts.isColoringPage && opts.lineArtOverlayUrl) {
@@ -53299,7 +53312,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         cleanDarkFills: fdState.traceCleanDark
       }
     );
-    lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
     lineCtx.drawImage(traced, 0, 0, lineCanvas.width, lineCanvas.height);
     fdState._latestTracedCanvas = traced;
     fdState.hasUserPaintStrokes = true;
@@ -53527,10 +53540,150 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
+  
+  // === v140: Dot-by-Dot Haptic Touch for Dotted Number & Letter Tracing in Paint ===
+  let kdIosHapticLabelEl = null;
+  let lastTraceDotHapticMs = 0;
+
+  function ensureIosHapticSwitchLabel() {
+    if (kdIosHapticLabelEl) return kdIosHapticLabelEl;
+    if (typeof document === "undefined" || !document.body) return null;
+    try {
+      const lbl = document.createElement("label");
+      lbl.id = "kdPaintTraceHapticSwitch";
+      lbl.setAttribute("aria-hidden", "true");
+      lbl.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;z-index:-1;";
+      const inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.setAttribute("switch", "");
+      inp.tabIndex = -1;
+      lbl.appendChild(inp);
+      document.body.appendChild(lbl);
+      kdIosHapticLabelEl = lbl;
+    } catch (_eh) {}
+    return kdIosHapticLabelEl;
+  }
+
+  function playSoftTraceDotTick() {
+    try {
+      if (!desk || typeof desk.getMasterVolume !== "function") return;
+      const vol = desk.getMasterVolume();
+      if (vol <= 0.01) return;
+      const ac = typeof desk.getAudioContext === "function" ? desk.getAudioContext() : null;
+      const bus = typeof desk.getMasterGainNode === "function" ? desk.getMasterGainNode() : null;
+      if (!ac || !bus || ac.state !== "running") return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const gain = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(148, now);
+      osc.frequency.exponentialRampToValueAtTime(74, now + 0.012);
+      gain.gain.setValueAtTime(Math.min(0.11, 0.09 * vol), now);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.013);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.start(now);
+      osc.stop(now + 0.014);
+    } catch (_et) {}
+  }
+
+  function firePaintTraceDotHaptic() {
+    if (window.__KD_TOUR_ACTIVE__) return;
+    const now = performance.now();
+    if (now - lastTraceDotHapticMs < 28) return;
+    lastTraceDotHapticMs = now;
+    let usedVibrate = false;
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        usedVibrate = Boolean(navigator.vibrate(10));
+      }
+    } catch (_ev) {}
+    if (!usedVibrate) {
+      try {
+        const lbl = ensureIosHapticSwitchLabel();
+        if (lbl) lbl.click();
+      } catch (_esw) {}
+    }
+    playSoftTraceDotTick();
+  }
+
+  function buildHapticDotsFromDottedOps(ops) {
+    const dots = [];
+    if (!Array.isArray(ops) || !ops.length) return dots;
+    const stepPx = 22; // Matches setLineDash([10, 12]) dash+gap cadence
+    const minSepSq = 14 * 14;
+    function pushUniqueDot(px, py) {
+      for (let k = 0; k < dots.length; k++) {
+        const dx = dots[k].x - px, dy = dots[k].y - py;
+        if (dx * dx + dy * dy < minSepSq) return;
+      }
+      dots.push({ x: px, y: py, hit: false });
+    }
+    ops.forEach(function (op) {
+      if (!op || op.kind === "fill" || !Array.isArray(op.pts) || op.pts.length < 2) return;
+      let carry = 5; // Visual center of first 10px dash
+      for (let i = 1; i < op.pts.length; i++) {
+        const p0 = op.pts[i - 1], p1 = op.pts[i];
+        const segLen = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        if (segLen < 0.5) continue;
+        let dist = carry;
+        while (dist <= segLen) {
+          const t = dist / segLen;
+          pushUniqueDot(p0.x + (p1.x - p0.x) * t, p0.y + (p1.y - p0.y) * t);
+          dist += stepPx;
+        }
+        carry = dist - segLen;
+      }
+      const lastPt = op.pts[op.pts.length - 1];
+      if (lastPt) pushUniqueDot(lastPt.x, lastPt.y);
+    });
+    return dots;
+  }
+
+  function resetPaintTraceDotsForNewStroke() {
+    if (!Array.isArray(fdState.traceHapticDots) || !fdState.traceHapticDots.length) return;
+    for (let i = 0; i < fdState.traceHapticDots.length; i++) {
+      fdState.traceHapticDots[i].hit = false;
+    }
+  }
+
+  function checkPaintTraceDotHapticsAlongSegment(x0, y0, x1, y1, isTrustedUserEvent) {
+    if (!isTrustedUserEvent || window.__KD_TOUR_ACTIVE__) return;
+    if (!Array.isArray(fdState.traceHapticDots) || !fdState.traceHapticDots.length) return;
+    if (fdState.tool === "eraser" || fdState.tool === "bucket" || fdState.tool === "eyedropper" || fdState.magMode) return;
+    const hitR = Math.max(19, (Number(fdState.size) || 16) * 0.52 + 11);
+    const hitRSq = hitR * hitR;
+    const vx = x1 - x0, vy = y1 - y0;
+    const lenSq = vx * vx + vy * vy;
+    let newlyHit = false;
+    for (let i = 0; i < fdState.traceHapticDots.length; i++) {
+      const d = fdState.traceHapticDots[i];
+      if (d.hit) continue;
+      let t = 0;
+      if (lenSq > 0.0001) {
+        t = ((d.x - x0) * vx + (d.y - y0) * vy) / lenSq;
+        if (t < 0) t = 0;
+        else if (t > 1) t = 1;
+      }
+      const cx = x0 + vx * t, cy = y0 + vy * t;
+      const dx = d.x - cx, dy = d.y - cy;
+      if (dx * dx + dy * dy <= hitRSq) {
+        d.hit = true;
+        newlyHit = true;
+      }
+    }
+    if (newlyHit) {
+      firePaintTraceDotHaptic();
+    }
+  }
+
   function animateOrbieOpsWithSparkles(targetCtx, targetCanvas, ops, animOpts) {
     const ao = animOpts || {};
     const dotted = Boolean(ao.dotted);
     const shapeId = ao.shapeId || "sketch";
+    if (targetCanvas === lineCanvas) {
+      fdState.traceHapticDots = dotted ? buildHapticDotsFromDottedOps(ops) : [];
+    }
     const cx = targetCanvas.width * 0.5, cy = targetCanvas.height * 0.5;
 
     let totalTraceLen = 0;
@@ -81596,8 +81749,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       bmState.open = true;
       bmState.mode = "wizard";
       bmState.history = [];
-      bmState.track = demoIdx >= 1 ? "free" : "";
-      bmState.stepKey = demoIdx === 2 ? "scene" : (demoIdx === 1 ? "kind" : "track");
+      bmState.buildingSiblingMode = false;
+      if (demoIdx === "choose_tier") {
+        bmState.track = "";
+        bmState.stepKey = "choose_tier";
+      } else if (demoIdx === "paid_method") {
+        bmState.track = "paid";
+        bmState.stepKey = "paid_method";
+      } else {
+        bmState.track = demoIdx >= 1 ? "free" : "";
+        bmState.stepKey = demoIdx === 2 ? "scene" : (demoIdx === 1 ? "kind" : "track");
+      }
       bmState.phase = "choices";
       if (modal) modal.classList.remove("hidden");
       renderOpenBookWizardStage();
@@ -113890,6 +114052,28 @@ window.ORBIE_MATH_BGS = {
       return handleSoundsSpokenOrTypedWord(wordOrText);
     },
     dealMachineMission: dealNextMachineMission,
+    demoSliceWholeQuietly: function () {
+      if (!fractionApp || typeof fractionApp._debugQuestState !== "function") return;
+      fractionApp._debugQuestState(function (qs, getQuestGeo, layoutQuestPiecesForViewport) {
+        if (!qs || qs.isSplit || !qs.cur) return;
+        var q = qs.cur;
+        var G = getQuestGeo();
+        qs.isSplit = true;
+        qs.sliceFlash = 1.0;
+        var startX = G.isP ? (G.cw * 0.50) : G.leftHub.x;
+        var startY = G.isP ? (G.deskY + (G.ch - G.deskY) * 0.48) : G.leftHub.y;
+        for (var i = 0; i < q.d; i++) {
+          var ang = -Math.PI * 0.5 + (i + 0.5) * ((Math.PI * 2) / q.d);
+          qs.pieces.push({
+            id: qs.nextPieceId++, slotIdx: i, n: 1, d: q.d, inZone: false,
+            x: startX, y: startY, targetX: startX, targetY: startY,
+            R: G.pieR, midAngle: ang, targetAngle: ang,
+            bounce: 1.0, blinkOffset: i * 0.41
+          });
+        }
+        layoutQuestPiecesForViewport();
+      });
+    },
     renderContentsArt: renderOrbiesLearningContentsArt,
     getExpandedPoolsForTest: function () {
       ensureOrbiesMathMounted();
@@ -118045,7 +118229,7 @@ window.ORBIE_MATH_BGS = {
   const desk = window.kidsDesk;
   if (!desk) return;
 
-  const TOUR_SEEN_KEY = "kidsdesk_orbie_tour_seen_v96";
+  const TOUR_SEEN_KEY = "kidsdesk_orbie_tour_seen_v140";
   const PERM_DISMISSED_SESSION_KEY = "kd_orbie_perm_dismissed_v96";
   const appRoot = document.getElementById("appLandscapeRoot") || document.body;
 
@@ -118102,7 +118286,7 @@ window.ORBIE_MATH_BGS = {
   hostEl.innerHTML =
     '<canvas id="orbieTourOrbCanvas" width="196" height="196"></canvas>' +
     '<div class="orbie-tour-host-controls">' +
-      '<span id="orbieTourChapterBadge" class="orbie-tour-step-tag">1/5</span>' +
+      '<span id="orbieTourChapterBadge" class="orbie-tour-step-tag">1/4</span>' +
       '<button id="orbieTourSkipPartBtn" type="button" class="orbie-tour-mini-btn skip-btn">Skip &#8594;</button>' +
       '<button id="orbieTourEndBtn" type="button" class="orbie-tour-mini-btn end-btn" title="End Tour">&#10005;</button>' +
     '</div>';
@@ -118136,7 +118320,7 @@ window.ORBIE_MATH_BGS = {
       '<button id="orbieFollowupCloseBtn" type="button" class="orbie-perm-close-x" title="Just Explore" aria-label="Close">&#10005;</button>' +
       '<canvas id="orbieFollowupOrbCanvas" width="124" height="124"></canvas>' +
       '<h2 id="orbieFollowupTitle" class="orbie-perm-title">Want to learn more, or just explore?</h2>' +
-      '<p id="orbieFollowupSub" class="orbie-perm-sub">Watch Part 2 to see Orbie&rsquo;s Learning Center, Sound Blending, Spell Helper, Solar Calculator, Family Voices, Offline Trips &amp; Parent Tools!</p>' +
+      '<p id="orbieFollowupSub" class="orbie-perm-sub">Watch Part 2 to see gameBox, Kids Library, Composition Book, Sound Blending, Spell Helper, Solar Calculator, Family Voices, Offline Trips &amp; Parent Tools!</p>' +
       '<button id="orbieFollowupMoreBtn" type="button" class="orbie-perm-allow-btn">&#127916; Learn More (Watch Part 2)</button>' +
       '<button id="orbieFollowupExploreBtn" type="button" class="orbie-followup-explore-btn">&#10024; Just Explore My Desk</button>' +
     '</div>';
@@ -118159,10 +118343,11 @@ window.ORBIE_MATH_BGS = {
   const skipPartBtn = document.getElementById("orbieTourSkipPartBtn");
   const endTourBtn = document.getElementById("orbieTourEndBtn");
 
-  const INTRO_PART1_CHAPTERS = [0, 1, 2, 3, 4];
-  const INTRO_PART2_CHAPTERS = [5, 6, 7, 8, 9, 10, 11, 12];
-  // Cumulative 85.0-second master pacing targets across Video 1's 5 chapters
-  const PART1_CUMULATIVE_TARGET_SEC = [17.0, 33.5, 50.0, 68.0, 85.0];
+  const INTRO_PART1_CHAPTERS = [0, 1, 2, 3];
+  const INTRO_PART2_CHAPTERS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+  const CHOICE_LINE_INDEX = 11;
+  // Cumulative ~84.0-second master pacing targets across Part 1's 4 chapters (under 90s)
+  const PART1_CUMULATIVE_TARGET_SEC = [25.0, 44.0, 64.0, 84.0];
 
   const tourState = {
     running: false,
@@ -118184,57 +118369,66 @@ window.ORBIE_MATH_BGS = {
   };
 
   // =========================================================================
-  // VIDEO 1 (85-SECOND INTRO: PAINT -> gameBox -> LIBRARY -> DRAG + COMP BOOK -> BOOK MAKER)
-  // + CHOICE PROMPT + VIDEO 2 (EVERYTHING ELSE ON KIDSDESK) + COMMERCIALS
+  // PART 1 (~84-SECOND INTRO: 1. PAINT -> 2. FRACTION SLICER -> 3. CROSSWORD -> 4. BOOK MAKER)
+  // + CHOICE PROMPT + PART 2 (EVERYTHING ELSE ON KIDSDESK) + COMMERCIALS
   // =========================================================================
   const ALL_TOUR_LINES = [
-    // --- VIDEO 1 (85 SECONDS, CHAPTERS 0..4, LINES 0..9) ---
-    // Chapter 0: Welcome & Paint Studio (Lines 0..1)
-    "Hi, welcome to kidsDesk! I'm Orbie—talk to me anytime, or slide your magnifying glass onto crayons to open Paint.",
-    "Trace any photo into a coloring page, or ask me to draw a rocket, zoom in to color tiny spots, and zoom back out.",
-    // Chapter 1: gameBox (Lines 2..3)
-    "Down in your cubby, slide over gameBox to launch thirteen 3D learning games you control out loud with your voice.",
-    "Open the Games drawer anytime to switch between Orbie's 3D voice learning adventures and Orbie's retro arcade cabinets.",
-    // Chapter 2: Kids Library (Lines 4..5)
-    "Back on your desk, slide onto Kids Library to explore Doctor Dirt stories, classic tales, and interactive choose-your-path adventures.",
-    "Pull any book off the shelf to open two cozy pages, listen out loud, and follow every glowing word.",
-    // Chapter 3: Pieces Dragging + Moving Composition Book Onto Desk -> Opening It (Lines 6..7)
-    "Every piece on your desk and cubby drags wherever you want—tuck items away below, and pull your composition book onto the desk!",
-    "Inside your composition book, practice voice math, reading, and lesson packs where quick wins unlock answers to any big why question.",
-    // Chapter 4: Ending on Book Maker (Lines 8..9)
-    "Finally, tap the open book in the center for Book Maker to build custom illustrated storybooks or free coloring books.",
-    "You can even create unfolding Sunday comics that pan from box to box as I read, right onto your bookshelf!",
+    // --- PART 1 (~84 SECONDS, CHAPTERS 0..3, LINES 0..10) ---
+    // Chapter 0: Welcome on the Desk + Stop 1: Paint (Lines 0..4)
+    "Hi, welcome to kidsDesk! I'm Orbie—tap me anytime to ask a question or chat.",
+    "To explore your desk, slide your magnifying glass onto any item to open it.",
+    "Let's slide onto the crayons first and open Paint.",
+    "Paint freehand, turn any photo into a coloring page, trace over a hundred and sixty pictures and dotted letters, or ask me to draw anything you imagine.",
+    "Zoom right in to color tiny spots neatly, then zoom back out.",
+    // Chapter 1: Stop 2: Fraction Slicer (Lines 5..6)
+    "Back on your desk, slide onto the hacky sack to open Orbie's Learning Center and tap Fraction Slicer.",
+    "Across five slicing games, swipe right through whole pies and Orbies to cut equal pieces, match fractions, and add slices together.",
+    // Chapter 2: Stop 3: Crossword / Word & Math Search (Lines 7..8)
+    "Next, tap the chalkboard Crossword to open my talking Word and Math Search, matched to your grade.",
+    "Swipe across letter tiles while I speak each sound to find spelling words, or switch to Plus and Minus Math to hunt down equations.",
+    // Chapter 3: Stop 4: Book Maker (Lines 9..10)
+    "Finally, tap the open book in the center for Book Maker—make free storybooks and coloring books anytime, or pick from twenty art styles.",
+    "Match your hero from photos or a quick walkthrough, or create unfolding Sunday comics that pan box to box right onto your bookshelf.",
 
-    // --- POST-INTRO CHOICE QUESTION (LINE 10) ---
+    // --- POST-INTRO CHOICE QUESTION (LINE 11) ---
     "Would you like to learn more and see the rest of your desk, or jump right in and explore?",
 
-    // --- VIDEO 2 ("LEARN MORE": ALL THE REST OF KIDSDESK, CHAPTERS 5..12, LINES 11..26) ---
-    // Chapter 5: Name Tag, Hero Creator & Personalized Name-Link Sharing (Lines 11..12)
-    "Let's check out the rest of your desk! Slide onto your wooden Name Tag to open Hero Creator and customize your look, grade, and best friend so your stories star you.",
+    // --- PART 2 ("LEARN MORE": ALL THE REST OF KIDSDESK, CHAPTERS 4..14, LINES 12..33) ---
+    // Chapter 4: gameBox (Lines 12..13)
+    "Let's check out the rest of your desk! Down in your cubby, slide over gameBox to launch thirteen 3D learning games you control out loud with your voice.",
+    "Open the Games drawer anytime to switch between Orbie's 3D voice learning adventures and Orbie's retro arcade cabinets.",
+    // Chapter 5: Kids Library (Lines 14..15)
+    "Back on your desk, slide onto Kids Library to explore Doctor Dirt stories, classic tales, and interactive choose-your-path adventures.",
+    "Pull any book off the shelf to open two cozy pages, listen out loud, and follow every glowing word.",
+    // Chapter 6: Dragging Pieces + Moving Composition Book Onto Desk -> Opening It (Lines 16..17)
+    "Every piece on your desk and cubby drags wherever you want—tuck items away below, and pull your composition book onto the desk!",
+    "Inside your composition book, practice voice math, reading, and lesson packs where quick wins unlock answers to any big why question.",
+    // Chapter 7: Name Tag, Hero Creator & Personalized Name-Link Sharing (Lines 18..19)
+    "Slide onto your wooden Name Tag to open Hero Creator and customize your look, grade, and best friend so your stories star you.",
     "From your Name Tag or Quick Menu, you can also send a personalized desk link that carves any child's name right onto the wooden nameplate the moment they open it.",
-    // Chapter 6: Draw Orbie, Family Voices, Top-Bar Orbie & Star Reward Clipboard (Lines 13..14)
+    // Chapter 8: Draw Orbie, Family Voices, Top-Bar Orbie & Star Reward Clipboard (Lines 20..21)
     "In Draw Orbie, mix and match animated eyes, mouths, stickers, and glow colors in full screen, or record a parent or grandparent's voice to read stories aloud.",
     "Up in the top bar of every room, tap my face anytime for voice help or volume changes, and check your corner clipboard to track the stars you earn.",
-    // Chapter 7: Cubby Hacky Sack -> Orbie's Learning Center Math, Fractions & Orbie's Show (Lines 15..16)
-    "Down in your cubby, slide onto the hacky sack to open Orbie's Learning Center, where catapult trays and group launchers turn addition, subtraction, multiplication, and division into hands-on play.",
-    "In the Fraction Workshop and five swipe-to-cut pie games, split whole Orbies, balance equal fractions on a tilting scale, and unlock animated Orbie's Show cartoon breaks every seven wins!",
-    // Chapter 8: Orbie's Sound Blending Workshop (Lines 17..18)
-    "Right inside Orbie's Learning Center, switch to Sound Blending to spin the two-tier letter and digraph carousel and pump living sound-Orbies onto the wooden ramp.",
+    // Chapter 9: Orbie's Learning Center Math Catapults, Scale & Orbie's Show (Lines 22..23)
+    "Inside Orbie's Learning Center, catapult trays and group launchers turn addition, subtraction, multiplication, and division into hands-on play.",
+    "In the Fraction Workshop, balance equal fractions on a tilting scale and unlock animated Orbie's Show cartoon breaks every seven wins!",
+    // Chapter 10: Orbie's Sound Blending Workshop (Lines 24..25)
+    "Right next door in Sound Blending, spin the two-tier letter and digraph carousel and pump living sound-Orbies onto the wooden ramp.",
     "Press the walnut Roll button to watch each seated sound light up and speak, roll down blending together, and say the finished word in the Catch Box!",
-    // Chapter 9: Wooden ABC Letter Blocks (Spell Helper) & 3D Solar Block Calculator (Lines 19..20)
+    // Chapter 11: Wooden ABC Letter Blocks (Spell Helper) & 3D Solar Block Calculator (Lines 26..27)
     "Pull your wooden ABC letter blocks out onto the desk—or slide right over them—to open Spell Helper and sound out words tile by tile.",
     "And on the right side of your cubby, open the Solar Block Calculator to hear numbers and operators spoken cleanly while visual 3D blocks stack beside your answer.",
-    // Chapter 10: Full Lesson Packs Shelf, Draggable Analog Clocks & World Subjects (Lines 21..22)
+    // Chapter 12: Full Lesson Packs Shelf, Draggable Analog Clocks & World Subjects (Lines 28..29)
     "Open Lesson Packs for nine free skill builders, including nineteen hundred spelling words, hands-on draggable analog clock hands, and leveled math brackets.",
     "Then explore full subject shelves across Geography and World Flags, Languages, Living Soil and Science, Reading and History, and everyday Money and Life Skills.",
-    // Chapter 11: Pack My Desk Offline Backpack (Lines 23..24)
+    // Chapter 13: Pack My Desk Offline Backpack (Lines 30..31)
     "Heading on a flight or road trip without Wi-Fi? Open Pack My Desk in the Quick Menu to pack grade-level lesson packs and read-aloud Doctor Dirt books offline.",
     "You can also pack my core voice bank and save offline curiosity questions in my notebook so I answer them automatically when Wi-Fi returns.",
-    // Chapter 12: Parent Desk Controls, Bedtime Story Mode & Meet Josh (Lines 25..26)
+    // Chapter 14: Parent Desk Controls, Bedtime Story Mode & Meet Josh (Lines 32..33)
     "In Parent Desk Controls, set voice credit caps, tune the Earn-Your-Answer Curiosity Ladder, choose allowed gameBox cabinets, or pair your phone for bedtime reminders and cozy bedtime stories.",
     "And in the Quick Menu, tap Meet Josh to meet the creator behind Doctor Dirt and share custom book or game ideas. Your desk is ready—have fun exploring!",
 
-    // --- COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 13..15, LINES 27..38) ---
+    // --- COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 15..17, LINES 34..45) ---
     "Tired of endless passive screen time? On kidsDesk, every big why question your child asks turns into active learning first!",
     "Ask why is the White House white, and I pop open two quick grade-level math questions right on your desk before unlocking the full story!",
     "As curiosity grows, our Earn-Your-Answer Ladder climbs from two quick wins to three, five, and twenty—building real math and reading habits without nagging.",
@@ -118250,33 +118444,40 @@ window.ORBIE_MATH_BGS = {
   ];
 
   const DEFAULT_BEAT_TITLES = [
-    "Part 1 (1/5) • Welcome & Crayons to Paint",
-    "Part 1 (1/5) • Voice Drawing, 2x Zoom & Color Fill",
-    "Part 1 (2/5) • Cubby gameBox 3D Voice Games",
-    "Part 1 (2/5) • gameBox Orbie Retro Arcade Drawer",
-    "Part 1 (3/5) • Kids Library Bookcase & Dr. Dirt Shelf",
-    "Part 1 (3/5) • 3D Book Pullout & 2-Page Read-Aloud",
-    "Part 1 (4/5) • Dragging Pieces & Moving Composition Book to Desk",
-    "Part 1 (4/5) • Composition Book Homework, Packs & Curiosity",
-    "Part 1 (5/5) • Book Maker Custom & Free Storybooks",
-    "Part 1 (5/5) • Unfolding 6-Panel Sunday Comic",
+    "Part 1 (1/4) • Welcome on the Desk",
+    "Part 1 (1/4) • Magnifying Glass Desk Guide",
+    "Part 1 (1/4) • Slide Onto Crayons & Open Paint",
+    "Part 1 (1/4) • Freehand, Photo Trace, 160+ Dotted Letters & Draw Anything",
+    "Part 1 (1/4) • 2x Zoom & Color Fill",
+    "Part 1 (2/4) • Hacky Sack to Fraction Slicer",
+    "Part 1 (2/4) • Five Swipe-to-Cut Fraction Games",
+    "Part 1 (3/4) • Chalkboard Crossword Word & Math Search",
+    "Part 1 (3/4) • Talking Letter Swipes & Plus/Minus Math Equations",
+    "Part 1 (4/4) • Book Maker Free & 20-Style Custom Books",
+    "Part 1 (4/4) • Photo Hero Match & Unfolding 6-Panel Sunday Comic",
     "Choice • Learn More or Just Explore",
-    "Part 2 (1/8) • Wooden Name Tag & Hero Creator",
-    "Part 2 (1/8) • Send Personalized Name-Tag Link",
-    "Part 2 (2/8) • Draw Orbie & Custom Family Voices",
-    "Part 2 (2/8) • Top-Bar Orbie Helper & Star Clipboard",
-    "Part 2 (3/8) • Orbie's Learning Center Math Machines",
-    "Part 2 (3/8) • Fraction Workshop, Pie Slicing & Orbie's Show",
-    "Part 2 (4/8) • Sound Blending Carousel & Brass Horn",
-    "Part 2 (4/8) • 3-Stage Walnut ROLL Sound Blending",
-    "Part 2 (5/8) • Wooden ABC Letter Blocks & Spell Helper",
-    "Part 2 (5/8) • 3D Talking Solar Block Calculator",
-    "Part 2 (6/8) • Free Spelling, Draggable Clock & Math Brackets",
-    "Part 2 (6/8) • Geography, Languages, Soil Science & Life Skills",
-    "Part 2 (7/8) • Pack My Desk Offline Grade Work & Books",
-    "Part 2 (7/8) • Offline Core Voice Bank & Curiosity Notebook",
-    "Part 2 (8/8) • Parent Controls, Curiosity Gate & Bedtime Mode",
-    "Part 2 (8/8) • Meet Josh (The Creator) & Custom Ideas",
+    "Part 2 (1/11) • Cubby gameBox 3D Voice Games",
+    "Part 2 (1/11) • gameBox Orbie Retro Arcade Drawer",
+    "Part 2 (2/11) • Kids Library Bookcase & Dr. Dirt Shelf",
+    "Part 2 (2/11) • 3D Book Pullout & 2-Page Read-Aloud",
+    "Part 2 (3/11) • Dragging Pieces & Moving Composition Book to Desk",
+    "Part 2 (3/11) • Composition Book Homework, Packs & Curiosity",
+    "Part 2 (4/11) • Wooden Name Tag & Hero Creator",
+    "Part 2 (4/11) • Send Personalized Name-Tag Link",
+    "Part 2 (5/11) • Draw Orbie & Custom Family Voices",
+    "Part 2 (5/11) • Top-Bar Orbie Helper & Star Clipboard",
+    "Part 2 (6/11) • Orbie's Learning Center Math Machines",
+    "Part 2 (6/11) • Fraction Scale & Orbie's Show",
+    "Part 2 (7/11) • Sound Blending Carousel & Brass Horn",
+    "Part 2 (7/11) • 3-Stage Walnut ROLL Sound Blending",
+    "Part 2 (8/11) • Wooden ABC Letter Blocks & Spell Helper",
+    "Part 2 (8/11) • 3D Talking Solar Block Calculator",
+    "Part 2 (9/11) • Free Spelling, Draggable Clock & Math Brackets",
+    "Part 2 (9/11) • Geography, Languages, Soil Science & Life Skills",
+    "Part 2 (10/11) • Pack My Desk Offline Grade Work & Books",
+    "Part 2 (10/11) • Offline Core Voice Bank & Curiosity Notebook",
+    "Part 2 (11/11) • Parent Controls, Curiosity Gate & Bedtime Mode",
+    "Part 2 (11/11) • Meet Josh (The Creator) & Custom Ideas",
     "Commercial 01 • Hook: Active Learning Over Passive Screens",
     "Commercial 01 • Live 'Why Is the White House White?' Gate",
     "Commercial 01 • Climbing the 2-to-20 Curiosity Ladder",
@@ -118430,6 +118631,11 @@ window.ORBIE_MATH_BGS = {
     if (window.KidsDeskShareLink && typeof window.KidsDeskShareLink.close === "function") {
       try { window.KidsDeskShareLink.close(); } catch (_slErr) {}
     }
+    if (window.KidsDeskOrbieGames && typeof window.KidsDeskOrbieGames.close === "function") {
+      try { window.KidsDeskOrbieGames.close(); } catch (_ogErr) {}
+    }
+    const drawCatModal = document.getElementById("fdOrbieDrawCatalogModal");
+    if (drawCatModal) drawCatModal.classList.add("hidden");
 
     [
       "nameTagModal", "parentModal", "studioHookModal", "hamburgerBackdrop",
@@ -118641,65 +118847,122 @@ window.ORBIE_MATH_BGS = {
     return Boolean(tourState.running && tourState.runId === myRun && !tourState.skipChapterRequested);
   }
 
+  function postCrosswordTourCue(actionName, myRun) {
+    const frame = document.getElementById("kdOrbieGameCartridgeFrame");
+    if (!frame) return;
+    const sendNow = function () {
+      if (!tourState.running || tourState.runId !== myRun) return;
+      try {
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: "kidsDesk:tourCue", action: actionName }, "*");
+        }
+      } catch (_pm) {}
+    };
+    sendNow();
+    // Retry once shortly after in case the cartridge iframe was still finishing initial boot
+    const retryTid = setTimeout(sendNow, 340);
+    tourState.cueTimers.push(retryTid);
+  }
+
   const TOUR_CHAPTERS = [
     // =====================================================================
-    // VIDEO 1 — 85-SECOND INTRO (CHAPTERS 0..4)
-    // Order: 1. Paint -> 2. gameBox -> 3. Kids Library -> 4. Drag Pieces + Move Composition Book to Desk -> 5. Book Maker
+    // PART 1 — ~84-SECOND INTRO (CHAPTERS 0..3)
+    // Exact Order: 1. Paint -> 2. Fraction Slicer -> 3. Crossword -> 4. Book Maker
     // =====================================================================
 
-    // CHAPTER 0 (Part 1, 1/5): WELCOME & PAINT STUDIO (~0.0s -> 17.0s)
+    // CHAPTER 0 (Part 1, 1/4): WELCOME ON THE DESK + PAINT STUDIO (~0.0s -> 25.0s)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        stagePart1PropsWithCompBookInCubby();
 
-        if (!(await speakBeatWithCues(
-          0, myRun,
-          [
-            { atMs: 200,  fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("nameTag", 520); } },
-            { atMs: 1450, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("crayons", 560); } },
-            { atMs: 2650, fn: function () {
-              window.__KD_TOUR_ACTIVE__ = true;
-              desk.launchStudio("freedraw");
-              const chOv = document.getElementById("fdOrientChooserOverlay");
-              if (chOv) chOv.classList.add("hidden");
-            } },
-            { atMs: 3900, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#e63946"); } },
-            { atMs: 4900, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#2a9d8f"); } },
-            { atMs: 5900, fn: function () {
-              const insBtn = document.getElementById("fdInsertMenuBtn");
-              const insPop = document.getElementById("fdInsertPopover");
-              if (insPop && insPop.classList.contains("hidden") && insBtn) insBtn.click();
-            } }
-          ],
-          180
-        ))) return;
+        // Line 0: Welcome on the desk — lens stays put while Orbie says hello!
+        if (!(await speakBeatWithCues(0, myRun, [], 140))) return;
 
-        const insPop = document.getElementById("fdInsertPopover");
-        if (insPop) insPop.classList.add("hidden");
-        const chOv = document.getElementById("fdOrientChooserOverlay");
-        if (chOv) chOv.classList.add("hidden");
-
+        // Line 1: Explain the magnifying glass — glint in place right on "magnifying glass" without jumping to crayons!
         if (!(await speakBeatWithCues(
           1, myRun,
           [
-            { atMs: 220, fn: function () {
+            { atMs: 1150, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 360);
+            } },
+            { atMs: 2150, fn: function () {
+              if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
+            } }
+          ],
+          150
+        ))) return;
+
+        // Line 2: "Let's slide onto the crayons first and open Paint." -> Sync lens glide to "crayons" & studio open to "open Paint"!
+        if (!(await speakBeatWithCues(
+          2, myRun,
+          [
+            { atMs: 320, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("crayons", 600);
+            } },
+            { atMs: 1780, fn: function () {
+              window.__KD_TOUR_ACTIVE__ = true;
+              if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
+              desk.launchStudio("freedraw");
+              const chOv = document.getElementById("fdOrientChooserOverlay");
+              if (chOv) chOv.classList.add("hidden");
+            } }
+          ],
+          160
+        ))) return;
+
+        const chOv0 = document.getElementById("fdOrientChooserOverlay");
+        if (chOv0) chOv0.classList.add("hidden");
+
+        // Line 3: Freehand, Photo Coloring Page, 160+ pictures & dotted letters, or ask Orbie to draw anything!
+        if (!(await speakBeatWithCues(
+          3, myRun,
+          [
+            { atMs: 200, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#e63946"); } },
+            { atMs: 850, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#2a9d8f"); } },
+            { atMs: 1650, fn: function () {
+              const insBtn = document.getElementById("fdInsertMenuBtn");
+              const insPop = document.getElementById("fdInsertPopover");
+              if (insPop && insPop.classList.contains("hidden") && insBtn) insBtn.click();
+            } },
+            { atMs: 3250, fn: function () {
+              const insPop = document.getElementById("fdInsertPopover");
+              if (insPop) insPop.classList.add("hidden");
+              if (desk.paintApi && desk.paintApi.openOrbieDrawCatalog) {
+                desk.paintApi.openOrbieDrawCatalog();
+              }
+            } },
+            { atMs: 4550, fn: function () {
+              const letTab = document.querySelector('#fdOrbieDrawCatalogModal [data-orbie-cat="letters"]');
+              if (letTab) letTab.click();
+            } },
+            { atMs: 6050, fn: function () {
+              const catModal = document.getElementById("fdOrbieDrawCatalogModal");
+              if (catModal) catModal.classList.add("hidden");
               if (desk.paintApi) {
                 desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true });
                 tourState.paintUndoCount += 1;
               }
+            } }
+          ],
+          170
+        ))) return;
+
+        const catModalAfter = document.getElementById("fdOrbieDrawCatalogModal");
+        if (catModalAfter) catModalAfter.classList.add("hidden");
+        const insPopAfter = document.getElementById("fdInsertPopover");
+        if (insPopAfter) insPopAfter.classList.add("hidden");
+
+        // Line 4: "Zoom right in to color tiny spots neatly, then zoom back out."
+        if (!(await speakBeatWithCues(
+          4, myRun,
+          [
+            { atMs: 220, fn: function () {
+              if (desk.paintApi && desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
             } },
-            { atMs: 2100, fn: function () {
-              if (desk.paintApi && desk.paintApi.zoomTowardCenterOffset) {
-                desk.paintApi.zoomTowardCenterOffset(0, 0);
-              }
+            { atMs: 820, fn: function () {
+              if (desk.paintApi && desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
             } },
-            { atMs: 2750, fn: function () {
-              if (desk.paintApi && desk.paintApi.zoomTowardCenterOffset) {
-                desk.paintApi.zoomTowardCenterOffset(0, 0);
-              }
-            } },
-            { atMs: 3500, fn: function () {
+            { atMs: 1650, fn: function () {
               if (desk.paintApi && desk.paintApi.bucketFillCenterOffset) {
                 desk.paintApi.bucketFillCenterOffset(0, -0.56, "#e63946");
                 desk.paintApi.bucketFillCenterOffset(0, -0.10, "#fde047");
@@ -118707,10 +118970,10 @@ window.ORBIE_MATH_BGS = {
                 tourState.paintUndoCount += 3;
               }
             } },
-            { atMs: 4750, fn: function () {
+            { atMs: 2950, fn: function () {
               if (desk.paintApi && desk.paintApi.zoomStepBack) desk.paintApi.zoomStepBack();
             } },
-            { atMs: 5350, fn: function () {
+            { atMs: 3500, fn: function () {
               if (desk.paintApi && desk.paintApi.resetZoom) desk.paintApi.resetZoom();
             } }
           ],
@@ -118721,7 +118984,178 @@ window.ORBIE_MATH_BGS = {
       }
     },
 
-    // CHAPTER 1 (Part 1, 2/5): CUBBY gameBox (~17.0s -> 33.5s)
+    // CHAPTER 1 (Part 1, 2/4): FRACTION SLICER (~25.0s -> 44.0s)
+    {
+      run: async function (myRun) {
+        closeEveryModalAndReturnToDesk();
+
+        // Line 5: "Back on your desk, slide onto the hacky sack to open Orbie's Learning Center and tap Fraction Slicer."
+        if (!(await speakBeatWithCues(
+          5, myRun,
+          [
+            { atMs: 1100, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("hackySack", 560);
+            } },
+            { atMs: 2550, fn: function () {
+              if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
+              if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") {
+                window.KidsDeskOrbiesMath.openQuietly();
+                if (window.KidsDeskOrbiesMath.openDropdown) {
+                  window.KidsDeskOrbiesMath.openDropdown("slicing");
+                }
+              }
+            } },
+            { atMs: 4200, fn: function () {
+              if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
+                window.KidsDeskOrbiesMath.launchGame("slice:split_fill");
+              }
+            } }
+          ],
+          170
+        ))) return;
+
+        if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.getActiveGameKey &&
+            window.KidsDeskOrbiesMath.getActiveGameKey() !== "slice:split_fill" &&
+            window.KidsDeskOrbiesMath.launchGame) {
+          window.KidsDeskOrbiesMath.launchGame("slice:split_fill");
+        }
+
+        // Line 6: "Across five slicing games, swipe right through whole pies and Orbies to cut equal pieces, match fractions, and add slices together."
+        if (!(await speakBeatWithCues(
+          6, myRun,
+          [
+            { atMs: 1050, fn: function () {
+              if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoSliceWholeQuietly) {
+                window.KidsDeskOrbiesMath.demoSliceWholeQuietly();
+              }
+            } },
+            { atMs: 3200, fn: function () {
+              if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
+                window.KidsDeskOrbiesMath.launchGame("slice:equal_pie");
+              }
+            } },
+            { atMs: 4700, fn: function () {
+              if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
+                window.KidsDeskOrbiesMath.launchGame("slice:bounce_combine");
+              }
+            } }
+          ],
+          180
+        ))) return;
+
+        await pacePart1ChapterToTargetSec(1, myRun);
+      }
+    },
+
+    // CHAPTER 2 (Part 1, 3/4): CROSSWORD / WORD & MATH SEARCH (~44.0s -> 64.0s)
+    {
+      run: async function (myRun) {
+        closeEveryModalAndReturnToDesk();
+
+        // Line 7: "Next, tap the chalkboard Crossword to open my talking Word and Math Search, matched to your grade."
+        if (!(await speakBeatWithCues(
+          7, myRun,
+          [
+            { atMs: 620, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("chalkboardCrossword", 520);
+            } },
+            { atMs: 2050, fn: function () {
+              if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
+              desk.launchStudio("crossword");
+            } }
+          ],
+          170
+        ))) return;
+
+        const cwModal = document.getElementById("kdOrbieGameCartridgeModal");
+        if (!cwModal || cwModal.classList.contains("hidden")) {
+          desk.launchStudio("crossword");
+        }
+
+        // Line 8: "Swipe across letter tiles while I speak each sound to find spelling words, or switch to Plus and Minus Math to hunt down equations."
+        if (!(await speakBeatWithCues(
+          8, myRun,
+          [
+            { atMs: 280, fn: function () {
+              postCrosswordTourCue("swipeFirstTargetQuietly", myRun);
+            } },
+            { atMs: 3850, fn: function () {
+              postCrosswordTourCue("switchToMathAndSwipeQuietly", myRun);
+            } }
+          ],
+          180
+        ))) return;
+
+        await pacePart1ChapterToTargetSec(2, myRun);
+      }
+    },
+
+    // CHAPTER 3 (Part 1, 4/4): ENDING ON THE BOOK MAKER (~64.0s -> 84.0s)
+    {
+      run: async function (myRun) {
+        closeEveryModalAndReturnToDesk();
+
+        // Line 9: "Finally, tap the open book in the center for Book Maker—make free storybooks and coloring books anytime, or pick from twenty art styles."
+        if (!(await speakBeatWithCues(
+          9, myRun,
+          [
+            { atMs: 600, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 520);
+            } },
+            { atMs: 1700, fn: function () {
+              if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
+              if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly("choose_tier");
+            } },
+            { atMs: 2950, fn: function () {
+              if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(1);
+            } },
+            { atMs: 4900, fn: function () {
+              if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(0);
+            } }
+          ],
+          180
+        ))) return;
+
+        // Line 10: "Match your hero from photos or a quick walkthrough, or create unfolding Sunday comics that pan box to box right onto your bookshelf."
+        if (!(await speakBeatWithCues(
+          10, myRun,
+          [
+            { atMs: 150, fn: function () {
+              if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly("paid_method");
+            } },
+            { atMs: 2350, fn: function () {
+              if (desk.bookMakerApi) desk.bookMakerApi.showDemoFoldedComicQuietly();
+            } },
+            { atMs: 3150, fn: function () {
+              if (desk.bookMakerApi) desk.bookMakerApi.unfoldDemoComicQuietly();
+            } },
+            { atMs: 3950, fn: function () {
+              if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(0, -1);
+            } },
+            { atMs: 4750, fn: function () {
+              if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(1, 0);
+            } },
+            { atMs: 5500, fn: function () {
+              if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(3, 1);
+            } },
+            { atMs: 6250, fn: function () {
+              if (desk.bookMakerApi && desk.bookMakerApi.resetDemoComicQuietly) desk.bookMakerApi.resetDemoComicQuietly();
+            } }
+          ],
+          200
+        ))) return;
+
+        await pacePart1ChapterToTargetSec(3, myRun);
+        // Leave Book Maker open on screen so Part 1 ends right on Book Maker!
+        if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly("choose_tier");
+      }
+    },
+
+    // =====================================================================
+    // PART 2 — "LEARN MORE": ALL THE REST OF KIDSDESK (CHAPTERS 4..14)
+    // =====================================================================
+
+    // CHAPTER 4 (Part 2, 1/11): CUBBY gameBox
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -118729,7 +119163,7 @@ window.ORBIE_MATH_BGS = {
         await Promise.resolve(desk.launchStudio("gamebox"));
 
         if (!(await speakBeatWithCues(
-          2, myRun,
+          12, myRun,
           [
             { atMs: 350, fn: function () {
               if (desk.gameBoxApi && desk.gameBoxApi.switchShelf) desk.gameBoxApi.switchShelf("learning");
@@ -118741,8 +119175,8 @@ window.ORBIE_MATH_BGS = {
           180
         ))) return;
 
-        if (!(await speakBeatWithCues(
-          3, myRun,
+        await speakBeatWithCues(
+          13, myRun,
           [
             { atMs: 300, fn: function () {
               if (desk.gameBoxApi && desk.gameBoxApi.toggleDrawer) desk.gameBoxApi.toggleDrawer(true);
@@ -118756,13 +119190,11 @@ window.ORBIE_MATH_BGS = {
             } }
           ],
           180
-        ))) return;
-
-        await pacePart1ChapterToTargetSec(1, myRun);
+        );
       }
     },
 
-    // CHAPTER 2 (Part 1, 3/5): KIDS LIBRARY BOOKCASE & 2-PAGE READ-ALOUD (~33.5s -> 50.0s)
+    // CHAPTER 5 (Part 2, 2/11): KIDS LIBRARY BOOKCASE & 2-PAGE READ-ALOUD
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -118770,7 +119202,7 @@ window.ORBIE_MATH_BGS = {
         desk.launchStudio("bookshelf");
 
         if (!(await speakBeatWithCues(
-          4, myRun,
+          14, myRun,
           [
             { atMs: 450, fn: function () {
               const cab = document.getElementById("bsCabinetHitbox");
@@ -118790,8 +119222,8 @@ window.ORBIE_MATH_BGS = {
 
         if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise");
 
-        if (!(await speakBeatWithCues(
-          5, myRun,
+        await speakBeatWithCues(
+          15, myRun,
           [
             { atMs: 1650, fn: function () {
               if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) {
@@ -118805,29 +119237,26 @@ window.ORBIE_MATH_BGS = {
             } }
           ],
           180
-        ))) return;
-
-        await pacePart1ChapterToTargetSec(2, myRun);
+        );
       }
     },
 
-    // CHAPTER 3 (Part 1, 4/5): DRAGGING PIECES & MOVING COMPOSITION BOOK ONTO DESK BEFORE OPENING (~50.0s -> 68.0s)
+    // CHAPTER 6 (Part 2, 3/11): DRAGGING PIECES & MOVING COMPOSITION BOOK ONTO DESK BEFORE OPENING
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
+        stagePart1PropsWithCompBookInCubby();
         if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
 
         if (!(await speakBeatWithCues(
-          6, myRun,
+          16, myRun,
           [
             { atMs: 250, fn: function () {
-              // 1) Drag hacky sack from upper-right desk down into the cubby
               if (desk.animatePropDragTo) {
                 desk.animatePropDragTo("hackySack", { zone: "cubby", cu: -0.29, cv: 0.92 }, 920);
               }
             } },
             { atMs: 1450, fn: function () {
-              // 2) Playfully slide crayons down-left and back on the desk
               if (desk.animatePropDragTo) {
                 desk.animatePropDragTo("crayons", { zone: "desk", u: -0.75, v: 0.40 }, 560).then(function () {
                   if (tourState.running && tourState.runId === myRun && desk.animatePropDragTo) {
@@ -118837,13 +119266,11 @@ window.ORBIE_MATH_BGS = {
               }
             } },
             { atMs: 2750, fn: function () {
-              // 3) Pull the Composition Book out of the cubby and drag it up onto the desk!
               if (desk.animatePropDragTo) {
                 desk.animatePropDragTo("compBook", { zone: "desk", u: 0.74, v: 0.20 }, 1150);
               }
             } },
             { atMs: 4250, fn: function () {
-              // 4) Slide the brass magnifying glass onto the Composition Book now resting on the desk!
               if (desk.glideMagnifyingGlassTo) {
                 desk.glideMagnifyingGlassTo("compBook", 580);
               }
@@ -118852,7 +119279,6 @@ window.ORBIE_MATH_BGS = {
           220
         ))) return;
 
-        // Guarantee compBook is seated cleanly on the desk before opening Homework
         if (desk.state && desk.state.props) {
           desk.state.props.hackySack = { zone: "cubby", cu: -0.29, cv: 0.92 };
           desk.state.props.compBook = { zone: "desk", u: 0.74, v: 0.20 };
@@ -118861,8 +119287,8 @@ window.ORBIE_MATH_BGS = {
           desk.homeworkApi.showDemoMathProblemQuietly();
         }
 
-        if (!(await speakBeatWithCues(
-          7, myRun,
+        await speakBeatWithCues(
+          17, myRun,
           [
             { atMs: 2200, fn: function () {
               if (desk.homeworkApi && desk.homeworkApi.showDemoReadingProblemQuietly) {
@@ -118876,54 +119302,11 @@ window.ORBIE_MATH_BGS = {
             } }
           ],
           180
-        ))) return;
-
-        await pacePart1ChapterToTargetSec(3, myRun);
+        );
       }
     },
 
-    // CHAPTER 4 (Part 1, 5/5): ENDING ON THE BOOK MAKER (~68.0s -> 85.0s)
-    {
-      run: async function (myRun) {
-        closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("openBook", 500, 160, myRun))) return;
-        if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
-        if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(0);
-
-        if (!(await speakBeatWithCues(
-          8, myRun,
-          [
-            { atMs: 1850, fn: function () { if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(1); } },
-            { atMs: 3600, fn: function () { if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(2); } }
-          ],
-          180
-        ))) return;
-
-        if (desk.bookMakerApi) desk.bookMakerApi.showDemoFoldedComicQuietly();
-
-        if (!(await speakBeatWithCues(
-          9, myRun,
-          [
-            { atMs: 1300, fn: function () { if (desk.bookMakerApi) desk.bookMakerApi.unfoldDemoComicQuietly(); } },
-            { atMs: 2400, fn: function () { if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(0, -1); } },
-            { atMs: 3450, fn: function () { if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(1, 0); } },
-            { atMs: 4500, fn: function () { if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(3, 1); } },
-            { atMs: 5500, fn: function () { if (desk.bookMakerApi && desk.bookMakerApi.resetDemoComicQuietly) desk.bookMakerApi.resetDemoComicQuietly(); } }
-          ],
-          200
-        ))) return;
-
-        await pacePart1ChapterToTargetSec(4, myRun);
-        // Leave Book Maker open on screen so Video 1 ends right on the Book Maker!
-        if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(0);
-      }
-    },
-
-    // =====================================================================
-    // VIDEO 2 — "LEARN MORE": ALL THE REST OF KIDSDESK (CHAPTERS 5..12)
-    // =====================================================================
-
-    // CHAPTER 5 (Part 2, 1/8): WOODEN NAME TAG, HERO CREATOR & PERSONALIZED NAME-LINK SHARING
+    // CHAPTER 7 (Part 2, 4/11): WOODEN NAME TAG, HERO CREATOR & PERSONALIZED NAME-LINK SHARING
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -118931,7 +119314,7 @@ window.ORBIE_MATH_BGS = {
         if (desk.openNameTagModal) desk.openNameTagModal();
 
         if (!(await speakBeatWithCues(
-          11, myRun,
+          18, myRun,
           [
             { atMs: 1800, fn: function () {
               const sw = document.querySelector("#shirtSwatches button:nth-child(3)");
@@ -118949,11 +119332,11 @@ window.ORBIE_MATH_BGS = {
           window.KidsDeskShareLink.openQuietly();
         }
 
-        await speakBeatWithCues(12, myRun, [], 200);
+        await speakBeatWithCues(19, myRun, [], 200);
       }
     },
 
-    // CHAPTER 6 (Part 2, 2/8): DRAW ORBIE, FAMILY VOICES, TOP-BAR ORBIE & STAR REWARD CLIPBOARD
+    // CHAPTER 8 (Part 2, 5/11): DRAW ORBIE, FAMILY VOICES, TOP-BAR ORBIE & STAR REWARD CLIPBOARD
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -118965,7 +119348,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          13, myRun,
+          20, myRun,
           [
             { atMs: 650, fn: function () {
               const p4 = document.querySelector("#orbPresetButtonsGrid .orb-preset-chip:nth-child(4)");
@@ -118997,7 +119380,7 @@ window.ORBIE_MATH_BGS = {
         closeEveryModalAndReturnToDesk();
 
         await speakBeatWithCues(
-          14, myRun,
+          21, myRun,
           [
             { atMs: 2300, fn: function () {
               const clipBtn = document.getElementById("deskClipboardBadge") || document.querySelector("[data-open-clipboard]");
@@ -119013,7 +119396,7 @@ window.ORBIE_MATH_BGS = {
       }
     },
 
-    // CHAPTER 7 (Part 2, 3/8): CUBBY HACKY SACK -> ORBIE'S LEARNING CENTER (MATH MACHINES, FRACTIONS & ORBIE'S SHOW)
+    // CHAPTER 9 (Part 2, 6/11): ORBIE'S LEARNING CENTER (MATH MACHINES, FRACTION SCALE & ORBIE'S SHOW)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -119023,7 +119406,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          15, myRun,
+          22, myRun,
           [
             { atMs: 1200, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
@@ -119042,7 +119425,7 @@ window.ORBIE_MATH_BGS = {
         ))) return;
 
         await speakBeatWithCues(
-          16, myRun,
+          23, myRun,
           [
             { atMs: 200, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
@@ -119050,17 +119433,7 @@ window.ORBIE_MATH_BGS = {
                 if (window.KidsDeskOrbiesMath.dealMachineMission) window.KidsDeskOrbiesMath.dealMachineMission();
               }
             } },
-            { atMs: 2300, fn: function () {
-              if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
-                window.KidsDeskOrbiesMath.launchGame("slice:split_fill");
-              }
-            } },
-            { atMs: 3800, fn: function () {
-              if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
-                window.KidsDeskOrbiesMath.launchGame("slice:equal_pie");
-              }
-            } },
-            { atMs: 5200, fn: function () {
+            { atMs: 3600, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.triggerRewardVideoForTest) {
                 window.KidsDeskOrbiesMath.triggerRewardVideoForTest();
               }
@@ -119071,7 +119444,7 @@ window.ORBIE_MATH_BGS = {
       }
     },
 
-    // CHAPTER 8 (Part 2, 4/8): ORBIE'S SOUND BLENDING WORKSHOP
+    // CHAPTER 10 (Part 2, 7/11): ORBIE'S SOUND BLENDING WORKSHOP
     {
       run: async function (myRun) {
         if (!document.getElementById("orbiesMathModal") || document.getElementById("orbiesMathModal").classList.contains("hidden")) {
@@ -119083,12 +119456,12 @@ window.ORBIE_MATH_BGS = {
           window.KidsDeskOrbiesMath.launchGame("spell:sounds_make");
         }
 
-        if (!(await speakBeatWithCues(17, myRun, [], 180))) return;
-        await speakBeatWithCues(18, myRun, [], 200);
+        if (!(await speakBeatWithCues(24, myRun, [], 180))) return;
+        await speakBeatWithCues(25, myRun, [], 200);
       }
     },
 
-    // CHAPTER 9 (Part 2, 5/8): WOODEN ABC LETTER BLOCKS (SPELL HELPER) & 3D SOLAR BLOCK CALCULATOR
+    // CHAPTER 11 (Part 2, 8/11): WOODEN ABC LETTER BLOCKS (SPELL HELPER) & 3D SOLAR BLOCK CALCULATOR
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -119100,7 +119473,7 @@ window.ORBIE_MATH_BGS = {
           window.KidsDeskSpellerCalc.open("speller");
         }
 
-        if (!(await speakBeatWithCues(19, myRun, [], 180))) return;
+        if (!(await speakBeatWithCues(26, myRun, [], 180))) return;
 
         closeEveryModalAndReturnToDesk();
         if (desk.state && desk.state.props) {
@@ -119113,11 +119486,11 @@ window.ORBIE_MATH_BGS = {
           desk.homeworkApi.demoCalculatorEquationQuietly(3, "*", 3);
         }
 
-        await speakBeatWithCues(20, myRun, [], 200);
+        await speakBeatWithCues(27, myRun, [], 200);
       }
     },
 
-    // CHAPTER 10 (Part 2, 6/8): FULL LESSON PACKS SHELF, DRAGGABLE ANALOG CLOCK & WORLD SUBJECTS
+    // CHAPTER 12 (Part 2, 9/11): FULL LESSON PACKS SHELF, DRAGGABLE ANALOG CLOCK & WORLD SUBJECTS
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -119127,7 +119500,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          21, myRun,
+          28, myRun,
           [
             { atMs: 2400, fn: function () {
               if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free-clock");
@@ -119140,7 +119513,7 @@ window.ORBIE_MATH_BGS = {
         ))) return;
 
         await speakBeatWithCues(
-          22, myRun,
+          29, myRun,
           [
             { atMs: 200, fn: function () {
               if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("geography");
@@ -119160,7 +119533,7 @@ window.ORBIE_MATH_BGS = {
       }
     },
 
-    // CHAPTER 11 (Part 2, 7/8): PACK MY DESK OFFLINE BACKPACK
+    // CHAPTER 13 (Part 2, 10/11): PACK MY DESK OFFLINE BACKPACK
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -119169,7 +119542,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          23, myRun,
+          30, myRun,
           [
             { atMs: 350, fn: function () {
               const gBtn = document.querySelector('#packMyDeskModal [data-pmd-tab="grades"]');
@@ -119184,7 +119557,7 @@ window.ORBIE_MATH_BGS = {
         ))) return;
 
         await speakBeatWithCues(
-          24, myRun,
+          31, myRun,
           [
             { atMs: 250, fn: function () {
               const vBtn = document.querySelector('#packMyDeskModal [data-pmd-tab="voices"]');
@@ -119196,7 +119569,7 @@ window.ORBIE_MATH_BGS = {
       }
     },
 
-    // CHAPTER 12 (Part 2, 8/8): PARENT DESK CONTROLS, BEDTIME MODE & MEET JOSH (THE CREATOR)
+    // CHAPTER 14 (Part 2, 11/11): PARENT DESK CONTROLS, BEDTIME MODE & MEET JOSH (THE CREATOR)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
@@ -119212,7 +119585,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          25, myRun,
+          32, myRun,
           [
             { atMs: 400, fn: function () {
               const maxCard = document.getElementById("parentMaxUsageTitle");
@@ -119237,7 +119610,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         await speakBeatWithCues(
-          26, myRun,
+          33, myRun,
           [
             { atMs: 4600, fn: function () {
               if (window.KidsDeskMeetJosh && typeof window.KidsDeskMeetJosh.close === "function") {
@@ -119251,27 +119624,27 @@ window.ORBIE_MATH_BGS = {
     },
 
     // =====================================================================
-    // COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 13..15)
+    // COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 15..17)
     // =====================================================================
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await speakBeatWithCues(27, myRun, [
+        if (!(await speakBeatWithCues(34, myRun, [
           { atMs: 350,  fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("nameTag", 580); } },
           { atMs: 1750, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 580); } },
           { atMs: 3200, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("compBook", 580); } }
         ], 150))) return;
         if (desk.homeworkApi && desk.homeworkApi.showDemoMathProblemQuietly) desk.homeworkApi.showDemoMathProblemQuietly();
-        if (!(await speakBeatWithCues(28, myRun, [
+        if (!(await speakBeatWithCues(35, myRun, [
           { atMs: 3800, fn: function () { if (desk.homeworkApi && desk.homeworkApi.demoCalculatorEquationQuietly) desk.homeworkApi.demoCalculatorEquationQuietly(3, "*", 3); } }
         ], 150))) return;
         closeEveryModalAndReturnToDesk();
         if (typeof desk.openParentModal === "function") desk.openParentModal({ skipPinGate: true });
-        if (!(await speakBeatWithCues(29, myRun, [
+        if (!(await speakBeatWithCues(36, myRun, [
           { atMs: 3400, fn: function () { if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("science"); } }
         ], 150))) return;
         closeEveryModalAndReturnToDesk();
-        await speakBeatWithCues(30, myRun, [
+        await speakBeatWithCues(37, myRun, [
           { atMs: 350, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 620); } },
           { atMs: 1600, fn: function () { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } }
         ], 240);
@@ -119282,59 +119655,56 @@ window.ORBIE_MATH_BGS = {
         closeEveryModalAndReturnToDesk();
         if (window.KidsDeskOrb && window.KidsDeskOrb.ensureOrbFaceData) tourState.savedOrbFaceJson = JSON.stringify(window.KidsDeskOrb.ensureOrbFaceData());
         if (window.KidsDeskOrb && window.KidsDeskOrb.openEditor) window.KidsDeskOrb.openEditor("mouth");
-        if (!(await speakBeatWithCues(31, myRun, [], 150))) return;
+        if (!(await speakBeatWithCues(38, myRun, [], 150))) return;
         restoreDemoMutationsIfNeeded();
         closeEveryModalAndReturnToDesk();
         if (typeof desk.openParentModal === "function") desk.openParentModal({ skipPinGate: true });
-        if (!(await speakBeatWithCues(32, myRun, [], 150))) return;
+        if (!(await speakBeatWithCues(39, myRun, [], 150))) return;
         closeEveryModalAndReturnToDesk();
+        if (!(await glideLensOnDeskToPlace("smallBook", 480, 140, myRun))) return;
         desk.launchStudio("bookshelf");
-        if (!(await speakBeatWithCues(33, myRun, [
-          { atMs: 1550, fn: function () { if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise"); } },
-          { atMs: 2850, fn: function () { if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly(); } }
+        if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise");
+        if (!(await speakBeatWithCues(40, myRun, [
+          { atMs: 1500, fn: function () { if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly(); } }
         ], 150))) return;
-        await speakBeatWithCues(34, myRun, [], 240);
+        await speakBeatWithCues(41, myRun, [], 240);
       }
     },
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
         if (!(await glideLensOnDeskToPlace("hackySack", 480, 140, myRun))) return;
-        if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.openQuietly) window.KidsDeskOrbiesMath.openQuietly();
-        if (!(await speakBeatWithCues(35, myRun, [], 150))) return;
-        if (!(await speakBeatWithCues(36, myRun, [], 150))) return;
+        if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") window.KidsDeskOrbiesMath.openQuietly();
+        if (!(await speakBeatWithCues(42, myRun, [
+          { atMs: 900,  fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) { window.KidsDeskOrbiesMath.launchGame("machine:muldiv"); if (window.KidsDeskOrbiesMath.dealMachineMission) window.KidsDeskOrbiesMath.dealMachineMission(); } } },
+          { atMs: 3100, fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) { window.KidsDeskOrbiesMath.launchGame("machine:fractions"); if (window.KidsDeskOrbiesMath.dealMachineMission) window.KidsDeskOrbiesMath.dealMachineMission(); } } }
+        ], 150))) return;
+        if (!(await speakBeatWithCues(43, myRun, [
+          { atMs: 250,  fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) window.KidsDeskOrbiesMath.launchGame("slice:split_fill"); } },
+          { atMs: 3200, fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.triggerRewardVideoForTest) window.KidsDeskOrbiesMath.triggerRewardVideoForTest(); } }
+        ], 150))) return;
         closeEveryModalAndReturnToDesk();
         if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free");
-        if (!(await speakBeatWithCues(37, myRun, [], 150))) return;
+        if (!(await speakBeatWithCues(44, myRun, [
+          { atMs: 2100, fn: function () { if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free-clock"); } },
+          { atMs: 3700, fn: function () { if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("science"); } }
+        ], 150))) return;
         closeEveryModalAndReturnToDesk();
         desk.launchStudio("bookshelf");
-        await speakBeatWithCues(38, myRun, [], 240);
+        if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise");
+        await speakBeatWithCues(45, myRun, [
+          { atMs: 1200, fn: function () { if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly(); } }
+        ], 240);
       }
     }
   ];
-
-  function isAnyStudioModalOpen() {
-    return [
-      "bookMakerModal", "bookshelfModal", "homeworkModal",
-      "freeDrawModal", "orbFaceModal", "gameBoxModal",
-      "parentModal", "nameTagModal"
-    ].some(function (id) {
-      const el = document.getElementById(id);
-      return Boolean(el && !el.classList.contains("hidden"));
-    });
-  }
-
-  function hideFollowupGate() {
-    tourState.followupOpen = false;
-    followupGateEl.classList.add("hidden");
-  }
 
   function showFollowupChoiceGate() {
     hidePermissionGate(true);
     tourState.followupOpen = true;
     followupGateEl.classList.remove("hidden");
     requestAnimationFrame(renderTourOrbLoop);
-    const questionLine = getResolvedTourLine(10);
+    const questionLine = getResolvedTourLine(CHOICE_LINE_INDEX);
     // Speak the "Want to learn more or just explore?" question warmly out loud!
     desk.speakText(questionLine, {
       forceSound: true,
@@ -119515,7 +119885,7 @@ window.ORBIE_MATH_BGS = {
     warmUpAppMicAndListeningOnce(doneUnlock);
   }
 
-  const CHAPTER_FIRST_LINE_INDEX = [0, 2, 4, 6, 8, 11, 13, 15, 17, 19, 21, 23, 25, 27, 31, 35];
+  const CHAPTER_FIRST_LINE_INDEX = [0, 5, 7, 9, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 38, 42];
 
   async function runCustomVideoStudioChapters(opts) {
     const cfg = opts || {};
@@ -119608,7 +119978,7 @@ window.ORBIE_MATH_BGS = {
         if (finishedAllChapters && shouldAskFollowup) {
           // End right on the Book Maker and ask whether they want to Learn More (Part 2) or Just Explore!
           if (!isAnyStudioModalOpen() && desk.bookMakerApi && desk.bookMakerApi.openPagePickerQuietly) {
-            try { desk.bookMakerApi.openPagePickerQuietly(0); } catch (_bm) {}
+            try { desk.bookMakerApi.openPagePickerQuietly("choose_tier"); } catch (_bm) {}
           }
           stopGuidedTour(true);
           emitBridgeProgress({ type: "ended", completed: true, awaitingFollowup: true });
