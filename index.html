@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "139";
+        var TARGET_VER = "141";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -36235,7 +36235,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=139", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=141", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -36594,7 +36594,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         })
       : Promise.resolve(false);
 
-    Promise.all([streamProm, srProm]).then(function (results) {
+    // Once streamProm settles (meaning any OS mic permission prompt is already answered),
+    // cap srProm wait at 900ms so iOS Safari never stalls the tour for 12s if warmRec dropped onstart during the dialog!
+    const boundedSrProm = Promise.race([
+      srProm,
+      streamProm.then(function () {
+        return new Promise(function (r) { setTimeout(function () { r(false); }, 900); });
+      })
+    ]);
+
+    Promise.all([streamProm, boundedSrProm]).then(function (results) {
       flushWaiters(Boolean(results[0] || results[1]));
     }).catch(function () {
       flushWaiters(false);
@@ -36784,7 +36793,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const botTour = document.getElementById("menuReplayTourBtn");
     if (botTour) botTour.innerHTML = "&#127916; " + cEsc + " Desk Tour";
     let seenIntroV96 = false;
-    try { seenIntroV96 = (localStorage.getItem("kidsdesk_orbie_tour_seen_v96") === "1"); } catch (_sErr) {}
+    try { seenIntroV96 = (localStorage.getItem("kidsdesk_orbie_tour_seen_v141") === "1"); } catch (_sErr) {}
     const permTitle = document.querySelector("#orbieVoicePermissionGate .orbie-perm-title");
     if (permTitle) permTitle.textContent = seenIntroV96 ? ("Ready to Talk with " + cName + "?") : "Hi, welcome to kidsDesk!";
     const permAllow = document.getElementById("orbiePermAllowBtn");
@@ -118229,7 +118238,7 @@ window.ORBIE_MATH_BGS = {
   const desk = window.kidsDesk;
   if (!desk) return;
 
-  const TOUR_SEEN_KEY = "kidsdesk_orbie_tour_seen_v140";
+  const TOUR_SEEN_KEY = "kidsdesk_orbie_tour_seen_v141";
   const PERM_DISMISSED_SESSION_KEY = "kd_orbie_perm_dismissed_v96";
   const appRoot = document.getElementById("appLandscapeRoot") || document.body;
 
@@ -118753,7 +118762,7 @@ window.ORBIE_MATH_BGS = {
           running: true
         });
 
-        prefetchUpcomingTourLines(lineIndex + 1, 1);
+        prefetchUpcomingTourLines(lineIndex + 1, 2);
 
         playWatchdog = setTimeout(function () { finish(true); }, Math.max(11000, line.length * 105));
         tourState.timers.push(playWatchdog);
@@ -119698,6 +119707,24 @@ window.ORBIE_MATH_BGS = {
       }
     }
   ];
+
+  function isAnyStudioModalOpen() {
+    return [
+      "bookMakerModal", "bookshelfModal", "homeworkModal",
+      "freeDrawModal", "orbFaceModal", "gameBoxModal",
+      "parentModal", "nameTagModal", "orbiesMathModal",
+      "kdOrbieGameCartridgeModal", "orbieSpellerCalcModal",
+      "packMyDeskModal", "meetJoshCreatorModal"
+    ].some(function (id) {
+      const el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains("hidden"));
+    });
+  }
+
+  function hideFollowupGate() {
+    tourState.followupOpen = false;
+    followupGateEl.classList.add("hidden");
+  }
 
   function showFollowupChoiceGate() {
     hidePermissionGate(true);
@@ -135094,7 +135121,7 @@ window.NintendoGames = {
       var activeGrade = getActiveNameTagGradeStr();
       var isLocked = Boolean(window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.lockGradeLevel);
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=139";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=141";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -135241,7 +135268,7 @@ window.NintendoGames = {
       modal.classList.remove("hidden");
 
       if (!frame.getAttribute("data-loaded")) {
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=139" : "meet-josh.html?embed=1&v=139");
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=141" : "meet-josh.html?embed=1&v=141");
         frame.setAttribute("data-loaded", "1");
       }
     }
@@ -135735,7 +135762,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=139";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=141";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
