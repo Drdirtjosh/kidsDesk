@@ -1,5 +1,5 @@
 // === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v134-stable";
+const CACHE_NAME = "kidsdesk-pwa-v135-stable";
 const BASE_SHELL_ASSETS = [
   "/",
   "/index.html",
@@ -9,7 +9,9 @@ const BASE_SHELL_ASSETS = [
   "/orbie-crossword.html",
   "/manifest.json",
   "/icon-192.png",
-  "/icon-512.png"
+  "/icon-512.png",
+  "/parent-icon-192.png",
+  "/parent-icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -82,8 +84,10 @@ self.addEventListener("fetch", (event) => {
 
   const isMedia = u.pathname.startsWith("/api/kids/r2-media/") || u.pathname === "/api/book-art";
   if (u.pathname.startsWith("/api/") && !isMedia) return;
+  if (u.pathname === "/r" || u.pathname.startsWith("/r/") || u.pathname === "/parent-remote" || u.pathname.startsWith("/parent-remote/") || u.pathname.startsWith("/p/")) return;
 
-  const isHtmlNav = req.mode === "navigate" || u.pathname === "/" || u.pathname === "/index.html" || /^\/(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(u.pathname);
+  const isDeskPath = u.pathname === "/" || u.pathname === "/index.html" || /^\/(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(u.pathname);
+  const isHtmlNav = isDeskPath;
   const isCatalogOrChunk = u.pathname === "/catalog.json" ||
     u.pathname === "/books/catalog-index.json" ||
     u.pathname.startsWith("/books/shelf-") ||

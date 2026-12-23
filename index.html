@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "134";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v134-stable";
+        var TARGET_VER = "135";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v135-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
             function cleanHeadSharedName(rawVal) {
@@ -154,7 +154,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v134") === -1) {
+                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v135") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -26194,7 +26194,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v134-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v135-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -33437,56 +33437,25 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (!window.__kdMicTrackerInstalled && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
     window.__kdMicTrackerInstalled = true;
     window.__kdOpenMicStreams = [];
-    window.__kdOpenCamStreams = [];
     const _origGum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    // STRICT NO-CAMERA FIREWALL: kidsDesk NEVER calls for camera or asks for camera permission!
     navigator.mediaDevices.getUserMedia = function (constraints) {
-      return _origGum(constraints).then(function (stream) {
-        if (constraints && constraints.audio && stream) {
+      const req = (constraints && typeof constraints === "object") ? constraints : {};
+      if (!req.audio) {
+        return Promise.reject(new DOMException("Camera disabled by kidsDesk policy", "NotAllowedError"));
+      }
+      const audioOnly = { audio: req.audio };
+      return _origGum(audioOnly).then(function (stream) {
+        if (stream) {
           window.__kdOpenMicStreams.push(stream);
-        }
-        if (constraints && constraints.video && stream) {
-          window.__kdOpenCamStreams.push(stream);
         }
         return stream;
       });
     };
   }
-  window.__kdStopAllCameraStreamsAndRecorders = function (hardClose) {
-    try { if (typeof window.__kdStopPaintCamera === "function") window.__kdStopPaintCamera(Boolean(hardClose)); } catch (_pc) {}
+  window.__kdStopAllCameraStreamsAndRecorders = function () {
     try { if (typeof window.__kdStopCustomVoiceRecorder === "function") window.__kdStopCustomVoiceRecorder(); } catch (_cv) {}
-    try {
-      if (Array.isArray(window.__kdOpenCamStreams)) {
-        if (hardClose) {
-          window.__kdOpenCamStreams.forEach(function (st) {
-            try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_tr) {}
-          });
-          window.__kdOpenCamStreams.length = 0;
-        } else {
-          // Keep iOS camera permission warm across rooms by muting tracks (enabled = false) instead of killing the capture grant!
-          window.__kdOpenCamStreams = window.__kdOpenCamStreams.filter(function (st) {
-            try {
-              const tracks = st.getTracks();
-              tracks.forEach(function (t) { t.enabled = false; });
-              return tracks.some(function (t) { return t.readyState === "live"; });
-            } catch (_tr) { return false; }
-          });
-        }
-      }
-    } catch (_cs) {}
   };
-  if (!window.__kdPhotoInputMicGuardInstalled) {
-    window.__kdPhotoInputMicGuardInstalled = true;
-    document.addEventListener("click", function (ev) {
-      const t = ev && ev.target;
-      if (!t || !t.tagName) return;
-      const inp = (t.tagName === "INPUT" && t.type === "file") ? t : (t.closest && t.closest("label") ? t.closest("label").querySelector('input[type="file"]') : null);
-      if (inp && String(inp.getAttribute("accept") || "").indexOf("image") !== -1) {
-        if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
-          try { window.KidsDeskMic.stop(); } catch (_ms) {}
-        }
-      }
-    }, true);
-  }
 
   function computeWebAudioBusGain(vol) {
     if (vol <= 0.005) return 0;
@@ -36067,42 +36036,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       });
     };
 
-    // CRITICAL iOS SAFARI FIX: Never await async getUserMedia BEFORE SpeechRecognition.start()!
-    // Unlock SpeechRecognition SYNCHRONOUSLY inside the user's tap gesture first; fall back to getUserMedia for Server STT if SR is unavailable or blocked.
-    const tryGumFallback = function () {
-      if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function") {
-        try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (_as) {}
-        navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-          try {
-            // Stop warm-up stream immediately after tab grant so Dynamic Island orange mic dot turns OFF & CoreAudio stays in crisp playback!
-            if (stream && stream.getTracks) {
-              stream.getTracks().forEach(function (tr) { tr.stop(); });
-            }
-            if (navigator.audioSession) navigator.audioSession.type = "playback";
-          } catch (_e) {}
-          if (window.KidsDeskMic && typeof window.KidsDeskMic.markServerSttPermitted === "function") {
-            window.KidsDeskMic.markServerSttPermitted(true);
-          }
-          flushWaiters(true);
+    // Unlock BOTH SpeechRecognition ("Listening") AND persistent Microphone capture stream right on the opening tap
+    // and HOLD that permission throughout the entire visit across every room (never calling track.stop())!
+    const acquireAndHoldPersistentMic = function (srAlreadyOk) {
+      if (window.KidsDeskMic && typeof window.KidsDeskMic.acquirePersistentStream === "function") {
+        window.KidsDeskMic.acquirePersistentStream().then(function (gotStream) {
+          flushWaiters(Boolean(gotStream || srAlreadyOk));
         }).catch(function () {
-          try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_e2) {}
-          flushWaiters(false);
+          flushWaiters(Boolean(srAlreadyOk));
         });
-      } else {
-        flushWaiters(false);
+        return;
       }
+      flushWaiters(Boolean(srAlreadyOk));
     };
 
     if (window.KidsDeskMic && typeof window.KidsDeskMic.hasNativeSR === "function" && window.KidsDeskMic.hasNativeSR()) {
       window.KidsDeskMic.unlockOnce(function (srOk) {
-        if (srOk) {
-          flushWaiters(true);
-        } else {
-          tryGumFallback();
-        }
+        acquireAndHoldPersistentMic(Boolean(srOk));
       });
     } else {
-      tryGumFallback();
+      acquireAndHoldPersistentMic(false);
     }
   }
 
@@ -39176,7 +39129,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v134-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v135-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -39315,7 +39268,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v134-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v135-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -40300,7 +40253,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   let activeOnEndCancelHook = null;
 
   // Tiny 40ms silent WAV data URI used once on first tap to unlock iOS Safari Media-Channel `<audio>`!
-  const SILENT_WAV_URI = "data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhDgAAAAAAAAAAAAAAAAAA";
+  const SILENT_WAV_URI = "data:audio/wav;base64,UklGRhQQAABXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YfAPAAABAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8BAP//AQD//wEA//8=";
   let mediaElUnlocked = false;
   let pendingGestureResumeFn = null;
   const tapToHearListeners = [];
@@ -40415,7 +40368,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (typeof micCtrl !== "undefined" && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)) {
         if (typeof destroyCurrentRecognizer === "function") destroyCurrentRecognizer();
       }
-      const keepPersistent = (typeof micCtrl !== "undefined" && micCtrl.mode === "continuous_turns" && micCtrl.persistentStream);
+      const keepPersistent = Boolean(typeof micCtrl !== "undefined" && micCtrl.persistentStream);
       if (keepPersistent) {
         try {
           micCtrl.persistentStream.getAudioTracks().forEach(function (t) { t.enabled = false; });
@@ -40424,8 +40377,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (window.__kdOpenMicStreams && Array.isArray(window.__kdOpenMicStreams)) {
         window.__kdOpenMicStreams = window.__kdOpenMicStreams.filter(function (st) {
           if (keepPersistent && st === micCtrl.persistentStream) return true;
-          try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_t) {}
-          return false;
+          try {
+            st.getAudioTracks().forEach(function (t) { t.enabled = false; });
+            return st.getAudioTracks().some(function (t) { return t.readyState === "live"; });
+          } catch (_t) { return false; }
         });
       }
     } catch (_m) {}
@@ -40474,14 +40429,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   });
 
   function detachGlobalUnlockListenersIfReady() {
-    if (mediaElUnlocked && !pendingGestureResumeFn) {
-      ["touchend", "pointerup", "click"].forEach(function (evName) {
+    const ac = desk && desk.getAudioContext ? desk.getAudioContext() : null;
+    if (mediaElUnlocked && (!ac || ac.state === "running") && !pendingGestureResumeFn) {
+      ["touchstart", "pointerdown", "touchend", "pointerup", "click"].forEach(function (evName) {
         window.removeEventListener(evName, unlockIosMediaChannelNow, { capture: true });
       });
     }
   }
 
-  // Runs ONLY until unlocked on first user tap (NEVER binds `keydown`, so hardware volume rockers work freely!)
+  // Runs on first user touch (NEVER binds `keydown`, so hardware volume rockers work freely!)
   let lastDirectUserGestureAt = 0;
   window.addEventListener("pointerdown", function (ev) {
     if (ev && ev.isTrusted) {
@@ -40498,8 +40454,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     try {
       const ac = desk && desk.getAudioContext ? desk.getAudioContext() : null;
-      if (ac && ac.state === "suspended") {
-        ac.resume().catch(function () {});
+      if (ac) {
+        if (ac.state === "suspended" || ac.state === "interrupted") {
+          ac.resume().catch(function () {});
+        }
+        try {
+          const sb = ac.createBuffer(1, 1, ac.sampleRate || 24000);
+          const ss = ac.createBufferSource();
+          ss.buffer = sb;
+          ss.connect(ac.destination);
+          ss.start(0);
+        } catch (_sb) {}
+      }
+      if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.healAudioNow === "function") {
+        window.KidsDeskOrbiesMath.healAudioNow();
       }
     } catch (_e) {}
 
@@ -40535,7 +40503,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
-  ["touchend", "pointerup", "click"].forEach(function (evName) {
+  ["touchstart", "pointerdown", "touchend", "pointerup", "click"].forEach(function (evName) {
     window.addEventListener(evName, unlockIosMediaChannelNow, { capture: true, passive: true });
   });
 
@@ -40901,13 +40869,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   const AUTHOR_TTS_ENDPOINTS = IS_HTTP_ORIGIN ? [
     "/api/tts",
-    "https://can-help-studio.pages.dev/api/tts",
     "https://alongwithyou.app/api/tts",
+    "https://can-help-studio.pages.dev/api/tts",
     "https://kidsdesk.alongwithyou.app/api/tts"
   ] : [
-    "https://can-help-studio.pages.dev/api/tts",
     "https://alongwithyou.app/api/tts",
+    "https://can-help-studio.pages.dev/api/tts",
     "https://kidsdesk.alongwithyou.app/api/tts"
+  ];
+  const FREE_AURA_BACKUP_ENDPOINTS = IS_HTTP_ORIGIN ? [
+    "/api/free-tts",
+    "https://kidsdesk.alongwithyou.app/api/free-tts",
+    "https://alongwithyou.app/api/free-tts"
+  ] : [
+    "https://kidsdesk.alongwithyou.app/api/free-tts",
+    "https://alongwithyou.app/api/free-tts"
   ];
 
   async function fetchAuthorStoryBytes(spoken, voiceKey, cachedBookFlag, bookIdHint, isVerseFlag) {
@@ -41025,9 +41001,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   let localTtsRetryAfterTs = 0;
   let localTtsTimeoutStreak = 0;
-  // Official ElevenLabs Orbie (`KCQ1wApH6YWfIiTbVTjf`) on English-only `eleven_flash_v2` via `/api/tts` + R2 & IndexedDB Cache!
+  // Official ElevenLabs Orbie (`KCQ1wApH6YWfIiTbVTjf`) via `/api/tts` + R2 & IndexedDB Cache + guaranteed live `/api/free-tts` neural failover!
   async function fetchOfficialOrbieElevenLabsBytes(spoken, externalAbortCtrl) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
+    const isPrefetch = Boolean(externalAbortCtrl);
     const curHost = (typeof window !== "undefined" && window.location && window.location.hostname) ? String(window.location.hostname).toLowerCase() : "";
     for (let i = 0; i < AUTHOR_TTS_ENDPOINTS.length; i++) {
       if (externalAbortCtrl && externalAbortCtrl.signal && externalAbortCtrl.signal.aborted) return null;
@@ -41036,55 +41013,81 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (isLocalEp && (window.location.protocol === "file:" || localEndpointUnavailable || Date.now() < localTtsRetryAfterTs)) continue;
       if (!isLocalEp && curHost && ep.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
 
-      const maxAttempts = isLocalEp ? 2 : 1;
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        if (externalAbortCtrl && externalAbortCtrl.signal && externalAbortCtrl.signal.aborted) return null;
-        if (attempt > 0) {
-          await new Promise(function (r) { setTimeout(r, 160); });
-          if (externalAbortCtrl && externalAbortCtrl.signal && externalAbortCtrl.signal.aborted) return null;
-        }
-        const ctrl = new AbortController();
-        const onExtAbort = function () { try { ctrl.abort(); } catch (_a) {} };
+      const ctrl = new AbortController();
+      const onExtAbort = function () { try { ctrl.abort(); } catch (_a) {} };
+      if (externalAbortCtrl && externalAbortCtrl.signal) {
+        externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
+      }
+      const tid = setTimeout(function () {
+        ctrl.abort();
+      }, isLocalEp ? 4400 : 3400);
+      try {
+        const resp = await fetch(ep, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: spoken,
+            voiceId: ORBIE_OFFICIAL_VOICE_ID,
+            modelId: ORBIE_ENGLISH_MODEL_ID,
+            cachePhrase: true,
+            allowAuraFallback: !isPrefetch
+          }),
+          signal: ctrl.signal
+        });
+        clearTimeout(tid);
         if (externalAbortCtrl && externalAbortCtrl.signal) {
-          externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
+          externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
         }
-        const tid = setTimeout(function () {
-          ctrl.abort();
-        }, isLocalEp ? 7200 : 4800);
+        const cType = (resp && resp.headers && resp.headers.get("content-type") || "").toLowerCase();
+        if (resp && isLocalEp && (resp.status === 404 || resp.status === 405 || cType.indexOf("text/html") !== -1)) {
+          localTtsRetryAfterTs = Date.now() + 180000;
+          continue;
+        }
+        if (resp && resp.ok && cType.indexOf("audio") !== -1) {
+          const isTempFallback = Boolean(resp.headers.get("X-WithYou-Temporary-Fallback"));
+          const arr = await resp.arrayBuffer();
+          if (arr && arr.byteLength > 120) {
+            if (isLocalEp) localTtsTimeoutStreak = 0;
+            try { arr.__kdTempFallback = isTempFallback; } catch (_tf) {}
+            return arr;
+          }
+        }
+      } catch (_e) {
+        clearTimeout(tid);
+        if (externalAbortCtrl && externalAbortCtrl.signal) {
+          externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
+        }
+      }
+    }
+
+    // Guaranteed Live Speech Backup: If all ElevenLabs `/api/tts` endpoints timed out or returned 503 during live speech,
+    // fetch instant Cloudflare neural voice (`/api/free-tts`) so recipient iPhones NEVER go mute!
+    if (!isPrefetch) {
+      for (let fi = 0; fi < FREE_AURA_BACKUP_ENDPOINTS.length; fi++) {
+        const fEp = FREE_AURA_BACKUP_ENDPOINTS[fi];
+        const isLocF = (fEp.indexOf("/") === 0);
+        if (isLocF && window.location.protocol === "file:") continue;
+        if (!isLocF && curHost && fEp.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
+        const fCtrl = new AbortController();
+        const fTid = setTimeout(function () { fCtrl.abort(); }, 3000);
         try {
-          const resp = await fetch(ep, {
+          const fResp = await fetch(fEp, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              text: spoken,
-              voiceId: ORBIE_OFFICIAL_VOICE_ID,
-              modelId: ORBIE_ENGLISH_MODEL_ID,
-              cachePhrase: true
-            }),
-            signal: ctrl.signal
+            body: JSON.stringify({ text: spoken, speaker: "luna" }),
+            signal: fCtrl.signal
           });
-          clearTimeout(tid);
-          if (externalAbortCtrl && externalAbortCtrl.signal) {
-            externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
-          }
-          const cType = (resp && resp.headers && resp.headers.get("content-type") || "").toLowerCase();
-          // Only mark local /api/tts unavailable if static hosting returns 404/405/HTML — NEVER ban /api/tts for 3 minutes on transient 5xx or slow cold synthesis!
-          if (resp && isLocalEp && (resp.status === 404 || resp.status === 405 || cType.indexOf("text/html") !== -1)) {
-            localTtsRetryAfterTs = Date.now() + 180000;
-            break;
-          }
-          if (resp && resp.ok && cType.indexOf("audio") !== -1) {
-            const arr = await resp.arrayBuffer();
-            if (arr && arr.byteLength > 120) {
-              if (isLocalEp) localTtsTimeoutStreak = 0;
-              return arr;
+          clearTimeout(fTid);
+          const fcType = (fResp && fResp.headers && fResp.headers.get("content-type") || "").toLowerCase();
+          if (fResp && fResp.ok && fcType.indexOf("audio") !== -1) {
+            const fArr = await fResp.arrayBuffer();
+            if (fArr && fArr.byteLength > 120) {
+              try { fArr.__kdTempFallback = true; } catch (_tf2) {}
+              return fArr;
             }
           }
-        } catch (_e) {
-          clearTimeout(tid);
-          if (externalAbortCtrl && externalAbortCtrl.signal) {
-            externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
-          }
+        } catch (_fe) {
+          clearTimeout(fTid);
         }
       }
     }
@@ -41214,7 +41217,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           }
         } else {
           rawBytes = await fetchOfficialOrbieElevenLabsBytes(spoken, isBackgroundPrefetch ? prefetchAbortCtrl : null);
-          if (rawBytes && rawBytes.byteLength > 120) {
+          if (rawBytes && rawBytes.byteLength > 120 && !rawBytes.__kdTempFallback) {
             putIdbClip(cacheKey, rawBytes.slice(0));
           }
         }
@@ -41243,7 +41246,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (oldestKey === undefined) break;
         memClipCache.delete(oldestKey);
       }
-      memClipCache.set(cacheKey, entry);
+      if (!rawBytes.__kdTempFallback) {
+        memClipCache.set(cacheKey, entry);
+      }
       return entry;
     })();
 
@@ -41897,7 +41902,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // Undivided whole-clip fluency during guided walkthroughs; progressive <0.5s first-sentence start for ALL book pages & chat!
     let blocks = groupTextIntoOptimalTtsBlocks(text);
     const progSplit = (!isFullFluentWalkthrough) ? splitInteractiveFirstSentenceSafe(text) : null;
-    if (!isFullFluentWalkthrough) {
+    {
       const keepRawSet = new Set();
       if (progSplit) {
         keepRawSet.add(normalizeSpokenText(progSplit.first).toLowerCase());
@@ -41990,11 +41995,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         fetchedClips = await Promise.all(blocks.map(function (bObj) {
           return fetchNeuralClipData(bObj.raw, voiceId, cachedBook, bookId, isVerse);
         }));
-        for (let bi = 0; bi < blocks.length; bi++) {
-          if (!fetchedClips[bi] && myTok === speakToken) {
-            fetchedClips[bi] = await fetchNeuralClipData(blocks[bi].raw, voiceId, cachedBook, bookId, isVerse);
-          }
-        }
       } finally {
         liveSpeechFetchCount = Math.max(0, liveSpeechFetchCount - 1);
         setTimeout(pumpPrefetchQueue, 120);
@@ -42087,9 +42087,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function pumpPrefetchQueue() {
-    const tourFast = Boolean(window.__KD_VIDEO_STUDIO_EMBED__ || window.__KD_TOUR_ACTIVE__);
-    const maxWorkers = tourFast ? 4 : 2;
-    if (!tourFast && liveSpeechFetchCount > 0) return;
+    const maxWorkers = 1;
+    if (liveSpeechFetchCount > 0) return;
     while (activePrefetchWorkers < maxWorkers && prefetchQueue.length > 0) {
       const item = prefetchQueue.shift();
       const spokenLow = normalizeSpokenText(item.blk).toLowerCase();
@@ -42171,7 +42170,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   ["touchend", "click"].forEach(function (evN) {
     window.addEventListener(evN, function onceWarm(e) {
       unlockIosMediaChannelNow(e);
-      setTimeout(prewarmCoreVoiceClips, 60);
+      setTimeout(prewarmCoreVoiceClips, 3600);
     }, { once: true, capture: true, passive: true });
   });
 
@@ -43828,7 +43827,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (micCtrl.mediaStream) {
       const st = micCtrl.mediaStream;
       micCtrl.mediaStream = null;
-      if (micCtrl.mode === "continuous_turns" && st === micCtrl.persistentStream) {
+      if (st === micCtrl.persistentStream) {
         try { st.getAudioTracks().forEach(function (t) { t.enabled = false; }); } catch (_e2) {}
       } else {
         try { st.getTracks().forEach(function (t) { t.stop(); }); } catch (_e2) {}
@@ -44026,9 +44025,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       micCtrl.warmedUp = true;
       micCtrl.osMicGranted = true;
       if (desk && typeof desk.setAppMicPermission === "function") desk.setAppMicPermission(true);
-      if (micCtrl.mode === "continuous_turns") {
-        micCtrl.persistentStream = stream;
-      }
+      micCtrl.persistentStream = stream;
       micCtrl.mediaStream = stream;
       if (!window.__kdOpenMicStreams) window.__kdOpenMicStreams = [];
       if (window.__kdOpenMicStreams.indexOf(stream) === -1) window.__kdOpenMicStreams.push(stream);
@@ -44581,7 +44578,47 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   var savedMicSessionsStack = [];
 
+  function acquireAndHoldPersistentStreamOnce() {
+    if (micCtrl.persistentStream) {
+      const trs = micCtrl.persistentStream.getAudioTracks();
+      if (trs.length > 0 && trs.every(function (t) { return t.readyState === "live"; })) {
+        micCtrl.osMicGranted = true;
+        micCtrl.serverSttPermitted = true;
+        micCtrl.warmedUp = true;
+        if (desk && typeof desk.setAppMicPermission === "function") desk.setAppMicPermission(true);
+        return Promise.resolve(true);
+      }
+      micCtrl.persistentStream = null;
+    }
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      return Promise.resolve(false);
+    }
+    return navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    }).then(function (stream) {
+      if (!stream) return false;
+      micCtrl.persistentStream = stream;
+      micCtrl.osMicGranted = true;
+      micCtrl.serverSttPermitted = true;
+      micCtrl.warmedUp = true;
+      if (!window.__kdOpenMicStreams) window.__kdOpenMicStreams = [];
+      if (window.__kdOpenMicStreams.indexOf(stream) === -1) window.__kdOpenMicStreams.push(stream);
+      // Mute tracks while idle/speaking without EVER calling track.stop() so iOS holds the mic permission for the entire visit!
+      if (!micCtrl.serverSttActive) {
+        try { stream.getAudioTracks().forEach(function (t) { t.enabled = false; }); } catch (_me) {}
+      }
+      if (desk && typeof desk.setAppMicPermission === "function") desk.setAppMicPermission(true);
+      return true;
+    }).catch(function () {
+      return false;
+    });
+  }
+
   window.KidsDeskMic = {
+    acquirePersistentStream: acquireAndHoldPersistentStreamOnce,
+    hasLivePersistentStream: function () {
+      return Boolean(micCtrl.persistentStream && micCtrl.persistentStream.getAudioTracks().some(function (t) { return t.readyState === "live"; }));
+    },
     isSupported: function () { return micCtrl.supported; },
     hasNativeSR: function () { return Boolean(SR && !micCtrl.useServerStt); },
     canUseServerStt: function () { return Boolean(micCtrl.canServerStt); },
@@ -52895,53 +52932,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
-  async function startInAppLandscapeCamera() {
-    if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
-      try { window.KidsDeskMic.stop(); } catch (_cm) {}
-    }
-    const camBox = document.getElementById("fdInAppCamStage");
-    const vid = document.getElementById("fdInAppCamVideo");
-    const statusEl = document.getElementById("fdInAppCamStatus");
-    if (!camBox || !vid) return;
-    camBox.classList.remove("hidden");
-
-    // Reuse existing warm camera stream (or global upfront warm stream) if facing matches so Safari NEVER re-prompts!
-    const reusable = (activeCamStream && activeCamFacing === camFacing && activeCamStream.getVideoTracks().some(function (t) { return t.readyState === "live"; }))
-      ? activeCamStream
-      : ((window.__kdWarmCamStream && camFacing === (window.__kdWarmCamFacing || "environment") && window.__kdWarmCamStream.getVideoTracks().some(function (t) { return t.readyState === "live"; }))
-          ? window.__kdWarmCamStream
-          : null);
-    if (reusable) {
-      activeCamStream = reusable;
-      activeCamFacing = camFacing;
-      reusable.getVideoTracks().forEach(function (t) { t.enabled = true; });
-      vid.srcObject = reusable;
-      await vid.play().catch(function () {});
-      if (statusEl) statusEl.textContent = "";
-      return;
-    }
-
-    stopInAppCameraStream(true);
-    if (statusEl) statusEl.textContent = "Starting camera...";
-    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-      if (statusEl) statusEl.textContent = "Camera unavailable — pick Sample Art or Saved Photo.";
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: camFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
-        audio: false
-      });
-      activeCamStream = stream;
-      activeCamFacing = camFacing;
-      window.__kdWarmCamStream = stream;
-      window.__kdWarmCamFacing = camFacing;
-      try { localStorage.setItem("kidsdesk_cam_granted_v1", "1"); } catch (_cg) {}
-      vid.srcObject = stream;
-      await vid.play().catch(function () {});
-      if (statusEl) statusEl.textContent = "";
-    } catch (_err) {
-      if (statusEl) statusEl.textContent = "Camera blocked — pick Sample Art or Saved Photo.";
+  function openNativePhotoPickerWithoutCameraPermission() {
+    closeLandscapePhotoModal();
+    if (traceFileInput) {
+      traceFileInput.value = "";
+      traceFileInput.click();
     }
   }
 
@@ -52958,16 +52953,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<button type="button" id="fdLPhotoCloseBtn" class="kd-lselect-x">&times;</button>' +
         '</div>' +
         '<div class="fd-lphoto-actions-row">' +
-          '<button type="button" id="fdLPhotoOpenCamBtn" class="studio-action-pill gold">&#128247; Take Photo Here</button>' +
-          '<button type="button" id="fdLPhotoUploadBtn" class="studio-action-pill">&#128444;&#65039; Saved Photo</button>' +
-        '</div>' +
-        '<div id="fdInAppCamStage" class="fd-inapp-cam-stage hidden">' +
-          '<video id="fdInAppCamVideo" playsinline autoplay muted></video>' +
-          '<div id="fdInAppCamStatus" class="fd-cam-status"></div>' +
-          '<div class="fd-cam-controls">' +
-            '<button type="button" id="fdCamFlipBtn" class="studio-action-pill">&#128260; Flip</button>' +
-            '<button type="button" id="fdCamSnapBtn" class="studio-action-pill gold">&#128248; Snap Coloring Page!</button>' +
-          '</div>' +
+          '<button type="button" id="fdLPhotoUploadBtn" class="studio-action-pill gold">&#128444;&#65039; Pick Photo From Library</button>' +
         '</div>' +
         '<div class="fd-sample-trace-label">Or tap a picture below to convert right now:</div>' +
         '<div id="fdSampleTraceGrid" class="fd-sample-trace-grid"></div>' +
@@ -52979,37 +52965,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (e.target === photoModalEl) closeLandscapePhotoModal();
     });
 
-    document.getElementById("fdLPhotoOpenCamBtn").addEventListener("click", function () {
-      startInAppLandscapeCamera();
-    });
-
-    document.getElementById("fdCamFlipBtn").addEventListener("click", function () {
-      camFacing = camFacing === "environment" ? "user" : "environment";
-      startInAppLandscapeCamera();
-    });
-
-    document.getElementById("fdCamSnapBtn").addEventListener("click", function () {
-      const vid = document.getElementById("fdInAppCamVideo");
-      if (!vid || !vid.videoWidth) return;
-      const snapCv = document.createElement("canvas");
-      snapCv.width = vid.videoWidth;
-      snapCv.height = vid.videoHeight;
-      snapCv.getContext("2d").drawImage(vid, 0, 0);
-      const img = new Image();
-      img.onload = function () {
-        closeLandscapePhotoModal();
-        applyLoadedImageToColoringTracer(img, "Camera Snap");
-      };
-      img.src = snapCv.toDataURL("image/jpeg", 0.92);
-    });
-
-    document.getElementById("fdLPhotoUploadBtn").addEventListener("click", function () {
-      closeLandscapePhotoModal();
-      if (traceFileInput) {
-        traceFileInput.value = "";
-        traceFileInput.click();
-      }
-    });
+    document.getElementById("fdLPhotoUploadBtn").addEventListener("click", openNativePhotoPickerWithoutCameraPermission);
 
     const grid = document.getElementById("fdSampleTraceGrid");
     const resolveSampleArt = function (rel) {
@@ -114704,7 +114660,6 @@ window.ORBIE_MATH_BGS = {
   }
 
   function ensureAmbientAlwaysListening() {
-    return;
     if (helperState.userExplicitlyMuted) return;
     if (isTourOrSleepBlockingAmbient()) return;
     const room = getActiveRoomName();
@@ -114863,12 +114818,70 @@ window.ORBIE_MATH_BGS = {
   var deskRef = window.kidsDesk;
   if (!deskRef) return;
 
+  var LS_PERMANENT_PAIR_KEY = "kd_permanent_desk_pair_v1";
+
+  function readDeskPairCookie() {
+    try {
+      var m = String(document.cookie || "").match(/(?:^|;\s*)kd_desk_pair_v1=([^;]+)/);
+      if (!m || !m[1]) return null;
+      var p = decodeURIComponent(m[1]).split("|");
+      if (p.length >= 3 && p[0] && p[1] && p[2]) {
+        return { pairId: p[0], remoteKey: p[1], deviceToken: p[2] };
+      }
+    } catch (_e) {}
+    return null;
+  }
+
+  function writePermanentPairMirrors(pairObj) {
+    if (!pairObj || !pairObj.pairId || !pairObj.remoteKey || !pairObj.deviceToken) return;
+    const snap = {
+      pairId: pairObj.pairId,
+      remoteKey: pairObj.remoteKey,
+      deviceToken: pairObj.deviceToken,
+      remoteUrl: pairObj.remoteUrl || ""
+    };
+    try { localStorage.setItem(LS_PERMANENT_PAIR_KEY, JSON.stringify(snap)); } catch (_e1) {}
+    try {
+      document.cookie = "kd_desk_pair_v1=" + encodeURIComponent(snap.pairId + "|" + snap.remoteKey + "|" + snap.deviceToken) + "; Path=/; Max-Age=315360000; SameSite=Lax";
+    } catch (_e2) {}
+    try {
+      var rq = indexedDB.open("kd_permanent_desk_pair_db", 1);
+      rq.onupgradeneeded = function (ev) {
+        var db = ev.target.result;
+        if (!db.objectStoreNames.contains("pair")) db.createObjectStore("pair");
+      };
+      rq.onsuccess = function () {
+        try { rq.result.transaction("pair", "readwrite").objectStore("pair").put(snap, "desk_identity"); } catch (_ie) {}
+      };
+    } catch (_e3) {}
+  }
+
   function loadBedState() {
+    var base = {};
     try {
       var raw = JSON.parse(localStorage.getItem(LS_BEDTIME_KEY) || "{}");
-      if (raw && typeof raw === "object") return raw;
+      if (raw && typeof raw === "object") base = raw;
     } catch (_e) {}
-    return {};
+    if (!base.pairId || !base.remoteKey || !base.deviceToken) {
+      try {
+        var perm = JSON.parse(localStorage.getItem(LS_PERMANENT_PAIR_KEY) || "null");
+        if (perm && perm.pairId && perm.remoteKey && perm.deviceToken) {
+          base.pairId = perm.pairId;
+          base.remoteKey = perm.remoteKey;
+          base.deviceToken = perm.deviceToken;
+          base.remoteUrl = perm.remoteUrl || base.remoteUrl || "";
+        }
+      } catch (_pErr) {}
+    }
+    if (!base.pairId || !base.remoteKey || !base.deviceToken) {
+      var ck = readDeskPairCookie();
+      if (ck) {
+        base.pairId = ck.pairId;
+        base.remoteKey = ck.remoteKey;
+        base.deviceToken = ck.deviceToken;
+      }
+    }
+    return base;
   }
 
   var bState = Object.assign({
@@ -114895,7 +114908,73 @@ window.ORBIE_MATH_BGS = {
     try {
       localStorage.setItem(LS_BEDTIME_KEY, JSON.stringify(bState));
     } catch (_e) {}
+    if (bState.pairId && bState.remoteKey && bState.deviceToken) {
+      writePermanentPairMirrors(bState);
+    }
   }
+
+  var _reannouncingPairNow = false;
+  function ensurePermanentDeskPairRegistered(forceSync) {
+    if (_reannouncingPairNow || typeof fetch !== "function" || window.location.protocol === "file:") return;
+    if (!bState.pairId || !bState.remoteKey || !bState.deviceToken) {
+      if (!forceSync) return;
+    }
+    _reannouncingPairNow = true;
+    fetch("/api/kids/parent-remote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "pair",
+        pairId: bState.pairId || "",
+        remoteKey: bState.remoteKey || "",
+        deviceToken: bState.deviceToken || "",
+        kidName: getKidName(),
+        companionName: getOrbName(),
+        schedule: bState.schedule
+      })
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (res) {
+      _reannouncingPairNow = false;
+      if (res && res.ok && res.pairId && res.remoteKey && res.deviceToken) {
+        bState.pairId = res.pairId;
+        bState.remoteKey = res.remoteKey;
+        bState.deviceToken = res.deviceToken;
+        bState.remoteUrl = res.remoteUrl || bState.remoteUrl;
+        saveBedState();
+      }
+    }).catch(function () {
+      _reannouncingPairNow = false;
+    });
+  }
+
+  // Recover from IndexedDB if localStorage & cookies were cleared, and pre-register permanent Desk Pair ID on boot!
+  try {
+    if (bState.pairId && bState.remoteKey && bState.deviceToken) {
+      writePermanentPairMirrors(bState);
+      setTimeout(function () { ensurePermanentDeskPairRegistered(false); }, 900);
+    } else if (typeof indexedDB !== "undefined") {
+      var idbBoot = indexedDB.open("kd_permanent_desk_pair_db", 1);
+      idbBoot.onupgradeneeded = function (ev) {
+        var db = ev.target.result;
+        if (!db.objectStoreNames.contains("pair")) db.createObjectStore("pair");
+      };
+      idbBoot.onsuccess = function () {
+        try {
+          var g = idbBoot.result.transaction("pair", "readonly").objectStore("pair").get("desk_identity");
+          g.onsuccess = function () {
+            var hit = g.result;
+            if (hit && hit.pairId && hit.remoteKey && hit.deviceToken && !bState.pairId) {
+              bState.pairId = hit.pairId;
+              bState.remoteKey = hit.remoteKey;
+              bState.deviceToken = hit.deviceToken;
+              bState.remoteUrl = hit.remoteUrl || "";
+              saveBedState();
+              ensurePermanentDeskPairRegistered(false);
+            }
+          };
+        } catch (_ig) {}
+      };
+    }
+  } catch (_bootPairErr) {}
 
   function getKidName() {
     var n = deskRef && deskRef.state && deskRef.state.profile && deskRef.state.profile.name;
@@ -115535,7 +115614,13 @@ window.ORBIE_MATH_BGS = {
 
     if (bState.pairId && bState.deviceToken && typeof fetch === "function") {
       fetch("/api/kids/parent-remote?pairId=" + encodeURIComponent(bState.pairId) + "&d=" + encodeURIComponent(bState.deviceToken))
-        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (r) {
+          if (r.status === 404 && bState.pairId && bState.remoteKey && bState.deviceToken) {
+            ensurePermanentDeskPairRegistered(false);
+            return null;
+          }
+          return r.ok ? r.json() : null;
+        })
         .then(handleIncomingRemotePayload)
         .catch(function () {});
     }
@@ -115675,6 +115760,7 @@ window.ORBIE_MATH_BGS = {
         body: JSON.stringify({
           action: "pair",
           pairId: bState.pairId || "",
+          remoteKey: bState.remoteKey || "",
           deviceToken: bState.deviceToken || "",
           kidName: getKidName(),
           companionName: getOrbName(),
@@ -117813,7 +117899,7 @@ window.ORBIE_MATH_BGS = {
           running: true
         });
 
-        prefetchUpcomingTourLines(lineIndex + 1, 4);
+        prefetchUpcomingTourLines(lineIndex + 1, 1);
 
         playWatchdog = setTimeout(function () { finish(true); }, Math.max(11000, line.length * 105));
         tourState.timers.push(playWatchdog);
@@ -117845,7 +117931,7 @@ window.ORBIE_MATH_BGS = {
 
       fetchGuard = setTimeout(function () {
         armCuesNow();
-      }, 14000);
+      }, 4200);
       tourState.timers.push(fetchGuard);
 
       window.__KD_TOUR_ACTIVE__ = true;
@@ -118674,16 +118760,18 @@ window.ORBIE_MATH_BGS = {
     tourState.permOpen = false;
     if (markDismissed !== false) {
       tourState.permDismissed = true;
-      try { sessionStorage.setItem(PERM_DISMISSED_SESSION_KEY, "1"); } catch (_e) {}
     }
     permGateEl.classList.add("hidden");
   }
 
   function showFirstThingPermissionGate() {
     if (window.__KD_VIDEO_STUDIO_EMBED__) return;
-    let sessDismissed = false;
-    try { sessDismissed = (sessionStorage.getItem(PERM_DISMISSED_SESSION_KEY) === "1"); } catch (_e) {}
-    if (tourState.permDismissed || sessDismissed || isAnyStudioModalOpen()) return;
+    const alreadyLiveUnlocked = Boolean(
+      tourState.permDismissed ||
+      (desk && typeof desk.hasAppMicPermission === "function" && desk.hasAppMicPermission() &&
+       window.KidsDeskMic && window.KidsDeskMic.hasLivePersistentStream && window.KidsDeskMic.hasLivePersistentStream())
+    );
+    if (alreadyLiveUnlocked || isAnyStudioModalOpen()) return;
     tourState.permOpen = true;
     permGateEl.classList.remove("hidden");
     requestAnimationFrame(renderTourOrbLoop);
@@ -118732,49 +118820,24 @@ window.ORBIE_MATH_BGS = {
     }
   }
 
-  function warmUpAppMicAndCameraOnce(onReady) {
+  function warmUpAppMicAndListeningOnce(onReady) {
     const finish = typeof onReady === "function" ? onReady : function () {};
     let settled = false;
     const settleOnce = function () {
       if (settled) return;
       settled = true;
-      try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_as) {}
       finish();
     };
     const safetyTid = setTimeout(settleOnce, 4200);
 
-    const warmCameraAfterMic = function () {
-      let camAlreadyGranted = false;
-      try { camAlreadyGranted = (sessionStorage.getItem("kidsdesk_cam_session_v133") === "1"); } catch (_cs) {}
-      if (camAlreadyGranted || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
-        clearTimeout(safetyTid);
-        settleOnce();
-        return;
-      }
-      // Request camera once up front so iOS Safari grants the tab origin, then immediately stop tracks so the Dynamic Island dot turns OFF!
-      navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" } },
-        audio: false
-      }).then(function (camSt) {
-        try {
-          if (camSt && camSt.getTracks) camSt.getTracks().forEach(function (t) { t.stop(); });
-          sessionStorage.setItem("kidsdesk_cam_session_v133", "1");
-          localStorage.setItem("kidsdesk_cam_granted_v1", "1");
-        } catch (_c1) {}
-        clearTimeout(safetyTid);
-        settleOnce();
-      }).catch(function () {
-        clearTimeout(safetyTid);
-        settleOnce();
-      });
-    };
-
     if (desk && typeof desk.requestAppMicPermissionOnce === "function") {
       desk.requestAppMicPermissionOnce(function () {
-        warmCameraAfterMic();
+        clearTimeout(safetyTid);
+        settleOnce();
       });
     } else {
-      warmCameraAfterMic();
+      clearTimeout(safetyTid);
+      settleOnce();
     }
   }
 
@@ -118791,7 +118854,7 @@ window.ORBIE_MATH_BGS = {
     } catch (_e) {}
     if (permAllowBtn) {
       permAllowBtn.disabled = true;
-      permAllowBtn.innerHTML = "&#127908; Turning On Voice &amp; Camera...";
+      permAllowBtn.innerHTML = "&#127908; Turning On Voice &amp; Listening...";
     }
     const doneUnlock = function () {
       if (permAllowBtn) {
@@ -118801,7 +118864,7 @@ window.ORBIE_MATH_BGS = {
       hidePermissionGate(true);
       if (typeof afterUnlockFn === "function") afterUnlockFn();
     };
-    warmUpAppMicAndCameraOnce(doneUnlock);
+    warmUpAppMicAndListeningOnce(doneUnlock);
   }
 
   const CHAPTER_FIRST_LINE_INDEX = [0, 2, 4, 6, 8, 11, 13, 15, 17, 19, 21, 23, 25, 27, 31, 35];
@@ -118842,8 +118905,7 @@ window.ORBIE_MATH_BGS = {
 
     const firstChap = chaptersToRun[0] || 0;
     const firstLineIdx = CHAPTER_FIRST_LINE_INDEX[firstChap] || 0;
-    prefetchUpcomingTourLines(firstLineIdx, 4);
-    if (shouldAskFollowup) prefetchUpcomingTourLines(10, 2);
+    prefetchUpcomingTourLines(firstLineIdx, 2);
 
     const myRun = ++tourState.runId;
     tourState.running = true;
@@ -118978,7 +119040,11 @@ window.ORBIE_MATH_BGS = {
   });
   bindInstantTourBtn(permCloseBtn, function () {
     try { localStorage.setItem(TOUR_SEEN_KEY, "1"); } catch (_e) {}
-    hidePermissionGate(true);
+    unlockAllVoiceAndListeningOnce(function () {
+      if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
+        window.KidsDeskGlobalOrbie.ensureAmbientListening();
+      }
+    });
   });
   bindInstantTourBtn(followupMoreBtn, chooseFollowupLearnMore);
   bindInstantTourBtn(followupExploreBtn, chooseFollowupJustExplore);
@@ -119014,31 +119080,33 @@ window.ORBIE_MATH_BGS = {
       prefetchUpcomingTourLines(0, 4);
       return;
     }
-    const skipByUrl = /[?&](notour=1|videostudio=1|kd_checkout=|gift=)/i.test(window.location.search || "");
-    if (skipByUrl) return;
+    const isVideoStudioOnly = /[?&]videostudio=1\b/i.test(window.location.search || "");
+    if (isVideoStudioOnly) return;
+    const skipAutoTourByUrl = /[?&](notour=1|kd_checkout=|gift=)/i.test(window.location.search || "");
     let alreadySeen = false;
     try { alreadySeen = (localStorage.getItem(TOUR_SEEN_KEY) === "1"); } catch (_e) {}
     const cName = (desk.getCompanionName && desk.getCompanionName()) || "Orbie";
+    const kidWelcomeName = (desk.state && desk.state.profile && String(desk.state.profile.name || "").trim()) || "";
     const tEl = document.getElementById("orbiePermTitle");
     const sEl = document.getElementById("orbiePermSub");
 
-    prefetchUpcomingTourLines(0, 4);
-    if (!alreadySeen) {
+    if (!alreadySeen && !skipAutoTourByUrl) {
       startupTourWanted = true;
-      if (tEl) tEl.textContent = "Hi, welcome to kidsDesk!";
-      if (sEl) sEl.textContent = "Drag the magnifying glass onto any desk item to open it, tap " + cName + " anytime to talk, or watch a quick tour!";
-      if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Watch Quick Desk Tour";
-      if (permSkipBtn) permSkipBtn.innerHTML = "Jump Right In &#8594;";
+      prefetchUpcomingTourLines(0, 1);
+      if (tEl) tEl.textContent = kidWelcomeName && kidWelcomeName !== "Leo" ? ("Hi " + kidWelcomeName + ", welcome to kidsDesk!") : "Hi, welcome to kidsDesk!";
+      if (sEl) sEl.textContent = "Tap below once to turn on sound, microphone, and listening for your whole visit—then watch a quick tour or jump right in!";
+      if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Turn On Voice &amp; Watch Tour";
+      if (permSkipBtn) permSkipBtn.innerHTML = "&#127908; Turn On Voice &amp; Jump In &#8594;";
       showFirstThingPermissionGate();
     } else {
       startupTourWanted = false;
       if (tEl) tEl.textContent = "Ready to Talk with " + cName + "?";
-      if (sEl) sEl.textContent = "Tap once to turn on Voice & Camera for your whole visit—and drag the magnifying glass onto any desk item to open it!";
-      if (permAllowBtn) permAllowBtn.innerHTML = "&#127908; Enable Voice &amp; Start";
+      if (sEl) sEl.textContent = "Tap once to turn on sound, microphone, and listening for your whole visit—and drag the magnifying glass onto any desk item to open it!";
+      if (permAllowBtn) permAllowBtn.innerHTML = "&#127908; Turn On Voice &amp; Start";
       if (permSkipBtn) permSkipBtn.textContent = "Watch Quick Desk Tour";
       showFirstThingPermissionGate();
     }
-  }, 200);
+  }, 40);
 
   window.KidsDeskTour = {
     start: startPart1IntroWithFollowup,
