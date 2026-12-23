@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "123";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v123-stable";
+        var TARGET_VER = "124";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v124-stable";
         try {
           var rawPaidSess = localStorage.getItem("kd_active_paid_book_session_v42");
           if (rawPaidSess) {
@@ -52,7 +52,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v123") === -1) {
+                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v124") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -6491,15 +6491,23 @@ body.short-landscape-vh .gb-cabinet-viewport .dpad-cross .pad-btn {
 }
 
 .orbie-perm-skip-btn {
-  border: none;
-  background: transparent;
-  color: #6b5338;
+  width: 100%;
+  border: 2px solid #92400e;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fef9c3 0%, #fde68a 100%);
+  color: #291505;
+  -webkit-text-fill-color: #291505;
   font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 800;
-  padding: 4px 10px;
+  font-size: 14.5px;
+  font-weight: 900;
+  padding: 9px 16px;
   cursor: pointer;
-  text-decoration: underline;
+  text-decoration: none;
+  box-shadow: 0 3px 10px rgba(120, 53, 15, 0.16);
+  touch-action: manipulation;
+}
+.orbie-perm-skip-btn:active {
+  transform: scale(0.98);
 }
 
 @media print {
@@ -15466,8 +15474,9 @@ body.auto-landscape-rotated #orbieTourPresenterBar.orbie-tour-corner-host {
     min-height: 36px !important;
   }
   .orbie-perm-skip-btn {
-    padding: 3px 10px !important;
-    font-size: 11.5px !important;
+    padding: 6px 14px !important;
+    font-size: 13px !important;
+    min-height: 32px !important;
   }
 
   
@@ -15521,8 +15530,9 @@ body.auto-landscape-rotated #orbieTourPresenterBar.orbie-tour-corner-host {
     min-height: 36px !important;
   }
   body.tight-landscape-vh .orbie-perm-skip-btn {
-    padding: 3px 10px !important;
-    font-size: 11.5px !important;
+    padding: 6px 14px !important;
+    font-size: 13px !important;
+    min-height: 32px !important;
   }
 
   
@@ -25972,7 +25982,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v123-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v124-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -26106,7 +26116,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <button id="menuShareNameLinkBtn" class="share-namelink-drawer-pill" type="button">&#128140; Send Desk Link with Any Name</button>
         <button id="menuMeetJoshBtn" class="meet-josh-drawer-pill" type="button">&#128075; Meet Josh (The Creator)</button>
         <div class="drawer-tools-row">
-          <button id="menuReplayTourBtn" data-replay-orbie-tour="1" class="drawer-tool-pill gold-tour-pill" type="button">&#127916; Desk Intro (85s)</button>
+          <button id="menuReplayTourBtn" data-replay-orbie-tour="1" class="drawer-tool-pill gold-tour-pill" type="button">&#127916; Quick Desk Tour</button>
           <button id="menuReplayTourPart2Btn" data-replay-orbie-tour-part2="1" class="drawer-tool-pill gold-tour-pill" type="button">&#10024; Part 2: More Tools</button>
           <button id="menuTidyBtn" class="drawer-tool-pill" type="button">&#10024; Tidy Up Desk</button>
           <button id="menuSoundBtn" class="drawer-tool-pill" type="button">&#128266; Sound: On</button>
@@ -26754,8 +26764,8 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <div id="kdParentPaidAiSection" class="parent-max-usage-card" data-parent-tab="limits">
           <label class="toggle-row" style="margin-top:0;margin-bottom:8px;">
             <div>
-              <strong>Allow Paid Custom Book Illustrations (Voice Credits)</strong>
-              <p>Off by default so kids use the $0 Free Storybook Vault unless you approve Paid AI.</p>
+              <strong>Allow Custom Illustrated Books (Credits)</strong>
+              <p>Off by default so kids use the $0 Free Storybook Vault unless you approve Custom Illustrated Books.</p>
             </div>
             <input id="toggleAllowPaidAi" type="checkbox" />
           </label>
@@ -27299,7 +27309,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           </div>
 
           <span id="gbHudBadge" class="bs-page-badge hidden">READY</span>
-          <span id="gbTicketsBadge" class="bs-page-badge">&#127903;&#65039; 0</span>
+          <button id="gbTicketsBadge" type="button" class="bs-page-badge" style="cursor:pointer;font-family:inherit;" title="Tap to open Reward Chart &amp; Prizes">&#127903;&#65039; 0</button>
           <button class="fs-inline-btn" type="button" title="Fullscreen" aria-label="Toggle Fullscreen">&#9974;</button>
         </div>
       </div>
@@ -35021,7 +35031,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       state.parent.allowPaidAi = toggleAllowPaidAi.checked;
       markParentLimitsEditedByUser();
       if (!state.parent.allowPaidAi) {
-        decayToOrbieVoiceNow("Paid AI turned off — switched back to Orbie.");
+        decayToOrbieVoiceNow("Paid custom features turned off — switched back to Orbie.");
       } else {
         window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
       }
@@ -35363,7 +35373,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=123", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=124", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -35914,13 +35924,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       fdHelp.title = "Ask " + cName + " to Switch Colors, Draw a Star, or Clear";
     }
     const botTour = document.getElementById("menuReplayTourBtn");
-    if (botTour) botTour.innerHTML = "&#127916; " + cEsc + " Intro (85s)";
+    if (botTour) botTour.innerHTML = "&#127916; " + cEsc + " Desk Tour";
     let seenIntroV96 = false;
     try { seenIntroV96 = (localStorage.getItem("kidsdesk_orbie_tour_seen_v96") === "1"); } catch (_sErr) {}
     const permTitle = document.querySelector("#orbieVoicePermissionGate .orbie-perm-title");
     if (permTitle) permTitle.textContent = seenIntroV96 ? ("Ready to Talk with " + cName + "?") : "Hi, welcome to kidsDesk!";
     const permAllow = document.getElementById("orbiePermAllowBtn");
-    if (permAllow && !permAllow.disabled) permAllow.innerHTML = seenIntroV96 ? ("&#127908; Enable " + cEsc + " Voice &amp; Start") : "&#128266; Watch 85s Desk Intro";
+    if (permAllow && !permAllow.disabled) permAllow.innerHTML = seenIntroV96 ? ("&#127908; Enable " + cEsc + " Voice &amp; Start") : "&#128266; Watch Quick Desk Tour";
     const sideInp = document.getElementById("inputSidekickName");
     if (sideInp && document.activeElement !== sideInp) sideInp.value = cName;
 
@@ -37747,7 +37757,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
            '<div class="kd-caa-left">' +
              '<strong>' + (allAccess ? "&#128275; Master All-Access Active" : "&#128274; Simulating Customer Paywall View") + '</strong>' +
              '<span>' + (allAccess
-               ? "All 50 individual $0.99\u2013$1.99 packages, Parent Book Uploader, Custom Voices &amp; Paid AI unlocked for testing."
+               ? "All 50 individual $0.99\u2013$1.99 packages, Parent Book Uploader, Custom Voices &amp; Custom Illustrated Books unlocked for testing."
                : "Customer lock view ON — testing real $0.99\u2013$1.99 package gates &amp; Voice Credit limits.") + '</span>' +
            '</div>' +
            '<label class="kd-caa-toggle">' +
@@ -38800,7 +38810,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v123-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v124-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -38939,7 +38949,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v123-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v124-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -67856,6 +67866,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     var isUnlockedChangeFlow = Boolean(o.forceReset && pmUnlockedNow);
     var isForgotPinFlow = false;
     var forceSetupOrReset = Boolean(o.forceReset || !entState.parentPinConfigured);
+    var firstSetupMathA = 12 + Math.floor(Math.random() * 8);
+    var firstSetupMathB = 3 + Math.floor(Math.random() * 4);
+    var firstSetupMathAns = firstSetupMathA * firstSetupMathB;
 
     var modal = document.createElement("div");
     modal.id = "kdQuickParentPinModal";
@@ -67873,6 +67886,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     function renderModalInner() {
       var needPinSetup = Boolean(forceSetupOrReset || !entState.parentPinConfigured);
+      var needFirstTimeAdultMath = Boolean(!entState.parentPinConfigured && !isUnlockedChangeFlow);
       var acctEmail = getSignedInParentEmail();
       var needForgotVerify = Boolean(isForgotPinFlow && entState.parentPinConfigured && !isUnlockedChangeFlow);
 
@@ -67889,7 +67903,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             : '') +
           (paidAiOffWarn
             ? '<div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:9px;padding:6px 10px;margin-bottom:7px;font-size:0.78rem;color:#78350f;font-weight:700;line-height:1.35;">' +
-                '&#128161; Paid AI is currently turned OFF for kids in Parent Controls. Enter your 4-digit Parent PIN to approve this one-time action.' +
+                '&#128161; Custom Illustrated Books are currently turned OFF for kids in Parent Controls. Enter your 4-digit Parent PIN to approve this one-time action.' +
               '</div>'
             : '') +
           (needForgotVerify
@@ -67901,6 +67915,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               '</div>'
             : '') +
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
+            (needFirstTimeAdultMath
+              ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:rgba(120,83,41,0.1);border-radius:8px;padding:6px 9px;">' +
+                  '<label for="kdQuickAdultMathInp" style="font-size:0.82rem;font-weight:800;color:#3e2a14;">Grown-Up Check: What is ' + firstSetupMathA + ' &times; ' + firstSetupMathB + '?</label>' +
+                  '<input type="text" id="kdQuickAdultMathInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" autocomplete="off" placeholder="Answer" style="width:94px;padding:6px 8px;text-align:center;font-size:1rem;font-weight:900;border-radius:7px;border:1.5px solid #8c6d46;" />' +
+                '</div>'
+              : '') +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
               '<label for="kdQuickPinDigitInp" style="font-size:0.84rem;font-weight:800;color:#1e3f2b;">' +
                 (needPinSetup ? "New 4-Digit PIN:" : "4-Digit PIN:") +
@@ -67968,6 +67988,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         };
         var pinVal = String((document.getElementById("kdQuickPinDigitInp") || {}).value || "").trim();
         if (needPinSetup) {
+          if (needFirstTimeAdultMath) {
+            var mathRaw = String((document.getElementById("kdQuickAdultMathInp") || {}).value || "").trim();
+            if (parseInt(mathRaw, 10) !== firstSetupMathAns) {
+              showErr("Please answer the Grown-Up Check (" + firstSetupMathA + " × " + firstSetupMathB + ") so only a parent sets the first PIN.");
+              return;
+            }
+          }
           if (needForgotVerify) {
             var chkVal = String((document.getElementById("kdQuickForgotConfirmInp") || {}).value || "").trim();
             if (acctEmail) {
@@ -68010,9 +68037,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       };
 
       document.getElementById("kdQuickPinSubmitBtn").onclick = submitFn;
+      var mathInpEl = document.getElementById("kdQuickAdultMathInp");
       var pinInpEl = document.getElementById("kdQuickPinDigitInp");
       var pinConfEl = document.getElementById("kdQuickPinConfirmInp");
-      [pinInpEl, pinConfEl].forEach(function (inp) {
+      [mathInpEl, pinInpEl, pinConfEl].forEach(function (inp) {
         if (!inp) return;
         inp.onkeydown = function (ev) {
           if (ev.key === "Enter") {
@@ -68023,7 +68051,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       });
       setTimeout(function () {
         try {
-          if (pinInpEl) pinInpEl.focus();
+          if (mathInpEl) mathInpEl.focus();
+          else if (pinInpEl) pinInpEl.focus();
         } catch (_f) {}
       }, 40);
     }
@@ -68062,9 +68091,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     modal.className = "modal-backdrop";
 
     var forceAdultResetMode = false;
+    var pgateMathA = 12 + Math.floor(Math.random() * 8);
+    var pgateMathB = 3 + Math.floor(Math.random() * 4);
+    var pgateMathAns = pgateMathA * pgateMathB;
     var pinHint = entState.parentPinConfigured
       ? "Enter your 4-digit Parent PIN:"
-      : "First-Time Parent PIN Setup — Choose & confirm your 4-digit Parent PIN:";
+      : "First-Time Parent PIN Setup — Complete the Grown-Up Check, then choose & confirm your 4-digit PIN:";
 
     modal.innerHTML =
       '<div class="parchment-card" style="max-width:500px;">' +
@@ -68095,6 +68127,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             '</div>' +
             '<div id="kdPinHintLabel" style="font-size:12.5px;color:#5a4024;margin:4px 0;">' + esc(pinHint) + '</div>' +
             '<div id="kdAdultSetupGateBox" style="display:' + (entState.parentPinConfigured ? 'none' : 'flex') + ';gap:8px;flex-wrap:wrap;margin:6px 0 8px;padding:8px;background:rgba(120,83,41,0.09);border-radius:8px;align-items:center;">' +
+              (!entState.parentPinConfigured
+                ? '<span id="kdPurchaseAdultMathSpan" style="font-size:12px;font-weight:800;color:#3e2a14;">Grown-Up Check (' + pgateMathA + ' &times; ' + pgateMathB + '): <input type="text" id="kdPurchaseAdultMathInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Answer" style="width:72px;text-align:center;font-weight:900;" /></span>'
+                : '') +
               '<span id="kdForgotResetPromptSpan" style="display:none;font-size:12px;font-weight:700;color:#3e2a14;">Type RESET: <input type="text" id="kdForgotResetWordInp" placeholder="RESET" style="width:76px;text-align:center;font-weight:800;" /></span>' +
               '<span style="font-size:12px;font-weight:700;color:#3e2a14;">Confirm 4-Digit PIN:</span>' +
               '<input type="password" id="kdParentPinConfirmInp" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="Repeat PIN" style="width:96px;text-align:center;font-weight:700;letter-spacing:3px;" />' +
@@ -68104,12 +68139,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               (availPassCount > 0
                 ? '<button type="button" class="primary-forest-btn" id="kdApproveWithPassBtn">&#127903;&#65039; Use Prepaid Pass (' + availPassCount + ' left)</button>'
                 : '') +
-              (allowVoiceCredits
-                ? '<button type="button" class="primary-forest-btn" id="kdApproveVoiceCreditsBtn">' +
-                    '&#127897;&#65039; Pay ' + esc(spec.voiceCreditLabel || "$0.50 Voice Credits") + ' (' + availCredits + ' avail)' +
-                  '</button>'
-                : '') +
-              '<button type="button" class="secondary-wood-btn" id="kdApproveCardBtn">&#128179; Card ' + esc(cardPriceDisplay) + '</button>' +
+              ((availPassCount === 0 && (!allowVoiceCredits || availCredits < creditCost))
+                ? ('<button type="button" class="primary-forest-btn" id="kdApproveCardBtn">&#128179; Card ' + esc(cardPriceDisplay) + ' &#8594;</button>' +
+                   (allowVoiceCredits
+                     ? '<button type="button" class="secondary-wood-btn" id="kdApproveVoiceCreditsBtn">' +
+                         '&#10024; Pay ' + esc((spec.voiceCreditLabel || "Credits").replace(/Voice Credits/g, "Credits")) + ' (' + availCredits + ' avail)' +
+                       '</button>'
+                     : ''))
+                : ((allowVoiceCredits
+                     ? '<button type="button" class="' + (availPassCount > 0 ? 'secondary-wood-btn' : 'primary-forest-btn') + '" id="kdApproveVoiceCreditsBtn">' +
+                         '&#10024; Pay ' + esc((spec.voiceCreditLabel || "Credits").replace(/Voice Credits/g, "Credits")) + ' (' + availCredits + ' avail)' +
+                       '</button>'
+                     : '') +
+                   '<button type="button" class="secondary-wood-btn" id="kdApproveCardBtn">&#128179; Card ' + esc(cardPriceDisplay) + '</button>')) +
             '</div>' +
             '<div id="kdPinGateErr" class="kd-pgate-status is-err"></div>' +
           '</div>' +
@@ -68157,6 +68199,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var errEl = document.getElementById("kdPinGateErr");
       var val = String((inp && inp.value) || "").trim();
       if (!entState.parentPinConfigured || forceAdultResetMode) {
+        if (!entState.parentPinConfigured && !forceAdultResetMode) {
+          var pMathVal = String((document.getElementById("kdPurchaseAdultMathInp") || {}).value || "").trim();
+          if (parseInt(pMathVal, 10) !== pgateMathAns) {
+            if (errEl) errEl.textContent = "Please answer the Grown-Up Check (" + pgateMathA + " × " + pgateMathB + ") so only a parent sets the first PIN.";
+            return false;
+          }
+        }
         if (forceAdultResetMode) {
           var rw = String((document.getElementById("kdForgotResetWordInp") || {}).value || "").trim().toUpperCase();
           if (rw !== "RESET") {
@@ -68244,7 +68293,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
                   qrSvgHtml +
                   '<div style="flex:1;min-width:0;font-size:12.5px;line-height:1.38;color:#1e3f2b;">' +
                     '<div style="font-weight:900;font-size:13.2px;color:#153d24;">&#128247; Scan With Mom or Dad&rsquo;s Phone Camera</div>' +
-                    '<div style="margin-top:3px;color:#4a3520;">Approve with <strong>Card / Apple Pay</strong> or <strong>Voice Credits</strong> right on their phone &mdash; no login needed here!</div>' +
+                    '<div style="margin-top:3px;color:#4a3520;">Approve with <strong>Card / Apple Pay</strong> or <strong>Credits</strong> right on their phone &mdash; no login needed here!</div>' +
                     '<div style="margin-top:4px;font-weight:800;color:#7c5329;">Code #' + esc(res.approvalCode || res.requestId.slice(0, 6)) + ' &bull; Waiting for approval...</div>' +
                     extraSent +
                   '</div>' +
@@ -68392,13 +68441,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         var errEl = document.getElementById("kdPinGateErr");
         var curVc = (d && typeof d.getVoiceCredits === "function") ? d.getVoiceCredits() : 0;
         if (curVc < creditCost) {
-          if (errEl) errEl.textContent = "Need " + (spec.voiceCreditLabel || (creditCost + " Voice Credits")) + " (" + curVc + " available). Use Card (" + cardPriceDisplay + ") or top up Voice Credits.";
+          if (errEl) errEl.textContent = "Need " + ((spec.voiceCreditLabel || (creditCost + " Credits")).replace(/Voice Credits/g, "Credits")) + " (" + curVc + " available). Use Card (" + cardPriceDisplay + ") or top up Credits.";
           return;
         }
         if (d && typeof d.spendVoiceCredits === "function") {
           var spentOk = d.spendVoiceCredits(creditCost, { parentApprovedPurchase: true });
           if (!spentOk) {
-            if (errEl) errEl.textContent = "Not enough Voice Credits available (" + curVc + " available).";
+            if (errEl) errEl.textContent = "Not enough Credits available (" + curVc + " available).";
             return;
           }
         }
@@ -68444,7 +68493,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               cardBtn.innerHTML = "&#128179; Card " + esc(cardPriceDisplay);
               if (errEl) {
                 errEl.classList.add("is-err");
-                errEl.textContent = (res && res.error) || "Square card checkout isn't connected yet. Use a Prepaid Pass or Voice Credits.";
+                errEl.textContent = (res && res.error) || "Square card checkout isn't connected yet. Use a Prepaid Pass or Credits.";
               }
               return;
             }
@@ -75426,6 +75475,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         : neededCredits;
       const isAlreadyUnlockedForTier = Boolean(validUnlockedNow && alreadyPaidDiff === 0);
       const creditCostToCharge = isAlreadyUnlockedForTier ? neededCredits : alreadyPaidDiff;
+      const hasEnoughCreditsNow = (vcAvail >= creditCostToCharge);
       const disAttr = bmState.paidUnlockBusy ? ' disabled' : '';
 
       let actionButtonsHtml = '';
@@ -75434,6 +75484,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<button type="button" class="primary-forest-btn" id="kdBmPayUpfrontBtn" data-bm-unlock-method="resume"' + disAttr + '>&#10003; Continue Unlocked Book &#8594;</button>' +
           '<button type="button" class="studio-action-pill" id="kdBmResetPaidSessionBtn"' + disAttr + '>Use New Pass / Credits</button>';
       } else {
+        const cardPassIsPrimary = (!isFreeCodeOn && !hasMatchingPass && !hasEnoughCreditsNow);
         if (isFreeCodeOn) {
           actionButtonsHtml +=
             '<button type="button" class="primary-forest-btn" id="kdBmPayUpfrontBtn" data-bm-unlock-method="promo_code"' + disAttr + '>&#10024; Use Free Pass ($0) &amp; Start &#8594;</button>';
@@ -75442,15 +75493,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           actionButtonsHtml +=
             '<button type="button" class="' + (!isFreeCodeOn ? 'primary-forest-btn' : 'studio-action-pill gold') + '" ' + (!isFreeCodeOn ? 'id="kdBmPayUpfrontBtn" ' : '') + 'data-bm-unlock-method="prepaid_pass"' + disAttr + '>&#127903;&#65039; Use 1 Book Pass &amp; Start &#8594;</button>';
         }
-        actionButtonsHtml +=
-          '<button type="button" class="' + (!isFreeCodeOn && !hasMatchingPass ? 'primary-forest-btn' : 'studio-action-pill gold') + '" ' + (!isFreeCodeOn && !hasMatchingPass ? 'id="kdBmPayUpfrontBtn" ' : '') + 'data-bm-unlock-method="voice_credits"' + disAttr + '>&#127897;&#65039; Use ' + creditCostToCharge + ' Voice Credits &#8594;</button>';
+        if (cardPassIsPrimary) {
+          actionButtonsHtml +=
+            '<button type="button" class="primary-forest-btn" id="kdBmBuyCardPassBtn"' + disAttr + '>&#128179; Buy Book Pass (' + cardPriceStr + ') &#8594;</button>' +
+            '<button type="button" class="studio-action-pill" id="kdBmPayUpfrontBtn" data-bm-unlock-method="voice_credits"' + disAttr + '>&#10024; Use ' + creditCostToCharge + ' Credits</button>';
+        } else {
+          const creditsIsPrimary = (!isFreeCodeOn && !hasMatchingPass);
+          actionButtonsHtml +=
+            '<button type="button" class="' + (creditsIsPrimary ? 'primary-forest-btn' : 'studio-action-pill gold') + '" ' + (creditsIsPrimary ? 'id="kdBmPayUpfrontBtn" ' : '') + 'data-bm-unlock-method="voice_credits"' + disAttr + '>&#10024; Use ' + creditCostToCharge + ' Credits' + (creditsIsPrimary ? ' &#8594;' : '') + '</button>';
+          if (!isFreeCodeOn) {
+            actionButtonsHtml +=
+              '<button type="button" class="studio-action-pill" id="kdBmBuyCardPassBtn"' + disAttr + '>&#128179; Buy Book Pass (' + cardPriceStr + ')</button>';
+          }
+        }
         if (isMasterNow) {
           actionButtonsHtml +=
             '<button type="button" class="studio-action-pill" data-bm-unlock-method="creator_bypass"' + disAttr + '>&#9889; Creator Free ($0)</button>';
-        }
-        if (!isFreeCodeOn) {
-          actionButtonsHtml +=
-            '<button type="button" class="studio-action-pill" id="kdBmBuyCardPassBtn"' + disAttr + '>&#128179; Buy Pass (' + cardPriceStr + ')</button>';
         }
       }
 
@@ -75477,7 +75535,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             '</button>' +
           '</div>' +
           '<div class="kd-bm-upfront-wallet-bar" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">' +
-            '<span class="kd-bm-vc-pill">&#127897;&#65039; Credits: <strong>' + vcAvail + '</strong> &nbsp;&bull;&nbsp; &#127903;&#65039; Passes: <strong>' + totalPasses + '</strong>' +
+            '<span class="kd-bm-vc-pill">&#10024; Credits: <strong>' + vcAvail + '</strong> &nbsp;&bull;&nbsp; &#127903;&#65039; Passes: <strong>' + totalPasses + '</strong>' +
               (isSignedInNow ? ' <button type="button" id="kdBmRefreshWalletBtn" class="kd-bm-promo-clear" style="margin-left:6px;" title="Sync latest Passes &amp; Credits">&#8635; Sync</button>' : ' <button type="button" id="kdBmWalletSignInBtn" class="kd-bm-promo-clear" style="margin-left:6px;">Sign In</button>') +
             '</span>' +
             (isFreeCodeOn
@@ -75657,7 +75715,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<div class="kd-bm-step-footer">' +
             '<span class="kd-bm-picked-summary">' +
               (bmState.editingTraitsForRepaint
-                ? ("Repainting with trait changes charges " + CHAR_CHANGE_CREDIT_COST + " Voice Credits")
+                ? ("Repainting with trait changes charges " + CHAR_CHANGE_CREDIT_COST + " Credits")
                 : (st.singleChoice ? "Tap one box to continue" : "Check all that apply, then tap Next")) +
             '</span>' +
             '<div style="display:flex;gap:7px;align-items:center;">' +
@@ -75887,7 +75945,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
                       '<span class="kd-bm-box">&#9744;</span>' +
                       '<div class="kd-bm-card-copy">' +
                         '<strong>' + rIco + ' Saved ' + esc(rWord) + ': ' + esc(sv.name) + ' &bull; $0.49</strong>' +
-                        '<span>' + SIBLING_REUSE_CREDIT_COST + ' Voice Credits &bull; Parent PIN</span>' +
+                        '<span>' + SIBLING_REUSE_CREDIT_COST + ' Credits &bull; Parent PIN</span>' +
                       '</div>' +
                     '</button>'
                   );
@@ -76522,10 +76580,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<button type="button" class="close-card-btn" id="kdCloseCharChgBtn">&times;</button>' +
         '</div>' +
         '<div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:10px;padding:9px 12px;margin:8px 0 12px;font-size:0.85rem;color:#78350f;line-height:1.45;">' +
-          '&#128179; <strong>' + esc(reasonLabel || ("Changing & repainting " + hero)) + '</strong> charges <strong>' + CHAR_CHANGE_CREDIT_COST + ' Voice Credits</strong>.' +
+          '&#128179; <strong>' + esc(reasonLabel || ("Changing & repainting " + hero)) + '</strong> charges <strong>' + CHAR_CHANGE_CREDIT_COST + ' Credits</strong>.' +
           (isFreePass
             ? '<br/><em>(Covered by your active Free Pass &bull; 0 Credits deducted)</em>'
-            : ('<br/>Your current balance: <strong>' + vcAvail + ' Voice Credits</strong>.')) +
+            : ('<br/>Your current balance: <strong>' + vcAvail + ' Credits</strong>.')) +
         '</div>' +
         '<div id="kdCharChgErrBox" style="display:none;color:#b91c1c;font-size:0.81rem;font-weight:800;margin-bottom:10px;"></div>' +
         '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">' +
@@ -76533,7 +76591,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<button type="button" class="primary-forest-btn" id="kdConfirmCharChgBtn">' +
             (isFreePass
               ? "&#127912; Apply Change (Free Pass)"
-              : ("&#127912; Pay " + CHAR_CHANGE_CREDIT_COST + " Voice Credits &amp; Repaint")) +
+              : ("&#127912; Pay " + CHAR_CHANGE_CREDIT_COST + " Credits &amp; Repaint")) +
           '</button>' +
         '</div>' +
       '</div>';
@@ -76550,7 +76608,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (!tok && !(window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn())) {
           if (errBox) {
             errBox.style.display = "block";
-            errBox.textContent = "Please sign in to your parent account to spend Voice Credits on character changes.";
+            errBox.textContent = "Please sign in to your parent account to spend Credits on character changes.";
           }
           return;
         }
@@ -76558,7 +76616,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (nowAvail < CHAR_CHANGE_CREDIT_COST) {
           if (errBox) {
             errBox.style.display = "block";
-            errBox.textContent = "Need " + CHAR_CHANGE_CREDIT_COST + " Voice Credits for character changes (" + nowAvail + " available).";
+            errBox.textContent = "Need " + CHAR_CHANGE_CREDIT_COST + " Credits for character changes (" + nowAvail + " available).";
           }
           return;
         }
@@ -76586,7 +76644,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (!authRes || !authRes.ok || !authRes.spendPassToken) {
           if (confirmBtn) {
             confirmBtn.disabled = false;
-            confirmBtn.innerHTML = isFreePass ? "&#127912; Apply Change (Free Pass)" : ("&#127912; Pay " + CHAR_CHANGE_CREDIT_COST + " Voice Credits &amp; Repaint");
+            confirmBtn.innerHTML = isFreePass ? "&#127912; Apply Change (Free Pass)" : ("&#127912; Pay " + CHAR_CHANGE_CREDIT_COST + " Credits &amp; Repaint");
           }
           if (errBox) {
             errBox.style.display = "block";
@@ -76609,7 +76667,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }).catch(function () {
         if (confirmBtn) {
           confirmBtn.disabled = false;
-          confirmBtn.innerHTML = isFreePass ? "&#127912; Apply Change (Free Pass)" : ("&#127912; Pay " + CHAR_CHANGE_CREDIT_COST + " Voice Credits &amp; Repaint");
+          confirmBtn.innerHTML = isFreePass ? "&#127912; Apply Change (Free Pass)" : ("&#127912; Pay " + CHAR_CHANGE_CREDIT_COST + " Credits &amp; Repaint");
         }
         if (errBox) {
           errBox.style.display = "block";
@@ -76619,7 +76677,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       };
 
       if (!isFreePass && desk && typeof desk.requireParentPin === "function") {
-        desk.requireParentPin("Spend " + CHAR_CHANGE_CREDIT_COST + " Voice Credits on Character Repaint", runCharChangeSpendNow, { isPaidAiSpend: true });
+        desk.requireParentPin("Spend " + CHAR_CHANGE_CREDIT_COST + " Credits on Character Repaint", runCharChangeSpendNow, { isPaidAiSpend: true });
       } else {
         runCharChangeSpendNow();
       }
@@ -76670,8 +76728,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     // Mandatory verbal Orbie notice: "This is a paid service..."
     const spokenNotice = isReuse
-      ? ("This is a paid service! Adding saved " + role + " " + vaultHero.name + " to this book is forty-nine cents, or thirty-five Voice Credits, and requires a parent PIN.")
-      : ("This is a paid service! Creating a custom " + role + " is one dollar forty-nine, or one hundred five Voice Credits, and saves them so future books are only forty-nine cents. Ask a parent to enter their PIN!");
+      ? ("This is a paid service! Adding saved " + role + " " + vaultHero.name + " to this book is forty-nine cents, or thirty-five Credits, and requires a parent PIN.")
+      : ("This is a paid service! Creating a custom " + role + " is one dollar forty-nine, or one hundred five Credits, and saves them so future books are only forty-nine cents. Ask a parent to enter their PIN!");
     clearStepTimers();
     if (desk && desk.stopSpeech) desk.stopSpeech();
     if (desk && typeof desk.speakText === "function") {
@@ -76690,13 +76748,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<button type="button" class="close-card-btn" id="kdCloseSibPayBtn">&times;</button>' +
         '</div>' +
         '<div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:10px;padding:9px 12px;margin:6px 0 10px;font-size:0.84rem;color:#78350f;line-height:1.42;">' +
-          '&#128274; <strong>Paid Add-On Service (' + usdLabel + ' / ' + creditCost + ' Voice Credits):</strong><br/>' +
+          '&#128274; <strong>Paid Add-On Service (' + usdLabel + ' / ' + creditCost + ' Credits):</strong><br/>' +
           (isReuse
             ? ('Adds <strong>' + esc(vaultHero.name) + '</strong> with their own separate character portrait so ' + esc(getHeroName()) + ' and ' + esc(vaultHero.name) + ' never look identical.')
             : ('Builds a separate custom character portrait for ' + esc(getHeroName()) + '\'s ' + esc(role) + ' and saves them to your Family Vault so future books are only <strong>$0.49 (' + SIBLING_REUSE_CREDIT_COST + ' Credits)</strong>!')) +
           (isFreePass
             ? '<br/><em>(Covered by active Free Pass &bull; 0 Credits deducted)</em>'
-            : ('<br/>Parent Wallet Balance: <strong>' + vcAvail + ' Voice Credits</strong>.')) +
+            : ('<br/>Parent Wallet Balance: <strong>' + vcAvail + ' Credits</strong>.')) +
         '</div>' +
         (!isReuse
           ? ('<div style="margin-bottom:10px;">' +
@@ -76752,7 +76810,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         }
         const nowAvail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
         if (nowAvail < creditCost) {
-          if (errBox) { errBox.style.display = "block"; errBox.textContent = "Need " + creditCost + " Voice Credits (" + usdLabel + ") — " + nowAvail + " available."; }
+          if (errBox) { errBox.style.display = "block"; errBox.textContent = "Need " + creditCost + " Credits (" + usdLabel + ") — " + nowAvail + " available."; }
           return;
         }
       }
@@ -76857,8 +76915,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       // Always require 4-Digit Parent PIN for Custom Brother/Sister paid service (unless Creator Master testing bypass)
       if (!isMaster && desk && typeof desk.requireParentPin === "function") {
         const pinLabel = isReuse
-          ? ("Add Saved " + roleTitle + " " + sibName + " (" + usdLabel + " / " + creditCost + " Voice Credits)")
-          : ("Create New " + roleTitle + " " + sibName + " (" + usdLabel + " / " + creditCost + " Voice Credits)");
+          ? ("Add Saved " + roleTitle + " " + sibName + " (" + usdLabel + " / " + creditCost + " Credits)")
+          : ("Create New " + roleTitle + " " + sibName + " (" + usdLabel + " / " + creditCost + " Credits)");
         desk.requireParentPin(pinLabel, executeSiblingAuthorize, { isPaidAiSpend: !isFreePass });
       } else {
         executeSiblingAuthorize();
@@ -76962,7 +77020,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           bmState.charAdjustText = "";
           bmState.anchorIsLiveAi = true;
           bmState.anchorNotice = charged > 0
-            ? ("Updated & Saved (-" + charged + " Voice Credits)")
+            ? ("Updated & Saved (-" + charged + " Credits)")
             : ("Saved to Family Vault (" + getSelectedArtStyleObj().shortLabel + ")");
           renderOpenBookWizardStage();
           if (bmState.open && bmState.stepKey === "paid_preview") {
@@ -77349,7 +77407,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       };
     });
 
-    // Paid Step 1: Server-Verified Edition Selection + Prepaid Passes + Voice Credits + Hashed Promo Code
+    // Paid Step 1: Server-Verified Edition Selection + Prepaid Passes + Credits + Hashed Promo Code
     Array.from(hdRightEl.querySelectorAll("[data-bm-pick-tier]")).forEach(function (btn) {
       btn.onclick = function () {
         bmState.paidTier = btn.getAttribute("data-bm-pick-tier") || "tier1_499";
@@ -77443,7 +77501,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           }
           renderOpenBookWizardStage();
         } else {
-          bmState.paidUnlockErr = (res && res.error) || "Code not recognized — check spelling or use your Book Pass or Voice Credits.";
+          bmState.paidUnlockErr = (res && res.error) || "Code not recognized — check spelling or use your Book Pass or Credits.";
           renderOpenBookWizardStage();
         }
       }).catch(function () {
@@ -77512,9 +77570,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           itemId: isT2 ? "tier2_699" : "tier1_499",
           passTier: isT2 ? "tier2_699" : "tier1_499",
           title: isT2 ? "Full-Color + Coloring Custom Book Pass" : "Full-Color Custom Illustrated Book Pass",
-          priceSummary: isT2 ? "480 Voice Credits or $6.99 Card Pass" : "350 Voice Credits or $4.99 Card Pass",
+          priceSummary: isT2 ? "480 Credits or $6.99 Card Pass" : "350 Credits or $4.99 Card Pass",
           voiceCreditCost: isT2 ? 480 : 350,
-          voiceCreditLabel: isT2 ? "480 Voice Credits" : "350 Voice Credits",
+          voiceCreditLabel: isT2 ? "480 Credits" : "350 Credits",
           cardPriceDisplay: isT2 ? "$6.99" : "$4.99",
           cardAmountUsd: isT2 ? 6.99 : 4.99
         }, function (approvalInfo) {
@@ -77624,21 +77682,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
       if (methodToUse === "prepaid_pass" && !hasMatchingPass) {
         bmState.paidUnlockErr = bmState.paidTier === "tier2_699"
-          ? "No Full-Color + Coloring Book Pass on this device yet — tap Sync or use Voice Credits."
-          : "No Prepaid Book Pass available yet — tap Sync or use Voice Credits.";
+          ? "No Full-Color + Coloring Book Pass on this device yet — tap Sync or use Credits."
+          : "No Prepaid Book Pass available yet — tap Sync or use Credits.";
         renderOpenBookWizardStage();
         return;
       }
 
       if (methodToUse === "voice_credits") {
         if (!isSignedInNow) {
-          bmState.paidUnlockErr = "Sign in to your parent account to use your Voice Credits.";
+          bmState.paidUnlockErr = "Sign in to your parent account to use your Credits.";
           renderOpenBookWizardStage();
           return;
         }
         const avail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
         if (avail < chargeAmount) {
-          bmState.paidUnlockErr = "Need " + chargeAmount + " Voice Credits (" + avail + " available). Tap Sync if you just added credits on withYou!";
+          bmState.paidUnlockErr = "Need " + chargeAmount + " Credits (" + avail + " available). Tap Sync if you just added credits on withYou!";
           renderOpenBookWizardStage();
           return;
         }
@@ -77726,7 +77784,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             } else if (desk && typeof desk.spendVoiceCredits === "function") {
               const ok = desk.spendVoiceCredits(chargeAmount, { parentApprovedPurchase: true });
               if (!ok) {
-                bmState.paidUnlockErr = "Not enough Voice Credits.";
+                bmState.paidUnlockErr = "Not enough Credits.";
                 renderOpenBookWizardStage();
                 return;
               }
@@ -77756,7 +77814,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (needsParentPin && desk && typeof desk.requireParentPin === "function") {
         const pinReason = methodToUse === "prepaid_pass"
           ? "Use 1 Prepaid Book Pass for Custom Illustrated Book"
-          : ("Spend " + chargeAmount + " Voice Credits on Custom Illustrated Book");
+          : ("Spend " + chargeAmount + " Credits on Custom Illustrated Book");
         desk.requireParentPin(pinReason, executeUpfrontBookUnlock, { isPaidAiSpend: true });
       } else {
         executeUpfrontBookUnlock();
@@ -114363,6 +114421,14 @@ window.ORBIE_MATH_BGS = {
     return res;
   }
 
+  function recordGameBoxTickets(ticketAmount) {
+    ensureTodayRollover();
+    var tix = Math.max(0, Math.round(Number(ticketAmount) || 0));
+    if (tix <= 0) return { awarded: 0, reason: "zero" };
+    var pts = Math.max(1, Math.min(3, Math.round(tix / 5)));
+    return grantPointsInternal(pts, "gameBox Tickets!");
+  }
+
   function adjustPointsByParent(delta) {
     var d = Math.round(Number(delta) || 0);
     if (!d) return;
@@ -114454,7 +114520,7 @@ window.ORBIE_MATH_BGS = {
           '<div class="kd-cb-topbar">' +
             '<div class="kd-cb-points-hero">' +
               '<span class="kd-cb-star-big">\u2B50 <strong id="kdCbPointsVal">0</strong> pts</span>' +
-              '<span id="kdCbProgressSub" class="kd-cb-sub">Earn points in Math/Homework &amp; Reading Quizzes!</span>' +
+              '<span id="kdCbProgressSub" class="kd-cb-sub">Earn points in Math/Homework, Lesson Packs, Story Quizzes &amp; gameBox!</span>' +
             '</div>' +
             '<div class="kd-cb-actions">' +
               '<button id="kdCbPrevPageBtn" class="seg-btn hidden" type="button">&#8592;</button>' +
@@ -114944,7 +115010,7 @@ window.ORBIE_MATH_BGS = {
       '<div class="kd-parent-rw-header">' +
         '<div>' +
           '<strong>\uD83D\uDCCB Educational Point System &amp; Reward Chart</strong>' +
-          '<p style="margin:2px 0 6px;font-size:11.5px;color:#5a4024;">Points are earned in Math &amp; Homework practice, Lesson Packs, and Story Quizzes.</p>' +
+          '<p style="margin:2px 0 6px;font-size:11.5px;color:#5a4024;">Points are earned in Math &amp; Homework practice, Lesson Packs, Story Quizzes, and gameBox.</p>' +
         '</div>' +
         '<button type="button" class="studio-action-pill gold" id="kdOpenChartFromParentBtn">\uD83D\uDCCB View Kid Clipboard</button>' +
       '</div>' +
@@ -115044,6 +115110,7 @@ window.ORBIE_MATH_BGS = {
     recordCalculatorAnswer: recordCalculatorAnswer,
     recordPackAnswer: recordPackAnswer,
     recordReadingComprehension: recordReadingComprehension,
+    recordGameBoxTickets: recordGameBoxTickets,
     openRewardChart: openRewardChart,
     closeRewardChart: closeRewardChart,
     syncBadges: function () {
@@ -115373,9 +115440,9 @@ window.ORBIE_MATH_BGS = {
       '<button id="orbiePermCloseBtn" type="button" class="orbie-perm-close-x" title="Close" aria-label="Close">&#10005;</button>' +
       '<canvas id="orbiePermOrbCanvas" width="136" height="136"></canvas>' +
       '<h2 id="orbiePermTitle" class="orbie-perm-title">Hi, welcome to kidsDesk!</h2>' +
-      '<p id="orbiePermSub" class="orbie-perm-sub">Watch our quick 85-second desk intro, or jump right onto your desk and tap Orbie anytime to talk!</p>' +
-      '<button id="orbiePermAllowBtn" type="button" class="orbie-perm-allow-btn">&#128266; Watch 85s Desk Intro</button>' +
-      '<button id="orbiePermSkipBtn" type="button" class="orbie-perm-skip-btn">Go Straight to Desk</button>' +
+      '<p id="orbiePermSub" class="orbie-perm-sub">Drag the magnifying glass onto any desk item to open it, tap Orbie anytime to talk, or watch a quick tour!</p>' +
+      '<button id="orbiePermAllowBtn" type="button" class="orbie-perm-allow-btn">&#128266; Watch Quick Desk Tour</button>' +
+      '<button id="orbiePermSkipBtn" type="button" class="orbie-perm-skip-btn">Jump Right In &#8594;</button>' +
     '</div>';
   appRoot.appendChild(permGateEl);
 
@@ -116710,7 +116777,7 @@ window.ORBIE_MATH_BGS = {
     const doneUnlock = function () {
       if (permAllowBtn) {
         permAllowBtn.disabled = false;
-        permAllowBtn.innerHTML = "&#128266; Watch 85s Desk Intro";
+        permAllowBtn.innerHTML = "&#128266; Watch Quick Desk Tour";
       }
       hidePermissionGate(true);
       if (typeof afterUnlockFn === "function") afterUnlockFn();
@@ -116928,16 +116995,16 @@ window.ORBIE_MATH_BGS = {
     if (!alreadySeen) {
       startupTourWanted = true;
       if (tEl) tEl.textContent = "Hi, welcome to kidsDesk!";
-      if (sEl) sEl.textContent = "Watch " + cName + "\u2019s 85-second desk intro—or jump straight onto your desk and explore!";
-      if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Watch 85s Desk Intro";
-      if (permSkipBtn) permSkipBtn.textContent = "Go Straight to Desk";
+      if (sEl) sEl.textContent = "Drag the magnifying glass onto any desk item to open it, tap " + cName + " anytime to talk, or watch a quick tour!";
+      if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Watch Quick Desk Tour";
+      if (permSkipBtn) permSkipBtn.innerHTML = "Jump Right In &#8594;";
       showFirstThingPermissionGate();
     } else {
       startupTourWanted = false;
       if (tEl) tEl.textContent = "Ready to Talk with " + cName + "?";
-      if (sEl) sEl.textContent = "Tap once to turn on Voice & Listening for your session—or replay the 85s Desk Intro!";
+      if (sEl) sEl.textContent = "Tap once to turn on Voice & Listening—and drag the magnifying glass onto any desk item to open it!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#127908; Enable Voice &amp; Start";
-      if (permSkipBtn) permSkipBtn.textContent = "Watch 85s Desk Intro";
+      if (permSkipBtn) permSkipBtn.textContent = "Watch Quick Desk Tour";
       showFirstThingPermissionGate();
     }
   }, 200);
@@ -130778,7 +130845,20 @@ window.NintendoGames = {
   }
 
   function updateTicketsUI() {
-    if (ticketsBadge) ticketsBadge.textContent = "\uD83C\uDF9F\uFE0F " + gbState.tickets;
+    if (ticketsBadge) {
+      ticketsBadge.textContent = "\uD83C\uDF9F\uFE0F " + gbState.tickets;
+      ticketsBadge.title = "Tap to open Reward Chart & Prizes (" + gbState.tickets + " tickets won)";
+    }
+  }
+
+  if (ticketsBadge) {
+    ticketsBadge.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (window.KidsDeskRewards && typeof window.KidsDeskRewards.openRewardChart === "function") {
+        window.KidsDeskRewards.openRewardChart(false);
+      }
+    });
   }
 
   function addTicketsFromGame(amount) {
@@ -130787,6 +130867,9 @@ window.NintendoGames = {
     gbState.tickets += n;
     try { localStorage.setItem("kidsDesk_arcade_tickets", String(gbState.tickets)); } catch (_e) {}
     updateTicketsUI();
+    if (window.KidsDeskRewards && typeof window.KidsDeskRewards.recordGameBoxTickets === "function") {
+      try { window.KidsDeskRewards.recordGameBoxTickets(n); } catch (_rwErr) {}
+    }
     if (window.ArcadeAudio && window.ArcadeAudio.ticket) window.ArcadeAudio.ticket();
     playParentCelebrationChime("coin");
   }
@@ -131898,7 +131981,7 @@ window.NintendoGames = {
       var activeGrade = getActiveNameTagGradeStr();
       var isLocked = Boolean(window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.lockGradeLevel);
       var targetFile = cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html";
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=123";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=124";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.src = targetSrc;
         frame.setAttribute("data-active-src", targetSrc);
@@ -132058,7 +132141,7 @@ window.NintendoGames = {
         var isLiveHttp = (window.location.protocol === "https:" || window.location.protocol === "http:") &&
                          window.location.hostname && window.location.hostname.indexOf("googleusercontent.com") === -1;
         if (isLiveHttp) {
-          frame.src = "meet-josh.html?embed=1&v=123";
+          frame.src = "meet-josh.html?embed=1&v=124";
           frame.setAttribute("data-loaded", "1");
         } else {
           var htmlDoc = await ensureMeetJoshDecodedHtml();
@@ -132066,7 +132149,7 @@ window.NintendoGames = {
             frame.srcdoc = htmlDoc;
             frame.setAttribute("data-loaded", "1");
           } else {
-            frame.src = "meet-josh.html?embed=1&v=123";
+            frame.src = "meet-josh.html?embed=1&v=124";
             frame.setAttribute("data-loaded", "1");
           }
         }
@@ -132561,7 +132644,7 @@ window.NintendoGames = {
             pendingMsg = null;
           }
         });
-        frame.src = "orbie-calculator.html?inpanel=1&mode=" + cleanMode + "&only=" + cleanMode + "&voice=" + encodeURIComponent(activeVid) + "&v=123";
+        frame.src = "orbie-calculator.html?inpanel=1&mode=" + cleanMode + "&only=" + cleanMode + "&voice=" + encodeURIComponent(activeVid) + "&v=124";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -134454,6 +134537,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       } else if (targetModalId === "kdParentBookUploaderModal") {
         var upb = document.getElementById("kdUpCloseBtn");
         if (upb) upb.innerHTML = '&#8592;<span class="kd-port-hide-xs"> ' + (lbl || 'Back') + '</span>';
+      } else if (targetModalId === "rewardClipboardModal") {
+        var rwb = document.getElementById("kdCbBackOriginBtn");
+        if (rwb) rwb.innerHTML = "&#8592; " + (lbl || "Back");
       } else if (targetModalId === "kdAdminVaultSeederModal") {
         setTimeout(function () {
           var sb = document.getElementById("kdCloseAdminSeederBtn");
