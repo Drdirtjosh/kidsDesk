@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "141";
+        var TARGET_VER = "142";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -36235,7 +36235,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=141", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=142", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -36793,7 +36793,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const botTour = document.getElementById("menuReplayTourBtn");
     if (botTour) botTour.innerHTML = "&#127916; " + cEsc + " Desk Tour";
     let seenIntroV96 = false;
-    try { seenIntroV96 = (localStorage.getItem("kidsdesk_orbie_tour_seen_v141") === "1"); } catch (_sErr) {}
+    try { seenIntroV96 = (localStorage.getItem("kidsdesk_orbie_tour_seen_v142") === "1"); } catch (_sErr) {}
     const permTitle = document.querySelector("#orbieVoicePermissionGate .orbie-perm-title");
     if (permTitle) permTitle.textContent = seenIntroV96 ? ("Ready to Talk with " + cName + "?") : "Hi, welcome to kidsDesk!";
     const permAllow = document.getElementById("orbiePermAllowBtn");
@@ -41497,70 +41497,191 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
-  let localTtsRetryAfterTs = 0;
+    let localTtsRetryAfterTs = 0;
   let localTtsTimeoutStreak = 0;
-  // Official ElevenLabs Orbie (`KCQ1wApH6YWfIiTbVTjf`) via `/api/tts` + R2 & IndexedDB Cache + guaranteed live `/api/free-tts` neural failover!
+  let preferredAuthorTtsEp = "";
+  const authorTtsEpCooldownUntil = {};
+
+  function isAuthorTtsEpHealthy(ep, curHost) {
+    if (!ep) return false;
+    const isLocalEp = (ep.indexOf("/") === 0);
+    if (isLocalEp && (window.location.protocol === "file:" || localEndpointUnavailable || Date.now() < localTtsRetryAfterTs)) {
+      return false;
+    }
+    if (!isLocalEp && curHost && ep.toLowerCase().indexOf("://" + curHost + "/") !== -1) {
+      return false;
+    }
+    const cd = authorTtsEpCooldownUntil[ep] || 0;
+    if (cd > Date.now()) return false;
+    return true;
+  }
+
+  function markAuthorTtsEpFailed(ep, cooldownMs) {
+    const ms = cooldownMs || 90000;
+    authorTtsEpCooldownUntil[ep] = Date.now() + ms;
+    if (ep.indexOf("/") === 0) {
+      localTtsRetryAfterTs = Date.now() + ms;
+    }
+    if (preferredAuthorTtsEp === ep) {
+      preferredAuthorTtsEp = "";
+    }
+  }
+
+  function markAuthorTtsEpSucceeded(ep) {
+    authorTtsEpCooldownUntil[ep] = 0;
+    if (ep.indexOf("/") === 0) {
+      localTtsTimeoutStreak = 0;
+      localTtsRetryAfterTs = 0;
+    }
+    preferredAuthorTtsEp = ep;
+  }
+
+  async function tryOneOfficialOrbieTtsEndpoint(ep, spoken, targetVoiceId, isPrefetch, externalAbortCtrl) {
+    const ctrl = new AbortController();
+    const onExtAbort = function () { try { ctrl.abort(); } catch (_a) {} };
+    if (externalAbortCtrl && externalAbortCtrl.signal) {
+      if (externalAbortCtrl.signal.aborted) return null;
+      externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
+    }
+    let timedOut = false;
+    const timeoutMs = (ep.indexOf("/") === 0) ? 7200 : 8500;
+    const tid = setTimeout(function () {
+      timedOut = true;
+      try { ctrl.abort(); } catch (_ab) {}
+    }, timeoutMs);
+    try {
+      const resp = await fetch(ep, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: spoken,
+          voiceId: targetVoiceId,
+          modelId: ORBIE_ENGLISH_MODEL_ID,
+          cachePhrase: true,
+          allowAuraFallback: !isPrefetch
+        }),
+        signal: ctrl.signal
+      });
+      clearTimeout(tid);
+      if (externalAbortCtrl && externalAbortCtrl.signal) {
+        externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
+      }
+      const cType = (resp && resp.headers && resp.headers.get("content-type") || "").toLowerCase();
+      if (!resp || !resp.ok || cType.indexOf("audio") === -1) {
+        if (resp && (resp.status === 404 || resp.status === 405 || resp.status >= 500 || resp.status === 429 || cType.indexOf("text/html") !== -1 || cType.indexOf("application/json") !== -1)) {
+          markAuthorTtsEpFailed(ep, resp.status === 429 ? 150000 : 95000);
+        }
+        return null;
+      }
+      const isTempFallback = Boolean(resp.headers.get("X-WithYou-Temporary-Fallback"));
+      const arr = await resp.arrayBuffer();
+      if (arr && arr.byteLength > 120) {
+        markAuthorTtsEpSucceeded(ep);
+        try { arr.__kdTempFallback = isTempFallback; } catch (_tf) {}
+        return arr;
+      }
+      return null;
+    } catch (_e) {
+      clearTimeout(tid);
+      if (externalAbortCtrl && externalAbortCtrl.signal) {
+        externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
+      }
+      const extAborted = Boolean(externalAbortCtrl && externalAbortCtrl.signal && externalAbortCtrl.signal.aborted);
+      if (!extAborted && timedOut) {
+        markAuthorTtsEpFailed(ep, 75000);
+      }
+      return null;
+    }
+  }
+
+  // Official ElevenLabs Orbie (`KCQ1wApH6YWfIiTbVTjf`) via `/api/tts` + R2 & IndexedDB Cache
+  // + sticky fastest-endpoint routing + 950ms hedged race when cold so slow/503 endpoints NEVER stall speech!
   async function fetchOfficialOrbieElevenLabsBytes(spoken, externalAbortCtrl, explicitVoiceId) {
     const targetVoiceId = (explicitVoiceId && LOCKED_STORYTELLER_VOICE_IDS[explicitVoiceId]) ? explicitVoiceId : ORBIE_OFFICIAL_VOICE_ID;
     if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
     const isPrefetch = Boolean(externalAbortCtrl);
     const curHost = (typeof window !== "undefined" && window.location && window.location.hostname) ? String(window.location.hostname).toLowerCase() : "";
-    for (let i = 0; i < AUTHOR_TTS_ENDPOINTS.length; i++) {
-      if (externalAbortCtrl && externalAbortCtrl.signal && externalAbortCtrl.signal.aborted) return null;
-      const ep = AUTHOR_TTS_ENDPOINTS[i];
-      const isLocalEp = (ep.indexOf("/") === 0);
-      if (isLocalEp && (window.location.protocol === "file:" || localEndpointUnavailable || Date.now() < localTtsRetryAfterTs)) continue;
-      if (!isLocalEp && curHost && ep.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
 
-      const ctrl = new AbortController();
-      const onExtAbort = function () { try { ctrl.abort(); } catch (_a) {} };
-      if (externalAbortCtrl && externalAbortCtrl.signal) {
-        externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
+    const candidates = [];
+    if (preferredAuthorTtsEp && isAuthorTtsEpHealthy(preferredAuthorTtsEp, curHost)) {
+      candidates.push(preferredAuthorTtsEp);
+    }
+    for (let i = 0; i < AUTHOR_TTS_ENDPOINTS.length; i++) {
+      const ep = AUTHOR_TTS_ENDPOINTS[i];
+      if (candidates.indexOf(ep) === -1 && isAuthorTtsEpHealthy(ep, curHost)) {
+        candidates.push(ep);
       }
-      const tid = setTimeout(function () {
-        ctrl.abort();
-      }, isLocalEp ? 4400 : 3400);
-      try {
-        const resp = await fetch(ep, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text: spoken,
-            voiceId: targetVoiceId,
-            modelId: ORBIE_ENGLISH_MODEL_ID,
-            cachePhrase: true,
-            allowAuraFallback: !isPrefetch
-          }),
-          signal: ctrl.signal
-        });
-        clearTimeout(tid);
-        if (externalAbortCtrl && externalAbortCtrl.signal) {
-          externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
-        }
-        const cType = (resp && resp.headers && resp.headers.get("content-type") || "").toLowerCase();
-        if (resp && isLocalEp && (resp.status === 404 || resp.status === 405 || cType.indexOf("text/html") !== -1)) {
-          localTtsRetryAfterTs = Date.now() + 180000;
-          continue;
-        }
-        if (resp && resp.ok && cType.indexOf("audio") !== -1) {
-          const isTempFallback = Boolean(resp.headers.get("X-WithYou-Temporary-Fallback"));
-          const arr = await resp.arrayBuffer();
-          if (arr && arr.byteLength > 120) {
-            if (isLocalEp) localTtsTimeoutStreak = 0;
-            try { arr.__kdTempFallback = isTempFallback; } catch (_tf) {}
-            return arr;
-          }
-        }
-      } catch (_e) {
-        clearTimeout(tid);
-        if (externalAbortCtrl && externalAbortCtrl.signal) {
-          externalAbortCtrl.signal.removeEventListener("abort", onExtAbort);
-        }
+    }
+    // If every endpoint cooled down simultaneously, retry all valid endpoints cleanly
+    if (!candidates.length) {
+      for (let i = 0; i < AUTHOR_TTS_ENDPOINTS.length; i++) {
+        const ep = AUTHOR_TTS_ENDPOINTS[i];
+        const isLocalEp = (ep.indexOf("/") === 0);
+        if (isLocalEp && window.location.protocol === "file:") continue;
+        if (!isLocalEp && curHost && ep.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
+        candidates.push(ep);
       }
     }
 
-    // Guaranteed Live Speech Backup: If all ElevenLabs `/api/tts` endpoints timed out or returned 503 during live speech,
-    // fetch instant Cloudflare neural voice (`/api/free-tts`) so recipient iPhones NEVER go mute!
+    // Fast Path A: Known working sticky endpoint -> call it directly first!
+    if (preferredAuthorTtsEp && candidates[0] === preferredAuthorTtsEp) {
+      const fastHit = await tryOneOfficialOrbieTtsEndpoint(candidates[0], spoken, targetVoiceId, isPrefetch, externalAbortCtrl);
+      if (fastHit && fastHit.byteLength > 120) return fastHit;
+      candidates.shift();
+    }
+
+    // Fast Path B: Cold discovery -> hedged parallel stagger (start next candidate after 950ms if prior hasn't answered yet)
+    // so a dead/hanging `/api/tts` or `alongwithyou.app` NEVER adds 4.4s + 3.4s of silence!
+    if (candidates.length > 0) {
+      const raceCtrl = new AbortController();
+      const onOuterAbort = function () { try { raceCtrl.abort(); } catch (_ra) {} };
+      if (externalAbortCtrl && externalAbortCtrl.signal) {
+        if (externalAbortCtrl.signal.aborted) return null;
+        externalAbortCtrl.signal.addEventListener("abort", onOuterAbort, { once: true });
+      }
+      const staggerTimers = [];
+      try {
+        const winner = await new Promise(function (resolve) {
+          let pending = candidates.length;
+          let settled = false;
+          candidates.forEach(function (ep, idx) {
+            const launch = function () {
+              if (settled || raceCtrl.signal.aborted) {
+                pending -= 1;
+                if (!settled && pending <= 0) resolve(null);
+                return;
+              }
+              tryOneOfficialOrbieTtsEndpoint(ep, spoken, targetVoiceId, isPrefetch, raceCtrl).then(function (buf) {
+                if (settled) return;
+                if (buf && buf.byteLength > 120) {
+                  settled = true;
+                  try { raceCtrl.abort(); } catch (_ab2) {}
+                  resolve(buf);
+                  return;
+                }
+                pending -= 1;
+                if (pending <= 0) resolve(null);
+              }).catch(function () {
+                if (settled) return;
+                pending -= 1;
+                if (pending <= 0) resolve(null);
+              });
+            };
+            if (idx === 0) launch();
+            else staggerTimers.push(setTimeout(launch, idx * 500));
+          });
+        });
+        staggerTimers.forEach(function (t) { clearTimeout(t); });
+        if (externalAbortCtrl && externalAbortCtrl.signal) {
+          externalAbortCtrl.signal.removeEventListener("abort", onOuterAbort);
+        }
+        if (winner && winner.byteLength > 120) return winner;
+      } catch (_re) {
+        staggerTimers.forEach(function (t) { clearTimeout(t); });
+      }
+    }
+
+    // Guaranteed Live Speech Backup: Cloudflare neural voice (`/api/free-tts`) if all ElevenLabs endpoints failed
     if (!isPrefetch) {
       for (let fi = 0; fi < FREE_AURA_BACKUP_ENDPOINTS.length; fi++) {
         const fEp = FREE_AURA_BACKUP_ENDPOINTS[fi];
@@ -41568,7 +41689,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (isLocF && window.location.protocol === "file:") continue;
         if (!isLocF && curHost && fEp.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
         const fCtrl = new AbortController();
-        const fTid = setTimeout(function () { fCtrl.abort(); }, 3000);
+        const fTid = setTimeout(function () { fCtrl.abort(); }, 3200);
         try {
           const fResp = await fetch(fEp, {
             method: "POST",
@@ -42417,10 +42538,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         fetchedClips = await Promise.all(blocks.map(function (bObj) {
           return fetchNeuralClipData(bObj.raw, voiceId, cachedBook, bookId, isVerse);
         }));
-        // Retry any single transient null block once so Orbie NEVER drops Sentence 2+ of a book page!
-        for (let rIdx = 0; rIdx < blocks.length; rIdx++) {
-          if (!fetchedClips[rIdx] && myTok === speakToken) {
-            fetchedClips[rIdx] = await fetchNeuralClipData(blocks[rIdx].raw, voiceId, cachedBook, bookId, isVerse);
+        // Retry any single transient null block once on multi-block book pages so Sentence 2+ is never dropped
+        if (blocks.length > 1) {
+          for (let rIdx = 0; rIdx < blocks.length; rIdx++) {
+            if (!fetchedClips[rIdx] && myTok === speakToken) {
+              fetchedClips[rIdx] = await fetchNeuralClipData(blocks[rIdx].raw, voiceId, cachedBook, bookId, isVerse);
+            }
           }
         }
       } finally {
@@ -42504,6 +42627,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   const activePrefetchAbortMap = new Map();
 
   function abortActiveBackgroundPrefetches(keepSpokenLowerSet) {
+    // During the guided tour, NEVER abort upcoming tour lines that are already 80% synthesized in the background!
+    if (window.__KD_TOUR_ACTIVE__ || window.__KD_TOUR_PREWARMING__) return;
     activePrefetchAbortMap.forEach(function (ctrl, key) {
       const spokenPart = String(key || "").split("|").slice(2).join("|");
       if (keepSpokenLowerSet && keepSpokenLowerSet.has(spokenPart)) {
@@ -42515,8 +42640,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function pumpPrefetchQueue() {
-    const maxWorkers = 1;
-    if (liveSpeechFetchCount > 0) return;
+    const inTourMode = Boolean(window.__KD_TOUR_ACTIVE__ || window.__KD_TOUR_PREWARMING__);
+    const maxWorkers = inTourMode ? 3 : 2;
+    if (!inTourMode && liveSpeechFetchCount > 0) return;
     while (activePrefetchWorkers < maxWorkers && prefetchQueue.length > 0) {
       const item = prefetchQueue.shift();
       const spokenLow = normalizeSpokenText(item.blk).toLowerCase();
@@ -118238,7 +118364,7 @@ window.ORBIE_MATH_BGS = {
   const desk = window.kidsDesk;
   if (!desk) return;
 
-  const TOUR_SEEN_KEY = "kidsdesk_orbie_tour_seen_v141";
+  const TOUR_SEEN_KEY = "kidsdesk_orbie_tour_seen_v142";
   const PERM_DISMISSED_SESSION_KEY = "kd_orbie_perm_dismissed_v96";
   const appRoot = document.getElementById("appLandscapeRoot") || document.body;
 
@@ -118354,9 +118480,7 @@ window.ORBIE_MATH_BGS = {
 
   const INTRO_PART1_CHAPTERS = [0, 1, 2, 3];
   const INTRO_PART2_CHAPTERS = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
-  const CHOICE_LINE_INDEX = 11;
-  // Cumulative ~84.0-second master pacing targets across Part 1's 4 chapters (under 90s)
-  const PART1_CUMULATIVE_TARGET_SEC = [25.0, 44.0, 64.0, 84.0];
+  const CHOICE_LINE_INDEX = 10;
 
   const tourState = {
     running: false,
@@ -118378,66 +118502,65 @@ window.ORBIE_MATH_BGS = {
   };
 
   // =========================================================================
-  // PART 1 (~84-SECOND INTRO: 1. PAINT -> 2. FRACTION SLICER -> 3. CROSSWORD -> 4. BOOK MAKER)
+  // PART 1 (~56-SECOND SNAPPY INTRO: 1. PAINT -> 2. FRACTION SLICER -> 3. CROSSWORD -> 4. BOOK MAKER)
   // + CHOICE PROMPT + PART 2 (EVERYTHING ELSE ON KIDSDESK) + COMMERCIALS
   // =========================================================================
   const ALL_TOUR_LINES = [
-    // --- PART 1 (~84 SECONDS, CHAPTERS 0..3, LINES 0..10) ---
-    // Chapter 0: Welcome on the Desk + Stop 1: Paint (Lines 0..4)
-    "Hi, welcome to kidsDesk! I'm Orbie—tap me anytime to ask a question or chat.",
-    "To explore your desk, slide your magnifying glass onto any item to open it.",
+    // --- PART 1 (CHAPTERS 0..3, LINES 0..9) ---
+    // Chapter 0: Welcome on the Desk + Stop 1: Paint (Lines 0..3)
+    "Hi, welcome to kidsDesk! I'm Orbie—tap me anytime to ask a question, and slide your magnifying glass to open items.",
     "Let's slide onto the crayons first and open Paint.",
-    "Paint freehand, turn any photo into a coloring page, trace over a hundred and sixty pictures and dotted letters, or ask me to draw anything you imagine.",
+    "Paint freehand, turn photos into coloring pages, trace dotted letters, or ask me to draw anything you imagine.",
     "Zoom right in to color tiny spots neatly, then zoom back out.",
-    // Chapter 1: Stop 2: Fraction Slicer (Lines 5..6)
+    // Chapter 1: Stop 2: Fraction Slicer (Lines 4..5)
     "Back on your desk, slide onto the hacky sack to open Orbie's Learning Center and tap Fraction Slicer.",
-    "Across five slicing games, swipe right through whole pies and Orbies to cut equal pieces, match fractions, and add slices together.",
-    // Chapter 2: Stop 3: Crossword / Word & Math Search (Lines 7..8)
+    "Swipe right through whole pies and Orbies across five games to cut equal slices, match fractions, and add pieces.",
+    // Chapter 2: Stop 3: Crossword / Word & Math Search (Lines 6..7)
     "Next, tap the chalkboard Crossword to open my talking Word and Math Search, matched to your grade.",
-    "Swipe across letter tiles while I speak each sound to find spelling words, or switch to Plus and Minus Math to hunt down equations.",
-    // Chapter 3: Stop 4: Book Maker (Lines 9..10)
-    "Finally, tap the open book in the center for Book Maker—make free storybooks and coloring books anytime, or pick from twenty art styles.",
-    "Match your hero from photos or a quick walkthrough, or create unfolding Sunday comics that pan box to box right onto your bookshelf.",
+    "Swipe across letter tiles as I sound out spelling words, or switch to Plus and Minus Math to find equations.",
+    // Chapter 3: Stop 4: Book Maker (Lines 8..9)
+    "Finally, tap the open book in the center for Book Maker—make free books anytime, or pick from twenty art styles.",
+    "Match your hero from photos or a quick walkthrough, or create unfolding Sunday comics right onto your bookshelf.",
 
-    // --- POST-INTRO CHOICE QUESTION (LINE 11) ---
+    // --- POST-INTRO CHOICE QUESTION (LINE 10) ---
     "Would you like to learn more and see the rest of your desk, or jump right in and explore?",
 
-    // --- PART 2 ("LEARN MORE": ALL THE REST OF KIDSDESK, CHAPTERS 4..14, LINES 12..33) ---
-    // Chapter 4: gameBox (Lines 12..13)
+    // --- PART 2 ("LEARN MORE": ALL THE REST OF KIDSDESK, CHAPTERS 4..14, LINES 11..32) ---
+    // Chapter 4: gameBox (Lines 11..12)
     "Let's check out the rest of your desk! Down in your cubby, slide over gameBox to launch thirteen 3D learning games you control out loud with your voice.",
     "Open the Games drawer anytime to switch between Orbie's 3D voice learning adventures and Orbie's retro arcade cabinets.",
-    // Chapter 5: Kids Library (Lines 14..15)
+    // Chapter 5: Kids Library (Lines 13..14)
     "Back on your desk, slide onto Kids Library to explore Doctor Dirt stories, classic tales, and interactive choose-your-path adventures.",
     "Pull any book off the shelf to open two cozy pages, listen out loud, and follow every glowing word.",
-    // Chapter 6: Dragging Pieces + Moving Composition Book Onto Desk -> Opening It (Lines 16..17)
+    // Chapter 6: Dragging Pieces + Moving Composition Book Onto Desk -> Opening It (Lines 15..16)
     "Every piece on your desk and cubby drags wherever you want—tuck items away below, and pull your composition book onto the desk!",
     "Inside your composition book, practice voice math, reading, and lesson packs where quick wins unlock answers to any big why question.",
-    // Chapter 7: Name Tag, Hero Creator & Personalized Name-Link Sharing (Lines 18..19)
+    // Chapter 7: Name Tag, Hero Creator & Personalized Name-Link Sharing (Lines 17..18)
     "Slide onto your wooden Name Tag to open Hero Creator and customize your look, grade, and best friend so your stories star you.",
     "From your Name Tag or Quick Menu, you can also send a personalized desk link that carves any child's name right onto the wooden nameplate the moment they open it.",
-    // Chapter 8: Draw Orbie, Family Voices, Top-Bar Orbie & Star Reward Clipboard (Lines 20..21)
+    // Chapter 8: Draw Orbie, Family Voices, Top-Bar Orbie & Star Reward Clipboard (Lines 19..20)
     "In Draw Orbie, mix and match animated eyes, mouths, stickers, and glow colors in full screen, or record a parent or grandparent's voice to read stories aloud.",
     "Up in the top bar of every room, tap my face anytime for voice help or volume changes, and check your corner clipboard to track the stars you earn.",
-    // Chapter 9: Orbie's Learning Center Math Catapults, Scale & Orbie's Show (Lines 22..23)
+    // Chapter 9: Orbie's Learning Center Math Catapults, Scale & Orbie's Show (Lines 21..22)
     "Inside Orbie's Learning Center, catapult trays and group launchers turn addition, subtraction, multiplication, and division into hands-on play.",
     "In the Fraction Workshop, balance equal fractions on a tilting scale and unlock animated Orbie's Show cartoon breaks every seven wins!",
-    // Chapter 10: Orbie's Sound Blending Workshop (Lines 24..25)
+    // Chapter 10: Orbie's Sound Blending Workshop (Lines 23..24)
     "Right next door in Sound Blending, spin the two-tier letter and digraph carousel and pump living sound-Orbies onto the wooden ramp.",
     "Press the walnut Roll button to watch each seated sound light up and speak, roll down blending together, and say the finished word in the Catch Box!",
-    // Chapter 11: Wooden ABC Letter Blocks (Spell Helper) & 3D Solar Block Calculator (Lines 26..27)
+    // Chapter 11: Wooden ABC Letter Blocks (Spell Helper) & 3D Solar Block Calculator (Lines 25..26)
     "Pull your wooden ABC letter blocks out onto the desk—or slide right over them—to open Spell Helper and sound out words tile by tile.",
     "And on the right side of your cubby, open the Solar Block Calculator to hear numbers and operators spoken cleanly while visual 3D blocks stack beside your answer.",
-    // Chapter 12: Full Lesson Packs Shelf, Draggable Analog Clocks & World Subjects (Lines 28..29)
+    // Chapter 12: Full Lesson Packs Shelf, Draggable Analog Clocks & World Subjects (Lines 27..28)
     "Open Lesson Packs for nine free skill builders, including nineteen hundred spelling words, hands-on draggable analog clock hands, and leveled math brackets.",
     "Then explore full subject shelves across Geography and World Flags, Languages, Living Soil and Science, Reading and History, and everyday Money and Life Skills.",
-    // Chapter 13: Pack My Desk Offline Backpack (Lines 30..31)
+    // Chapter 13: Pack My Desk Offline Backpack (Lines 29..30)
     "Heading on a flight or road trip without Wi-Fi? Open Pack My Desk in the Quick Menu to pack grade-level lesson packs and read-aloud Doctor Dirt books offline.",
     "You can also pack my core voice bank and save offline curiosity questions in my notebook so I answer them automatically when Wi-Fi returns.",
-    // Chapter 14: Parent Desk Controls, Bedtime Story Mode & Meet Josh (Lines 32..33)
+    // Chapter 14: Parent Desk Controls, Bedtime Story Mode & Meet Josh (Lines 31..32)
     "In Parent Desk Controls, set voice credit caps, tune the Earn-Your-Answer Curiosity Ladder, choose allowed gameBox cabinets, or pair your phone for bedtime reminders and cozy bedtime stories.",
     "And in the Quick Menu, tap Meet Josh to meet the creator behind Doctor Dirt and share custom book or game ideas. Your desk is ready—have fun exploring!",
 
-    // --- COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 15..17, LINES 34..45) ---
+    // --- COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 15..17, LINES 33..44) ---
     "Tired of endless passive screen time? On kidsDesk, every big why question your child asks turns into active learning first!",
     "Ask why is the White House white, and I pop open two quick grade-level math questions right on your desk before unlocking the full story!",
     "As curiosity grows, our Earn-Your-Answer Ladder climbs from two quick wins to three, five, and twenty—building real math and reading habits without nagging.",
@@ -118453,10 +118576,9 @@ window.ORBIE_MATH_BGS = {
   ];
 
   const DEFAULT_BEAT_TITLES = [
-    "Part 1 (1/4) • Welcome on the Desk",
-    "Part 1 (1/4) • Magnifying Glass Desk Guide",
+    "Part 1 (1/4) • Welcome & Magnifying Glass Guide",
     "Part 1 (1/4) • Slide Onto Crayons & Open Paint",
-    "Part 1 (1/4) • Freehand, Photo Trace, 160+ Dotted Letters & Draw Anything",
+    "Part 1 (1/4) • Freehand, Photo Trace, Dotted Letters & Draw Anything",
     "Part 1 (1/4) • 2x Zoom & Color Fill",
     "Part 1 (2/4) • Hacky Sack to Fraction Slicer",
     "Part 1 (2/4) • Five Swipe-to-Cut Fraction Games",
@@ -118749,7 +118871,39 @@ window.ORBIE_MATH_BGS = {
         resolve(ok);
       };
 
-      const armCuesNow = function () {
+      const runCompressedFallbackCuesAndFinish = function () {
+        if (settled) return;
+        clearTimeout(fetchGuard);
+        clearTimeout(playWatchdog);
+        if (!cuesArmed) {
+          cuesArmed = true;
+          emitBridgeProgress({
+            type: "beat",
+            lineIndex: lineIndex,
+            beatTitle: DEFAULT_BEAT_TITLES[lineIndex] || ("Beat " + (lineIndex + 1)),
+            caption: line,
+            running: true
+          });
+          if (Array.isArray(timedCues) && timedCues.length) {
+            const stepGap = Math.min(340, Math.max(140, Math.floor(1200 / timedCues.length)));
+            timedCues.forEach(function (cue, cIdx) {
+              if (!cue || typeof cue.fn !== "function") return;
+              const ct = setTimeout(function () {
+                if (!settled && tourState.running && tourState.runId === myRun && !tourState.skipChapterRequested) {
+                  runCueProtectingSpeech(cue.fn);
+                }
+              }, cIdx * stepGap);
+              tourState.cueTimers.push(ct);
+            });
+            const endTid = setTimeout(function () { finish(true); }, timedCues.length * stepGap + 260);
+            tourState.timers.push(endTid);
+            return;
+          }
+        }
+        finish(true);
+      };
+
+      const armCuesOnAudibleStart = function () {
         if (cuesArmed || settled) return;
         cuesArmed = true;
         clearTimeout(fetchGuard);
@@ -118762,15 +118916,16 @@ window.ORBIE_MATH_BGS = {
           running: true
         });
 
-        prefetchUpcomingTourLines(lineIndex + 1, 2);
+        prefetchUpcomingTourLines(lineIndex + 1, 4);
 
-        playWatchdog = setTimeout(function () { finish(true); }, Math.max(11000, line.length * 105));
+        // Armed ONLY after audible playback has actually started so a slow network fetch NEVER truncates a sentence!
+        playWatchdog = setTimeout(function () { finish(true); }, Math.max(14000, line.length * 130));
         tourState.timers.push(playWatchdog);
 
-        if (Array.isArray(timedCues)) {
+        if (Array.isArray(timedCues) && timedCues.length) {
           timedCues.forEach(function (cue) {
             if (!cue || typeof cue.fn !== "function") return;
-            const delay = Math.max(0, Number(cue.atMs || 0));
+            const delay = Math.max(0, Number(cue.atMs) || 0);
             if (delay === 0) {
               runCueProtectingSpeech(cue.fn);
             } else {
@@ -118792,9 +118947,13 @@ window.ORBIE_MATH_BGS = {
         finish(false);
       };
 
+      // Only if the network completely drops for 9.5s without starting audio, play compressed cues in ~1.2s and move on (no 24s silent freeze!)
       fetchGuard = setTimeout(function () {
-        armCuesNow();
-      }, 4200);
+        if (!cuesArmed && !settled) {
+          if (window.KidsDeskOrb && window.KidsDeskOrb.stop) window.KidsDeskOrb.stop(true);
+          runCompressedFallbackCuesAndFinish();
+        }
+      }, 9500);
       tourState.timers.push(fetchGuard);
 
       window.__KD_TOUR_ACTIVE__ = true;
@@ -118803,20 +118962,25 @@ window.ORBIE_MATH_BGS = {
         fullFluentClip: true,
         voiceId: getActiveOrbieVoiceId(),
         onStart: function () {
-          armCuesNow();
+          armCuesOnAudibleStart();
         },
-        onEnd: function () {
+        onEnd: function (info) {
           if (!tourState.running || tourState.runId !== myRun || tourState.skipChapterRequested) {
             finish(false);
             return;
           }
-          const tid = setTimeout(function () { finish(true); }, holdAfterMs !== undefined ? holdAfterMs : 160);
+          if (info && info.audioFailed && !cuesArmed) {
+            runCompressedFallbackCuesAndFinish();
+            return;
+          }
+          const pauseMs = (holdAfterMs !== undefined) ? Math.min(80, holdAfterMs) : 45;
+          const tid = setTimeout(function () { finish(true); }, pauseMs);
           tourState.timers.push(tid);
         },
         onCancel: function () {
           const tid = setTimeout(function () {
             finish(Boolean(tourState.running && tourState.runId === myRun && !tourState.skipChapterRequested));
-          }, 90);
+          }, 50);
           tourState.timers.push(tid);
         }
       });
@@ -118831,17 +118995,7 @@ window.ORBIE_MATH_BGS = {
     });
   }
 
-  // Smooth cumulative 85-second pacing helper for Video 1 (lets visuals breathe naturally to land right at 85s)
-  async function pacePart1ChapterToTargetSec(chapterIdx, myRun) {
-    if (!tourState.isTimedPart1Run || !tourState.part1StartMs) return true;
-    if (!tourState.running || tourState.runId !== myRun || tourState.skipChapterRequested) return false;
-    const targetSec = PART1_CUMULATIVE_TARGET_SEC[chapterIdx];
-    if (!targetSec) return true;
-    const elapsedMs = performance.now() - tourState.part1StartMs;
-    const remainMs = (targetSec * 1000) - elapsedMs;
-    if (remainMs > 80) {
-      await waitTourMs(Math.min(2400, Math.round(remainMs)), myRun);
-    }
+  async function pacePart1ChapterToTargetSec(_chapterIdx, myRun) {
     return Boolean(tourState.running && tourState.runId === myRun && !tourState.skipChapterRequested);
   }
 
@@ -118875,40 +119029,37 @@ window.ORBIE_MATH_BGS = {
 
   const TOUR_CHAPTERS = [
     // =====================================================================
-    // PART 1 — ~84-SECOND INTRO (CHAPTERS 0..3)
+    // PART 1 — SNAPPY ~56-SECOND INTRO (CHAPTERS 0..3)
     // Exact Order: 1. Paint -> 2. Fraction Slicer -> 3. Crossword -> 4. Book Maker
     // =====================================================================
 
-    // CHAPTER 0 (Part 1, 1/4): WELCOME ON THE DESK + PAINT STUDIO (~0.0s -> 25.0s)
+    // CHAPTER 0 (Part 1, 1/4): WELCOME ON THE DESK + PAINT STUDIO (Beats 0..3)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
 
-        // Line 0: Welcome on the desk — lens stays put while Orbie says hello!
-        if (!(await speakBeatWithCues(0, myRun, [], 140))) return;
-
-        // Line 1: Explain the magnifying glass — glint in place right on "magnifying glass" without jumping to crayons!
+        // Beat 0: Welcome + magnifying glass glint right on "magnifying glass" (stays on desk, fast & crisp!)
         if (!(await speakBeatWithCues(
-          1, myRun,
+          0, myRun,
           [
-            { atMs: 1150, fn: function () {
-              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 360);
+            { atMs: 2750, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 300);
             } },
-            { atMs: 2150, fn: function () {
+            { atMs: 3550, fn: function () {
               if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
             } }
           ],
-          150
+          45
         ))) return;
 
-        // Line 2: "Let's slide onto the crayons first and open Paint." -> Sync lens glide to "crayons" & studio open to "open Paint"!
+        // Beat 1: "Let's slide onto the crayons first and open Paint."
         if (!(await speakBeatWithCues(
-          2, myRun,
+          1, myRun,
           [
-            { atMs: 320, fn: function () {
-              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("crayons", 600);
+            { atMs: 220, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("crayons", 480);
             } },
-            { atMs: 1780, fn: function () {
+            { atMs: 1450, fn: function () {
               window.__KD_TOUR_ACTIVE__ = true;
               if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
               desk.launchStudio("freedraw");
@@ -118916,35 +119067,35 @@ window.ORBIE_MATH_BGS = {
               if (chOv) chOv.classList.add("hidden");
             } }
           ],
-          160
+          45
         ))) return;
 
         const chOv0 = document.getElementById("fdOrientChooserOverlay");
         if (chOv0) chOv0.classList.add("hidden");
 
-        // Line 3: Freehand, Photo Coloring Page, 160+ pictures & dotted letters, or ask Orbie to draw anything!
+        // Beat 2: "Paint freehand, turn photos into coloring pages, trace dotted letters, or ask me to draw anything you imagine."
         if (!(await speakBeatWithCues(
-          3, myRun,
+          2, myRun,
           [
-            { atMs: 200, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#e63946"); } },
-            { atMs: 850, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#2a9d8f"); } },
-            { atMs: 1650, fn: function () {
+            { atMs: 120, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#e63946"); } },
+            { atMs: 620, fn: function () { if (desk.paintApi) desk.paintApi.setColor("#2a9d8f"); } },
+            { atMs: 1200, fn: function () {
               const insBtn = document.getElementById("fdInsertMenuBtn");
               const insPop = document.getElementById("fdInsertPopover");
               if (insPop && insPop.classList.contains("hidden") && insBtn) insBtn.click();
             } },
-            { atMs: 3250, fn: function () {
+            { atMs: 2250, fn: function () {
               const insPop = document.getElementById("fdInsertPopover");
               if (insPop) insPop.classList.add("hidden");
               if (desk.paintApi && desk.paintApi.openOrbieDrawCatalog) {
                 desk.paintApi.openOrbieDrawCatalog();
               }
             } },
-            { atMs: 4550, fn: function () {
+            { atMs: 2850, fn: function () {
               const letTab = document.querySelector('#fdOrbieDrawCatalogModal [data-orbie-cat="letters"]');
               if (letTab) letTab.click();
             } },
-            { atMs: 6050, fn: function () {
+            { atMs: 3700, fn: function () {
               const catModal = document.getElementById("fdOrbieDrawCatalogModal");
               if (catModal) catModal.classList.add("hidden");
               if (desk.paintApi) {
@@ -118953,7 +119104,7 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          170
+          45
         ))) return;
 
         const catModalAfter = document.getElementById("fdOrbieDrawCatalogModal");
@@ -118961,17 +119112,17 @@ window.ORBIE_MATH_BGS = {
         const insPopAfter = document.getElementById("fdInsertPopover");
         if (insPopAfter) insPopAfter.classList.add("hidden");
 
-        // Line 4: "Zoom right in to color tiny spots neatly, then zoom back out."
+        // Beat 3: "Zoom right in to color tiny spots neatly, then zoom back out."
         if (!(await speakBeatWithCues(
-          4, myRun,
+          3, myRun,
           [
-            { atMs: 220, fn: function () {
+            { atMs: 160, fn: function () {
               if (desk.paintApi && desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
             } },
-            { atMs: 820, fn: function () {
+            { atMs: 650, fn: function () {
               if (desk.paintApi && desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
             } },
-            { atMs: 1650, fn: function () {
+            { atMs: 1350, fn: function () {
               if (desk.paintApi && desk.paintApi.bucketFillCenterOffset) {
                 desk.paintApi.bucketFillCenterOffset(0, -0.56, "#e63946");
                 desk.paintApi.bucketFillCenterOffset(0, -0.10, "#fde047");
@@ -118979,33 +119130,31 @@ window.ORBIE_MATH_BGS = {
                 tourState.paintUndoCount += 3;
               }
             } },
-            { atMs: 2950, fn: function () {
+            { atMs: 2450, fn: function () {
               if (desk.paintApi && desk.paintApi.zoomStepBack) desk.paintApi.zoomStepBack();
             } },
-            { atMs: 3500, fn: function () {
+            { atMs: 2950, fn: function () {
               if (desk.paintApi && desk.paintApi.resetZoom) desk.paintApi.resetZoom();
             } }
           ],
-          180
+          55
         ))) return;
-
-        await pacePart1ChapterToTargetSec(0, myRun);
       }
     },
 
-    // CHAPTER 1 (Part 1, 2/4): FRACTION SLICER (~25.0s -> 44.0s)
+    // CHAPTER 1 (Part 1, 2/4): FRACTION SLICER (Beats 4..5)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
 
-        // Line 5: "Back on your desk, slide onto the hacky sack to open Orbie's Learning Center and tap Fraction Slicer."
+        // Beat 4: "Back on your desk, slide onto the hacky sack to open Orbie's Learning Center and tap Fraction Slicer."
         if (!(await speakBeatWithCues(
-          5, myRun,
+          4, myRun,
           [
-            { atMs: 1100, fn: function () {
-              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("hackySack", 560);
+            { atMs: 850, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("hackySack", 460);
             } },
-            { atMs: 2550, fn: function () {
+            { atMs: 2050, fn: function () {
               if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
               if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") {
                 window.KidsDeskOrbiesMath.openQuietly();
@@ -119014,13 +119163,13 @@ window.ORBIE_MATH_BGS = {
                 }
               }
             } },
-            { atMs: 4200, fn: function () {
+            { atMs: 3450, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
                 window.KidsDeskOrbiesMath.launchGame("slice:split_fill");
               }
             } }
           ],
-          170
+          45
         ))) return;
 
         if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.getActiveGameKey &&
@@ -119029,51 +119178,49 @@ window.ORBIE_MATH_BGS = {
           window.KidsDeskOrbiesMath.launchGame("slice:split_fill");
         }
 
-        // Line 6: "Across five slicing games, swipe right through whole pies and Orbies to cut equal pieces, match fractions, and add slices together."
+        // Beat 5: "Swipe right through whole pies and Orbies across five games to cut equal slices, match fractions, and add pieces."
         if (!(await speakBeatWithCues(
-          6, myRun,
+          5, myRun,
           [
-            { atMs: 1050, fn: function () {
+            { atMs: 420, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoSliceWholeQuietly) {
                 window.KidsDeskOrbiesMath.demoSliceWholeQuietly();
               }
             } },
-            { atMs: 3200, fn: function () {
+            { atMs: 2850, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
                 window.KidsDeskOrbiesMath.launchGame("slice:equal_pie");
               }
             } },
-            { atMs: 4700, fn: function () {
+            { atMs: 4150, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
                 window.KidsDeskOrbiesMath.launchGame("slice:bounce_combine");
               }
             } }
           ],
-          180
+          55
         ))) return;
-
-        await pacePart1ChapterToTargetSec(1, myRun);
       }
     },
 
-    // CHAPTER 2 (Part 1, 3/4): CROSSWORD / WORD & MATH SEARCH (~44.0s -> 64.0s)
+    // CHAPTER 2 (Part 1, 3/4): CROSSWORD / WORD & MATH SEARCH (Beats 6..7)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
 
-        // Line 7: "Next, tap the chalkboard Crossword to open my talking Word and Math Search, matched to your grade."
+        // Beat 6: "Next, tap the chalkboard Crossword to open my talking Word and Math Search, matched to your grade."
         if (!(await speakBeatWithCues(
-          7, myRun,
+          6, myRun,
           [
-            { atMs: 620, fn: function () {
-              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("chalkboardCrossword", 520);
+            { atMs: 480, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("chalkboardCrossword", 450);
             } },
-            { atMs: 2050, fn: function () {
+            { atMs: 1750, fn: function () {
               if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
               desk.launchStudio("crossword");
             } }
           ],
-          170
+          45
         ))) return;
 
         const cwModal = document.getElementById("kdOrbieGameCartridgeModal");
@@ -119081,98 +119228,94 @@ window.ORBIE_MATH_BGS = {
           desk.launchStudio("crossword");
         }
 
-        // Line 8: "Swipe across letter tiles while I speak each sound to find spelling words, or switch to Plus and Minus Math to hunt down equations."
+        // Beat 7: "Swipe across letter tiles as I sound out spelling words, or switch to Plus and Minus Math to find equations."
         if (!(await speakBeatWithCues(
-          8, myRun,
+          7, myRun,
           [
-            { atMs: 280, fn: function () {
+            { atMs: 220, fn: function () {
               postCrosswordTourCue("swipeFirstTargetQuietly", myRun);
             } },
-            { atMs: 3850, fn: function () {
+            { atMs: 3100, fn: function () {
               postCrosswordTourCue("switchToMathAndSwipeQuietly", myRun);
             } }
           ],
-          180
+          55
         ))) return;
-
-        await pacePart1ChapterToTargetSec(2, myRun);
       }
     },
 
-    // CHAPTER 3 (Part 1, 4/4): ENDING ON THE BOOK MAKER (~64.0s -> 84.0s)
+    // CHAPTER 3 (Part 1, 4/4): ENDING ON THE BOOK MAKER (Beats 8..9)
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
 
-        // Line 9: "Finally, tap the open book in the center for Book Maker—make free storybooks and coloring books anytime, or pick from twenty art styles."
+        // Beat 8: "Finally, tap the open book in the center for Book Maker—make free books anytime, or pick from twenty art styles."
         if (!(await speakBeatWithCues(
-          9, myRun,
+          8, myRun,
           [
-            { atMs: 600, fn: function () {
-              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 520);
+            { atMs: 480, fn: function () {
+              if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 450);
             } },
-            { atMs: 1700, fn: function () {
+            { atMs: 1500, fn: function () {
               if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
               if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly("choose_tier");
             } },
-            { atMs: 2950, fn: function () {
+            { atMs: 2600, fn: function () {
               if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(1);
             } },
-            { atMs: 4900, fn: function () {
+            { atMs: 4050, fn: function () {
               if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly(0);
             } }
           ],
-          180
+          45
         ))) return;
 
-        // Line 10: "Match your hero from photos or a quick walkthrough, or create unfolding Sunday comics that pan box to box right onto your bookshelf."
+        // Beat 9: "Match your hero from photos or a quick walkthrough, or create unfolding Sunday comics right onto your bookshelf."
         if (!(await speakBeatWithCues(
-          10, myRun,
+          9, myRun,
           [
-            { atMs: 150, fn: function () {
+            { atMs: 140, fn: function () {
               if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly("paid_method");
             } },
-            { atMs: 2350, fn: function () {
+            { atMs: 2000, fn: function () {
               if (desk.bookMakerApi) desk.bookMakerApi.showDemoFoldedComicQuietly();
             } },
-            { atMs: 3150, fn: function () {
+            { atMs: 2700, fn: function () {
               if (desk.bookMakerApi) desk.bookMakerApi.unfoldDemoComicQuietly();
             } },
-            { atMs: 3950, fn: function () {
+            { atMs: 3400, fn: function () {
               if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(0, -1);
             } },
-            { atMs: 4750, fn: function () {
+            { atMs: 4100, fn: function () {
               if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(1, 0);
             } },
-            { atMs: 5500, fn: function () {
+            { atMs: 4800, fn: function () {
               if (desk.bookMakerApi && desk.bookMakerApi.panDemoComicBoxQuietly) desk.bookMakerApi.panDemoComicBoxQuietly(3, 1);
             } },
-            { atMs: 6250, fn: function () {
+            { atMs: 5450, fn: function () {
               if (desk.bookMakerApi && desk.bookMakerApi.resetDemoComicQuietly) desk.bookMakerApi.resetDemoComicQuietly();
             } }
           ],
-          200
+          60
         ))) return;
 
-        await pacePart1ChapterToTargetSec(3, myRun);
-        // Leave Book Maker open on screen so Part 1 ends right on Book Maker!
         if (desk.bookMakerApi) desk.bookMakerApi.openPagePickerQuietly("choose_tier");
       }
     },
 
     // =====================================================================
-    // PART 2 — "LEARN MORE": ALL THE REST OF KIDSDESK (CHAPTERS 4..14)
+    // PART 2 — "LEARN MORE": ALL THE REST OF KIDSDESK (CHAPTERS 4..14, BEATS 11..32)
     // =====================================================================
 
     // CHAPTER 4 (Part 2, 1/11): CUBBY gameBox
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("gameBox", 500, 160, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("gameBox", 480, 120, myRun))) return;
         await Promise.resolve(desk.launchStudio("gamebox"));
 
         if (!(await speakBeatWithCues(
-          12, myRun,
+          11, myRun,
           [
             { atMs: 350, fn: function () {
               if (desk.gameBoxApi && desk.gameBoxApi.switchShelf) desk.gameBoxApi.switchShelf("learning");
@@ -119181,11 +119324,11 @@ window.ORBIE_MATH_BGS = {
               if (desk.gameBoxApi && desk.gameBoxApi.nextGame) desk.gameBoxApi.nextGame();
             } }
           ],
-          180
+          55
         ))) return;
 
         await speakBeatWithCues(
-          13, myRun,
+          12, myRun,
           [
             { atMs: 300, fn: function () {
               if (desk.gameBoxApi && desk.gameBoxApi.toggleDrawer) desk.gameBoxApi.toggleDrawer(true);
@@ -119198,7 +119341,7 @@ window.ORBIE_MATH_BGS = {
               if (desk.gameBoxApi && desk.gameBoxApi.toggleDrawer) desk.gameBoxApi.toggleDrawer(false);
             } }
           ],
-          180
+          55
         );
       }
     },
@@ -119207,11 +119350,11 @@ window.ORBIE_MATH_BGS = {
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("smallBook", 500, 160, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("smallBook", 480, 120, myRun))) return;
         desk.launchStudio("bookshelf");
 
         if (!(await speakBeatWithCues(
-          14, myRun,
+          13, myRun,
           [
             { atMs: 450, fn: function () {
               const cab = document.getElementById("bsCabinetHitbox");
@@ -119226,13 +119369,13 @@ window.ORBIE_MATH_BGS = {
               if (sc) sc.scrollTo({ top: 0, behavior: "smooth" });
             } }
           ],
-          180
+          55
         ))) return;
 
         if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise");
 
         await speakBeatWithCues(
-          15, myRun,
+          14, myRun,
           [
             { atMs: 1650, fn: function () {
               if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) {
@@ -119245,7 +119388,7 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          180
+          55
         );
       }
     },
@@ -119258,7 +119401,7 @@ window.ORBIE_MATH_BGS = {
         if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass();
 
         if (!(await speakBeatWithCues(
-          16, myRun,
+          15, myRun,
           [
             { atMs: 250, fn: function () {
               if (desk.animatePropDragTo) {
@@ -119285,7 +119428,7 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          220
+          60
         ))) return;
 
         if (desk.state && desk.state.props) {
@@ -119297,7 +119440,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         await speakBeatWithCues(
-          17, myRun,
+          16, myRun,
           [
             { atMs: 2200, fn: function () {
               if (desk.homeworkApi && desk.homeworkApi.showDemoReadingProblemQuietly) {
@@ -119310,7 +119453,7 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          180
+          55
         );
       }
     },
@@ -119319,11 +119462,11 @@ window.ORBIE_MATH_BGS = {
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("nameTag", 520, 170, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("nameTag", 480, 120, myRun))) return;
         if (desk.openNameTagModal) desk.openNameTagModal();
 
         if (!(await speakBeatWithCues(
-          18, myRun,
+          17, myRun,
           [
             { atMs: 1800, fn: function () {
               const sw = document.querySelector("#shirtSwatches button:nth-child(3)");
@@ -119334,14 +119477,14 @@ window.ORBIE_MATH_BGS = {
               if (sw1) sw1.click();
             } }
           ],
-          180
+          55
         ))) return;
 
         if (window.KidsDeskShareLink && typeof window.KidsDeskShareLink.openQuietly === "function") {
           window.KidsDeskShareLink.openQuietly();
         }
 
-        await speakBeatWithCues(19, myRun, [], 200);
+        await speakBeatWithCues(18, myRun, [], 60);
       }
     },
 
@@ -119357,7 +119500,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          20, myRun,
+          19, myRun,
           [
             { atMs: 650, fn: function () {
               const p4 = document.querySelector("#orbPresetButtonsGrid .orb-preset-chip:nth-child(4)");
@@ -119382,14 +119525,14 @@ window.ORBIE_MATH_BGS = {
               if (sw1) sw1.click();
             } }
           ],
-          180
+          55
         ))) return;
 
         restoreDemoMutationsIfNeeded();
         closeEveryModalAndReturnToDesk();
 
         await speakBeatWithCues(
-          21, myRun,
+          20, myRun,
           [
             { atMs: 2300, fn: function () {
               const clipBtn = document.getElementById("deskClipboardBadge") || document.querySelector("[data-open-clipboard]");
@@ -119400,7 +119543,7 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          200
+          60
         );
       }
     },
@@ -119409,13 +119552,13 @@ window.ORBIE_MATH_BGS = {
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("hackySack", 520, 170, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("hackySack", 480, 120, myRun))) return;
         if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") {
           window.KidsDeskOrbiesMath.openQuietly();
         }
 
         if (!(await speakBeatWithCues(
-          22, myRun,
+          21, myRun,
           [
             { atMs: 1200, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
@@ -119430,11 +119573,11 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          180
+          55
         ))) return;
 
         await speakBeatWithCues(
-          23, myRun,
+          22, myRun,
           [
             { atMs: 200, fn: function () {
               if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
@@ -119448,7 +119591,7 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          200
+          60
         );
       }
     },
@@ -119465,8 +119608,8 @@ window.ORBIE_MATH_BGS = {
           window.KidsDeskOrbiesMath.launchGame("spell:sounds_make");
         }
 
-        if (!(await speakBeatWithCues(24, myRun, [], 180))) return;
-        await speakBeatWithCues(25, myRun, [], 200);
+        if (!(await speakBeatWithCues(23, myRun, [], 55))) return;
+        await speakBeatWithCues(24, myRun, [], 60);
       }
     },
 
@@ -119475,27 +119618,27 @@ window.ORBIE_MATH_BGS = {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
         if (desk.animatePropDragTo) {
-          await desk.animatePropDragTo("letterBlocks", { zone: "desk", u: -0.36, v: 0.24 }, 820);
+          await desk.animatePropDragTo("letterBlocks", { zone: "desk", u: -0.36, v: 0.24 }, 760);
         }
-        if (!(await glideLensOnDeskToPlace("letterBlocks", 460, 140, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("letterBlocks", 440, 110, myRun))) return;
         if (window.KidsDeskSpellerCalc && typeof window.KidsDeskSpellerCalc.open === "function") {
           window.KidsDeskSpellerCalc.open("speller");
         }
 
-        if (!(await speakBeatWithCues(26, myRun, [], 180))) return;
+        if (!(await speakBeatWithCues(25, myRun, [], 55))) return;
 
         closeEveryModalAndReturnToDesk();
         if (desk.state && desk.state.props) {
           desk.state.props.letterBlocks = { zone: "cubby", cu: -0.80, cv: 0.92 };
         }
-        if (!(await glideLensOnDeskToPlace("calculator", 500, 150, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("calculator", 460, 110, myRun))) return;
         if (window.KidsDeskSpellerCalc && typeof window.KidsDeskSpellerCalc.openDemoQuietly === "function") {
           window.KidsDeskSpellerCalc.openDemoQuietly(3, "+", 3);
         } else if (desk.homeworkApi) {
           desk.homeworkApi.demoCalculatorEquationQuietly(3, "*", 3);
         }
 
-        await speakBeatWithCues(27, myRun, [], 200);
+        await speakBeatWithCues(26, myRun, [], 60);
       }
     },
 
@@ -119503,13 +119646,13 @@ window.ORBIE_MATH_BGS = {
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("compBook", 480, 140, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("compBook", 460, 110, myRun))) return;
         if (window.KidsDeskPacks && typeof window.KidsDeskPacks.open === "function") {
           window.KidsDeskPacks.open("free");
         }
 
         if (!(await speakBeatWithCues(
-          28, myRun,
+          27, myRun,
           [
             { atMs: 2400, fn: function () {
               if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free-clock");
@@ -119518,11 +119661,11 @@ window.ORBIE_MATH_BGS = {
               if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free-addition");
             } }
           ],
-          180
+          55
         ))) return;
 
         await speakBeatWithCues(
-          29, myRun,
+          28, myRun,
           [
             { atMs: 200, fn: function () {
               if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("geography");
@@ -119537,7 +119680,7 @@ window.ORBIE_MATH_BGS = {
               if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("lifeskills");
             } }
           ],
-          200
+          60
         );
       }
     },
@@ -119551,7 +119694,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          30, myRun,
+          29, myRun,
           [
             { atMs: 350, fn: function () {
               const gBtn = document.querySelector('#packMyDeskModal [data-pmd-tab="grades"]');
@@ -119562,18 +119705,18 @@ window.ORBIE_MATH_BGS = {
               if (bBtn) bBtn.click();
             } }
           ],
-          180
+          55
         ))) return;
 
         await speakBeatWithCues(
-          31, myRun,
+          30, myRun,
           [
             { atMs: 250, fn: function () {
               const vBtn = document.querySelector('#packMyDeskModal [data-pmd-tab="voices"]');
               if (vBtn) vBtn.click();
             } }
           ],
-          200
+          60
         );
       }
     },
@@ -119594,7 +119737,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         if (!(await speakBeatWithCues(
-          32, myRun,
+          31, myRun,
           [
             { atMs: 400, fn: function () {
               const maxCard = document.getElementById("parentMaxUsageTitle");
@@ -119609,7 +119752,7 @@ window.ORBIE_MATH_BGS = {
               if (pb) pb.scrollTo({ top: pb.scrollHeight, behavior: "smooth" });
             } }
           ],
-          180
+          55
         ))) return;
 
         restoreDemoMutationsIfNeeded();
@@ -119619,7 +119762,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         await speakBeatWithCues(
-          33, myRun,
+          32, myRun,
           [
             { atMs: 4600, fn: function () {
               if (window.KidsDeskMeetJosh && typeof window.KidsDeskMeetJosh.close === "function") {
@@ -119627,36 +119770,36 @@ window.ORBIE_MATH_BGS = {
               }
             } }
           ],
-          240
+          80
         );
       }
     },
 
     // =====================================================================
-    // COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 15..17)
+    // COMMERCIALS 01..03 PRESERVED FOR VIDEO BRIDGE (CHAPTERS 15..17, BEATS 33..44)
     // =====================================================================
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await speakBeatWithCues(34, myRun, [
+        if (!(await speakBeatWithCues(33, myRun, [
           { atMs: 350,  fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("nameTag", 580); } },
           { atMs: 1750, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 580); } },
           { atMs: 3200, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("compBook", 580); } }
-        ], 150))) return;
+        ], 60))) return;
         if (desk.homeworkApi && desk.homeworkApi.showDemoMathProblemQuietly) desk.homeworkApi.showDemoMathProblemQuietly();
-        if (!(await speakBeatWithCues(35, myRun, [
+        if (!(await speakBeatWithCues(34, myRun, [
           { atMs: 3800, fn: function () { if (desk.homeworkApi && desk.homeworkApi.demoCalculatorEquationQuietly) desk.homeworkApi.demoCalculatorEquationQuietly(3, "*", 3); } }
-        ], 150))) return;
+        ], 60))) return;
         closeEveryModalAndReturnToDesk();
         if (typeof desk.openParentModal === "function") desk.openParentModal({ skipPinGate: true });
-        if (!(await speakBeatWithCues(36, myRun, [
+        if (!(await speakBeatWithCues(35, myRun, [
           { atMs: 3400, fn: function () { if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("science"); } }
-        ], 150))) return;
+        ], 60))) return;
         closeEveryModalAndReturnToDesk();
-        await speakBeatWithCues(37, myRun, [
+        await speakBeatWithCues(36, myRun, [
           { atMs: 350, fn: function () { if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("openBook", 620); } },
           { atMs: 1600, fn: function () { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } }
-        ], 240);
+        ], 100);
       }
     },
     {
@@ -119664,46 +119807,46 @@ window.ORBIE_MATH_BGS = {
         closeEveryModalAndReturnToDesk();
         if (window.KidsDeskOrb && window.KidsDeskOrb.ensureOrbFaceData) tourState.savedOrbFaceJson = JSON.stringify(window.KidsDeskOrb.ensureOrbFaceData());
         if (window.KidsDeskOrb && window.KidsDeskOrb.openEditor) window.KidsDeskOrb.openEditor("mouth");
-        if (!(await speakBeatWithCues(38, myRun, [], 150))) return;
+        if (!(await speakBeatWithCues(37, myRun, [], 60))) return;
         restoreDemoMutationsIfNeeded();
         closeEveryModalAndReturnToDesk();
         if (typeof desk.openParentModal === "function") desk.openParentModal({ skipPinGate: true });
-        if (!(await speakBeatWithCues(39, myRun, [], 150))) return;
+        if (!(await speakBeatWithCues(38, myRun, [], 60))) return;
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("smallBook", 480, 140, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("smallBook", 480, 120, myRun))) return;
         desk.launchStudio("bookshelf");
         if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise");
-        if (!(await speakBeatWithCues(40, myRun, [
+        if (!(await speakBeatWithCues(39, myRun, [
           { atMs: 1500, fn: function () { if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly(); } }
-        ], 150))) return;
-        await speakBeatWithCues(41, myRun, [], 240);
+        ], 60))) return;
+        await speakBeatWithCues(40, myRun, [], 100);
       }
     },
     {
       run: async function (myRun) {
         closeEveryModalAndReturnToDesk();
-        if (!(await glideLensOnDeskToPlace("hackySack", 480, 140, myRun))) return;
+        if (!(await glideLensOnDeskToPlace("hackySack", 480, 120, myRun))) return;
         if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") window.KidsDeskOrbiesMath.openQuietly();
-        if (!(await speakBeatWithCues(42, myRun, [
+        if (!(await speakBeatWithCues(41, myRun, [
           { atMs: 900,  fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) { window.KidsDeskOrbiesMath.launchGame("machine:muldiv"); if (window.KidsDeskOrbiesMath.dealMachineMission) window.KidsDeskOrbiesMath.dealMachineMission(); } } },
           { atMs: 3100, fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) { window.KidsDeskOrbiesMath.launchGame("machine:fractions"); if (window.KidsDeskOrbiesMath.dealMachineMission) window.KidsDeskOrbiesMath.dealMachineMission(); } } }
-        ], 150))) return;
-        if (!(await speakBeatWithCues(43, myRun, [
+        ], 60))) return;
+        if (!(await speakBeatWithCues(42, myRun, [
           { atMs: 250,  fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) window.KidsDeskOrbiesMath.launchGame("slice:split_fill"); } },
           { atMs: 3200, fn: function () { if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.triggerRewardVideoForTest) window.KidsDeskOrbiesMath.triggerRewardVideoForTest(); } }
-        ], 150))) return;
+        ], 60))) return;
         closeEveryModalAndReturnToDesk();
         if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free");
-        if (!(await speakBeatWithCues(44, myRun, [
+        if (!(await speakBeatWithCues(43, myRun, [
           { atMs: 2100, fn: function () { if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("free-clock"); } },
           { atMs: 3700, fn: function () { if (window.KidsDeskPacks && window.KidsDeskPacks.open) window.KidsDeskPacks.open("science"); } }
-        ], 150))) return;
+        ], 60))) return;
         closeEveryModalAndReturnToDesk();
         desk.launchStudio("bookshelf");
         if (desk.libraryApi) desk.libraryApi.pullBookById("bird-of-paradise");
-        await speakBeatWithCues(45, myRun, [
+        await speakBeatWithCues(44, myRun, [
           { atMs: 1200, fn: function () { if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly(); } }
-        ], 240);
+        ], 100);
       }
     }
   ];
@@ -119836,6 +119979,7 @@ window.ORBIE_MATH_BGS = {
     hidePermissionGate(true);
     if (!keepQuiet) hideFollowupGate();
     window.__KD_TOUR_ACTIVE__ = false;
+    window.__KD_TOUR_PREWARMING__ = false;
     window.__KD_PROTECT_TOUR_SPEECH__ = false;
     tourState.running = false;
     tourState.isTimedPart1Run = false;
@@ -119912,7 +120056,7 @@ window.ORBIE_MATH_BGS = {
     warmUpAppMicAndListeningOnce(doneUnlock);
   }
 
-  const CHAPTER_FIRST_LINE_INDEX = [0, 5, 7, 9, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 38, 42];
+  const CHAPTER_FIRST_LINE_INDEX = [0, 4, 6, 8, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 33, 37, 41];
 
   async function runCustomVideoStudioChapters(opts) {
     const cfg = opts || {};
@@ -119950,7 +120094,8 @@ window.ORBIE_MATH_BGS = {
 
     const firstChap = chaptersToRun[0] || 0;
     const firstLineIdx = CHAPTER_FIRST_LINE_INDEX[firstChap] || 0;
-    prefetchUpcomingTourLines(firstLineIdx, 2);
+    window.__KD_TOUR_PREWARMING__ = true;
+    prefetchUpcomingTourLines(firstLineIdx, 8);
 
     const myRun = ++tourState.runId;
     tourState.running = true;
@@ -120137,7 +120282,8 @@ window.ORBIE_MATH_BGS = {
 
     if (!alreadySeen && !skipAutoTourByUrl) {
       startupTourWanted = true;
-      prefetchUpcomingTourLines(0, 1);
+      window.__KD_TOUR_PREWARMING__ = true;
+      prefetchUpcomingTourLines(0, 11);
       if (tEl) tEl.textContent = kidWelcomeName && kidWelcomeName !== "Leo" ? ("Hi " + kidWelcomeName + ", welcome to kidsDesk!") : "Hi, welcome to kidsDesk!";
       if (sEl) sEl.textContent = "Tap below once to turn on sound, microphone, and listening for your whole visit—then watch a quick tour or jump right in!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#128266; Turn On Voice &amp; Watch Tour";
@@ -120145,6 +120291,8 @@ window.ORBIE_MATH_BGS = {
       showFirstThingPermissionGate();
     } else {
       startupTourWanted = false;
+      window.__KD_TOUR_PREWARMING__ = true;
+      prefetchUpcomingTourLines(0, 5);
       if (tEl) tEl.textContent = "Ready to Talk with " + cName + "?";
       if (sEl) sEl.textContent = "Tap once to turn on sound, microphone, and listening for your whole visit—and drag the magnifying glass onto any desk item to open it!";
       if (permAllowBtn) permAllowBtn.innerHTML = "&#127908; Turn On Voice &amp; Start";
@@ -135121,7 +135269,7 @@ window.NintendoGames = {
       var activeGrade = getActiveNameTagGradeStr();
       var isLocked = Boolean(window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.lockGradeLevel);
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (cleanKind === "orbiemunch" ? "orbie-munch.html" : "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=141";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=142";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -135268,7 +135416,7 @@ window.NintendoGames = {
       modal.classList.remove("hidden");
 
       if (!frame.getAttribute("data-loaded")) {
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=141" : "meet-josh.html?embed=1&v=141");
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/meet-josh.html?embed=1&v=142" : "meet-josh.html?embed=1&v=142");
         frame.setAttribute("data-loaded", "1");
       }
     }
@@ -135762,7 +135910,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=141";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=142";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
