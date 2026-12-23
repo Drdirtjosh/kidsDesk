@@ -25,8 +25,8 @@
           if (vm) vm.setAttribute("content", "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover");
           document.documentElement.classList.add("kd-standalone-pwa");
         }
-        var TARGET_VER = "132";
-        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v132-stable";
+        var TARGET_VER = "134";
+        window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v134-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
             function cleanHeadSharedName(rawVal) {
@@ -154,7 +154,7 @@
           if ("caches" in window) {
             caches.keys().then(function (ks) {
               ks.forEach(function (k) {
-                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v132") === -1) {
+                if (k && k !== window.__KD_ACTIVE_CACHE_NAME__ && k.indexOf("v134") === -1) {
                   caches.delete(k).catch(function () {});
                 }
               });
@@ -18330,8 +18330,19 @@ body.is-native-portrait #bookMakerModal .kd-bm-track-illustrated {
   height: auto !important;
   max-height: none !important;
 }
+body.is-native-portrait #bookMakerModal .kd-bm-photo-slots-row {
+  flex: 0 0 auto !important;
+  min-height: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+}
 body.is-native-portrait #bookMakerModal .kd-bm-step-footer {
-  margin-top: auto !important;
+  position: static !important;
+  bottom: auto !important;
+  margin-top: 10px !important;
+  padding: 10px 4px 14px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 body.is-native-portrait #bookMakerModal .kd-bm-track-illustrated,
 body.is-native-portrait #bookMakerModal .kd-bm-big-choices.two-col,
@@ -26183,7 +26194,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v132-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v134-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -36063,9 +36074,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         try { if (navigator.audioSession) navigator.audioSession.type = "play-and-record"; } catch (_as) {}
         navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
           try {
+            // Stop warm-up stream immediately after tab grant so Dynamic Island orange mic dot turns OFF & CoreAudio stays in crisp playback!
             if (stream && stream.getTracks) {
-              stream.getTracks().forEach(function (tr) { tr.enabled = false; });
-              window.__kdWarmMicStream = stream;
+              stream.getTracks().forEach(function (tr) { tr.stop(); });
             }
             if (navigator.audioSession) navigator.audioSession.type = "playback";
           } catch (_e) {}
@@ -39165,7 +39176,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v132-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v134-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -39304,7 +39315,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v132-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v134-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -52873,7 +52884,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   window.__kdStopPaintCamera = stopInAppCameraStream;
 
   function closeLandscapePhotoModal() {
-    stopInAppCameraStream(false);
+    stopInAppCameraStream(true);
     if (photoModalEl) photoModalEl.classList.add("hidden");
     if (!modal.classList.contains("hidden") && !window.__KD_TOUR_ACTIVE__) {
       setTimeout(function () {
@@ -74485,6 +74496,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     bookContainerEl.appendChild(sundaySheetWrapEl);
   }
 
+  const escapeHtml = function (s) { return esc(s); };
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
@@ -78867,7 +78879,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         validPhotos.length = 0;
 
         const dnaCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const dnaTid = dnaCtrl ? setTimeout(function () { try { dnaCtrl.abort(); } catch (_a) {} }, 18000) : 0;
+        const dnaTid = dnaCtrl ? setTimeout(function () { try { dnaCtrl.abort(); } catch (_a) {} }, 32000) : 0;
         fetch("/api/kids/extract-character-dna", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -81065,7 +81077,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             '<div class="sunday-fold-crease" aria-hidden="true"></div>' +
             '<div class="sunday-paper-banner"><span>SUNDAY COMIC</span><span>6-PANEL EDITION</span></div>' +
             '<h2 class="sunday-folded-headline">ISLAND CANOPY CHRONICLES</h2>' +
-            '<div class="folded-comic-cover-artbox"><img src="' + escapeHtml(resolveComicDemoArt("book-art/bird-of-paradise-01.jpg")) + '" alt="Comic Cover" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" /></div>' +
+            '<div class="folded-comic-cover-artbox"><img src="' + esc(TOUR_DEMO_PLATES[0]) + '" alt="Comic Cover" style="width:100%;height:100%;object-fit:cover;border-radius:8px;" /></div>' +
             '<div class="folded-comic-tap-open-cta">&#128240; Tap Comic to Open!</div>' +
           '</div>';
       }
@@ -108794,8 +108806,8 @@ window.ORBIE_MATH_BGS = {
           div: { x: 201, y: 65, w: 105, h: 63, cx: 253.5, cy: 96.5 }
         }
       : {
-          add: { x: 110, y: 66, w: 84, h: 48, cx: 152, cy: 90 },
-          sub: { x: 205, y: 66, w: 84, h: 48, cx: 247, cy: 90 }
+          add: { x: 112, y: 80, w: 83, h: 52, cx: 153.5, cy: 106 },
+          sub: { x: 207, y: 80, w: 83, h: 52, cx: 248.5, cy: 106 }
         };
 
     return {
@@ -108874,16 +108886,26 @@ window.ORBIE_MATH_BGS = {
     var subTimer = 0;
     var speechSeqId = 0;
 
+    function prefetchMathPhrasesNow(phrases) {
+      if (!Array.isArray(phrases) || !phrases.length) return;
+      if (global.KidsDeskOrb && typeof global.KidsDeskOrb.prefetchPhrases === "function") {
+        var dRef = global.kidsDesk;
+        var vid = (dRef && dRef.state && dRef.state.orbFace && dRef.state.orbFace.voiceId) || global.KidsDeskOrb.ORBIE_OFFICIAL_VOICE_ID;
+        try { global.KidsDeskOrb.prefetchPhrases(phrases, vid); } catch (_pf) {}
+      } else if (voice && typeof voice.prewarm === "function") {
+        voice.prewarm(phrases);
+      }
+    }
+
     function ensureNumbersPrewarmed() {
       if (numbersPrewarmed) return;
       numbersPrewarmed = true;
       setTimeout(function () {
         if (!active) return;
-        var quickCounts = [];
-        for (var i = 1; i <= 12; i++) quickCounts.push(capWord(i) + "!");
-        quickCounts.push("Zero!");
-        voice.prewarm(quickCounts);
-      }, 900);
+        var quickCounts = ["Zero!"];
+        for (var i = 1; i <= 30; i++) quickCounts.push(capWord(i) + "!");
+        prefetchMathPhrasesNow(quickCounts);
+      }, 450);
     }
 
     function say(line, opts) {
@@ -108993,6 +109015,8 @@ window.ORBIE_MATH_BGS = {
       flyers: [],
 
       boxScreenEq: "0",
+      lastSolvedAddEq: "",
+      solveCelebrateGlow: 0,
       chainHistoryStr: "",
       redBtnPress: 0,
 
@@ -109138,16 +109162,20 @@ window.ORBIE_MATH_BGS = {
 
     function slotPosInCatchBox(L, idx, total) {
       var cb = L.catchBox;
-      var cols = total > 25 ? 8 : (total > 15 ? 6 : 5);
+      var cols = total > 24 ? 7 : (total > 15 ? 6 : 5);
       var rows = Math.max(1, Math.ceil(total / cols));
+      // Fill back-to-front (r=0 is highest back row, r=rows-1 is front row) with half-column brick stagger so every Orbie head & face peeks out countably!
       var r = Math.floor(idx / cols);
       var c = idx % cols;
       var cHere = (r === rows - 1 && total % cols !== 0) ? (total % cols) : cols;
-      var u = cols === 1 ? 0 : ((c - (cHere - 1) * 0.5) / (cols * 0.45));
-      var v = rows === 1 ? 0 : ((r - (rows - 1) * 0.5) / Math.max(1.5, rows));
+      var stagger = (rows > 1 && (r % 2 === 1) && cHere === cols) ? 0.24 : 0;
+      var u = cols === 1 ? 0 : (((c - (cHere - 1) * 0.5) + stagger) / (cols * 0.48));
+      var rowStepY = rows <= 2 ? 19 : (rows === 3 ? 16 : 13.5);
+      var frontBaseY = cb.bedCy + Math.min(12, (rows - 1) * 4);
+      var yPos = frontBaseY - (rows - 1 - r) * rowStepY - 6;
       return {
-        x: cb.bedCx + u * cb.bedRx * 0.72,
-        y: cb.bedCy + v * cb.bedRy * 0.76 - 6
+        x: cb.bedCx + u * cb.bedRx * 0.74,
+        y: yPos
       };
     }
 
@@ -109255,6 +109283,10 @@ window.ORBIE_MATH_BGS = {
       st.pendingCelebration = null;
 
       st.boxScreenEq = pc.boxEq;
+      if (!pc.machineEq && !pc.isDiv) {
+        st.lastSolvedAddEq = pc.boxEq;
+      }
+      st.solveCelebrateGlow = 1.0;
       if (pc.machineEq) {
         st.machineProblemText = pc.machineEq;
         st.machineResultInBox = true;
@@ -109314,6 +109346,8 @@ window.ORBIE_MATH_BGS = {
       st.launchingCatapult = false;
       st.flyers = [];
       st.boxScreenEq = "0";
+      st.lastSolvedAddEq = "";
+      st.solveCelebrateGlow = 0;
       st.chainHistoryStr = "";
       st.redBtnPress = 0;
       st.pumpPushes = 2;
@@ -109330,6 +109364,37 @@ window.ORBIE_MATH_BGS = {
       }
     }
 
+    function prewarmUpcomingEquationVoice() {
+      if (!active) return;
+      if (isMachineOp()) {
+        var cntM = st.machineFunnelOrbies.length;
+        var numM = st.selectedNum;
+        if (cntM > 0 && numM) {
+          var ansM = st.opMode === "sub" ? (cntM - numM) : (st.opMode === "mul" ? (cntM * numM) : (cntM % numM === 0 ? Math.round(cntM / numM) : -1));
+          if (ansM >= 0) {
+            prefetchMathPhrasesNow([
+              capWord(cntM) + " " + opSpokenWord(st.opMode) + " " + numWord(numM) + " equals",
+              answerPhrase(ansM)
+            ]);
+          }
+        }
+        return;
+      }
+      var countsA = nonEmptyTrayCounts();
+      var prevB = boxItems().length;
+      if (countsA.length >= 2 || (countsA.length >= 1 && prevB > 0)) {
+        var terms = prevB > 0 ? [prevB].concat(countsA) : countsA.slice();
+        var sumT = terms.reduce(function (a, b) { return a + b; }, 0);
+        prefetchMathPhrasesNow([
+          capWord(terms[0]) + " plus " + terms.slice(1).map(numWord).join(" plus ") + " equals",
+          answerPhrase(sumT)
+        ]);
+      }
+      if (st.addFunnelOrbie && st.selectedNum) {
+        prefetchMathPhrasesNow([capWord(st.selectedNum) + "!"]);
+      }
+    }
+
     function buildMarqueeText() {
       if (isMachineOp()) {
         if (st.machineProblemText) return st.machineProblemText;
@@ -109341,9 +109406,13 @@ window.ORBIE_MATH_BGS = {
         }
         return st.opMode === "sub" ? "SUBTRACT" : (st.opMode === "mul" ? "MULTIPLY" : "DIVIDE");
       }
+      if (st.pendingCelebration && !st.pendingCelebration.isDiv) {
+        return st.boxScreenEq || "ADD";
+      }
       var counts = nonEmptyTrayCounts();
       var bCount = boxItems().length;
       if (!counts.length) {
+        if (st.lastSolvedAddEq && bCount > 0) return st.lastSolvedAddEq;
         return bCount > 0 ? (bCount + " + ?") : "ADD";
       }
       var parts = bCount > 0 ? [String(bCount)].concat(counts.map(String)) : counts.map(String);
@@ -109401,6 +109470,8 @@ window.ORBIE_MATH_BGS = {
       st.machineProblemText = "";
       st.machineResultInBox = false;
       st.boxScreenEq = "0";
+      st.lastSolvedAddEq = "";
+      st.solveCelebrateGlow = 0;
       st.chainHistoryStr = "";
       relayoutZoneTargets(L);
       sfx.woodTileClick();
@@ -109543,11 +109614,13 @@ window.ORBIE_MATH_BGS = {
         st.selectedNum = num;
         st.machineProblemText = totalInMachine + " " + sym + " " + num + " = ?";
         st.walkthroughStep = "pull_lever";
+        prewarmUpcomingEquationVoice();
         return;
       }
 
       // ADDITION MODE
       st.selectedNum = num;
+      prewarmUpcomingEquationVoice();
       if (st.addFunnelOrbie) {
         st.walkthroughStep = "pull_lever";
       }
@@ -110043,6 +110116,7 @@ window.ORBIE_MATH_BGS = {
             var newCnt = trayItems(bestTray).length;
             st.speakerOrbieId = orb.id;
             if (st.walkthroughStep === "place_orbie") st.walkthroughStep = "done";
+            prewarmUpcomingEquationVoice();
             say(capWord(newCnt) + "!");
             return;
           }
@@ -110095,6 +110169,7 @@ window.ORBIE_MATH_BGS = {
     function update(dt) {
       var L = getLayout();
       st.redBtnPress = Math.max(0, st.redBtnPress - dt * 3.8);
+      st.solveCelebrateGlow = Math.max(0, (st.solveCelebrateGlow || 0) - dt * 0.55);
       st.pumpBtnPress = Math.max(0, st.pumpBtnPress - dt * 4.2);
 
       if (st.dragType !== "lever" && !st.firingCannon && !st.machineRumbling) {
@@ -110305,6 +110380,7 @@ window.ORBIE_MATH_BGS = {
             st.trayBounce[fl.trayIdx] = 1.0;
             st.speakerOrbieId = landedTrayOrb.id;
             sfx.clawHook(false);
+            prewarmUpcomingEquationVoice();
             if (fl.announceImmediatelyOnHit) say(fl.announceImmediatelyOnHit);
           } else if (fl.destKind === "box_machine_answer") {
             var subBoxOrb = {
@@ -110849,9 +110925,12 @@ window.ORBIE_MATH_BGS = {
         });
       }
 
-      // 4. Right Ornate Brass Marquee (`mq.cx, mq.cy` UNMOVED — boosted high-contrast numbers!)
+      // 4. Right Ornate Brass Marquee (`mq.cx, mq.cy` UNMOVED — boosted high-contrast numbers + solved glow!)
       var mq = L.marquee;
       var mqStr = buildMarqueeText();
+      if (st.solveCelebrateGlow > 0.04) {
+        drawGoldGlowHalo(ctx, mq.cx, mq.cy, mq.w * 0.58, mq.h * 0.72, nowSec);
+      }
       ctx.save();
       var isPlaceholder = ["ADD", "SUBTRACT", "MULTIPLY", "DIVIDE"].indexOf(mqStr) !== -1;
       var mqPx = mqStr.length > 11 ? 26 : (mqStr.length > 7 ? 32 : (isPlaceholder ? 26 : 38));
@@ -118561,12 +118640,34 @@ window.ORBIE_MATH_BGS = {
     runCustomVideoStudioChapters({ chapters: INTRO_PART2_CHAPTERS, promptFollowupAfterPart1: false });
   }
 
+  function speakWarmTourClosingSendoff() {
+    setTimeout(function () {
+      if (tourState.running || tourState.followupOpen || window.__KD_VIDEO_STUDIO_EMBED__) return;
+      const kidNm = (desk && desk.state && desk.state.profile && String(desk.state.profile.name || "").trim()) || "friend";
+      const sendoff = "Your desk is ready, " + kidNm + "—slide your magnifying glass onto anything to start playing!";
+      desk.speakText(sendoff, {
+        forceSound: true,
+        fullFluentClip: true,
+        voiceId: getActiveOrbieVoiceId(),
+        onEnd: function () {
+          if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
+            window.KidsDeskGlobalOrbie.ensureAmbientListening();
+          }
+        }
+      });
+    }, 180);
+  }
+
   function chooseFollowupJustExplore() {
+    const wasOpen = tourState.followupOpen;
     hideFollowupGate();
     if (window.KidsDeskMic && window.KidsDeskMic.stop) {
       try { window.KidsDeskMic.stop(); } catch (_mErr) {}
     }
     stopGuidedTour(false);
+    if (wasOpen) {
+      speakWarmTourClosingSendoff();
+    }
   }
 
   function hidePermissionGate(markDismissed) {
@@ -118643,27 +118744,23 @@ window.ORBIE_MATH_BGS = {
     const safetyTid = setTimeout(settleOnce, 4200);
 
     const warmCameraAfterMic = function () {
-      let camAlreadyWarm = Boolean(
-        window.__kdWarmCamStream &&
-        window.__kdWarmCamStream.getVideoTracks &&
-        window.__kdWarmCamStream.getVideoTracks().some(function (t) { return t.readyState === "live"; })
-      );
-      if (camAlreadyWarm || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
+      let camAlreadyGranted = false;
+      try { camAlreadyGranted = (sessionStorage.getItem("kidsdesk_cam_session_v133") === "1"); } catch (_cs) {}
+      if (camAlreadyGranted || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
         clearTimeout(safetyTid);
         settleOnce();
         return;
       }
-      // Request audio+video or video once up front and immediately mute tracks so Paint & Book Maker never ask again!
+      // Request camera once up front so iOS Safari grants the tab origin, then immediately stop tracks so the Dynamic Island dot turns OFF!
       navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        video: { facingMode: { ideal: "environment" } },
         audio: false
       }).then(function (camSt) {
-        if (camSt && camSt.getVideoTracks) {
-          camSt.getVideoTracks().forEach(function (t) { t.enabled = false; });
-          window.__kdWarmCamStream = camSt;
-          window.__kdWarmCamFacing = "environment";
-          try { localStorage.setItem("kidsdesk_cam_granted_v1", "1"); } catch (_c1) {}
-        }
+        try {
+          if (camSt && camSt.getTracks) camSt.getTracks().forEach(function (t) { t.stop(); });
+          sessionStorage.setItem("kidsdesk_cam_session_v133", "1");
+          localStorage.setItem("kidsdesk_cam_granted_v1", "1");
+        } catch (_c1) {}
         clearTimeout(safetyTid);
         settleOnce();
       }).catch(function () {
@@ -118755,6 +118852,10 @@ window.ORBIE_MATH_BGS = {
     tourState.part1StartMs = isDefaultPart1 ? performance.now() : 0;
     videoBridgePaused = false;
     window.__KD_TOUR_ACTIVE__ = true;
+    if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
+      try { window.KidsDeskMic.stop(); } catch (_tms) {}
+    }
+    try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (_tas) {}
     snapshotUserPropsBeforeTour();
     shieldEl.classList.remove("hidden");
     hostEl.classList.remove("hidden");
@@ -118784,23 +118885,31 @@ window.ORBIE_MATH_BGS = {
           totalSteps: chaptersToRun.length,
           chapterIndex: cIdx
         });
-        await TOUR_CHAPTERS[cIdx].run(myRun);
-        if (i === chaptersToRun.length - 1 && tourState.running && tourState.runId === myRun) {
+        if (i === chaptersToRun.length - 1) {
           finishedAllChapters = true;
         }
+        await TOUR_CHAPTERS[cIdx].run(myRun);
       }
     } catch (_err) {
+      try { console.warn("[KidsDeskTour] chapter error:", _err); } catch (_ce) {}
     } finally {
       if (ctrlBar) ctrlBar.style.display = "";
       if (tourState.runId === myRun) {
         if (finishedAllChapters && shouldAskFollowup) {
           // End right on the Book Maker and ask whether they want to Learn More (Part 2) or Just Explore!
+          if (!isAnyStudioModalOpen() && desk.bookMakerApi && desk.bookMakerApi.openPagePickerQuietly) {
+            try { desk.bookMakerApi.openPagePickerQuietly(0); } catch (_bm) {}
+          }
           stopGuidedTour(true);
           emitBridgeProgress({ type: "ended", completed: true, awaitingFollowup: true });
           showFollowupChoiceGate();
         } else {
+          const wasCompletedRun = finishedAllChapters && !window.__KD_VIDEO_STUDIO_EMBED__ && !cfg.recording;
           stopGuidedTour(false);
           emitBridgeProgress({ type: "ended", completed: true });
+          if (wasCompletedRun) {
+            speakWarmTourClosingSendoff();
+          }
         }
       }
     }
@@ -133151,7 +133260,8 @@ window.NintendoGames = {
       if (SHELF_TAB_BASE[sKey]) {
         b.textContent = SHELF_TAB_BASE[sKey] + " (" + sCount + (sKey === "nintendo" ? " \u2022 Admin" : "") + ")";
       }
-      b.classList.toggle("hidden", sCount === 0);
+      const hideAdminDuringTour = (sKey === "nintendo" && Boolean(window.__KD_TOUR_ACTIVE__));
+      b.classList.toggle("hidden", sCount === 0 || hideAdminDuringTour);
       b.classList.toggle("active", sKey === gbState.shelf && sCount > 0);
     });
 

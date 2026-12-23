@@ -2185,6 +2185,10 @@ function parseLooseJsonObject(rawTxt) {
 let _geminiBillingCooldownUntil = 0;
 let _lastGeminiTextDiag = { code: "unknown", status: 0, modelId: "", detail: "" };
 let _cachedGoogleGateway = ""; // "aistudio" | "vertex"
+let _cachedWorkingTextModel = "";
+const _unavailableTextModels = new Set();
+let _cachedWorkingImageModel = "";
+const _unavailableImageModels = new Set();
 
 
 
@@ -2297,14 +2301,22 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
     return null;
   }
   const isFast = Boolean(fastVoiceOpts && fastVoiceOpts.fast);
-  const textModels = isFast
-    ? ["gemini-2.5-flash-lite", "gemini-2.5-flash"]
-    : ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const baseTextRoster = isFast
+    ? ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"]
+    : ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"];
+  const orderedWithCache = (_cachedWorkingTextModel && !_unavailableTextModels.has(_cachedWorkingTextModel))
+    ? [_cachedWorkingTextModel, ...baseTextRoster.filter((m) => m !== _cachedWorkingTextModel)]
+    : baseTextRoster;
+  const textModels = orderedWithCache.filter((m) => !_unavailableTextModels.has(m));
+  if (!textModels.length) {
+    _unavailableTextModels.clear();
+    textModels.push(...baseTextRoster);
+  }
 
   const customSafety = (fastVoiceOpts && Array.isArray(fastVoiceOpts.safetySettings)) ? fastVoiceOpts.safetySettings : null;
   const gemTimeoutMs = (fastVoiceOpts && Number(fastVoiceOpts.timeoutMs) > 0)
     ? Number(fastVoiceOpts.timeoutMs)
-    : (isFast ? 5200 : 9000);
+    : (isFast ? 6500 : 12000);
 
   if (apiKey && Date.now() >= _geminiBillingCooldownUntil) {
     bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
@@ -2313,14 +2325,17 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
 
     for (const modelId of textModels) {
       const is25 = modelId.startsWith("gemini-2.5");
-      const is38 = modelId.startsWith("gemini-3.8") || modelId.startsWith("gemini-3.7") || modelId.startsWith("gemini-3.6");
+      const is3Plus = modelId.startsWith("gemini-3");
+      const omitTemp = modelId.startsWith("gemini-3.6") || modelId.startsWith("gemini-3.7") || modelId.startsWith("gemini-3.8") || modelId.startsWith("gemini-4");
       const genCfg = {
-        temperature,
-        maxOutputTokens: (fastVoiceOpts && fastVoiceOpts.maxTokens) ? fastVoiceOpts.maxTokens : 4096,
+        maxOutputTokens: (fastVoiceOpts && (fastVoiceOpts.maxTokens || fastVoiceOpts.maxOutputTokens)) ? (fastVoiceOpts.maxTokens || fastVoiceOpts.maxOutputTokens) : 4096,
         responseMimeType: "application/json"
       };
+      if (!omitTemp && typeof temperature === "number") {
+        genCfg.temperature = temperature;
+      }
       if (responseSchema) genCfg.responseSchema = responseSchema;
-      if (is38) {
+      if (is3Plus) {
         genCfg.thinkingConfig = { thinkingLevel: "LOW" };
       } else if (is25) {
         genCfg.thinkingConfig = { thinkingBudget: 0 };
@@ -2350,13 +2365,16 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
         }, gemTimeoutMs);
 
         if (resp && resp.status === 400 && (genCfg.thinkingConfig || responseSchema || customSafety)) {
+          const bareCfg = omitTemp
+            ? { maxOutputTokens: 4096, responseMimeType: "application/json" }
+            : { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" };
           resp = await fetchWithAbortTimeout(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               systemInstruction: isVertex ? { role: "system", parts: [{ text: systemInstruction }] } : { parts: [{ text: systemInstruction }] },
               contents: [{ role: "user", parts: userParts }],
-              generationConfig: { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" }
+              generationConfig: bareCfg
             })
           }, gemTimeoutMs);
         }
@@ -2373,6 +2391,11 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
           if (resp.status === 401 || resp.status === 403 || /API_KEY_INVALID|API key not valid|PERMISSION_DENIED|credentials|prepayment credits are depleted/i.test(errMsg)) {
             deadGateways.add(gw);
             continue;
+          }
+          if (resp.status === 404 || /no longer available|not found|retired|deprecated/i.test(errMsg)) {
+            if (gw === (String(apiKey || "").startsWith("AQ.") ? "vertex" : "aistudio")) {
+              _unavailableTextModels.add(modelId);
+            }
           }
           continue;
         }
@@ -2400,6 +2423,7 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
         const parsedPrimary = parseLooseJsonObject(nonThoughtText);
         if (parsedPrimary) {
           _cachedGoogleGateway = gw;
+          _cachedWorkingTextModel = modelId;
           _lastGeminiTextDiag = { code: "ok", status: 200, modelId, detail: gw };
           return parsedPrimary;
         }
@@ -2409,6 +2433,7 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
           const parsedPart = parseLooseJsonObject(pTxt);
           if (parsedPart) {
             _cachedGoogleGateway = gw;
+            _cachedWorkingTextModel = modelId;
             _lastGeminiTextDiag = { code: "ok", status: 200, modelId, detail: gw };
             return parsedPart;
           }
@@ -2513,10 +2538,20 @@ async function callGeminiMultimodalImage(env, promptText, referenceImages = [], 
     }
     parts.push({ text: promptText });
 
-    // Full active December 2026 Gemini Image roster — NEVER break early on a single retired/rate-limited model!
-    const imageModels = [
-      "gemini-2.5-flash-image"
+    // Full active December 2026 Gemini Image roster (Nano Banana 2 Lite gemini-3.1-flash-lite-image + Pro + 2.5 fallback)!
+    const baseImageRoster = [
+      "gemini-3.1-flash-lite-image",
+      "gemini-2.5-flash-image",
+      "gemini-3-pro-image"
     ];
+    const orderedImgWithCache = (_cachedWorkingImageModel && !_unavailableImageModels.has(_cachedWorkingImageModel))
+      ? [_cachedWorkingImageModel, ...baseImageRoster.filter((m) => m !== _cachedWorkingImageModel)]
+      : baseImageRoster;
+    const imageModels = orderedImgWithCache.filter((m) => !_unavailableImageModels.has(m));
+    if (!imageModels.length) {
+      _unavailableImageModels.clear();
+      imageModels.push(...baseImageRoster);
+    }
     const gateways = getOrderedGoogleGateways(apiKey);
     const deadGateways = new Set();
 
@@ -2546,6 +2581,11 @@ async function callGeminiMultimodalImage(env, promptText, referenceImages = [], 
             deadGateways.add(gw);
             continue;
           }
+          if (resp.status === 404 || /no longer available|not found|retired|deprecated/i.test(errMsg)) {
+            if (gw === (String(apiKey || "").startsWith("AQ.") ? "vertex" : "aistudio")) {
+              _unavailableImageModels.add(modelId);
+            }
+          }
           if (resp.status === 400 && aspectRatio) {
             const resp2 = await fetchWithAbortTimeout(endpoint, {
               method: "POST",
@@ -2560,6 +2600,7 @@ async function callGeminiMultimodalImage(env, promptText, referenceImages = [], 
               for (const p of (d2?.candidates?.[0]?.content?.parts || [])) {
                 if (p.inlineData && p.inlineData.data) {
                   _cachedGoogleGateway = gw;
+                  _cachedWorkingImageModel = modelId;
                   _lastGeminiImageDiag = { code: "ok", status: 200, detail: `${gw}/${modelId}` };
                   return { base64: p.inlineData.data, mimeType: p.inlineData.mimeType || "image/png" };
                 }
@@ -2575,6 +2616,7 @@ async function callGeminiMultimodalImage(env, promptText, referenceImages = [], 
         for (const p of cParts) {
           if (p.inlineData && p.inlineData.data) {
             _cachedGoogleGateway = gw;
+            _cachedWorkingImageModel = modelId;
             _lastGeminiImageDiag = { code: "ok", status: 200, detail: `${gw}/${modelId}` };
             return {
               base64: p.inlineData.data,
@@ -2811,10 +2853,11 @@ async function handleExtractCharacterDNA(request, env) {
     parts.length = 0;
 
     if (!extracted || !extracted.anatomicalPrompt) {
-      const diagMsg = (_lastGeminiTextDiag && _lastGeminiTextDiag.detail)
-        ? _lastGeminiTextDiag.detail
-        : "Could not match photo features right now — tap Match Features to retry!";
-      return jsonResponse({ ok: false, errorCode: (_lastGeminiTextDiag && _lastGeminiTextDiag.code) || "vision_failed", error: diagMsg }, 503);
+      const rawDiag = String((_lastGeminiTextDiag && _lastGeminiTextDiag.detail) || "");
+      const friendlyDiag = (!rawDiag || /models\/|update your code|HTTP \d+|API_KEY|googleapis/i.test(rawDiag))
+        ? "Could not match photo features right now — please tap Match Features & Preview to try again!"
+        : rawDiag;
+      return jsonResponse({ ok: false, errorCode: (_lastGeminiTextDiag && _lastGeminiTextDiag.code) || "vision_failed", error: friendlyDiag }, 503);
     }
 
     const promptClean = String(extracted.anatomicalPrompt).trim();
@@ -9663,7 +9706,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v132",
+        version: "v134",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -9858,7 +9901,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v132-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v134-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
