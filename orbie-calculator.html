@@ -4275,6 +4275,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
   function listenOnceForSpeech(myToken, timeoutMs, onTranscript, onBlocked) {
     stopActiveMicHardware();
+    if (window.parent && window.parent !== window) {
+      try { window.parent.postMessage({ type: "kidsDesk:iframeRequestMicYield" }, "*"); } catch (_ym) {}
+    }
 
     if (NativeSR && !IS_STANDALONE_IOS_PWA) {
       try {
@@ -6232,6 +6235,14 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   window.addEventListener("message", function (ev) {
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
+    if (d.type === "kidsDesk:stopIframeMicOnly") {
+      cancelMicFlow();
+      if (typeof calcMicListening !== "undefined" && calcMicListening) {
+        calcMicListening = false;
+      }
+      stopActiveMicHardware();
+      return;
+    }
     if (d.type === "kidsDesk:pauseOrbieCalc") {
       panelPaused = true;
       if (calcRafId) {
