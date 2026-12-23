@@ -3880,6 +3880,10 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   );
 
   function stopActiveMicHardware() {
+    if (window.parent && window.parent !== window && Object.keys(pendingParentMicHandlers).length > 0) {
+      pendingParentMicHandlers = {};
+      try { window.parent.postMessage({ type: "kidsDesk:iframeStopMic" }, "*"); } catch (_sm) {}
+    }
     clearTimeout(activeMicWatchdog);
     activeMicWatchdog = 0;
     if (activeVadRaf) {
@@ -4273,10 +4277,44 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     });
   }
 
+  var pendingParentMicHandlers = {};
+  window.addEventListener("message", function (ev) {
+    var d = ev && ev.data;
+    if (!d || typeof d !== "object") return;
+    var h = d.token !== undefined ? pendingParentMicHandlers[d.token] : null;
+    if (!h) return;
+    if (d.type === "kidsDesk:iframeMicInterim") {
+      if (d.interim && appState.micPhase === "listening_word") {
+        appState.micInterimWord = String(d.interim);
+        syncMicOverlayUI();
+      }
+    } else if (d.type === "kidsDesk:iframeMicResult") {
+      delete pendingParentMicHandlers[d.token];
+      if (appState.micSessionToken !== d.token) return;
+      h.onTranscript(Array.isArray(d.candidates) ? d.candidates : []);
+    } else if (d.type === "kidsDesk:iframeMicBlocked") {
+      delete pendingParentMicHandlers[d.token];
+      if (appState.micSessionToken !== d.token) return;
+      h.onBlocked();
+    }
+  });
+
   function listenOnceForSpeech(myToken, timeoutMs, onTranscript, onBlocked) {
     stopActiveMicHardware();
+    // When running inside kidsDesk, use the single shared parent mic (ZERO competing iframe SpeechRecognition or extra permission prompt!)
     if (window.parent && window.parent !== window) {
-      try { window.parent.postMessage({ type: "kidsDesk:iframeRequestMicYield" }, "*"); } catch (_ym) {}
+      pendingParentMicHandlers[myToken] = { onTranscript: onTranscript, onBlocked: onBlocked };
+      try {
+        window.parent.postMessage({
+          type: "kidsDesk:iframeListenOnce",
+          token: myToken,
+          timeoutMs: timeoutMs || 6500,
+          hint: STT_SPELLING_HINT
+        }, "*");
+        return;
+      } catch (_pmErr) {
+        delete pendingParentMicHandlers[myToken];
+      }
     }
 
     if (NativeSR && !IS_STANDALONE_IOS_PWA) {

@@ -6426,6 +6426,75 @@ async function handleCheckoutVerifySquare(request, env) {
 // ============================================================================
 // 9. CHECKPOINT 4 ROUTES: CAPPED FREE SCRIPTS, KID WISH LOG & 4-TAB SEEDER
 // ============================================================================
+async function handleCreateCustomKidsStory(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const heroName = String(body.heroName || "Leo").trim().slice(0, 24) || "Leo";
+  const sidekickName = String(body.sidekickName || "Orbie").trim().slice(0, 24) || "Orbie";
+  const friend = String(body.friend || "a loyal adventure friend").trim().slice(0, 60);
+  const genre = String(body.genre || "Adventure Book").trim().slice(0, 48);
+  const setting = String(body.setting || "a sunlit banyan treehouse").trim().slice(0, 120);
+  const discovery = String(body.discovery || "a glowing starlight compass").trim().slice(0, 120);
+  const action = String(body.action || "worked together to solve the mystery").trim().slice(0, 140);
+  const fmt = String(body.format || "storybook").toLowerCase() === "comic" ? "comic" : "storybook";
+  const age = Math.max(3, Math.min(13, Number(body.age) || 8));
+  const grade = String(body.grade || "3").trim().slice(0, 12);
+  const count = fmt === "comic"
+    ? Math.max(4, Math.min(6, Number(body.panelCount) || 4))
+    : Math.max(4, Math.min(8, Number(body.pageCount) || 4));
+
+  if (hasServerKidSafeViolation(`${heroName} ${sidekickName} ${friend} ${genre} ${setting} ${discovery} ${action}`)) {
+    return jsonResponse({ ok: false, error: "Let's keep all story ideas kind and kid-safe!" }, 400);
+  }
+
+  const sys =
+    `You are an award-winning children's author writing a warm, vivid ${fmt === "comic" ? "Sunday comic strip" : "illustrated storybook"} for a ${age}-year-old (Grade ${grade}). ` +
+    `Return ONLY valid JSON with shape: ` +
+    (fmt === "comic"
+      ? `{"title":"Story Title","moral":"One clear life lesson","panels":[{"caption":"Short narrator setup","dialogue":"Character: Spoken line!","visual":"Clear visual scene description"}]}`
+      : `{"title":"Story Title","moral":"One clear life lesson","pages":["Page 1 story prose (2-4 rich age-matched sentences)..."],"scenes":["Visual scene description for Page 1..."]}`) +
+    `. Produce exact count = ${count}. Keep every detail 100% wholesome, concrete, and true to the child's prompt.`;
+
+  const usr =
+    `Hero: ${heroName}\nCompanion: ${sidekickName}\nFriend: ${friend}\nGenre: ${genre}\nSetting: ${setting}\nDiscovery: ${discovery}\nKey Action: ${action}\nCount: ${count}`;
+
+  let parsed = await callGeminiJson(env, sys, [{ text: usr }], 0.55, null, {
+    fast: false,
+    thinkingBudget: 0,
+    maxOutputTokens: 2048,
+    timeoutMs: 12000
+  });
+  if (!parsed) {
+    parsed = await callGeminiJson(env, sys, [{ text: usr }], 0.45, null, {
+      fast: false,
+      thinkingBudget: 0,
+      maxOutputTokens: 2048,
+      timeoutMs: 12000
+    });
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return jsonResponse({ ok: false, error: "Story writer is warming up — please try again!" }, 502);
+  }
+
+  const title = String(parsed.title || `${heroName} and the ${genre}`).trim().slice(0, 80);
+  const moral = String(parsed.moral || "Courage and kindness light the way when friends work together.").trim().slice(0, 140);
+  if (fmt === "comic") {
+    const rawPanels = Array.isArray(parsed.panels) ? parsed.panels : [];
+    const panels = rawPanels.slice(0, count).map((p, idx) => ({
+      panelNum: idx + 1,
+      caption: String((p && p.caption) || "").trim(),
+      dialogue: String((p && (p.dialogue || p.text)) || `${heroName}: Look what we found!`).trim(),
+      visual: String((p && p.visual) || `${heroName} and ${sidekickName} in ${setting}`).trim()
+    }));
+    if (!panels.length) return jsonResponse({ ok: false, error: "Empty comic panels" }, 502);
+    return jsonResponse({ ok: true, format: "comic", title, moral, panels, pages: panels.map((p) => p.dialogue) });
+  }
+
+  const pages = (Array.isArray(parsed.pages) ? parsed.pages : []).map((p) => String(p || "").trim()).filter(Boolean).slice(0, count);
+  const scenes = (Array.isArray(parsed.scenes) ? parsed.scenes : []).map((s) => String(s || "").trim());
+  if (!pages.length) return jsonResponse({ ok: false, error: "Empty story pages" }, 502);
+  return jsonResponse({ ok: true, format: "storybook", title, moral, pages, scenes });
+}
+
 async function handleFreeStoryScript(request, env) {
   const body = await request.json().catch(() => ({}));
   // Generous 18/day safety cap (lifted old 5-book lifetime shutoff so Gemini keeps writing complete plotted stories daily!)
@@ -9594,7 +9663,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v131",
+        version: "v132",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -9750,7 +9819,8 @@ export default {
 
     // Build 61 Preserved Comprehension & Homeschool Pack AI Endpoints
     if (url.pathname === "/api/classic-book" && request.method === "GET") return handleClassicBookFull(request, env, ctx);
-    if (url.pathname === "/api/storybook-plates" && request.method === "GET") return handleStorybookPlates(request);
+    if ((url.pathname === "/api/storybook-plates" || url.pathname === "/api/withyou-book-plates") && request.method === "GET") return handleStorybookPlates(request, env, ctx);
+    if (url.pathname === "/api/kids/create-story" && request.method === "POST") return handleCreateCustomKidsStory(request, env);
     if (url.pathname === "/api/book-art" && request.method === "GET") return handleBookArtProxy(request, env, ctx);
     if (url.pathname === "/api/book-quiz" && request.method === "POST") return handleBookQuiz(request, env);
     if (url.pathname === "/api/kids/check-comprehension" && request.method === "POST") return handleCheckComprehension(request, env);
@@ -9788,7 +9858,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v131-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v132-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n\n  const isHtmlNav = req.mode === \"navigate\" || u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      return (await cache.match(req)) || (await cache.match(u.pathname, { ignoreSearch: true }));\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -10007,16 +10077,53 @@ const KIDSDESK_FREE_FABLE_PLATES = {
   "free-gingerbread-man": ["https://www.gutenberg.org/files/20776/20776-h/images/illus01.jpg", "https://www.gutenberg.org/files/20776/20776-h/images/illus04.jpg", "https://www.gutenberg.org/files/20776/20776-h/images/illus08.jpg", "https://www.gutenberg.org/files/20776/20776-h/images/illus12.jpg"]
 };
 
-async function handleStorybookPlates(request) {
+async function handleStorybookPlates(request, env, ctx) {
   const url = new URL(request.url);
   const id = String(url.searchParams.get("id") || "").trim().toLowerCase();
+  if (!id) return jsonResponse({ ok: false }, 400);
   const list = KIDSDESK_FREE_FABLE_PLATES[id];
-  if (!list) return jsonResponse({ ok: false }, 404);
-  const pagePhotos = list.map((rawU) => `/api/book-art?b=${encodeURIComponent(id)}&u=${encodeURIComponent(rawU)}`);
-  return jsonResponse({ ok: true, bookId: id, pagePhotos });
+  if (list && list.length) {
+    const pagePhotos = list.map((rawU) => `/api/book-art?b=${encodeURIComponent(id)}&u=${encodeURIComponent(rawU)}`);
+    return jsonResponse({ ok: true, bookId: id, pagePhotos });
+  }
+  const r2Bucket = env && (env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2);
+  const r2Key = `books/fable-plates-v1/${id}.json`;
+  if (r2Bucket) {
+    try {
+      const r2Hit = await r2Bucket.get(r2Key);
+      if (r2Hit) {
+        const txt = await r2Hit.text();
+        return new Response(txt, {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }
+        });
+      }
+    } catch (_) {}
+  }
+  try {
+    const up = await fetch(`https://alongwithyou.app/api/storybook-plates?id=${encodeURIComponent(id)}`, {
+      headers: { "Accept": "application/json" }
+    });
+    if (up && up.ok && (up.headers.get("Content-Type") || "").toLowerCase().includes("json")) {
+      const data = await up.json().catch(() => null);
+      if (data && Array.isArray(data.pagePhotos) && data.pagePhotos.some(Boolean)) {
+        const normalized = data.pagePhotos.map((u) => (typeof u === "string" && u.startsWith("/")) ? `https://alongwithyou.app${u}` : u);
+        const payload = JSON.stringify({ ok: true, bookId: id, pagePhotos: normalized });
+        if (r2Bucket && ctx && ctx.waitUntil) {
+          ctx.waitUntil(r2Bucket.put(r2Key, payload, { httpMetadata: { contentType: "application/json" } }).catch(() => {}));
+        }
+        return new Response(payload, {
+          status: 200,
+          headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }
+        });
+      }
+    }
+  } catch (_) {}
+  return jsonResponse({ ok: false }, 404);
 }
 
 const CLASSIC_GUTENBERG_MAP = {
+ "pd-the-raven": { id: 17192, altId: 1065, maxWordsPerPage: 110, pictureBook: true, titleCheck: "raven" },
  "pd-peter-rabbit": { id: 14838, maxWordsPerPage: 95, pictureBook: true, titleCheck: "peter rabbit" },
  "pd-benjamin-bunny": { id: 14407, maxWordsPerPage: 95, pictureBook: true, titleCheck: "benjamin bunny" },
  "pd-jemima-puddle-duck": { id: 14814, maxWordsPerPage: 95, pictureBook: true, titleCheck: "jemima" },
@@ -10459,25 +10566,7 @@ async function handleBookArtProxy(request, env, ctx) {
  const edgeHit = await cache.match(cacheKey);
  if (edgeHit) return edgeHit;
 
- try {
-  const wyClassic = await fetch(`https://alongwithyou.app/api/classic-book?id=${encodeURIComponent(bookId)}`, {
-   headers: { "Accept": "application/json" }
-  });
-  if (wyClassic && wyClassic.ok && (wyClassic.headers.get("Content-Type") || "").includes("json")) {
-   const wyJson = await wyClassic.text();
-   if (wyJson && wyJson.length > 200 && wyJson.includes('"pages"')) {
-    const outWy = new Response(wyJson, {
-     status: 200,
-     headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=31536000, immutable", "Access-Control-Allow-Origin": "*" }
-    });
-    if ((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2) && ctx?.waitUntil) {
-     ctx.waitUntil((env.KIDSDESK_MEDIA || env.WITHYOU_AUDIO || env.R2).put(r2Key, wyJson, { httpMetadata: { contentType: "application/json" } }).catch(() => {}));
-    }
-    if (ctx?.waitUntil) ctx.waitUntil(cache.put(cacheKey, outWy.clone()).catch(() => {}));
-    return outWy;
-   }
-  }
- } catch (_) {}
+ // Clean image-only proxy (removed accidental JSON classic-book paste that referenced undefined bookId/r2Key)
 
  const ext = (targetUrl.pathname.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
  const hashBuf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(targetUrl.toString()));
