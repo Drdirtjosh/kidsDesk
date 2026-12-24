@@ -358,6 +358,24 @@
       100% { transform: scale(1); }
     }
 
+    @keyframes kdCwWalkCardPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 3.5px rgba(250, 204, 21, 0.88), 0 0 18px rgba(250, 204, 21, 0.82);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 7px rgba(253, 224, 71, 0.52), 0 0 28px rgba(253, 224, 71, 1);
+        transform: scale(1.02);
+      }
+    }
+
+    .notepad-item.kd-walk-gold-card {
+      border-color: #f59e0b !important;
+      background: linear-gradient(90deg, #fffbeb 0%, #fef08a 100%) !important;
+      animation: kdCwWalkCardPulse 1.15s ease-in-out infinite;
+      z-index: 2;
+    }
+
     .math-answer-blank {
       display: inline-block;
       min-width: 1.9em;
@@ -1727,6 +1745,127 @@
       hintCell: null
     };
 
+    const cwWalk = {
+      doneModes: { spelling: false, math: false },
+      active: false,
+      modeKey: 'spelling',
+      step: 0,
+      offTrack: 0,
+      seq: 0,
+      timer: 0,
+      tourCueSeen: false,
+      spokeStep1: { spelling: false, math: false },
+      nextCardGlowUntil: 0,
+      nextCardGlowTimer: 0,
+      gestureStartedOnGrid: false,
+      gestureWasDrag: false
+    };
+
+    function isCwWalkBlocked() {
+      if (cwWalk.tourCueSeen) return true;
+      try {
+        if (window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_VIDEO_STUDIO_EMBED__)) {
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+
+    function cancelCwWalkthrough(markDone) {
+      if (cwWalk.timer) {
+        clearTimeout(cwWalk.timer);
+        cwWalk.timer = 0;
+      }
+      cwWalk.seq++;
+      if (markDone && cwWalk.modeKey) {
+        cwWalk.doneModes[cwWalk.modeKey] = true;
+      }
+      cwWalk.active = false;
+      cwWalk.step = 0;
+      cwWalk.offTrack = 0;
+      if (state.hintCell) {
+        state.hintCell = null;
+        if (typeof updateSelectionVisuals === 'function') updateSelectionVisuals();
+      }
+      if (typeof renderNotepadList === 'function') renderNotepadList();
+    }
+
+    function recordCwOffTrack() {
+      if (!cwWalk.active || isCwWalkBlocked()) return;
+      cwWalk.offTrack = (cwWalk.offTrack || 0) + 1;
+      if (cwWalk.offTrack >= 3) {
+        cancelCwWalkthrough(true);
+      }
+    }
+
+    function isSelectionValidTargetPrefix(sel) {
+      if (!Array.isArray(sel) || sel.length === 0) return false;
+      return state.targets.some(t => {
+        if (t.found || !Array.isArray(t.cells) || t.cells.length < sel.length) return false;
+        return sel.every((p, idx) => t.cells[idx].r === p.r && t.cells[idx].c === p.c);
+      });
+    }
+
+    function getCwStep1Line(mk) {
+      return mk === 'math'
+        ? 'Tap a card at the bottom so I can read the math problem!'
+        : 'Tap a glowing card on the yellow notepad at the bottom so I can read you the word!';
+    }
+
+    function maybeSpeakPendingCwStep1OnTouch() {
+      if (!cwWalk.active || cwWalk.step !== 1 || state.isBusy || isCwWalkBlocked()) return;
+      const mk = cwWalk.modeKey;
+      if (cwWalk.spokeStep1[mk]) return;
+      const canPlayNow = Boolean(htmlAudioUnlocked || (audioCtx && audioCtx.state === 'running'));
+      if (!canPlayNow) return;
+      cwWalk.spokeStep1[mk] = true;
+      speakPhrase(getCwStep1Line(mk), {
+        displayBadge: mk === 'math' ? 'TAP A CARD' : 'TAP A WORD',
+        minHoldMs: 420
+      });
+    }
+
+    function startCwWalkthroughForCurrentMode(afterPromise) {
+      if (cwWalk.timer) {
+        clearTimeout(cwWalk.timer);
+        cwWalk.timer = 0;
+      }
+      cwWalk.seq++;
+      if (isCwWalkBlocked()) {
+        cwWalk.active = false;
+        cwWalk.step = 0;
+        return;
+      }
+      const mk = state.mode === 'math' ? 'math' : 'spelling';
+      if (cwWalk.doneModes[mk]) {
+        cwWalk.active = false;
+        cwWalk.step = 0;
+        renderNotepadList();
+        return;
+      }
+      cwWalk.active = true;
+      cwWalk.modeKey = mk;
+      cwWalk.step = 1;
+      cwWalk.offTrack = 0;
+      cwWalk.spokeStep1[mk] = false;
+      renderNotepadList();
+      const mySeq = ++cwWalk.seq;
+      Promise.resolve(afterPromise || null).then(() => {
+        if (!cwWalk.active || cwWalk.modeKey !== mk || cwWalk.step !== 1 || cwWalk.seq !== mySeq || isCwWalkBlocked()) return;
+        cwWalk.timer = setTimeout(() => {
+          cwWalk.timer = 0;
+          if (!cwWalk.active || cwWalk.modeKey !== mk || cwWalk.step !== 1 || cwWalk.seq !== mySeq || state.isBusy || isCwWalkBlocked()) return;
+          const canPlayNow = Boolean(htmlAudioUnlocked || (audioCtx && audioCtx.state === 'running'));
+          if (!canPlayNow) return;
+          cwWalk.spokeStep1[mk] = true;
+          speakPhrase(getCwStep1Line(mk), {
+            displayBadge: mk === 'math' ? 'TAP A CARD' : 'TAP A WORD',
+            minHoldMs: 420
+          });
+        }, 180);
+      });
+    }
+
     /* =========================================================================
        4. OFFICIAL KIDSDESK ORBIE VOICE & MASTERED LETTER ENGINE
           - Embedded 48 mastered kidsDesk Orbie clips (A-Z, 0-18, +, −, =) for 0ms single-tile accuracy
@@ -2698,7 +2837,12 @@
           'Subtraction Math!',
           'Plus mode!',
           'Minus mode!',
-          'Sound on!'
+          'Sound on!',
+          'Tap a glowing card on the yellow notepad at the bottom so I can read you the word!',
+          'Now find those letters in a straight line on the board and slide your finger all the way across them!',
+          'You found it! Now tap the next card at the bottom!',
+          'Tap a card at the bottom so I can read the math problem!',
+          'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!'
         );
       }
       phrases.forEach((p, idx) => {
@@ -2847,7 +2991,7 @@
       return { quota: N <= 6 ? 3 : 4, minLen: 5, maxLen: 5 };
     }
 
-    function generateBoard(_dealFreshFromSameGrade = false) {
+    function generateBoard(_dealFreshFromSameGrade = false, afterIntroPromise = null) {
       const N = state.gridSize;
       document.documentElement.style.setProperty('--grid-size', N);
 
@@ -3093,6 +3237,7 @@
         : `Find ${placedTargets.length} ${state.mathSub === 'plus' ? 'addition' : 'subtraction'} problems!`;
       document.getElementById('companionSpeechText').textContent = helperMsg;
       prewarmCurrentBoardAudio();
+      startCwWalkthroughForCurrentMode(afterIntroPromise);
     }
 
     /* =========================================================================
@@ -3222,10 +3367,17 @@
       }
 
       listEl.innerHTML = '';
+      let markedWalkGlowCard = false;
+      const wantFirstUnfoundGlow = !isCwWalkBlocked() && (
+        (cwWalk.active && cwWalk.step === 1 && cwWalk.modeKey === state.mode) ||
+        (cwWalk.nextCardGlowUntil > Date.now() && state.mode === 'spelling')
+      );
       state.targets.forEach(item => {
         const row = document.createElement('button');
         row.type = 'button';
-        row.className = `notepad-item w-full text-left ${item.found ? 'found' : ''}`;
+        const shouldGlowThisCard = Boolean(wantFirstUnfoundGlow && !item.found && !markedWalkGlowCard);
+        if (shouldGlowThisCard) markedWalkGlowCard = true;
+        row.className = `notepad-item w-full text-left ${item.found ? 'found' : ''} ${shouldGlowThisCard ? 'kd-walk-gold-card' : ''}`;
         row.title = 'Tap to hear Orbie say it aloud!';
 
         const isMathItem = state.mode === 'math' && item.lhsDisplay;
@@ -3256,13 +3408,49 @@
         row.addEventListener('click', () => {
           unlockAudioAndSpeechOnce();
           playMarimbaBubbleChime(3);
+          if (cwWalk.nextCardGlowUntil > 0) {
+            cwWalk.nextCardGlowUntil = 0;
+            clearTimeout(cwWalk.nextCardGlowTimer);
+            renderNotepadList();
+          }
+          let cardSpeakP = null;
           if (isMathItem && !item.found) {
             const promptBadge = `${item.lhsDisplay} ___`;
-            speakPhrase(item.unfoundSpoken, { displayBadge: promptBadge, minHoldMs: 500 });
+            cardSpeakP = speakPhrase(item.unfoundSpoken, { displayBadge: promptBadge, minHoldMs: 500 });
             document.getElementById('companionSpeechText').textContent = `Find "${promptBadge}"`;
           } else {
-            speakPhrase(item.spoken, { displayBadge: item.display, minHoldMs: 500 });
+            cardSpeakP = speakPhrase(item.spoken, { displayBadge: item.display, minHoldMs: 500 });
             document.getElementById('companionSpeechText').textContent = `"${item.display}!"`;
+          }
+
+          if (!item.found && cwWalk.active && cwWalk.modeKey === state.mode && !isCwWalkBlocked()) {
+            cwWalk.offTrack = 0;
+            cwWalk.spokeStep1[cwWalk.modeKey] = true;
+            cwWalk.step = 2;
+            if (Array.isArray(item.cells) && item.cells[0]) {
+              state.hintCell = item.cells[0];
+              updateSelectionVisuals();
+            }
+            renderNotepadList();
+            if (cwWalk.timer) { clearTimeout(cwWalk.timer); cwWalk.timer = 0; }
+            const mySeq = ++cwWalk.seq;
+            const curMode = state.mode;
+            Promise.resolve(cardSpeakP).then(() => {
+              if (!cwWalk.active || cwWalk.modeKey !== curMode || cwWalk.step !== 2 || cwWalk.seq !== mySeq || isCwWalkBlocked()) return;
+              cwWalk.timer = setTimeout(() => {
+                cwWalk.timer = 0;
+                if (!cwWalk.active || cwWalk.modeKey !== curMode || cwWalk.step !== 2 || cwWalk.seq !== mySeq || isCwWalkBlocked()) return;
+                if (state.isBusy || state.selected.length > 0) return;
+                const step2Line = curMode === 'math'
+                  ? 'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!'
+                  : 'Now find those letters in a straight line on the board and slide your finger all the way across them!';
+                speakPhrase(step2Line, {
+                  displayBadge: curMode === 'math' ? 'SWIPE 5 TILES' : 'SWIPE LETTERS',
+                  interrupt: false,
+                  minHoldMs: 420
+                });
+              }, 180);
+            });
           }
         });
 
@@ -3399,6 +3587,7 @@
         }
         if (!continuesStraightLine(r, c)) return;
         state.dragAddedMultiple = true;
+        cwWalk.gestureWasDrag = true;
       } else {
         // Click-by-click tap: tapping an already-selected tile trims selection & unplayed queue tail
         const existingIdx = state.selected.findIndex(p => p.r === r && p.c === c);
@@ -3459,6 +3648,10 @@
       const tokens = state.selected.map(p => state.grid[p.r][p.c].val);
       if (evaluateFivePieceMath(tokens)) return;
 
+      if (cwWalk.active && cwWalk.modeKey === 'math') {
+        cwWalk.gestureStartedOnGrid = false;
+        recordCwOffTrack();
+      }
       const chainCopy = [...state.selected];
       const expectedOp = state.mathSub === 'plus' ? '+' : '−';
 
@@ -3493,10 +3686,24 @@
      * (even if state.isBusy already engaged at the end of a fast winning swipe!).
      */
     function finalizePointerGesture() {
+      const wasGridGesture = cwWalk.gestureStartedOnGrid;
+      const wasDragSwipe = cwWalk.gestureWasDrag;
+      cwWalk.gestureStartedOnGrid = false;
+      cwWalk.gestureWasDrag = false;
       state.isDragging = false;
       state.dragAddedMultiple = false;
       state.lastSpokenTileKey = '';
       unlockAudioAndSpeechOnce();
+
+      if (wasGridGesture && cwWalk.active && !state.isBusy && !isCwWalkBlocked()) {
+        if (state.selected.length > 0 && isSelectionValidTargetPrefix(state.selected)) {
+          cwWalk.offTrack = 0;
+        } else if (wasDragSwipe || state.selected.length > 0) {
+          recordCwOffTrack();
+        }
+      } else if (!wasGridGesture && cwWalk.active && cwWalk.step === 1 && !cwWalk.spokeStep1[cwWalk.modeKey]) {
+        setTimeout(maybeSpeakPendingCwStep1OnTouch, 85);
+      }
     }
 
     function updateSelectionVisuals() {
@@ -3820,7 +4027,38 @@
         state.selected = [];
         updateSelectionVisuals();
 
-        if (state.targets.length > 0 && state.targets.every(t => t.found)) {
+        const allBoardFound = state.targets.length > 0 && state.targets.every(t => t.found);
+        if (cwWalk.active && !isCwWalkBlocked()) {
+          const finishedMk = cwWalk.modeKey;
+          cwWalk.doneModes[finishedMk] = true;
+          cwWalk.active = false;
+          cwWalk.step = 0;
+          cwWalk.offTrack = 0;
+          if (cwWalk.timer) { clearTimeout(cwWalk.timer); cwWalk.timer = 0; }
+          cwWalk.seq++;
+          if (finishedMk === 'spelling' && !allBoardFound) {
+            cwWalk.nextCardGlowUntil = Date.now() + 4500;
+            clearTimeout(cwWalk.nextCardGlowTimer);
+            cwWalk.nextCardGlowTimer = setTimeout(() => {
+              cwWalk.nextCardGlowUntil = 0;
+              renderNotepadList();
+            }, 4600);
+            renderNotepadList();
+            const postPopSeq = cwWalk.seq;
+            setTimeout(() => {
+              if (cwWalk.seq !== postPopSeq || state.isBusy || state.selected.length > 0 || isCwWalkBlocked()) return;
+              speakPhrase('You found it! Now tap the next card at the bottom!', {
+                displayBadge: 'NEXT WORD!',
+                interrupt: false,
+                minHoldMs: 520
+              });
+            }, 220);
+          } else {
+            renderNotepadList();
+          }
+        }
+
+        if (allBoardFound) {
           launchedVictory = true;
           celebrateFullBoardVictory();
         }
@@ -4064,6 +4302,8 @@
       if (!pieceBtn) return;
 
       initAudio();
+      cwWalk.gestureStartedOnGrid = true;
+      cwWalk.gestureWasDrag = false;
       state.isDragging = true;
       state.dragAddedMultiple = false;
       state.pendingWin = null;
@@ -4090,8 +4330,8 @@
       unlockAudioAndSpeechOnce(e);
       state.mode = 'spelling';
       playMarimbaBubbleChime(2);
-      speakPhrase('Spelling!', { displayBadge: 'SPELLING' });
-      generateBoard(false);
+      const introP = speakPhrase('Spelling!', { displayBadge: 'SPELLING' });
+      generateBoard(false, introP);
     });
 
     document.getElementById('btnModeMath').addEventListener('click', e => {
@@ -4100,10 +4340,10 @@
       unlockAudioAndSpeechOnce(e);
       state.mode = 'math';
       playMarimbaBubbleChime(3);
-      speakPhrase(state.mathSub === 'plus' ? 'Addition Math!' : 'Subtraction Math!', {
+      const introP = speakPhrase(state.mathSub === 'plus' ? 'Addition Math!' : 'Subtraction Math!', {
         displayBadge: state.mathSub === 'plus' ? 'PLUS +' : 'MINUS −'
       });
-      generateBoard(false);
+      generateBoard(false, introP);
     });
 
     document.getElementById('btnSubPlus').addEventListener('click', e => {
@@ -4113,8 +4353,8 @@
       state.mode = 'math';
       state.mathSub = 'plus';
       playMarimbaBubbleChime(4);
-      speakPhrase('Plus mode!', { displayBadge: 'PLUS +' });
-      generateBoard(false);
+      const introP = speakPhrase('Plus mode!', { displayBadge: 'PLUS +' });
+      generateBoard(false, introP);
     });
 
     document.getElementById('btnSubMinus').addEventListener('click', e => {
@@ -4124,8 +4364,8 @@
       state.mode = 'math';
       state.mathSub = 'minus';
       playMarimbaBubbleChime(4);
-      speakPhrase('Minus mode!', { displayBadge: 'MINUS −' });
-      generateBoard(false);
+      const introP = speakPhrase('Minus mode!', { displayBadge: 'MINUS −' });
+      generateBoard(false, introP);
     });
 
     // All 5 Grid Size Selector Pills: 6x6, 7x7, 8x8, 9x9, 10x10
@@ -4133,17 +4373,19 @@
       btn.addEventListener('click', e => {
         const newSize = parseInt(btn.dataset.size, 10);
         if (newSize === state.gridSize && !state.isBusy) return;
+        recordCwOffTrack();
         abortActiveCelebration();
         unlockAudioAndSpeechOnce(e);
         state.gridSize = newSize;
         playMarimbaBubbleChime(3);
-        speakPhrase(`${newSize} by ${newSize}!`, { displayBadge: `${newSize}×${newSize}` });
-        generateBoard(false);
+        const introP = speakPhrase(`${newSize} by ${newSize}!`, { displayBadge: `${newSize}×${newSize}` });
+        generateBoard(false, introP);
       });
     });
 
     document.getElementById('btnClearChain').addEventListener('click', () => {
       if (state.isBusy) return;
+      recordCwOffTrack();
       clearTileSpeechQueue(true);
       state.selected = [];
       state.pendingWin = null;
@@ -4151,11 +4393,12 @@
     });
 
     document.getElementById('btnNewBoard').addEventListener('click', e => {
+      recordCwOffTrack();
       abortActiveCelebration();
       unlockAudioAndSpeechOnce(e);
       playMarimbaBubbleChime(5);
-      speakPhrase('New board!', { displayBadge: 'NEW BOARD' });
-      generateBoard(true);
+      const introP = speakPhrase('New board!', { displayBadge: 'NEW BOARD' });
+      generateBoard(true, introP);
     });
 
     document.getElementById('btnSoundToggle').addEventListener('click', () => {
@@ -4199,11 +4442,12 @@
         localStorage.setItem('orbie_crossword_grade_list_v1', picked.id);
       } catch (_e) {}
       renderGradePickerModalOptions();
-      generateBoard(false);
+      let gradeIntroP = null;
       if (announce && picked) {
         playMarimbaBubbleChime(4);
-        speakPhrase(`${picked.name}!`, { displayBadge: picked.pill.toUpperCase() });
+        gradeIntroP = speakPhrase(`${picked.name}!`, { displayBadge: picked.pill.toUpperCase() });
       }
+      generateBoard(false, gradeIntroP);
     }
 
     function renderGradePickerModalOptions() {
@@ -4284,6 +4528,7 @@
         e.preventDefault();
         e.stopPropagation();
       }
+      cancelCwWalkthrough(false);
       abortActiveCelebration();
       try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_e) {}
       try {
@@ -4361,6 +4606,8 @@
       const d = ev && ev.data;
       if (!d || typeof d !== 'object') return;
       if (d.type === 'kidsDesk:tourCue') {
+        cwWalk.tourCueSeen = true;
+        cancelCwWalkthrough(false);
         if (window.__cwTourTimers) {
           window.__cwTourTimers.forEach(t => clearTimeout(t));
         }
@@ -4411,6 +4658,7 @@
         return;
       }
       if (d.type === 'kidsDesk:pauseGame') {
+        cancelCwWalkthrough(false);
         abortActiveCelebration();
         try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_e) {}
       } else if (d.type === 'kidsDesk:syncGrade') {

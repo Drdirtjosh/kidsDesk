@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "148";
+        var TARGET_VER = "149";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -21061,7 +21061,15 @@ body.is-native-portrait #kdPacksStudioModal #kdPackCardChoices {
   pointer-events: none;
   z-index: 14;
 }
-#orbiesMathModal .kd-ready-btn {
+#orbiesMathModal @keyframes kdWalkPulseGold {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.72), 0 6px 16px rgba(18, 46, 28, 0.34); transform: scale(1); }
+  50% { box-shadow: 0 0 0 11px rgba(250, 204, 21, 0.32), 0 0 24px rgba(253, 224, 71, 0.85); transform: scale(1.06); }
+}
+.kd-ready-btn.walk-ready-glow {
+  border-color: #fde047 !important;
+  animation: kdWalkPulseGold 1.25s ease-in-out infinite !important;
+}
+.kd-ready-btn {
   position: absolute;
   right: 14px;
   bottom: 14px;
@@ -24750,6 +24758,38 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
   white-space: nowrap;
 }
 
+
+/* === PASS 8 (v149): NON-READER WALKTHROUGH GOLD HALOS FOR 11A HOMEWORK & 11B FREE PACK BOARDS === */
+@keyframes kdWalkGoldPulse11 {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(255, 214, 46, 0.96), 0 0 18px 4px rgba(255, 196, 0, 0.72);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 232, 96, 1), 0 0 28px 9px rgba(255, 196, 0, 0.95);
+  }
+}
+.hw-lobby-chip.kd-walk-gold-hw,
+#homeworkModal #hwProblemTalkBtn.kd-walk-gold-hw,
+#homeworkModal #hwSmallHintWrap.kd-walk-gold-hw,
+.kd-pack-card.is-free-pack.kd-walk-gold-pack,
+#kdSpStartTopBtn.kd-walk-gold-pack,
+#kdBrPlayCombinedBtn.kd-walk-gold-pack,
+.kd-br-oneplay.kd-walk-gold-pack,
+.kd-big-choice-tile.kd-walk-gold-pack,
+.kd-checkbox-choice-row.kd-walk-gold-pack,
+#kdSpHearWordBtn.kd-walk-gold-pack,
+.kd-wood-key-tile.kd-walk-gold-pack,
+#kdClkCheckDialsBtn.kd-walk-gold-pack {
+  animation: kdWalkGoldPulse11 1.15s ease-in-out infinite !important;
+  border-color: #ffd426 !important;
+}
+@keyframes kdWalkClockHandPulse11 {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(255, 208, 24, 0.92)); }
+  50% { filter: drop-shadow(0 0 12px rgba(255, 224, 64, 1)); }
+}
+.kd-clk-hand-g.kd-walk-gold-hand {
+  animation: kdWalkClockHandPulse11 1.1s ease-in-out infinite;
+}
 </style>
 
 <style id="kd-v93-iphone-polish">
@@ -26403,7 +26443,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v148-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v149-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -36565,7 +36605,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=143", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=149", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -39946,7 +39986,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v148-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v149-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -40085,7 +40125,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v148-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v149-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -41043,6 +41083,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const normV = normalizeFreeOrbieVoiceId(desk.state.orbFace.voiceId);
       desk.state.orbFace.voiceId = isValidVoiceId(normV) ? normV : def.voiceId;
       if (!Array.isArray(desk.state.orbFace.stickers)) desk.state.orbFace.stickers = [];
+      else desk.state.orbFace.stickers = desk.state.orbFace.stickers.filter(function (s) { return Boolean(s && s.icon && s.icon !== "⭐" && s.icon !== "\u2B50" && s.icon !== "🌟"); });
       if (typeof desk.state.orbFace.eyewear !== "string") desk.state.orbFace.eyewear = "none";
       if (typeof desk.state.orbFace.funGear !== "string") desk.state.orbFace.funGear = "none";
       ["hair", "eyes", "nose", "mouth"].forEach(function (k) {
@@ -43764,7 +43805,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         const wave = Math.sin(x * 0.17 + t * 13) * 5.6 * hold;
         return [x, y + wave];
       };
-      extraOverlay = { kind: "dizzy_stars", amount: hold, t: t };
+      extraOverlay = null;
     } else if (rIdx === 4) {
       // Routine 4: Super-Tall "WHOA!" Jaw-Drop Surprise (Opens the child's actual drawn mouth wide!)
       bodySx = 1 - 0.12 * hold;
@@ -44486,7 +44527,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       faceStickers.forEach(function (st) {
-        if (!st || !st.icon) return;
+        if (!st || !st.icon || st.icon === "⭐" || st.icon === "🌟") return;
         ctx.fillText(st.icon, Number(st.x || 0), Number(st.y || 0));
       });
       ctx.restore();
@@ -45895,7 +45936,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     };
 
     const ORB_STICKER_LIST = [
-      { icon: "⭐", label: "Star", x: -46, y: -42 },
       { icon: "🎀", label: "Bow", x: 0, y: -74 },
       { icon: "👑", label: "Crown", x: 0, y: -82 },
       { icon: "🌸", label: "Flower", x: 44, y: -46 },
@@ -45912,7 +45952,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const editor = {
       open: false,
       activeLayer: "mouth",
-      activeSticker: "⭐",
+      activeSticker: "👑",
       strokeColor: "#141414",
       strokeSize: 6.5,
       erasing: false,
@@ -46813,7 +46853,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           });
         } else {
           if (editor.workingFace.stickers.length >= 8) editor.workingFace.stickers.shift();
-          editor.workingFace.stickers.push({ icon: editor.activeSticker || "⭐", x: pt[0], y: pt[1] });
+          editor.workingFace.stickers.push({ icon: editor.activeSticker || "👑", x: pt[0], y: pt[1] });
         }
         editor.drawing = false;
         puppet.drawingActive = false;
@@ -47592,7 +47632,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         faceStickers.forEach(function (st) {
-          if (!st || !st.icon) return;
+          if (!st || !st.icon || st.icon === "⭐" || st.icon === "🌟") return;
           ctx.fillText(st.icon, Number(st.x || 0), Number(st.y || 0));
         });
         ctx.restore();
@@ -57843,10 +57883,82 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
-  function syncLobbyChipsVisibility() {
-    // Master Plan Rule #8: Zero destination/subject buttons cluttering Orbie's screen — tap Orbie directly or speak!
+  const hwWalk = {
+    active: true,
+    step1Done: false,
+    step2Done: false,
+    step3Done: false,
+    showingStep3Glow: false,
+    offTrack: 0
+  };
+
+  function isHwWalkAllowed() {
+    return Boolean(
+      hwWalk.active &&
+      hwState.open &&
+      hwState.activeTab === "helper" &&
+      !hwState.paused &&
+      !window.__KD_TOUR_ACTIVE__ &&
+      !window.__KD_VIDEO_STUDIO_EMBED__
+    );
+  }
+
+  function clearHwWalkGlows() {
+    if (lobbyChipsEl) {
+      Array.from(lobbyChipsEl.querySelectorAll(".kd-walk-gold-hw")).forEach(function (el) {
+        el.classList.remove("kd-walk-gold-hw");
+      });
+    }
+    if (problemTalkBtn) problemTalkBtn.classList.remove("kd-walk-gold-hw");
+    if (smallHintWrapEl) smallHintWrapEl.classList.remove("kd-walk-gold-hw");
+  }
+
+  function cancelHwWalkthrough() {
+    hwWalk.active = false;
+    hwWalk.showingStep3Glow = false;
+    hwWalk.offTrack = 3;
+    clearHwWalkGlows();
     if (lobbyChipsEl) lobbyChipsEl.classList.add("hidden");
-    companionStageEl.classList.remove("has-lobby-chips");
+    if (companionStageEl) companionStageEl.classList.remove("has-lobby-chips");
+  }
+
+  function noteHwOffTrack() {
+    if (!isHwWalkAllowed()) return;
+    hwWalk.offTrack += 1;
+    if (hwWalk.offTrack >= 3) {
+      cancelHwWalkthrough();
+    }
+  }
+
+  function noteHwOnTrack() {
+    hwWalk.offTrack = 0;
+  }
+
+  function resetHwWalkForSession() {
+    hwWalk.active = true;
+    hwWalk.step1Done = false;
+    hwWalk.step2Done = false;
+    hwWalk.step3Done = false;
+    hwWalk.showingStep3Glow = false;
+    hwWalk.offTrack = 0;
+    clearHwWalkGlows();
+  }
+
+  function syncLobbyChipsVisibility() {
+    const showGuidedLobbyChips = Boolean(
+      isHwWalkAllowed() &&
+      !hwWalk.step1Done &&
+      hwState.flowMode === "lobby"
+    );
+    if (lobbyChipsEl) {
+      lobbyChipsEl.classList.toggle("hidden", !showGuidedLobbyChips);
+      Array.from(lobbyChipsEl.querySelectorAll("[data-orbie-pick]")).forEach(function (chip) {
+        chip.classList.toggle("kd-walk-gold-hw", showGuidedLobbyChips);
+      });
+    }
+    if (companionStageEl) {
+      companionStageEl.classList.toggle("has-lobby-chips", showGuidedLobbyChips);
+    }
   }
 
   function clearBetweenTurnPause() {
@@ -58046,11 +58158,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (tinyHintOverride) {
       if (hintTextEl) hintTextEl.textContent = tinyHintOverride;
       drawSmallVisualHint(qObj.model || null);
-      if (smallHintWrapEl) smallHintWrapEl.classList.remove("hidden");
+      if (smallHintWrapEl) {
+        smallHintWrapEl.classList.remove("hidden");
+        smallHintWrapEl.classList.toggle("kd-walk-gold-hw", Boolean(isHwWalkAllowed() && hwWalk.showingStep3Glow));
+      }
+      if (problemTalkBtn) {
+        problemTalkBtn.classList.toggle("kd-walk-gold-hw", Boolean(isHwWalkAllowed() && hwWalk.showingStep3Glow));
+      }
     } else {
-      if (smallHintWrapEl) smallHintWrapEl.classList.add("hidden");
+      if (smallHintWrapEl) {
+        smallHintWrapEl.classList.add("hidden");
+        smallHintWrapEl.classList.remove("kd-walk-gold-hw");
+      }
       if (scratchCanvas) scratchCanvas.classList.add("hidden");
       if (hintTextEl) hintTextEl.textContent = "";
+      if (problemTalkBtn) {
+        problemTalkBtn.classList.toggle("kd-walk-gold-hw", Boolean(isHwWalkAllowed() && !hwWalk.step2Done));
+      }
     }
 
     if (mathWorkRowEl) {
@@ -58128,7 +58252,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     hwState.currentQ = qObj;
     prepareQueuedNextQuestion();
 
-    showOrbSpeaking(qObj.speak, qObj.q || qObj.speak, function () {
+    hwWalk.showingStep3Glow = false;
+    if (isHwWalkAllowed()) hwWalk.step1Done = true;
+    const step2Tail = (isHwWalkAllowed() && !hwWalk.step2Done)
+      ? " Now tap the big green mic button and tell me your answer!"
+      : "";
+    showOrbSpeaking(String(qObj.speak || qObj.q || "") + step2Tail, qObj.q || qObj.speak, function () {
       if (!hwState.open || hwState.activeTab !== "helper" || hwState.answeredCurrent) return;
       fadeToCleanEquation(qObj, "");
     });
@@ -58170,7 +58299,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     const kidName = (desk.state.profile && desk.state.profile.name) || "friend";
-    const greetLine = "Hi " + kidName + "! What would you like to work on today? Say Math, Reading, or Science, or ask me any question!";
+    const walkStep1Tail = (isHwWalkAllowed() && !hwWalk.step1Done)
+      ? " Tap the numbers, the open book, the green sprout, or the backpack!"
+      : "";
+    const greetLine = "Hi " + kidName + "! What would you like to work on today? Say Math, Reading, or Science, or ask me any question!" + walkStep1Tail;
     const shortCap = "What would you like to work on today, " + kidName + "?";
     // Arm continuous_turns immediately inside the user's tap gesture, and pre-fetch starter questions while greeting!
     ensurePersistentMicSession();
@@ -58194,6 +58326,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function startSubjectPractice(subjName, subOp) {
+    hwWalk.step1Done = true;
+    noteHwOnTrack();
     hwState.awaitingDeepDiveChoice = false;
     hwState.savedPracticeQ = null;
     hwState.flowMode = "practice";
@@ -58802,9 +58936,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (/^(next|skip)\b/i.test(clean)) {
       hwState.awaitingDeepDiveChoice = false;
       hwState.savedPracticeQ = null;
+      noteHwOffTrack();
       askFreshQuestion();
       return;
     }
+
+    hwWalk.step1Done = true;
+    hwWalk.step2Done = true;
+    hwWalk.showingStep3Glow = false;
+    noteHwOnTrack();
+    clearHwWalkGlows();
 
     hwState.awaitingDeepDiveChoice = false;
     hwState.savedPracticeQ = null;
@@ -58883,12 +59024,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (hwState.attemptsOnCurrent === 1) {
       const parsed = qObj.isNumeric ? parseKidMathResponse(clean, qObj.answerKind === "fraction") : null;
       const coach = buildVerbalAndTinyVisualHint(parsed, qObj);
+      const doStep3Walk = Boolean(isHwWalkAllowed() && !hwWalk.step3Done && coach && coach.tiny);
+      const step3Tail = doStep3Walk
+        ? " Look at the picture clue I drew—now tap the green mic button and try one more time!"
+        : "";
       hwState.turnHistory.push({ role: "kid", text: clean });
       // Instant 0ms Socratic nudge for numeric math problems (NEVER stall 2-5s on network after a spoken number!)
       if (qObj.isNumeric) {
+        if (doStep3Walk) {
+          hwWalk.step3Done = true;
+          hwWalk.showingStep3Glow = true;
+        }
         const fastNudge = (gistPrefix + coach.verbal).trim();
         hwState.turnHistory.push({ role: "orbie", text: fastNudge });
-        showOrbSpeaking(fastNudge, fastNudge, function () {
+        showOrbSpeaking(fastNudge + step3Tail, fastNudge, function () {
           if (!hwState.open || hwState.activeTab !== "helper" || hwState.answeredCurrent) return;
           fadeToCleanEquation(qObj, coach.tiny);
         });
@@ -58913,12 +59062,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           speakFeedbackThenAskNext(aiPraise, aiPraise, nQ);
           return;
         }
+        if (doStep3Walk && isHwWalkAllowed()) {
+          hwWalk.step3Done = true;
+          hwWalk.showingStep3Glow = true;
+        }
         const rawAiNudge = (d && d.fluidEcho && (!window.KidSafeShield || !window.KidSafeShield.hasProfanity(d.fluidEcho)))
           ? d.fluidEcho
           : (gistPrefix + coach.verbal);
         const aiNudge = sanitizeHonestReinforcementText(rawAiNudge, parsed, qObj);
         hwState.turnHistory.push({ role: "orbie", text: aiNudge });
-        showOrbSpeaking(aiNudge, aiNudge, function () {
+        showOrbSpeaking(aiNudge + (hwWalk.showingStep3Glow ? step3Tail : ""), aiNudge, function () {
           if (!hwState.open || hwState.activeTab !== "helper" || hwState.answeredCurrent) return;
           fadeToCleanEquation(qObj, coach.tiny);
         });
@@ -59160,6 +59313,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             startSubjectPractice(hwState.subject || "math");
             return;
           }
+          if (hwState.flowMode === "lobby") noteHwOffTrack();
           handleSpontaneousOpenQuestion(primarySaid, 1);
           return;
         }
@@ -59198,6 +59352,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function releaseMicSession() {
+    clearHwWalkGlows();
     hwState.micActive = false;
     clearTimeout(hwState.interimConfirmTimer);
     if (window.KidsDeskMic) window.KidsDeskMic.stop();
@@ -59263,6 +59418,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (lobbyChipsEl) {
     Array.from(lobbyChipsEl.querySelectorAll("[data-orbie-pick]")).forEach(function (chip) {
       chip.addEventListener("click", function () {
+        hwWalk.step1Done = true;
+        noteHwOnTrack();
+        syncLobbyChipsVisibility();
         const val = chip.getAttribute("data-orbie-pick") || "";
         if (val.indexOf("subject:") === 0) {
           const pickedS = val.split(":")[1];
@@ -59381,12 +59539,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   if (problemTalkBtn) {
     problemTalkBtn.addEventListener("click", function () {
+      if (hwState.flowMode === "practice") {
+        hwWalk.step2Done = true;
+        hwWalk.showingStep3Glow = false;
+        noteHwOnTrack();
+        clearHwWalkGlows();
+      }
       wakeHomeworkVoiceFromDirectTap();
     });
   }
 
   if (toggleTypeBtn && inlineAnswerBarEl) {
     toggleTypeBtn.addEventListener("click", function () {
+      noteHwOffTrack();
       const nowHidden = inlineAnswerBarEl.classList.toggle("hidden");
       if (!nowHidden && inlineAnswerInputEl) {
         try { inlineAnswerInputEl.focus(); } catch (_fe) {}
@@ -59398,6 +59563,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     skipProblemBtn.addEventListener("click", function () {
       if (!hwState.open || hwState.activeTab !== "helper") return;
       if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) window.KidsDeskOrb.unlockAudioNow();
+      noteHwOffTrack();
       askFreshQuestion();
     });
   }
@@ -59964,14 +60130,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const micAlreadyUnlocked = Boolean((desk && typeof desk.hasAppMicPermission === "function" && desk.hasAppMicPermission()) || (window.KidsDeskMic && window.KidsDeskMic.isUnlocked && window.KidsDeskMic.isUnlocked()));
 
       if (hwState.paused) setHomeworkPaused(false);
+      resetHwWalkForSession();
       companionStageEl.classList.remove("has-wake-btn");
       if (wakeMicBtn) wakeMicBtn.classList.add("hidden");
       prefetchTopicSwitchStarters();
       // Always speak Orbie's welcome out loud immediately on room entry, then start/unlock the single app-wide mic cleanly!
       if (micSupported && !micAlreadyUnlocked && desk && typeof desk.requestAppMicPermissionOnce === "function") {
         const kidName = (desk.state.profile && desk.state.profile.name) || "friend";
-        const greetLine = "Hi " + kidName + "! What would you like to work on today? Say Math, Reading, or Science, or ask me any question!";
         hwState.flowMode = "lobby";
+        const walkStep1Tail = (isHwWalkAllowed() && !hwWalk.step1Done)
+          ? " Tap the numbers, the open book, the green sprout, or the backpack!"
+          : "";
+        const greetLine = "Hi " + kidName + "! What would you like to work on today? Say Math, Reading, or Science, or ask me any question!" + walkStep1Tail;
         syncLobbyChipsVisibility();
         showOrbSpeaking(greetLine, "What would you like to work on today, " + kidName + "?", function () {
           if (!hwState.open || hwState.activeTab !== "helper") return;
@@ -60015,6 +60185,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   tabCalcBtn.addEventListener("click", function () { switchHwTab("calc"); });
 
   document.getElementById("closeHomeworkBtn").addEventListener("click", function () {
+    clearHwWalkGlows();
     if (hwState.paused) setHomeworkPaused(false);
     hwState.open = false;
     hwState.evaluatingNow = false;
@@ -60069,6 +60240,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     showDemoMathProblemQuietly: function () {
       hwState.open = true;
       hwState.paused = true;
+      clearHwWalkGlows();
       clearTimeout(hwState.phaseTimer);
       releaseMicSession();
       modal.classList.remove("hidden");
@@ -60087,6 +60259,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     showDemoReadingProblemQuietly: function () {
       hwState.open = true;
       hwState.paused = true;
+      clearHwWalkGlows();
       clearTimeout(hwState.phaseTimer);
       releaseMicSession();
       modal.classList.remove("hidden");
@@ -60105,6 +60278,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     openHelperQuietly: function () {
       hwState.open = true;
       hwState.paused = true;
+      clearHwWalkGlows();
+      if (lobbyChipsEl) lobbyChipsEl.classList.add("hidden");
       clearTimeout(hwState.phaseTimer);
       clearTimeout(hwState.interimConfirmTimer);
       releaseMicSession();
@@ -93134,7 +93309,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       for (var si = 0; si < stickers.length; si++) {
-        if (stickers[si] && stickers[si].icon) {
+        if (stickers[si] && stickers[si].icon && stickers[si].icon !== "⭐" && stickers[si].icon !== "🌟") {
           ctx.fillText(stickers[si].icon, Number(stickers[si].x || 0), Number(stickers[si].y || 0));
         }
       }
@@ -94434,7 +94609,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       dragVelX: 0,
 
       // Autonomous "Ask Orbie to Spell" Physical Walkthrough state
-      demo: null               // { word, parts, steps, stepIdx, cursorX, cursorY, pressing, carryLabel, carryKind, carryTheme, timer, waitFlag }
+      demo: null,              // { word, parts, steps, stepIdx, cursorX, cursorY, pressing, carryLabel, carryKind, carryTheme, timer, waitFlag }
+
+      // Reactive Non-Reader Guided Walkthrough state (6A sounds_make, 6B letters_make, 6C sounds_break)
+      walkDoneModes: {},
+      walkActive: false,
+      walkKey: "",
+      walkStep: 0,
+      walkOffTrack: 0,
+      walkSeq: 0,
+      walkTimer: 0
     };
 
     function prewarmCommonSounds() {
@@ -94442,6 +94626,95 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       prewarmed = true;
       // Pre-baked v21 phoneme bank is already instant (0ms) in memory; only warm up shared conversational prompt!
       voice.prewarm(["Is that a word? Let's try again."]);
+    }
+
+    function isSoundsWalkBlocked() {
+      return Boolean(
+        !isWorkshopActive ||
+        st.demo ||
+        st.micListening ||
+        global.__KD_TOUR_ACTIVE__ ||
+        global.__KD_VIDEO_STUDIO_EMBED__
+      );
+    }
+
+    function getCurrentSoundsWalkKey() {
+      if (st.mode === "break") return "sounds_break";
+      return st.unitMode === "letters" ? "letters_make" : "sounds_make";
+    }
+
+    function cancelWalkthrough(markDone) {
+      if (st.walkTimer) {
+        clearTimeout(st.walkTimer);
+        st.walkTimer = 0;
+      }
+      st.walkSeq = (st.walkSeq || 0) + 1;
+      if (markDone && st.walkKey) {
+        st.walkDoneModes[st.walkKey] = true;
+      }
+      st.walkActive = false;
+      st.walkStep = 0;
+      st.walkOffTrack = 0;
+    }
+
+    function completeWalkthrough() {
+      cancelWalkthrough(true);
+    }
+
+    function recordWalkOffTrack() {
+      if (!st.walkActive || isSoundsWalkBlocked()) return;
+      st.walkOffTrack = (st.walkOffTrack || 0) + 1;
+      if (st.walkOffTrack >= 3) {
+        cancelWalkthrough(true);
+      }
+    }
+
+    function speakWalkStep(line, delayMs) {
+      if (!st.walkActive || isSoundsWalkBlocked() || !line) return;
+      if (st.walkTimer) {
+        clearTimeout(st.walkTimer);
+        st.walkTimer = 0;
+      }
+      var mySeq = ++st.walkSeq;
+      var wait = Math.max(0, delayMs || 0);
+      st.walkTimer = setTimeout(function () {
+        st.walkTimer = 0;
+        if (!st.walkActive || st.walkSeq !== mySeq || isSoundsWalkBlocked()) return;
+        sayPhrase(line);
+      }, wait);
+    }
+
+    function advanceWalkTo(nextStep, line, delayMs) {
+      if (!st.walkActive || isSoundsWalkBlocked()) return;
+      st.walkStep = nextStep;
+      st.walkOffTrack = 0;
+      if (line) {
+        speakWalkStep(line, delayMs || 0);
+      }
+    }
+
+    function startWalkthrough(optKey, forceRestart) {
+      if (isSoundsWalkBlocked()) return false;
+      var key = optKey || getCurrentSoundsWalkKey();
+      if (!forceRestart && st.walkDoneModes[key]) return false;
+      if (st.walkTimer) {
+        clearTimeout(st.walkTimer);
+        st.walkTimer = 0;
+      }
+      st.walkKey = key;
+      st.walkActive = true;
+      st.walkStep = 1;
+      st.walkOffTrack = 0;
+      var line1 = "";
+      if (key === "letters_make") {
+        line1 = "Push the red pump button twice to pop out a blank Orbie!";
+      } else if (key === "sounds_break") {
+        line1 = "Spin the wheel and tap the glowing word tile in front to hear it!";
+      } else {
+        line1 = "Push the red button on the pump twice to pop out a blank Orbie!";
+      }
+      speakWalkStep(line1, 160);
+      return true;
     }
 
     function orbiesInZone(z) {
@@ -94597,6 +94870,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         voice.unlock();
       }
       prewarmCommonSounds();
+      if (!st.demo && st.walkActive) {
+        if (st.walkKey === "sounds_break") {
+          recordWalkOffTrack();
+        } else if (st.walkStep === 1 || st.walkStep === 5) {
+          st.walkOffTrack = 0;
+        } else {
+          recordWalkOffTrack();
+        }
+      }
       st.pumpBtnPress = 1;
       st.pumpPushes += (st.demo ? 4 : 1);
       sfx.pumpPuff(st.pumpPushes);
@@ -94623,6 +94905,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         st.orbies.push(blankOrb);
         st.pumpPushes = 0;
         st.pumpFill = 0;
+        if (!st.demo && st.walkActive && st.walkStep === 1 && (st.walkKey === "sounds_make" || st.walkKey === "letters_make")) {
+          advanceWalkTo(
+            2,
+            st.walkKey === "letters_make"
+              ? "Now drag me up into the brass funnel!"
+              : "Now drag me into the brass funnel on top of the machine!",
+            180
+          );
+        }
         return blankOrb;
       } else {
         st.pumpFill = clamp(0.18 + st.pumpPushes * 0.22, 0.2, 0.92);
@@ -94676,6 +94967,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     function pullMachineLever(L, onCompleteCallback) {
       if (!canPullMachineLever()) {
+        if (!st.demo && st.walkActive) recordWalkOffTrack();
         if (onCompleteCallback) onCompleteCallback(null);
         return false;
       }
@@ -94760,6 +95052,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         action = { type: "make_sound", unit: uMake, count: items.length, cb: onCompleteCallback };
       }
 
+      if (!st.demo && st.walkActive && action) {
+        if ((st.walkKey === "sounds_make" || st.walkKey === "letters_make") && action.type === "make_sound") {
+          st.walkOffTrack = 0;
+          if (st.walkStep <= 4) {
+            if (st.walkTimer) { clearTimeout(st.walkTimer); st.walkTimer = 0; }
+            st.walkSeq = (st.walkSeq || 0) + 1;
+            st.walkStep = 5;
+            action._triggerWalkStep5 = true;
+          }
+        } else if (st.walkKey === "sounds_break" && action.type === "break_word") {
+          st.walkOffTrack = 0;
+          if (st.walkTimer) { clearTimeout(st.walkTimer); st.walkTimer = 0; }
+          st.walkSeq = (st.walkSeq || 0) + 1;
+          st.walkStep = 4;
+          action._triggerWalkBreakDone = true;
+        } else if (st.walkStep !== 5) {
+          recordWalkOffTrack();
+        }
+      }
+
       st.machineRumbling = true;
       st.machineRumbleTimer = 0;
       st.machineRumbleDur = (action && action.type === 'machine_blend') ? clamp(action.parts.length * 0.36 + 0.55, 1.25, 2.50) : (st.demo ? 0.30 : 0.44);
@@ -94825,6 +95137,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         function maybeCompleteMakeSound() {
           if (makeCompleted || !flyerLandedOrb || !soundSpokenDone) return;
           makeCompleted = true;
+          if (act._triggerWalkStep5 && !st.demo && st.walkActive && st.walkStep === 5) {
+            speakWalkStep(
+              st.walkKey === "letters_make"
+                ? "Line your letters up on the slide, then push the bright red button to read your word!"
+                : "Drag your Sound-Orbie onto the top of the slide—then make more sounds to line up a word!",
+              220
+            );
+          }
           if (act.cb) {
             // Calm 420ms classroom teacher breath after the minted sound/letter finishes speaking!
             setTimeout(function () { act.cb(flyerLandedOrb); }, 25);
@@ -94958,6 +95278,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             if (st.breakGen !== expectedBreakGen) return;
             advancedNext = true;
             if (isLastF) {
+              if (act._triggerWalkBreakDone && !st.demo && st.walkActive && st.walkKey === "sounds_break") {
+                completeWalkthrough();
+                setTimeout(function () {
+                  if (!isSoundsWalkBlocked()) {
+                    sayPhrase("Tap each little Orbie to hear its sound—or line them up on the slide and push the red button to blend them back together!");
+                  }
+                }, 240);
+              }
               if (act.cb) act.cb(itemF.orbRef);
             } else {
               setTimeout(function () { launchSplitFragmentAt(idxFrag + 1); }, 125);
@@ -95123,8 +95451,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // ========================================================================
     function triggerRampRelease(L, onCompleteCb) {
       if (st.rampSoundOut || st.rollingBlend || st.machineRumbling || st.rampSlots.length === 0) {
+        if (!st.demo && st.walkActive && st.rampSlots.length === 0) {
+          recordWalkOffTrack();
+        }
         if (onCompleteCb) onCompleteCb(null);
         return false;
+      }
+      if (!st.demo && st.walkActive) {
+        if ((st.walkKey === "sounds_make" || st.walkKey === "letters_make") && (st.rampSlots.length >= 2 || st.walkStep >= 5)) {
+          completeWalkthrough();
+        } else {
+          recordWalkOffTrack();
+        }
       }
       sfx.woodTileClick();
       st.rampBtnPress = 1;
@@ -95365,6 +95703,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         setUnitMode(parsed.explicitMode);
       }
 
+      cancelWalkthrough(false);
       stopDemo();
       st.breakGen = (st.breakGen || 0) + 1;
       st.splittingFragments = 0;
@@ -96291,7 +96630,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         ctx.translate(p.x, p.y);
 
         if (isFront) {
-          drawGlowHalo(ctx, 0, 0, w * 0.68, h * 0.68, nowSec, it.isWordTile ? "green" : "gold");
+          var walkTilePulse = !st.demo && st.walkActive && (
+            (st.walkKey === "sounds_break" && (st.walkStep === 1 || st.walkStep === 2)) ||
+            ((st.walkKey === "sounds_make" || st.walkKey === "letters_make") && st.walkStep === 3)
+          );
+          drawGlowHalo(ctx, 0, 0, w * (walkTilePulse ? 0.84 : 0.68), h * (walkTilePulse ? 0.84 : 0.68), nowSec, walkTilePulse ? "gold" : (it.isWordTile ? "green" : "gold"));
         }
 
         // Little brass hanger rod up to the carousel canopy
@@ -96358,11 +96701,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var rmp = L.ramp;
 
       // Subtle glowing guide notches along the ramp when Sound-Orbies exist or are dragged
-      var showNotchHints = (st.dragType === "orbie" && st.dragOrbie && st.dragOrbie.kind === "sound") || st.rampSlots.length > 0;
+      var walkSlidePulse = !st.demo && st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make") && st.walkStep === 5 && st.rampSlots.length < 2;
+      var showNotchHints = walkSlidePulse || (st.dragType === "orbie" && st.dragOrbie && st.dragOrbie.kind === "sound") || st.rampSlots.length > 0;
       var maxPreview = clamp(Math.max(3, st.rampSlots.length + 1), 3, 6);
       for (var s = 0; s < maxPreview; s++) {
         var sp = rampSlotPosition(L, s);
         var occupied = s < st.rampSlots.length;
+        if (walkSlidePulse && !occupied && s < 2) {
+          drawGlowHalo(ctx, sp.x, sp.y + 8, 28, 18, nowSec, "gold");
+        }
         ctx.save();
         // Cushioned brass dimple + wooden stopper pin right in front of each notch!
         ctx.fillStyle = occupied ? "rgba(255, 232, 132, 0.55)" : (showNotchHints ? "rgba(255, 245, 200, 0.42)" : "rgba(92, 54, 18, 0.18)");
@@ -96548,7 +96895,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       // Red-and-Brass Ramp Release Button on a Storybook Walnut-and-Brass Tabletop Pedestal!
       var btn = rmp.releaseBtn;
       var ready = st.rampSlots.length >= 1 && !st.rampSoundOut && !st.rollingBlend && !st.machineRumbling;
-      if (ready) {
+      var walkRollPulse = !st.demo && st.walkActive && ready && (
+        (st.walkKey === "sounds_make" && st.walkStep === 6) ||
+        (st.walkKey === "letters_make" && st.walkStep === 5 && st.rampSlots.length >= 2)
+      );
+      if (walkRollPulse) {
+        drawGlowHalo(ctx, btn.cx, btn.cy, btn.r * 2.05, btn.r * 2.05, nowSec, "gold");
+      } else if (ready) {
         drawGlowHalo(ctx, btn.cx, btn.cy, btn.r * 1.65, btn.r * 1.65, nowSec, "green");
       }
       var pushY = st.rampBtnPress * 5;
@@ -96608,9 +96961,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     function drawMachineAndPump(L, nowSec, jawVal, rumbX, rumbY) {
       var fn = L.funnel;
 
-      // Highlight funnel when user drags an item toward it or when ready to load
-      if ((st.dragType === "orbie" || (st.dragType === "tile" && st.dragTile && st.dragTile.isWordTile)) && !st.machineRumbling) {
-        drawGlowHalo(ctx, fn.x, fn.y, fn.rx * 0.92, fn.ry * 2.1, nowSec, "gold");
+      // Highlight funnel when user drags an item toward it or when walkthrough guides loading the funnel
+      var walkFunnelPulse = !st.demo && st.walkActive && (
+        ((st.walkKey === "sounds_make" || st.walkKey === "letters_make") && st.walkStep === 2) ||
+        (st.walkKey === "sounds_break" && st.walkStep === 2)
+      );
+      if ((walkFunnelPulse || st.dragType === "orbie" || (st.dragType === "tile" && st.dragTile && st.dragTile.isWordTile)) && !st.machineRumbling) {
+        drawGlowHalo(ctx, fn.x, fn.y, fn.rx * (walkFunnelPulse ? 1.04 : 0.92), fn.ry * (walkFunnelPulse ? 2.35 : 2.1), nowSec, "gold");
       }
 
       // Items peeking out of the top brass funnel
@@ -96736,9 +97093,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       // Mirrored Left-Side Pull Lever on the Machine
       var lp = L.leverPivot;
       var readyLever = canPullMachineLever();
+      var walkLeverPulse = !st.demo && st.walkActive && readyLever && (
+        ((st.walkKey === "sounds_make" || st.walkKey === "letters_make") && st.walkStep === 4) ||
+        (st.walkKey === "sounds_break" && st.walkStep === 3)
+      );
       var lx = lp.x + rumbX + Math.cos(st.leverAngle) * lp.len;
       var ly = lp.y + rumbY + Math.sin(st.leverAngle) * lp.len;
-      if (readyLever) {
+      if (walkLeverPulse) {
+        drawGlowHalo(ctx, lx, ly, 52, 52, nowSec, "gold");
+      } else if (readyLever) {
         drawGlowHalo(ctx, lx, ly, 42, 42, nowSec, "green");
       }
       ctx.save();
@@ -96758,8 +97121,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
       // 4-Pump Air Pump Red Plunger & Inflating Orbie on Left Nozzle Tip!
       var pm = L.pump;
-      if (st.mode === "make" && st.orbies.length === 0 && st.funnelItems.length === 0 && st.rampSlots.length === 0 && !st.demo) {
-        drawGlowHalo(ctx, pm.btnX, pm.btnY, 44, 34, nowSec, "gold");
+      var walkPumpPulse = !st.demo && st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make") && st.walkStep === 1;
+      if (walkPumpPulse || (st.mode === "make" && st.orbies.length === 0 && st.funnelItems.length === 0 && st.rampSlots.length === 0 && !st.demo)) {
+        drawGlowHalo(ctx, pm.btnX, pm.btnY, walkPumpPulse ? 52 : 44, walkPumpPulse ? 40 : 34, nowSec, "gold");
       }
       var maxPressPx = L.isPortrait ? 13 : 10;
       var pBtnY = pm.btnY + st.pumpBtnPress * maxPressPx;
@@ -96857,6 +97221,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         var orb = dItems[d];
         if (st.dragType === "orbie" && st.dragOrbie === orb) continue;
         var hop = Math.sin((orb.bounce || 0) * Math.PI) * 10;
+        if (!st.demo && st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make")) {
+          if ((st.walkStep === 2 && orb.kind === "blank") || (st.walkStep === 5 && orb.kind === "sound")) {
+            drawGlowHalo(ctx, orb.x, orb.y - hop, L.orbieR * 1.48, L.orbieR * 1.48, nowSec, "gold");
+          }
+        }
         var jaw = (orb.id === st.speakerOrbieId) ? jawVal : 0;
         var face = individualOrbieFace(orb.id, nowSec, orb.happyTimer, jaw);
 
@@ -97161,16 +97530,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       // 1. Overhead 2-Plaque Switch (Make Sounds | Break Words)
       if (pointInRect(p, L.modeSign.make, 8)) {
         if (st.mode !== "make") {
+          cancelWalkthrough(false);
           st.mode = "make";
           st.machineTile = null;
           sfx.woodTileClick();
           showCaption(st.unitMode === "letters" ? "Make Letters & Spell!" : "Make Sounds & Blend!", 1800);
           if (cfg.onModeChange) cfg.onModeChange("make");
+          if (st.orbies.length === 0 && st.funnelItems.length === 0 && st.rampSlots.length === 0) {
+            startWalkthrough(getCurrentSoundsWalkKey(), false);
+          }
         }
         return;
       }
       if (pointInRect(p, L.modeSign.breakW, 8)) {
         if (st.mode !== "break") {
+          cancelWalkthrough(false);
           st.mode = "break";
           st.machineTile = null;
           // Clear any blank round Orbie sitting alone in the funnel so Word Tiles drop straight in
@@ -97184,6 +97558,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           sfx.woodTileClick();
           showCaption(st.unitMode === "letters" ? "Break Words into Letters!" : "Break Words into Sounds!", 1800);
           if (cfg.onModeChange) cfg.onModeChange("break");
+          if (st.funnelItems.length === 0) {
+            startWalkthrough("sounds_break", false);
+          }
         }
         return;
       }
@@ -97411,16 +97788,57 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         }
 
         if (tapped.isWordTile) {
-          sayFullWord(tapped.word);
+          var autoLoadedWord = false;
           if (st.dragTileWasFront && st.funnelItems.length === 0) {
             st.funnelItems = [tapped];
             sfx.funnelPlunk();
+            autoLoadedWord = true;
           }
+          var nextBreakStep = 0;
+          if (st.walkActive && st.walkKey === "sounds_break") {
+            st.walkOffTrack = 0;
+            if (autoLoadedWord && st.walkStep <= 2) {
+              st.walkStep = 3;
+              nextBreakStep = 3;
+            } else if (!autoLoadedWord && st.walkStep === 1) {
+              st.walkStep = 2;
+              nextBreakStep = 2;
+            }
+          }
+          sayFullWord(tapped.word, {
+            onDone: function () {
+              if (!st.walkActive || st.walkKey !== "sounds_break") return;
+              if (nextBreakStep === 3 && st.walkStep === 3) {
+                speakWalkStep("Now pull the red lever to blast the word into sounds!", 170);
+              } else if (nextBreakStep === 2 && st.walkStep === 2) {
+                speakWalkStep("Tap that glowing tile again—or drag it—into the top funnel!", 170);
+              }
+            }
+          });
         } else {
-          sayUnitSound(tapped, null);
           if (st.dragTileWasFront && st.mode === "make") {
             st.machineTile = tapped;
           }
+          var shouldCueLeverTap = false;
+          if (st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make")) {
+            st.walkOffTrack = 0;
+            if (st.machineTile && st.funnelItems.length > 0 && st.funnelItems[0].kind === "blank" && st.walkStep <= 3) {
+              st.walkStep = 4;
+              shouldCueLeverTap = true;
+            }
+          }
+          sayUnitSound(tapped, null, {
+            onDone: function () {
+              if (shouldCueLeverTap && st.walkActive && st.walkStep === 4) {
+                speakWalkStep(
+                  st.walkKey === "letters_make"
+                    ? "Now pull the red lever to make your Letter-Orbie!"
+                    : "Now pull the red lever to make your talking Sound-Orbie!",
+                  170
+                );
+              }
+            }
+          });
         }
       } else if (st.dragType === "tile" && st.dragTile) {
         var dtile = st.dragTile;
@@ -97430,12 +97848,55 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         var elapsedTileSpeak = performance.now() - (st.lastTouchSpeakMs || 0);
         if (dtile.isWordTile && (nearFunnel || nearTileBox)) {
           st.funnelItems = [dtile];
-          if (elapsedTileSpeak > 1350) sayFullWord(dtile.word);
-          else sfx.funnelPlunk();
+          var cueBreakLever = false;
+          if (st.walkActive && st.walkKey === "sounds_break" && st.walkStep <= 2) {
+            st.walkOffTrack = 0;
+            st.walkStep = 3;
+            cueBreakLever = true;
+          }
+          if (elapsedTileSpeak > 1350) {
+            sayFullWord(dtile.word, {
+              onDone: function () {
+                if (cueBreakLever && st.walkActive && st.walkKey === "sounds_break" && st.walkStep === 3) {
+                  speakWalkStep("Now pull the red lever to blast the word into sounds!", 170);
+                }
+              }
+            });
+          } else {
+            sfx.funnelPlunk();
+            if (cueBreakLever) {
+              speakWalkStep("Now pull the red lever to blast the word into sounds!", 260);
+            }
+          }
         } else if (!dtile.isWordTile && (nearTileBox || nearFunnel)) {
           st.machineTile = dtile;
-          if (elapsedTileSpeak > 1350) sayUnitSound(dtile, null);
-          else sfx.woodTileClick();
+          var cueMakeLever = false;
+          if (st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make")) {
+            st.walkOffTrack = 0;
+            if (st.funnelItems.length > 0 && st.funnelItems[0].kind === "blank" && st.walkStep <= 3) {
+              st.walkStep = 4;
+              cueMakeLever = true;
+            }
+          }
+          var leverLine = st.walkKey === "letters_make"
+            ? "Now pull the red lever to make your Letter-Orbie!"
+            : "Now pull the red lever to make your talking Sound-Orbie!";
+          if (elapsedTileSpeak > 1350) {
+            sayUnitSound(dtile, null, {
+              onDone: function () {
+                if (cueMakeLever && st.walkActive && st.walkStep === 4) {
+                  speakWalkStep(leverLine, 170);
+                }
+              }
+            });
+          } else {
+            sfx.woodTileClick();
+            if (cueMakeLever) {
+              speakWalkStep(leverLine, 260);
+            }
+          }
+        } else if (st.walkActive) {
+          recordWalkOffTrack();
         }
       } else if (st.dragType === "orbie" && st.dragOrbie) {
         var orb = st.dragOrbie;
@@ -97492,6 +97953,29 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               else if (orb.kind === "word") sayFullWord(orb.word);
             }
             else sfx.funnelPlunk();
+
+            if (st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make") && orb.kind === "blank") {
+              st.walkOffTrack = 0;
+              if (st.walkStep <= 2) {
+                if (st.machineTile && !st.machineTile.isWordTile) {
+                  advanceWalkTo(
+                    4,
+                    st.walkKey === "letters_make"
+                      ? "Now pull the red lever to make your Letter-Orbie!"
+                      : "Now pull the red lever to make your talking Sound-Orbie!",
+                    180
+                  );
+                } else {
+                  advanceWalkTo(
+                    3,
+                    st.walkKey === "letters_make"
+                      ? "Spin the letter wheel and drag a letter into the glowing box on the machine!"
+                      : "Spin the wheel to hear sounds, then drag a sound tile into the box on the machine!",
+                    180
+                  );
+                }
+              }
+            }
           } else if (rampHit.dist <= 66 && rampHit.u <= 0.80) {
             // Seat on Left Blending Ramp in reading order based on drop u along the slope!
             var idxDesk = st.orbies.indexOf(orb);
@@ -97508,14 +97992,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             orb.bounce = 1;
             relayoutTargets(L);
             prewarmQueuedRampBlend();
+            var cueSlideRoll = false;
+            if (st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make")) {
+              st.walkOffTrack = 0;
+              if (st.walkKey === "sounds_make" && st.walkStep === 5 && st.rampSlots.length >= 2) {
+                st.walkStep = 6;
+                cueSlideRoll = true;
+              }
+            }
             var seatedSpecs = getRampContextualSpecs();
             var seatedSpec = (seatedSpecs && seatedSpecs[insertAt]) ? seatedSpecs[insertAt] : D.UNIT_BY_ID[orb.grapheme];
             var baseDeskSpec = D.UNIT_BY_ID[orb.grapheme];
             var contextChangedSound = !!(seatedSpec && baseDeskSpec && seatedSpec.id !== baseDeskSpec.id);
             if (contextChangedSound || st.dragFromRampIndex < 0 || elapsedSinceTouchSpeak > 900) {
-              sayUnitSound(seatedSpec, orb.id);
+              sayUnitSound(seatedSpec, orb.id, {
+                onDone: function () {
+                  if (cueSlideRoll && st.walkActive && st.walkKey === "sounds_make" && st.walkStep === 6) {
+                    speakWalkStep("Now push the bright red button by the slide to roll and blend your word!", 180);
+                  }
+                }
+              });
             } else {
               sfx.woodTileClick();
+              if (cueSlideRoll) {
+                speakWalkStep("Now push the bright red button by the slide to roll and blend your word!", 240);
+              }
             }
           } else {
             // Settle onto open wooden tabletop floor
@@ -97532,6 +98033,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             orb.ty = spD.y;
             orb.bounce = 0.75;
             sfx.liquidMergeSquish(0);
+            if (st.walkActive && (st.walkKey === "sounds_make" || st.walkKey === "letters_make")) {
+              if ((st.walkStep === 2 && orb.kind === "blank") || (st.walkStep === 5 && orb.kind === "sound")) {
+                recordWalkOffTrack();
+              }
+            }
           }
         }
       }
@@ -97583,6 +98089,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
 
     function clearWorkspace() {
+      cancelWalkthrough(false);
       stopDemo(true);
       st.rampSeq = (st.rampSeq || 0) + 1;
       st.rampSoundOut = null;
@@ -97633,6 +98140,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         setTimeout(resize, 150);
       } else {
         if (wsRafId) { cancelAnimationFrame(wsRafId); wsRafId = 0; }
+        cancelWalkthrough(false);
         stopDemo(true);
         st.rampSeq = (st.rampSeq || 0) + 1;
         st.rampSoundOut = null;
@@ -97655,9 +98163,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       getMode: function () { return st.mode; },
       setUnitMode: setUnitMode,
       getUnitMode: function () { return st.unitMode; },
-      setMicListening: function (on) { st.micListening = !!on; },
+      setMicListening: function (on) {
+        st.micListening = !!on;
+        if (on) cancelWalkthrough(false);
+      },
       sayPhrase: sayPhrase,
       showCaption: showCaption,
+      startWalkthrough: startWalkthrough,
+      cancelWalkthrough: cancelWalkthrough,
       startOrbieSpellDemo: startOrbieSpellDemo,
       stopDemo: stopDemo,
       isDemoRunning: function () { return !!st.demo; },
@@ -105255,6 +105768,8 @@ window.ORBIE_MATH_BGS = {
       walkthroughActive: true,
       walkthroughStage: "pump_open",
       nonFunnelDrops: 0,
+      offTrackMoves: 0,
+      postSplitGlowTimer: 0,
 
       funnelOrbie: null,
       machineDenom: null,
@@ -105300,6 +105815,8 @@ window.ORBIE_MATH_BGS = {
       ws.walkthroughActive = replayTutorial !== false;
       ws.walkthroughStage = ws.walkthroughActive ? "pump_open" : "done";
       ws.nonFunnelDrops = 0;
+      ws.offTrackMoves = 0;
+      ws.postSplitGlowTimer = 0;
 
       ws.funnelOrbie = null;
       ws.machineDenom = null;
@@ -105324,9 +105841,28 @@ window.ORBIE_MATH_BGS = {
       ws.rightArmCurrentY = L.scaleObj.chainBaseTopY;
       ws.speakerTargetId = "pump";
 
-      if (mode === "workshop") {
-        sayWorkshop("If you want to play fractions, push the red button.");
+      if (mode === "workshop" && ws.walkthroughActive) {
+        sayWorkshop("Push the red button on the pump twice to pop out a whole Orbie!");
       }
+    }
+
+    function markFracWsOnTrack() {
+      if (!ws.walkthroughActive) return;
+      ws.offTrackMoves = 0;
+    }
+    function markFracWsOffTrack() {
+      if (!ws.walkthroughActive || ws.walkthroughStage === "done") return;
+      ws.offTrackMoves = (ws.offTrackMoves || 0) + 1;
+      if (ws.offTrackMoves >= 3) {
+        ws.walkthroughActive = false;
+        ws.walkthroughStage = "done";
+      }
+    }
+    function cancelFracWorkshopWalkthrough() {
+      ws.walkthroughActive = false;
+      ws.walkthroughStage = "done";
+      ws.offTrackMoves = 0;
+      ws.postSplitGlowTimer = 0;
     }
 
     // Re-clamp free desk Orbies cleanly when rotating between Portrait and Landscape!
@@ -105504,17 +106040,24 @@ window.ORBIE_MATH_BGS = {
         ws.speakerTargetId = newWhole.id;
 
         if (ws.walkthroughActive && ws.walkthroughStage === "pump_open") {
+          markFracWsOnTrack();
           ws.walkthroughStage = "to_funnel";
-          sayWorkshop("Drag me over to the top of the big machine.");
+          sayWorkshop("Now drag me into the funnel on top of the big machine!");
         }
       }
     }
 
     function announceMachineReadyIfBothLoaded() {
       if (ws.funnelOrbie && ws.machineDenom && !ws.splitting) {
-        if (ws.walkthroughActive) ws.walkthroughStage = "pull_lever";
-        ws.speakerTargetId = "funnel";
-        sayWorkshop("Pull the lever to split me into " + ordPluralFor(ws.machineDenom) + "!");
+        if (ws.walkthroughActive) {
+          markFracWsOnTrack();
+          ws.walkthroughStage = "pull_lever";
+          ws.speakerTargetId = "funnel";
+          sayWorkshop("Now pull the red lever on the side to slice me up!");
+        } else {
+          ws.speakerTargetId = "funnel";
+          sayWorkshop("Pull the lever to split me into " + ordPluralFor(ws.machineDenom) + "!");
+        }
       }
     }
 
@@ -105525,6 +106068,8 @@ window.ORBIE_MATH_BGS = {
       sfx.woodTileClick();
       if (ws.funnelOrbie) {
         announceMachineReadyIfBothLoaded();
+      } else if (ws.walkthroughActive && ws.walkthroughStage !== "pick_number") {
+        markFracWsOffTrack();
       }
     }
 
@@ -105550,19 +106095,22 @@ window.ORBIE_MATH_BGS = {
       sfx.leverPull();
 
       if (!ws.funnelOrbie) {
+        markFracWsOffTrack();
         setTimeout(function () { ws.leverTarget = -0.55; }, 380);
         if (ws.orbies.some(function (o) { return o.d === 1 && o.zone === "desk"; })) {
-          sayWorkshop("Drag me over to the top of the big machine.");
+          sayWorkshop("Now drag me into the funnel on top of the big machine!");
         } else {
-          sayWorkshop("If you want to play fractions, push the red button.");
+          sayWorkshop("Push the red button on the pump twice to pop out a whole Orbie!");
         }
         return;
       }
       if (!ws.machineDenom) {
+        markFracWsOffTrack();
         setTimeout(function () { ws.leverTarget = -0.55; }, 380);
-        sayWorkshop("Now choose how many pieces you want to split me into.");
+        sayWorkshop("Now tap a number tile at the bottom to pick how many slices!");
         return;
       }
+      markFracWsOnTrack();
 
       ws.splitting = true;
       ws.splitTimer = 0;
@@ -105840,9 +106388,10 @@ window.ORBIE_MATH_BGS = {
             if (ws.machineDenom) {
               announceMachineReadyIfBothLoaded();
             } else if (ws.walkthroughActive) {
+              markFracWsOnTrack();
               ws.walkthroughStage = "pick_number";
               ws.speakerTargetId = "funnel";
-              sayWorkshop("Now choose how many pieces you want to split me into.");
+              sayWorkshop("Now tap a number tile at the bottom to pick how many slices!");
             } else {
               ws.speakerTargetId = "funnel";
               sayWorkshop("One!");
@@ -105858,12 +106407,8 @@ window.ORBIE_MATH_BGS = {
           }
         }
 
-        if (ws.walkthroughActive && ws.walkthroughStage === "to_funnel") {
-          ws.nonFunnelDrops++;
-          if (ws.nonFunnelDrops >= 2) {
-            ws.walkthroughActive = false;
-            ws.walkthroughStage = "done";
-          }
+        if (ws.walkthroughActive && ws.walkthroughStage !== "done") {
+          markFracWsOffTrack();
         }
 
         // 2. Left & Right Hanging Scale Claws
@@ -106009,13 +106554,15 @@ window.ORBIE_MATH_BGS = {
           if (ws.walkthroughActive) {
             ws.walkthroughActive = false;
             ws.walkthroughStage = "done";
-            sayWorkshop("Look, " + pluralWord + "! Each slice is one " + singWord + ". Try hanging us on the claws or tossing us in the box!");
+            ws.postSplitGlowTimer = 4.2;
+            sayWorkshop("Look, " + pluralWord + "! Now drag slices onto the two hanging claws to balance, or toss them on the trampoline!");
           } else {
             sayWorkshop("Look, " + pluralWord + "! Each slice is one " + singWord + ".");
           }
         }
       }
 
+      if (ws.postSplitGlowTimer > 0) ws.postSplitGlowTimer = Math.max(0, ws.postSplitGlowTimer - dt);
       for (var s = ws.smokeParticles.length - 1; s >= 0; s--) {
         var sp = ws.smokeParticles[s];
         sp.x += sp.vx * dt * 55;
@@ -106705,6 +107252,13 @@ window.ORBIE_MATH_BGS = {
     }
 
     function drawActiveOrbies(ctx, L, nowSec, jawVal) {
+      if (ws.postSplitGlowTimer > 0.05) {
+        var scG = L.scaleObj;
+        var trG = L.trampoline.dropBox;
+        drawGoldGlowHalo(ctx, scG.leftX, (scG.dropY0 + scG.dropY1) * 0.45, 74, 52, nowSec);
+        drawGoldGlowHalo(ctx, scG.rightX, (scG.dropY0 + scG.dropY1) * 0.45, 74, 52, nowSec);
+        drawGoldGlowHalo(ctx, (trG.x0 + trG.x1) * 0.5, (trG.y0 + trG.y1) * 0.5, (trG.x1 - trG.x0) * 0.45, (trG.y1 - trG.y0) * 0.45, nowSec);
+      }
       for (var i = 0; i < ws.orbies.length; i++) {
         var o = ws.orbies[i];
         var idleDriftX = Math.sin(nowSec * (1.1 + (o.id % 5) * 0.27) + o.id * 2.1) * 2.4;
@@ -107232,8 +107786,32 @@ window.ORBIE_MATH_BGS = {
       listening: false,
       recog: null,
       nextTimer: 0,
-      hintTimer: 0
+      hintTimer: 0,
+
+      walkActive: true,
+      walkStep: 1,
+      walkOffTrack: 0,
+      walkSpokenMask: 0,
+      walkDoneByType: {}
     };
+
+    var readyBtnDomEl = document.getElementById("omQuestReadyBtn");
+    function setReadyBtnWalkGlow(on) {
+      if (!readyBtnDomEl) readyBtnDomEl = document.getElementById("omQuestReadyBtn");
+      if (readyBtnDomEl) readyBtnDomEl.classList.toggle("walk-ready-glow", Boolean(on));
+    }
+    function markSliceWalkOnTrack() {
+      if (!qs.walkActive) return;
+      qs.walkOffTrack = 0;
+    }
+    function markSliceWalkOffTrack() {
+      if (!qs.walkActive) return;
+      qs.walkOffTrack = (qs.walkOffTrack || 0) + 1;
+      if (qs.walkOffTrack >= 3) {
+        qs.walkActive = false;
+        setReadyBtnWalkGlow(false);
+      }
+    }
 
     function syncQuestPill() {
       if (streakBtnEl) {
@@ -108170,22 +108748,40 @@ window.ORBIE_MATH_BGS = {
 
     function buildQuestPromptVoice(q) {
       if (q.type === "split_fill") {
-        return "Swipe across me to cut into " + ordPluralFor(q.d) + ", put " + spokenFraction(q.n, q.d) + " in the circle, then tap Ready!";
+        if (qs.walkActive) {
+          return "Make " + spokenFraction(q.n, q.d) + "! First, swipe your finger right across me to slice me open!";
+        }
+        return "Make " + spokenFraction(q.n, q.d) + "! Swipe across me, put the slices in the circle, then tap the green check!";
       }
       if (q.type === "manual_cut_problem") {
-        if (qs.cutStage === "build_squares") {
-          return "Swipe to cut the Orbies and fit " + spokenFraction(q.aN, q.aD) + " and " + spokenFraction(q.bN, q.bD) + " into the blank squares, then tap Ready!";
-        }
         var opWord = q.op === "−" ? " minus " : " plus ";
-        return "Now solve " + spokenFraction(q.aN, q.aD) + opWord + spokenFraction(q.bN, q.bD) + "! Fit the answer into the blank square, then tap Ready!";
+        if (qs.cutStage === "build_squares") {
+          if (qs.walkActive) {
+            return "Make " + spokenFraction(q.aN, q.aD) + " and " + spokenFraction(q.bN, q.bD) + "! Tap the two-cutter or three-cutter button, then swipe across the Orbies on the board to make slices!";
+          }
+          return "Swipe to cut the Orbies and fit " + spokenFraction(q.aN, q.aD) + " and " + spokenFraction(q.bN, q.bD) + " into the squares, then tap the green check!";
+        }
+        if (qs.walkActive) {
+          return "Great! Now slice and drag the answer into the empty square on the right, then tap the green check!";
+        }
+        return "Now solve " + spokenFraction(q.aN, q.aD) + opWord + spokenFraction(q.bN, q.bD) + "! Fit the answer into the empty square on the right, then tap the green check!";
       }
       if (q.type === "equal_pie") {
-        return "How many " + ordPluralFor(q.rightD) + " make " + spokenFraction(q.leftN, q.leftD) + "? Drop " + ordPluralFor(q.rightD) + " in, then tap Ready!";
+        if (qs.walkActive) {
+          return "Match " + spokenFraction(q.leftN, q.leftD) + "! Look at the left pie! Now drag slices from the board into the empty circle until both pies match!";
+        }
+        return "Match " + spokenFraction(q.leftN, q.leftD) + " in the empty circle, then tap the green check!";
       }
       if (q.type === "compare_showdown") {
-        return "Which one has more — " + spokenFraction(q.leftN, q.leftD) + ", or " + spokenFraction(q.rightN, q.rightD) + "? Put the sign in the middle, then tap Ready!";
+        if (qs.walkActive) {
+          return "Compare " + spokenFraction(q.leftN, q.leftD) + " and " + spokenFraction(q.rightN, q.rightD) + "! Look at both pies! Drag the open mouth sign so it points to the bigger pie—or the two flat lines if they're equal—into the middle box!";
+        }
+        return "Which pie has more — " + spokenFraction(q.leftN, q.leftD) + ", or " + spokenFraction(q.rightN, q.rightD) + "? Put the sign in the middle box, then tap the green check!";
       }
-      return "What is " + spokenFraction(q.aN, q.d) + " plus " + spokenFraction(q.bN, q.d) + "? Swipe to cut the Orbie, build the answer in the circle, then tap Ready!";
+      if (qs.walkActive) {
+        return "What is " + spokenFraction(q.aN, q.d) + " plus " + spokenFraction(q.bN, q.d) + "? Pick the two or three cutter and swipe across the Orbie to cut slices!";
+      }
+      return "What is " + spokenFraction(q.aN, q.d) + " plus " + spokenFraction(q.bN, q.d) + "? Swipe to cut the Orbie, build the answer in the circle, then tap the green check!";
     }
 
     function buildQuestWinVoice(q) {
@@ -108442,6 +109038,11 @@ window.ORBIE_MATH_BGS = {
       qs.workStep = 0;
       qs.workAnimProgress = 1;
       qs.finalStepWarned = false;
+      qs.walkActive = !qs.walkDoneByType[q.type];
+      qs.walkStep = 1;
+      qs.walkOffTrack = 0;
+      qs.walkSpokenMask = 0;
+      setReadyBtnWalkGlow(false);
       qs.noStarForRound = (qs.peekedNoStarQIdx === qs.qIdx);
       syncShowWorkBtn();
 
@@ -108484,9 +109085,13 @@ window.ORBIE_MATH_BGS = {
         var aheadLines = [buildQuestWinVoice(q)];
         if (q.type === "manual_cut_problem") {
           var opWordPre = q.op === "−" ? " minus " : " plus ";
-          aheadLines.unshift("Now solve " + spokenFraction(q.aN, q.aD) + opWordPre + spokenFraction(q.bN, q.bD) + "! Fit the answer into the blank square, then tap Ready!");
+          aheadLines.unshift(qs.walkActive
+            ? "Great! Now slice and drag the answer into the empty square on the right, then tap the green check!"
+            : ("Now solve " + spokenFraction(q.aN, q.aD) + opWordPre + spokenFraction(q.bN, q.bD) + "! Fit the answer into the empty square on the right, then tap the green check!"));
         } else if (q.type === "split_fill") {
-          aheadLines.unshift("Nice slice! Put " + spokenFraction(q.n, q.d) + " in the circle, then tap Ready!");
+          aheadLines.unshift(qs.walkActive
+            ? ("Nice cut! Now drag " + numberToWords(q.n) + (q.n === 1 ? " slice" : " slices") + " up into the empty circle!")
+            : ("Nice slice! Put " + spokenFraction(q.n, q.d) + " in the circle, then tap the green check!"));
         }
         try {
           var nextPreviewQ = buildDynamicQuest(qs.qIdx + 1);
@@ -108524,7 +109129,13 @@ window.ORBIE_MATH_BGS = {
         });
       }
       layoutQuestPiecesForViewport();
-      voice.speak("Nice slice! Put " + spokenFraction(q.n, q.d) + " in the circle, then tap Ready!");
+      if (qs.walkActive) {
+        markSliceWalkOnTrack();
+        qs.walkStep = 2;
+        voice.speak("Nice cut! Now drag " + numberToWords(q.n) + (q.n === 1 ? " slice" : " slices") + " up into the empty circle!");
+      } else {
+        voice.speak("Nice slice! Put " + spokenFraction(q.n, q.d) + " in the circle, then tap the green check!");
+      }
     }
 
     // Manually swipe-cuts a whole Orbie or slice on the cutting board into `k` equal sub-slices!
@@ -108581,12 +109192,29 @@ window.ORBIE_MATH_BGS = {
         }
       }
       layoutQuestPiecesForViewport();
+      if (qs.walkActive && qs.cur) {
+        markSliceWalkOnTrack();
+        if (qs.cur.type === "manual_cut_problem" && qs.cutStage === "build_squares" && !(qs.walkSpokenMask & 2)) {
+          qs.walkSpokenMask |= 2;
+          qs.walkStep = 2;
+          voice.speak("Now drag your slices up into both squares to match " + spokenFraction(qs.cur.aN, qs.cur.aD) + " and " + spokenFraction(qs.cur.bN, qs.cur.bD) + ", then tap the green check!");
+        } else if (qs.cur.type === "bounce_combine" && !(qs.walkSpokenMask & 2)) {
+          qs.walkSpokenMask |= 2;
+          qs.walkStep = 2;
+          voice.speak("Now drag your slices up into the empty circle to show the total!");
+        }
+      }
       return true;
     }
 
     function completeCurrentQuest() {
       if (qs.solved) return;
       qs.solved = true;
+      setReadyBtnWalkGlow(false);
+      if (qs.cur && qs.cur.type) {
+        qs.walkDoneByType[qs.cur.type] = true;
+      }
+      qs.walkActive = false;
       qs.solvedTimer = 0.01;
       var earnedStar = !qs.noStarForRound;
       if (earnedStar) {
@@ -108654,6 +109282,7 @@ window.ORBIE_MATH_BGS = {
 
       if (q.type === "split_fill") {
         if (!qs.isSplit) {
+          markSliceWalkOffTrack();
           sfx.woodTileClick();
           voice.speak("Swipe your finger across the Orbie first to cut it into " + ordPluralFor(q.d) + "!");
           return;
@@ -108662,8 +109291,9 @@ window.ORBIE_MATH_BGS = {
         if (cnt === q.n) {
           completeCurrentQuest();
         } else if (cnt === 0) {
+          markSliceWalkOffTrack();
           sfx.woodTileClick();
-          voice.speak("Drag " + spokenFraction(q.n, q.d) + " into the circle first, then tap Ready!");
+          voice.speak("Drag " + spokenFraction(q.n, q.d) + " into the circle first, then tap the green check!");
         } else if (cnt < q.n) {
           sfx.woodTileClick();
           voice.speak("That's " + spokenFraction(cnt, q.d) + " — put more in so we have " + spokenFraction(q.n, q.d) + "!");
@@ -108694,6 +109324,9 @@ window.ORBIE_MATH_BGS = {
 
           // BOTH SQUARES MATCH -> TRANSFORM INTO STAGE 2 MATH PROBLEM!
           qs.cutStage = "solve_problem";
+          markSliceWalkOnTrack();
+          qs.walkStep = 3;
+          setReadyBtnWalkGlow(false);
           qs.workStep = 0;
           qs.workAnimProgress = 1;
           qs.finalStepWarned = false;
@@ -108715,7 +109348,7 @@ window.ORBIE_MATH_BGS = {
             completeCurrentQuest();
           } else if (sumAns.empty) {
             sfx.woodTileClick();
-            voice.speak("Cut or drag slices into the blank answer square on the right, then tap Ready!");
+            markSliceWalkOffTrack(); voice.speak("Cut or drag slices into the blank answer square on the right, then tap the green check!");
           } else {
             sfx.woodTileClick();
             voice.speak("Right now the answer square has " + sumAns.spoken + ". Try adjusting it for " +
@@ -108745,7 +109378,7 @@ window.ORBIE_MATH_BGS = {
       if (q.type === "compare_showdown") {
         if (!qs.placedSign) {
           sfx.woodTileClick();
-          voice.speak("Drag a sign into the middle box first, then tap Ready!");
+          markSliceWalkOffTrack(); voice.speak("Drag a sign into the middle box first, then tap the green check!");
           return;
         }
         var cmp = compareRational({ rNum: q.leftN, rDen: q.leftD }, { rNum: q.rightN, rDen: q.rightD });
@@ -108979,6 +109612,7 @@ window.ORBIE_MATH_BGS = {
         qs.dragKind = null;
         qs.swipePoints = [];
         if (!qs.slicedDuringGesture && swDist < 24) {
+          markSliceWalkOffTrack();
           if (q.type === "split_fill" && !qs.isSplit) {
             sfx.woodTileClick();
             showBriefHint("✂️ Swipe your finger across Orbie to slice!");
@@ -109006,9 +109640,22 @@ window.ORBIE_MATH_BGS = {
         if (distTo({ x: tk.x, y: tk.y }, G.midHub.x, G.midHub.y) <= G.pieR + 54 || moved < 16) {
           qs.placedSign = tk.sym;
           sfx.woodTileClick();
-        } else if (qs.placedSign === tk.sym) {
-          qs.placedSign = "";
-          sfx.woodTileClick();
+          if (qs.walkActive) {
+            markSliceWalkOnTrack();
+            qs.walkStep = 2;
+            setReadyBtnWalkGlow(true);
+            if (!(qs.walkSpokenMask & 4)) {
+              qs.walkSpokenMask |= 4;
+              voice.speak("Now tap the green check button in the bottom corner!");
+            }
+          }
+        } else {
+          markSliceWalkOffTrack();
+          if (qs.placedSign === tk.sym) {
+            qs.placedSign = "";
+            sfx.woodTileClick();
+            setReadyBtnWalkGlow(false);
+          }
         }
         layoutQuestPiecesForViewport();
         return;
@@ -109039,12 +109686,22 @@ window.ORBIE_MATH_BGS = {
 
           pc.sqZone = landedZone;
           if (landedZone === "board") {
+            markSliceWalkOffTrack();
             pc.targetX = clamp(pc.x, 56, G.cw - 90);
             pc.targetY = clamp(pc.y, G.deskY + 62, G.ch - 72);
             sfx.woodTileClick();
           } else {
+            markSliceWalkOnTrack();
             pc.bounce = 1.0;
             sfx.plopPiece(piecesInSquare(landedZone).length, pc.d);
+            if (qs.walkActive) {
+              if (qs.cutStage === "build_squares") {
+                var hasBothSq = piecesInSquare("A").length > 0 && piecesInSquare("B").length > 0;
+                setReadyBtnWalkGlow(hasBothSq);
+              } else {
+                setReadyBtnWalkGlow(piecesInSquare("ans").length > 0);
+              }
+            }
           }
           layoutQuestPiecesForViewport();
           return;
@@ -109078,6 +109735,28 @@ window.ORBIE_MATH_BGS = {
         layoutQuestPiecesForViewport();
 
         var activeCount = qs.pieces.filter(function (x) { return x.inZone; }).length;
+        if (!pc.inZone && movedP >= 15 && !wasIn) {
+          markSliceWalkOffTrack();
+        }
+        if (qs.walkActive && pc.inZone) {
+          markSliceWalkOnTrack();
+          var targetGoalN = q.type === "split_fill" ? q.n : (q.type === "equal_pie" ? q.targetN : (q.aN + q.bN));
+          var hitTargetCount = (q.type === "bounce_combine")
+            ? (function () { var sb = summarizeOrbieGroup(qs.pieces.filter(function (x) { return x.inZone; })); return !sb.empty && sb.rNum * q.d === (q.aN + q.bN) * sb.rDen; })()
+            : (activeCount === targetGoalN);
+          setReadyBtnWalkGlow(activeCount > 0);
+          if (hitTargetCount && !(qs.walkSpokenMask & 4)) {
+            qs.walkSpokenMask |= 4;
+            qs.walkStep = 3;
+            if (q.type === "bounce_combine") {
+              voice.speak("Now tap the green check button in the bottom corner!");
+            } else {
+              var dW = (q.type === "equal_pie") ? q.rightD : q.d;
+              voice.speak(spokenFraction(activeCount, dW) + "! Now tap the green check button in the bottom corner!");
+            }
+            return;
+          }
+        }
         if (q.type !== "bounce_combine" && pc.inZone && !wasIn && activeCount > 0) {
           var dUse = (q.type === "equal_pie") ? q.rightD : q.d;
           voice.speak(spokenFraction(activeCount, dUse));
@@ -109501,6 +110180,9 @@ window.ORBIE_MATH_BGS = {
 
         // Cutting-board tool pills (`✂️ Cut ÷2`, `✂️ Cut ÷3`, `+ Whole Orbie`)
         var ct = G.cutTools;
+        if (qs.walkActive && qs.walkStep === 1 && !qs.hasSlicedOnce) {
+          drawGoldGlowHalo(qctx, ct.blade2.x + ct.blade2.w + 3, ct.blade2.y + ct.blade2.h * 0.5, ct.blade2.w + 14, ct.blade2.h * 0.85, nowSec);
+        }
         [
           { r: ct.blade2, lbl: "✂️ Cut ÷2", active: qs.bladeDiv === 2 },
           { r: ct.blade3, lbl: "✂️ Cut ÷3", active: qs.bladeDiv === 3 },
@@ -109548,6 +110230,12 @@ window.ORBIE_MATH_BGS = {
         drawReferencePieSlices(qctx, G.rightHub.x, G.rightHub.y, G.pieR, q.rightN, q.rightD, nowSec, 0, happyArcNow);
 
         var slotS = clamp(G.pieR * 0.72, 54, 78);
+        if (qs.walkActive && !qs.placedSign) {
+          drawGoldGlowHalo(qctx, G.midHub.x, G.midHub.y, slotS * 0.76, slotS * 0.76, nowSec);
+          for (var tgIdx = 0; tgIdx < qs.tokens.length; tgIdx++) {
+            drawGoldGlowHalo(qctx, qs.tokens[tgIdx].x, qs.tokens[tgIdx].y, 38, 38, nowSec);
+          }
+        }
         qctx.save();
         roundRectPath(qctx, G.midHub.x - slotS * 0.5, G.midHub.y - slotS * 0.5, slotS, slotS, 16);
         qctx.fillStyle = qs.solved ? "#e4f7ea" : "rgba(255, 250, 234, 0.88)";
@@ -109593,6 +110281,9 @@ window.ORBIE_MATH_BGS = {
 
         // Cutting-board tool pills (`✂️ Cut ÷2`, `✂️ Cut ÷3`, `+ Whole Orbie`)
         var ctB = G.cutTools;
+        if (qs.walkActive && qs.walkStep === 1 && !qs.hasSlicedOnce) {
+          drawGoldGlowHalo(qctx, ctB.blade2.x + ctB.blade2.w + 3, ctB.blade2.y + ctB.blade2.h * 0.5, ctB.blade2.w + 14, ctB.blade2.h * 0.85, nowSec);
+        }
         [
           { r: ctB.blade2, lbl: "✂️ Cut ÷2", active: qs.bladeDiv === 2 },
           { r: ctB.blade3, lbl: "✂️ Cut ÷3", active: qs.bladeDiv === 3 },
@@ -109820,9 +110511,10 @@ window.ORBIE_MATH_BGS = {
 
       resizeCanvases();
       if (isW) {
+        setReadyBtnWalkGlow(false);
         renderWorkshopFrame(performance.now() / 1000, 0);
         if (ws.walkthroughActive && ws.walkthroughStage === "pump_open" && ws.pumpPushes === 2 && !ws.orbies.length) {
-          sayWorkshop("If you want to play fractions, push the red button.");
+          sayWorkshop("Push the red button on the pump twice to pop out a whole Orbie!");
         }
       } else {
         syncQuestPill();
@@ -109905,6 +110597,7 @@ window.ORBIE_MATH_BGS = {
       getStarsCount: function () { return qs.stars; },
       stopMicIfRunning: stopAllFractionTimersAndMic,
       resetWorkshop: resetWorkshop,
+      cancelWalkthrough: cancelFracWorkshopWalkthrough,
       loadQuestion: loadQuestion,
       resetCurrentQuestion: function () { loadQuestion(qs.qIdx); },
       getExpandedQuestPoolsForAudit: function () { return EXPANDED_QUEST_POOLS; },
@@ -110415,8 +111108,32 @@ window.ORBIE_MATH_BGS = {
       dragStart: null,
 
       smoke: [],
-      walkthroughStep: "pump"
+      walkthroughActive: true,
+      walkthroughStep: "pump",
+      walkthroughOffTrack: 0,
+      walkthroughSpokenMask: 0,
+      walkthroughDoneModes: {}
     };
+
+    function markCatWalkOnTrack() {
+      if (!st.walkthroughActive || st.walkthroughStep === "done") return;
+      st.walkthroughOffTrack = 0;
+    }
+
+    function markCatWalkOffTrack() {
+      if (!st.walkthroughActive || st.walkthroughStep === "done") return;
+      st.walkthroughOffTrack = (st.walkthroughOffTrack || 0) + 1;
+      if (st.walkthroughOffTrack >= 3) {
+        st.walkthroughActive = false;
+        st.walkthroughStep = "done";
+      }
+    }
+
+    function cancelCatWalkthrough() {
+      st.walkthroughActive = false;
+      st.walkthroughStep = "done";
+      st.walkthroughOffTrack = 0;
+    }
 
     function isMachineOp() {
       return st.opMode === "sub" || st.opMode === "mul" || st.opMode === "div";
@@ -110686,14 +111403,44 @@ window.ORBIE_MATH_BGS = {
     }
 
     function announceModeWelcome(mode) {
+      if (!st.walkthroughActive) {
+        var mNames = { add: "Addition!", sub: "Subtraction!", mul: "Multiply!", div: "Divide!" };
+        say(mNames[mode] || "Let's play!");
+        return;
+      }
+      var hasDeskOrbies = orbiesInZone("desk").length > 0;
       if (mode === "add") {
-        say("Addition! Push the red button on the pump to inflate Orbies.");
+        if (hasDeskOrbies) {
+          st.walkthroughStep = "place_orbie";
+          say("Let's add! Now drag me onto a hanging tray—or drop me in the top funnel to spit out a bigger group!");
+        } else {
+          st.walkthroughStep = "pump";
+          say("Let's add! Tap the red button on the air pump until an Orbie pops onto the desk.");
+        }
       } else if (mode === "sub") {
-        say("Subtraction! Push the red button on the pump, then put Orbies in the machine.");
+        if (hasDeskOrbies) {
+          st.walkthroughStep = "place_orbie";
+          say("Take-away time! Now drag your Orbies up into the top of the big machine!");
+        } else {
+          st.walkthroughStep = "pump";
+          say("Take-away time! Push the red pump button to make some Orbies.");
+        }
       } else if (mode === "mul") {
-        say("Multiply! Push the red button on the pump, then put Orbies in the machine.");
+        if (hasDeskOrbies) {
+          st.walkthroughStep = "place_orbie";
+          say("Now drag your Orbies into the funnel on top of the machine!");
+        } else {
+          st.walkthroughStep = "pump";
+          say("Push the red pump button twice to pop out an Orbie!");
+        }
       } else {
-        say("Divide! Push the red button on the pump, then put Orbies in the machine.");
+        if (hasDeskOrbies) {
+          st.walkthroughStep = "place_orbie";
+          say("Drag all your Orbies into the top of the machine!");
+        } else {
+          st.walkthroughStep = "pump";
+          say("Push the red pump button to make a bunch of Orbies to share!");
+        }
       }
     }
 
@@ -110736,7 +111483,10 @@ window.ORBIE_MATH_BGS = {
       st.dragOrbie = null;
       st.dragTileNum = null;
       st.smoke = [];
-      st.walkthroughStep = "pump";
+      st.walkthroughOffTrack = 0;
+      st.walkthroughSpokenMask = 0;
+      st.walkthroughActive = (announce !== false) ? true : !st.walkthroughDoneModes[st.opMode];
+      st.walkthroughStep = st.walkthroughActive ? "pump" : "done";
 
       if (active && announce !== false) {
         announceModeWelcome(st.opMode);
@@ -110854,7 +111604,17 @@ window.ORBIE_MATH_BGS = {
       st.chainHistoryStr = "";
       relayoutZoneTargets(L);
       sfx.woodTileClick();
-      say(modeNames[targetMode] + "!");
+      st.walkthroughOffTrack = 0;
+      st.walkthroughSpokenMask = 0;
+      if (!st.walkthroughDoneModes[targetMode]) {
+        st.walkthroughActive = true;
+        st.walkthroughStep = orbiesInZone("desk").length > 0 ? "place_orbie" : "pump";
+        announceModeWelcome(targetMode);
+      } else {
+        st.walkthroughActive = false;
+        st.walkthroughStep = "done";
+        say(modeNames[targetMode] + "!");
+      }
     }
 
     // 4-Pump Air-Pump Button (starts at 2 pumps; 4 pumps per new Orbie thereafter!)
@@ -110893,8 +111653,23 @@ window.ORBIE_MATH_BGS = {
         };
         st.orbies.push(orb);
         st.speakerOrbieId = orb.id;
-        if (st.walkthroughStep === "pump") {
-          st.walkthroughStep = "place_orbie";
+        if (st.walkthroughActive && (st.walkthroughStep === "pump" || st.walkthroughStep === "tray2")) {
+          markCatWalkOnTrack();
+          if (st.walkthroughStep === "pump") {
+            st.walkthroughStep = "place_orbie";
+            if (!(st.walkthroughSpokenMask & 1)) {
+              st.walkthroughSpokenMask |= 1;
+              if (st.opMode === "add") {
+                say("Now drag me onto a hanging tray—or drop me in the top funnel to spit out a bigger group!");
+              } else if (st.opMode === "sub") {
+                say("Now drag your Orbies up into the top of the big machine!");
+              } else if (st.opMode === "mul") {
+                say("Now drag your Orbies into the funnel on top of the machine!");
+              } else {
+                say("Drag all your Orbies into the top of the machine!");
+              }
+            }
+          }
         }
       }
     }
@@ -110919,7 +111694,14 @@ window.ORBIE_MATH_BGS = {
           st.orbies.push(prev);
         }
         st.addFunnelOrbie = orb;
-        st.walkthroughStep = st.selectedNum ? "pull_lever" : "pick_num";
+        if (st.walkthroughActive) {
+          markCatWalkOnTrack();
+          st.walkthroughStep = st.selectedNum ? "pull_lever" : "pick_num";
+          if (!st.selectedNum && !(st.walkthroughSpokenMask & 2)) {
+            st.walkthroughSpokenMask |= 2;
+            say("Now pick a number tile from the bottom rail, then pull the side lever to shoot that many onto a tray!");
+          }
+        }
         return;
       }
 
@@ -110949,8 +111731,20 @@ window.ORBIE_MATH_BGS = {
       } else {
         st.machineProblemText = count + " " + sym + " ?";
       }
-      st.walkthroughStep = st.selectedNum ? "pull_lever" : "pick_num";
-
+      if (st.walkthroughActive) {
+        markCatWalkOnTrack();
+        st.walkthroughStep = st.selectedNum ? "pull_lever" : "pick_num";
+        if (!st.selectedNum && !(st.walkthroughSpokenMask & 2)) {
+          st.walkthroughSpokenMask |= 2;
+          var step3Prompt = st.opMode === "sub"
+            ? "Now tap a smaller number tile to put it in the front box!"
+            : (st.opMode === "mul"
+              ? "Now tap a number tile to pick how many groups to make!"
+              : "Now tap a number tile to pick how many equal groups to split into!");
+          say(capWord(count) + "! " + step3Prompt);
+          return;
+        }
+      }
       // Speak ONLY the exact quantity in the funnel!
       say(capWord(count) + "!");
     }
@@ -110964,6 +111758,7 @@ window.ORBIE_MATH_BGS = {
         var totalInMachine = st.machineFunnelOrbies.length;
         if (totalInMachine === 0) {
           st.selectedNum = null;
+          markCatWalkOffTrack();
           say("Put Orbies in the top of the machine first!");
           return;
         }
@@ -110992,8 +111787,21 @@ window.ORBIE_MATH_BGS = {
         var sym = opSymbol(st.opMode);
         st.selectedNum = num;
         st.machineProblemText = totalInMachine + " " + sym + " " + num + " = ?";
-        st.walkthroughStep = "pull_lever";
         prewarmUpcomingEquationVoice();
+        if (st.walkthroughActive) {
+          markCatWalkOnTrack();
+          st.walkthroughStep = "pull_lever";
+          if (!(st.walkthroughSpokenMask & 4)) {
+            st.walkthroughSpokenMask |= 4;
+            if (st.opMode === "sub") {
+              say("Now pull the red lever on the side!");
+            } else if (st.opMode === "mul") {
+              say("Now pull the red lever on the side to launch all the groups!");
+            } else {
+              say("Pull the red lever on the side to split them evenly!");
+            }
+          }
+        }
         return;
       }
 
@@ -111001,7 +111809,12 @@ window.ORBIE_MATH_BGS = {
       st.selectedNum = num;
       prewarmUpcomingEquationVoice();
       if (st.addFunnelOrbie) {
-        st.walkthroughStep = "pull_lever";
+        if (st.walkthroughActive) {
+          markCatWalkOnTrack();
+          st.walkthroughStep = "pull_lever";
+        }
+      } else {
+        markCatWalkOffTrack();
       }
     }
 
@@ -111019,10 +111832,12 @@ window.ORBIE_MATH_BGS = {
       if (isMachineOp()) {
         var totalInMachine = st.machineFunnelOrbies.length;
         if (totalInMachine === 0) {
+          markCatWalkOffTrack();
           say("Put Orbies in the top of the machine first!");
           return;
         }
         if (!st.selectedNum) {
+          markCatWalkOffTrack();
           say("Put a number tile in the machine first!");
           return;
         }
@@ -111060,7 +111875,8 @@ window.ORBIE_MATH_BGS = {
         st.machineRumbling = true;
         st.machineRumbleTimer = 0;
         st.machineRumbleCueMask = 0;
-        st.walkthroughStep = "done";
+        st.walkthroughDoneModes[st.opMode] = true;
+        cancelCatWalkthrough();
 
         var ansPhrase = answerPhrase(ansNum);
         voice.prewarm([ansPhrase]);
@@ -111095,6 +111911,7 @@ window.ORBIE_MATH_BGS = {
 
       // CASE 2: ADDITION TRAY LOADER -> Spits N unique-colored Orbies onto an empty tray & says quantity on tray hit!
       if (!st.addFunnelOrbie) {
+        markCatWalkOffTrack();
         if (orbiesInZone("desk").length > 0) {
           say("Drag an Orbie into the top of the machine first!");
         } else {
@@ -111103,6 +111920,7 @@ window.ORBIE_MATH_BGS = {
         return;
       }
       if (!st.selectedNum) {
+        markCatWalkOffTrack();
         say("Put a number tile in the machine first!");
         return;
       }
@@ -111118,9 +111936,26 @@ window.ORBIE_MATH_BGS = {
       var outThemeObj = pickUniqueSpitTheme([inKey]);
 
       st.addFunnelOrbie = null;
-      st.walkthroughStep = "done";
+      var willHaveTwoGroups = (nonEmptyTrayCounts().length + 1 >= 2) || (boxItems().length > 0);
+      var followUpAddWalk = "";
+      if (st.walkthroughActive) {
+        markCatWalkOnTrack();
+        if (willHaveTwoGroups) {
+          st.walkthroughStep = "red_btn";
+          if (!(st.walkthroughSpokenMask & 16)) {
+            st.walkthroughSpokenMask |= 16;
+            followUpAddWalk = " Ready to launch! Push the big shiny red button at the bottom to catapult them into the catch box and add them up!";
+          }
+        } else {
+          st.walkthroughStep = "tray2";
+          if (!(st.walkthroughSpokenMask & 8)) {
+            st.walkthroughSpokenMask |= 8;
+            followUpAddWalk = " Great! Now pump up more Orbies and drop them onto another tray so we have two groups to add.";
+          }
+        }
+      }
 
-      var trayWord = capWord(N) + "!";
+      var trayWord = capWord(N) + "!" + followUpAddWalk;
       voice.prewarm([trayWord]);
 
       st.firingCannon = true;
@@ -111153,6 +111988,7 @@ window.ORBIE_MATH_BGS = {
       st.redBtnPress = 1.0;
 
       if (isMachineOp()) {
+        markCatWalkOffTrack();
         sfx.woodTileClick();
         say("Pull the lever on the machine for subtraction, or tap Addition above the machine!");
         return;
@@ -111162,16 +111998,20 @@ window.ORBIE_MATH_BGS = {
       var prevInBox = boxItems().length;
 
       if (!counts.length) {
+        markCatWalkOffTrack();
         sfx.woodTileClick();
         say("Put Orbies on the trays first!");
         return;
       }
       if (counts.length === 1 && prevInBox === 0) {
+        markCatWalkOffTrack();
         sfx.woodTileClick();
         say("Put Orbies on another tray too so we can add them!");
         return;
       }
 
+      st.walkthroughDoneModes.add = true;
+      cancelCatWalkthrough();
       st.launchingCatapult = true;
       sfx.trampolineBoing();
 
@@ -111494,8 +112334,26 @@ window.ORBIE_MATH_BGS = {
             sfx.clawHook(false);
             var newCnt = trayItems(bestTray).length;
             st.speakerOrbieId = orb.id;
-            if (st.walkthroughStep === "place_orbie") st.walkthroughStep = "done";
             prewarmUpcomingEquationVoice();
+            if (st.walkthroughActive) {
+              markCatWalkOnTrack();
+              var activeTraysNow = nonEmptyTrayCounts().length;
+              if (activeTraysNow >= 2 || (activeTraysNow >= 1 && boxItems().length > 0)) {
+                st.walkthroughStep = "red_btn";
+                if (!(st.walkthroughSpokenMask & 16)) {
+                  st.walkthroughSpokenMask |= 16;
+                  say(capWord(newCnt) + "! Ready to launch! Push the big shiny red button at the bottom to catapult them into the catch box and add them up!");
+                  return;
+                }
+              } else {
+                st.walkthroughStep = "tray2";
+                if (!(st.walkthroughSpokenMask & 8)) {
+                  st.walkthroughSpokenMask |= 8;
+                  say(capWord(newCnt) + "! Great! Now pump up more Orbies and drop them onto another tray so we have two groups to add.");
+                  return;
+                }
+              }
+            }
             say(capWord(newCnt) + "!");
             return;
           }
@@ -111506,6 +112364,7 @@ window.ORBIE_MATH_BGS = {
         var dxB = (orb.x - cb.bedCx) / (cb.bedRx + 18);
         var dyB = (orb.y - cb.bedCy) / (cb.bedRy + 32);
         if (dxB * dxB + dyB * dyB <= 1.0) {
+          markCatWalkOffTrack();
           if (isMachineOp()) {
             orb.zone = "desk";
             var spM = findOpenDeskSpot(L, (L.desk.minX + L.desk.maxX) * 0.5, (L.desk.minY + L.desk.maxY) * 0.5, orb.id);
@@ -111527,6 +112386,7 @@ window.ORBIE_MATH_BGS = {
         }
 
         // Default Drop Target 4: Open Wood Tabletop
+        markCatWalkOffTrack();
         orb.zone = "desk";
         var spot = findOpenDeskSpot(L, orb.x, orb.y, orb.id);
         orb.tx = spot.x;
@@ -111965,7 +112825,11 @@ window.ORBIE_MATH_BGS = {
       var bnc = Math.sin(st.trayBounce[trayIdx] * Math.PI) * 10;
       var flash = st.trayLaunchFlash[trayIdx];
 
-      if (flash > 0.02) {
+      var walkTrayGlow = st.walkthroughActive && st.opMode === "add" && (
+        (st.walkthroughStep === "place_orbie" && orbiesInZone("desk").length > 0) ||
+        (st.walkthroughStep === "tray2" && orbiesInZone("desk").length > 0 && items.length === 0)
+      );
+      if (flash > 0.02 || walkTrayGlow) {
         drawGoldGlowHalo(ctx, tr.cx, tr.cy, tr.rx * 1.15, tr.ry * 1.8, nowSec);
       }
 
@@ -112059,7 +112923,8 @@ window.ORBIE_MATH_BGS = {
     function drawFunnelAndMachineState(ctx, L, nowSec, jawVal, rumbX, rumbY) {
       var fn = L.funnel;
 
-      if (isMachineOp() && st.machineFunnelOrbies.length === 0 && orbiesInZone("desk").length > 0 && !st.machineRumbling && !st.divConverging) {
+      var addWalkFunnelGlow = st.walkthroughActive && st.opMode === "add" && st.walkthroughStep === "place_orbie" && !st.addFunnelOrbie && orbiesInZone("desk").length > 0;
+      if (addWalkFunnelGlow || (isMachineOp() && st.machineFunnelOrbies.length === 0 && orbiesInZone("desk").length > 0 && !st.machineRumbling && !st.divConverging)) {
         drawGoldGlowHalo(ctx, fn.x, fn.y, fn.rx * 0.9, fn.ry * 2.2, nowSec);
       }
 
@@ -112435,7 +113300,11 @@ window.ORBIE_MATH_BGS = {
 
       // 4-Pump Air-Pump Red Button & Inflating Orbie
       var pm = L.pump;
-      if (st.walkthroughStep === "pump" && st.orbies.length === 0 && !st.addFunnelOrbie && st.machineFunnelOrbies.length === 0) {
+      var needPumpWalkGlow = st.walkthroughActive && (
+        (st.walkthroughStep === "pump" && orbiesInZone("desk").length === 0 && !st.addFunnelOrbie && st.machineFunnelOrbies.length === 0) ||
+        (st.walkthroughStep === "tray2" && orbiesInZone("desk").length === 0 && !st.addFunnelOrbie && !st.firingCannon)
+      );
+      if (needPumpWalkGlow) {
         drawGoldGlowHalo(ctx, pm.btnX, pm.btnY, 46, 36, nowSec);
       }
       var pBtnY = pm.btnY + st.pumpBtnPress * 12;
@@ -112494,6 +113363,9 @@ window.ORBIE_MATH_BGS = {
 
       // 11. 1..10 Wooden Tile Rail (`sl.x, sl.y, sl.w, sl.h, sl.cx, sl.cy` UNMOVED — boosted 36px crisp numbers!)
       var tb = L.trayBox;
+      if (st.walkthroughActive && st.walkthroughStep === "pick_num" && needNumGlow) {
+        drawGoldGlowHalo(ctx, tb.x + tb.w * 0.5, tb.y + tb.h * 0.5, tb.w * 0.52, 42, nowSec);
+      }
       ctx.save();
       roundRectPath(ctx, tb.x, tb.y, tb.w, tb.h, 13);
       var trayG = ctx.createLinearGradient(tb.x, tb.y, tb.x, tb.y + tb.h);
@@ -112677,6 +113549,7 @@ window.ORBIE_MATH_BGS = {
       reset: function (replayWalk) {
         resetStudio(replayWalk !== false);
       },
+      cancelWalkthrough: cancelCatWalkthrough,
       _debugStageState: function (patchFn) {
         if (patchFn) patchFn(st, getLayout(), relayoutZoneTargets);
         renderFrame(performance.now() / 1000, 0);
@@ -114217,7 +115090,11 @@ window.ORBIE_MATH_BGS = {
         bUnitS.addEventListener("click", function () {
           soundsSfx.unlock(); soundsVoice.unlock(false);
           stopSoundsMicIfRunning();
+          if (soundsApp.cancelWalkthrough) soundsApp.cancelWalkthrough(false);
           soundsApp.setUnitMode("sounds");
+          if (soundsApp.getMode && soundsApp.getMode() === "make" && soundsApp.startWalkthrough) {
+            soundsApp.startWalkthrough("sounds_make", false);
+          }
         });
       }
       var bUnitL = document.getElementById("omBtnUnitLetters");
@@ -114225,7 +115102,11 @@ window.ORBIE_MATH_BGS = {
         bUnitL.addEventListener("click", function () {
           soundsSfx.unlock(); soundsVoice.unlock(false);
           stopSoundsMicIfRunning();
+          if (soundsApp.cancelWalkthrough) soundsApp.cancelWalkthrough(false);
           soundsApp.setUnitMode("letters");
+          if (soundsApp.getMode && soundsApp.getMode() === "make" && soundsApp.startWalkthrough) {
+            soundsApp.startWalkthrough("letters_make", false);
+          }
         });
       }
       var bClearS = document.getElementById("omBtnClearSoundsDesk");
@@ -114318,6 +115199,9 @@ window.ORBIE_MATH_BGS = {
     soundsPostMicTimer = 0;
     if (sharedMathVoice && typeof sharedMathVoice.stop === "function") {
       try { sharedMathVoice.stop(); } catch (_smv) {}
+    }
+    if (soundsApp && typeof soundsApp.cancelWalkthrough === "function") {
+      try { soundsApp.cancelWalkthrough(false); } catch (_sacw) {}
     }
     if (soundsApp && typeof soundsApp.stopDemo === "function") {
       try { soundsApp.stopDemo(true); } catch (_sad) {}
@@ -114449,6 +115333,9 @@ window.ORBIE_MATH_BGS = {
     if (!MACHINE_MISSION_BAGS[kind] || !MACHINE_MISSION_BAGS[kind].length) {
       MACHINE_MISSION_BAGS[kind] = buildMachineMissionsFor(kind);
     }
+    if (kind === "addsub" && catapultApp && catapultApp.cancelWalkthrough) catapultApp.cancelWalkthrough();
+    if (kind === "muldiv" && muldivApp && muldivApp.cancelWalkthrough) muldivApp.cancelWalkthrough();
+    if (kind === "fractions" && fractionApp && fractionApp.cancelWalkthrough) fractionApp.cancelWalkthrough();
     var m = MACHINE_MISSION_BAGS[kind].shift();
     var subId = kind === "addsub" ? "omCatapultSubtitle" : (kind === "muldiv" ? "omMuldivSubtitle" : "omWorkshopSubtitle");
     var subEl = document.getElementById(subId);
@@ -114563,21 +115450,25 @@ window.ORBIE_MATH_BGS = {
           soundsApp.setMode("make");
           syncSoundsUnitButtons("letters");
           soundsApp.showCaption("\ud83d\udd24 Letter Spelling: Spin A\u2013Z letters, mint Letter-Orbies & spell words!", 3400);
+          if (soundsApp.startWalkthrough) soundsApp.startWalkthrough("letters_make", false);
         } else if (gameKey === "spell:sounds_break") {
           soundsApp.setUnitMode("sounds");
           soundsApp.setMode("break");
           syncSoundsUnitButtons("sounds");
           soundsApp.showCaption("\ud83d\udca5 Word Breaker: Drop a word tile into the brass funnel & pull the lever!", 3600);
+          if (soundsApp.startWalkthrough) soundsApp.startWalkthrough("sounds_break", false);
         } else if (gameKey === "spell:ask_orbie") {
           soundsApp.setUnitMode("sounds");
           soundsApp.setMode("make");
           syncSoundsUnitButtons("sounds");
+          if (soundsApp.cancelWalkthrough) soundsApp.cancelWalkthrough(false);
           showSoundsQuickTypeBar("\ud83c\udfa4 Tap Ask Orbie to say any word, or type one right here!", false);
         } else {
           soundsApp.setUnitMode("sounds");
           soundsApp.setMode("make");
           syncSoundsUnitButtons("sounds");
           soundsApp.showCaption("\ud83d\udd0a Sound Blending: Pump an Orbie, pick a sound & roll down the slide!", 3400);
+          if (soundsApp.startWalkthrough) soundsApp.startWalkthrough("sounds_make", false);
         }
       }
       return;
@@ -120123,10 +121014,8 @@ window.ORBIE_MATH_BGS = {
               if (p1) p1.click();
             } },
             { atMs: 2450, fn: function () {
-              const stTab = document.querySelector('[data-orblayer="stickers"]');
-              if (stTab) stTab.click();
-              const stChip = document.querySelector("#orbPresetButtonsGrid .orb-preset-chip:nth-child(1)");
-              if (stChip) stChip.click();
+              const eyeTab = document.querySelector('[data-orblayer="eyes"]');
+              if (eyeTab) eyeTab.click();
             } },
             { atMs: 3650, fn: function () {
               const sw3 = document.querySelector("#orbBodySwatches .color-swatch:nth-child(3)");
@@ -125909,6 +126798,53 @@ window.ORBIE_MATH_BGS = {
     });
   }
 
+  var kdPacksWalk = window.__KD_PACKS_WALK__ || (window.__KD_PACKS_WALK__ = {
+    shelfActive: true,
+    shelfSpoken: false,
+    shelfOffTrack: 0,
+    setupGlow: false,
+    boardActive: false,
+    boardFirstQSpoken: false,
+    clockMoved: false,
+    boardOffTrack: 0,
+    isBlocked: function () {
+      return Boolean(window.__KD_TOUR_ACTIVE__ || window.__KD_VIDEO_STUDIO_EMBED__);
+    },
+    clearDomGlows: function (root) {
+      var scope = root || document;
+      if (!scope || !scope.querySelectorAll) return;
+      Array.from(scope.querySelectorAll(".kd-walk-gold-pack")).forEach(function (el) {
+        el.classList.remove("kd-walk-gold-pack");
+      });
+      Array.from(scope.querySelectorAll(".kd-walk-gold-hand")).forEach(function (el) {
+        el.classList.remove("kd-walk-gold-hand");
+      });
+    },
+    noteShelfOffTrack: function () {
+      if (this.isBlocked() || !this.shelfActive) return;
+      this.shelfOffTrack += 1;
+      if (this.shelfOffTrack >= 3) {
+        this.shelfActive = false;
+        this.clearDomGlows(document.getElementById("kdPacksStudioModal"));
+      }
+    },
+    noteBoardOffTrack: function () {
+      if (this.isBlocked() || !this.boardActive) return;
+      this.boardOffTrack += 1;
+      if (this.boardOffTrack >= 3) {
+        this.boardActive = false;
+        this.clockMoved = false;
+        this.clearDomGlows(document.getElementById("kdPacksStudioModal"));
+      }
+    },
+    completeBoardWalk: function () {
+      this.boardActive = false;
+      this.clockMoved = false;
+      this.boardOffTrack = 0;
+      this.clearDomGlows(document.getElementById("kdPacksStudioModal"));
+    }
+  });
+
   function mountFreeInteractiveStage(packId, containerEl, hooks) {
     var cbs = hooks || {};
     var st = { q: null, typedLetters: [], revealedSlots: 0, exploreLetters: false };
@@ -125951,9 +126887,20 @@ window.ORBIE_MATH_BGS = {
       if (hwBtn) hwBtn.onclick = function () { if (desk && desk.speakText) desk.speakText(target, { forceSound: true }); };
       if (hsBtn) hsBtn.onclick = function () { if (desk && desk.speakText && q) desk.speakText(q.sentence, { forceSound: true }); };
 
+      var showSpellWalk = Boolean(!kdPacksWalk.isBlocked() && kdPacksWalk.boardActive);
+      if (showSpellWalk) {
+        if (hwBtn) hwBtn.classList.add("kd-walk-gold-pack");
+        Array.from(containerEl.querySelectorAll("[data-sp-key]")).forEach(function (kb) {
+          kb.classList.add("kd-walk-gold-pack");
+        });
+      }
+
       function checkTypedNow() {
         var attempt = st.typedLetters.join("").toLowerCase();
-        if (!attempt) return;
+        if (!attempt) {
+          kdPacksWalk.noteBoardOffTrack();
+          return;
+        }
         var ok = (attempt === target.toLowerCase());
         if (typeof cbs.onStageAnswerAttempt === "function") cbs.onStageAnswerAttempt(ok, attempt);
       }
@@ -125961,6 +126908,7 @@ window.ORBIE_MATH_BGS = {
       Array.from(containerEl.querySelectorAll("[data-sp-key]")).forEach(function (btn) {
         btn.onclick = function () {
           if (st.typedLetters.length < target.length) {
+            kdPacksWalk.boardOffTrack = 0;
             while (st.typedLetters.length < st.revealedSlots) {
               st.typedLetters.push(target.charAt(st.typedLetters.length).toUpperCase());
             }
@@ -125974,8 +126922,14 @@ window.ORBIE_MATH_BGS = {
       var bkB = containerEl.querySelector("#kdSpBackBtn");
       var clB = containerEl.querySelector("#kdSpClearBtn");
       var sbB = containerEl.querySelector("#kdSpSubmitBtn");
-      if (bkB) bkB.onclick = function () { st.typedLetters.pop(); renderSpellingBoard(); };
-      if (clB) clB.onclick = function () { st.typedLetters = []; renderSpellingBoard(); };
+      if (bkB) bkB.onclick = function () {
+        if (!st.typedLetters.length) { kdPacksWalk.noteBoardOffTrack(); return; }
+        st.typedLetters.pop(); renderSpellingBoard();
+      };
+      if (clB) clB.onclick = function () {
+        if (!st.typedLetters.length) { kdPacksWalk.noteBoardOffTrack(); return; }
+        st.typedLetters = []; renderSpellingBoard();
+      };
       if (sbB) sbB.onclick = checkTypedNow;
     }
 
@@ -126042,7 +126996,25 @@ window.ORBIE_MATH_BGS = {
       );
     }
 
-    function updateClockHandsDomFast() {
+    function syncClockWalkGlows() {
+      var activeWalk = Boolean(!kdPacksWalk.isBlocked() && kdPacksWalk.boardActive && !st.exploreClock && st.q && st.q.isClockQ);
+      var hG = containerEl.querySelector("#kdClkHourHandG");
+      var mG = containerEl.querySelector("#kdClkMinHandG");
+      var subB = containerEl.querySelector("#kdClkCheckDialsBtn");
+      var isSet = Boolean(activeWalk && st.q.clockAction === "set_clock");
+      if (hG) hG.classList.toggle("kd-walk-gold-hand", Boolean(isSet && !kdPacksWalk.clockMoved));
+      if (mG) mG.classList.toggle("kd-walk-gold-hand", Boolean(isSet && !kdPacksWalk.clockMoved));
+      if (subB) subB.classList.toggle("kd-walk-gold-pack", Boolean(isSet && kdPacksWalk.clockMoved));
+      Array.from(containerEl.querySelectorAll(".kd-checkbox-choice-row[data-choice-val]")).forEach(function (row) {
+        row.classList.toggle("kd-walk-gold-pack", Boolean(activeWalk && st.q.clockAction !== "set_clock"));
+      });
+    }
+
+    function updateClockHandsDomFast(fromUserMove) {
+      if (fromUserMove && !st.exploreClock && !kdPacksWalk.isBlocked() && kdPacksWalk.boardActive) {
+        kdPacksWalk.clockMoved = true;
+        kdPacksWalk.boardOffTrack = 0;
+      }
       var hG = containerEl.querySelector("#kdClkHourHandG");
       var mG = containerEl.querySelector("#kdClkMinHandG");
       var hDeg = (((st.dialHour % 12) * 30) + (st.dialMin * 0.5)).toFixed(2);
@@ -126051,6 +127023,7 @@ window.ORBIE_MATH_BGS = {
       if (mG) mG.setAttribute("transform", "rotate(" + mDeg + " 170 170)");
       var readout = containerEl.querySelector("#kdClkExploreReadout");
       if (readout) readout.textContent = formatDigitalClock(st.dialHour, st.dialMin) + "  \u2022  " + formatSpokenClockPhrase(st.dialHour, st.dialMin, true);
+      syncClockWalkGlows();
     }
 
     function submitClockDialsNow() {
@@ -126139,7 +127112,7 @@ window.ORBIE_MATH_BGS = {
       var exB = containerEl.querySelector("#kdClkModeExploreBtn");
       var rgB = containerEl.querySelector("#kdClkToggle5RingBtn");
       if (qzB) qzB.onclick = function () { if (st.exploreClock) { st.exploreClock = false; if (cbs.onExploreToggled) cbs.onExploreToggled(false); renderAnalogClockBoard(); } };
-      if (exB) exB.onclick = function () { if (!st.exploreClock) { st.exploreClock = true; if (cbs.onExploreToggled) cbs.onExploreToggled(true); renderAnalogClockBoard(); } };
+      if (exB) exB.onclick = function () { if (!st.exploreClock) { kdPacksWalk.noteBoardOffTrack(); st.exploreClock = true; if (cbs.onExploreToggled) cbs.onExploreToggled(true); renderAnalogClockBoard(); } };
       if (rgB) rgB.onclick = function () { st.showMinRingHint = !st.showMinRingHint; renderAnalogClockBoard(); };
 
       var spkExp = containerEl.querySelector("#kdClkSpeakExploreBtn");
@@ -126180,17 +127153,17 @@ window.ORBIE_MATH_BGS = {
         var mPlsB = containerEl.querySelector("#kdClkMinPlus");
         var subB  = containerEl.querySelector("#kdClkCheckDialsBtn");
 
-        if (hMinB) hMinB.onclick = function () { st.dialHour = ((st.dialHour + 10) % 12) + 1; updateClockHandsDomFast(); };
-        if (hPlsB) hPlsB.onclick = function () { st.dialHour = (st.dialHour % 12) + 1; updateClockHandsDomFast(); };
+        if (hMinB) hMinB.onclick = function () { st.dialHour = ((st.dialHour + 10) % 12) + 1; updateClockHandsDomFast(true); };
+        if (hPlsB) hPlsB.onclick = function () { st.dialHour = (st.dialHour % 12) + 1; updateClockHandsDomFast(true); };
         if (mMinB) mMinB.onclick = function () {
           var nm = st.dialMin - stepSize;
           if (nm < 0) { nm += 60; st.dialHour = ((st.dialHour + 10) % 12) + 1; }
-          st.dialMin = nm; updateClockHandsDomFast();
+          st.dialMin = nm; updateClockHandsDomFast(true);
         };
         if (mPlsB) mPlsB.onclick = function () {
           var nm = st.dialMin + stepSize;
           if (nm >= 60) { nm -= 60; st.dialHour = (st.dialHour % 12) + 1; }
-          st.dialMin = nm; updateClockHandsDomFast();
+          st.dialMin = nm; updateClockHandsDomFast(true);
         };
         if (subB) subB.onclick = submitClockDialsNow;
 
@@ -126229,7 +127202,7 @@ window.ORBIE_MATH_BGS = {
               }
               st.dialMin = snapped;
             }
-            updateClockHandsDomFast();
+            updateClockHandsDomFast(true);
           };
 
           svgEl.addEventListener("pointerdown", function (ev) {
@@ -126260,6 +127233,7 @@ window.ORBIE_MATH_BGS = {
           svgEl.addEventListener("pointercancel", endDrag);
         }
       }
+      syncClockWalkGlows();
     }
 
     function renderChoiceAndChalkboardStage() {
@@ -126363,9 +127337,16 @@ window.ORBIE_MATH_BGS = {
           '</div>' +
         '</div>';
 
+      if (!kdPacksWalk.isBlocked() && kdPacksWalk.boardActive && !st.exploreLetters) {
+        Array.from(containerEl.querySelectorAll(".kd-big-choice-tile[data-choice-val]")).forEach(function (tb) {
+          tb.classList.add("kd-walk-gold-pack");
+        });
+      }
+
       var expBtn = containerEl.querySelector("#kdLrToExp");
       if (expBtn) {
         expBtn.onclick = function () {
+          kdPacksWalk.noteBoardOffTrack();
           st.exploreLetters = true;
           if (cbs.onExploreToggled) cbs.onExploreToggled(true);
           renderChoiceAndChalkboardStage();
@@ -126700,7 +127681,12 @@ window.ORBIE_MATH_BGS = {
       Array.from(bodyEl.querySelectorAll("[data-sp-del-lst]")).forEach(function (b) {
         b.onclick = function () { prefs.savedLists.splice(Number(b.getAttribute("data-sp-del-lst")), 1); saveSpellingPrefs(prefs); paint(); };
       });
-      document.getElementById("kdSpStartTopBtn").onclick = function () {
+      var spStartBtnEl = document.getElementById("kdSpStartTopBtn");
+      if (spStartBtnEl && !kdPacksWalk.isBlocked() && kdPacksWalk.setupGlow) {
+        spStartBtnEl.classList.add("kd-walk-gold-pack");
+      }
+      spStartBtnEl.onclick = function () {
+        kdPacksWalk.setupGlow = false;
         if (!selectedSet.size) ["apple", "because", "earth", "friend", "garden", "plant", "school", "water"].forEach(function (w) { selectedSet.add(w); });
         persistSelected();
         var pool = buildSpellingQuestionPool(prefs.selectedWords);
@@ -126797,7 +127783,14 @@ window.ORBIE_MATH_BGS = {
       Array.from(bodyEl.querySelectorAll("[data-clk-mpref]")).forEach(function (mb) {
         mb.onclick = function () { saveClockModePref(mb.getAttribute("data-clk-mpref")); paint(); };
       });
-      document.getElementById("kdBrPlayCombinedBtn").onclick = function () { launchSelectedNow(); };
+      var brCombBtn = document.getElementById("kdBrPlayCombinedBtn");
+      if (!kdPacksWalk.isBlocked() && kdPacksWalk.setupGlow) {
+        if (brCombBtn) brCombBtn.classList.add("kd-walk-gold-pack");
+        Array.from(bodyEl.querySelectorAll(".kd-bracket-card.is-checked .kd-br-oneplay")).forEach(function (pb) {
+          pb.classList.add("kd-walk-gold-pack");
+        });
+      }
+      brCombBtn.onclick = function () { kdPacksWalk.setupGlow = false; launchSelectedNow(); };
       Array.from(bodyEl.querySelectorAll("[data-br-chk]")).forEach(function (chk) {
         chk.onchange = function () {
           var lid = chk.getAttribute("data-br-chk");
@@ -127787,6 +128780,11 @@ window.ORBIE_MATH_BGS = {
       });
     }
     document.getElementById("kdPacksBackBtn").addEventListener("click", function () {
+      if (window.__KD_PACKS_WALK__) {
+        window.__KD_PACKS_WALK__.boardActive = false;
+        window.__KD_PACKS_WALK__.setupGlow = false;
+        window.__KD_PACKS_WALK__.clearDomGlows(modalEl);
+      }
       if (prState.view === "lesson" && prState.activePackMeta && prState.activePackMeta.isFree) {
         stopLessonVoiceAndMic();
         prState.view = "free_setup";
@@ -127892,6 +128890,7 @@ window.ORBIE_MATH_BGS = {
       '<button type="button" id="kdQuickCustomBoxBtn" class="studio-action-pill gold">&#128199; Custom Question Box (#50)</button>';
 
     document.getElementById("kdFilterUnlockedBtn").addEventListener("click", function () {
+      if (window.__KD_PACKS_WALK__) window.__KD_PACKS_WALK__.noteShelfOffTrack();
       prState.filterUnlockedOnly = !prState.filterUnlockedOnly;
       renderPacksStudio();
     });
@@ -127947,7 +128946,7 @@ window.ORBIE_MATH_BGS = {
               var numHeader = isFreePk ? (olderOnly ? "FREE &bull; OLDER KIDS (8+)" : "FREE PACKAGE") : ("Package #" + String(pk.num).padStart(2, "0") + (olderOnly ? " &bull; AGES 8+" : ""));
 
               return (
-                '<button type="button" class="kd-pack-card' + (unlocked ? " is-unlocked" : "") + (pk.ready ? " is-ready" : " is-stocking") + (isFreePk ? " is-free-pack" : "") + (olderOnly && kidIsYounger ? " is-older-for-current-kid" : "") + '" data-pack-id="' + escapeHtml(pk.id) + '">' +
+                '<button type="button" class="kd-pack-card' + (unlocked ? " is-unlocked" : "") + (pk.ready ? " is-ready" : " is-stocking") + (isFreePk ? (" is-free-pack" + ((window.__KD_PACKS_WALK__ && !window.__KD_PACKS_WALK__.isBlocked() && window.__KD_PACKS_WALK__.shelfActive) ? " kd-walk-gold-pack" : "")) : "") + (olderOnly && kidIsYounger ? " is-older-for-current-kid" : "") + '" data-pack-id="' + escapeHtml(pk.id) + '">' +
                   '<div class="kd-pk-top">' +
                     '<span class="kd-pk-ico">' + pk.icon + '</span>' +
                     '<div class="kd-pk-headings">' +
@@ -127966,6 +128965,7 @@ window.ORBIE_MATH_BGS = {
 
     Array.from(bodyEl.querySelectorAll("[data-pcat]")).forEach(function (b) {
       b.addEventListener("click", function () {
+        if (window.__KD_PACKS_WALK__) window.__KD_PACKS_WALK__.noteShelfOffTrack();
         prState.filterUnlockedOnly = false;
         prState.activeCategory = b.getAttribute("data-pcat");
         renderPacksStudio();
@@ -128113,6 +129113,11 @@ window.ORBIE_MATH_BGS = {
   }
 
   async function onPackCardSelected(packMeta, bypassOlderCheck) {
+    if (window.__KD_PACKS_WALK__) {
+      window.__KD_PACKS_WALK__.shelfActive = false;
+      window.__KD_PACKS_WALK__.shelfOffTrack = 0;
+      window.__KD_PACKS_WALK__.setupGlow = Boolean(packMeta && (packMeta.isFree || String(packMeta.id || "").indexOf("free-") === 0));
+    }
     if (!bypassOlderCheck && isOlderKidsOnlyPack(packMeta) && isCurrentKidUnderOlderThreshold()) {
       showOlderKidsGentleGate(packMeta);
       return;
@@ -128233,6 +129238,17 @@ window.ORBIE_MATH_BGS = {
 
   function launchFreeSkillPoolLesson(packMeta, pool, sessionBadgeTitle) {
     stopLessonVoiceAndMic();
+    if (window.__KD_PACKS_WALK__) {
+      window.__KD_PACKS_WALK__.setupGlow = false;
+      if (!window.__KD_PACKS_WALK__.isBlocked()) {
+        window.__KD_PACKS_WALK__.boardActive = true;
+        window.__KD_PACKS_WALK__.boardFirstQSpoken = false;
+        window.__KD_PACKS_WALK__.clockMoved = false;
+        window.__KD_PACKS_WALK__.boardOffTrack = 0;
+      } else {
+        window.__KD_PACKS_WALK__.boardActive = false;
+      }
+    }
     if (window.KidSafeShield && window.KidSafeShield.setActiveCurriculumTerms) {
       window.KidSafeShield.setActiveCurriculumTerms([]);
     }
@@ -128535,6 +129551,7 @@ window.ORBIE_MATH_BGS = {
       }
     });
     document.getElementById("kdPackSkipBtn").addEventListener("click", function () {
+      if (window.__KD_PACKS_WALK__) window.__KD_PACKS_WALK__.noteBoardOffTrack();
       advanceToNextPackQuestion("");
     });
   }
@@ -128792,7 +129809,19 @@ window.ORBIE_MATH_BGS = {
 
     // Never read multiple-choice answers out loud automatically—only speak the question unless asked!
     var spokenQ = q._cleanQuestionOnly || q.q;
-    var fullPrompt = (spokenPrefix || "") + spokenQ;
+    var walkBoardTail = "";
+    var pw = window.__KD_PACKS_WALK__;
+    if (pw && !pw.isBlocked() && pw.boardActive && !pw.boardFirstQSpoken && q && q.isFreeSkillQ && prState.stageCtrl) {
+      pw.boardFirstQSpoken = true;
+      if (q.isSpellingQ) {
+        walkBoardTail = " Tap the matching letters below one by one to fill all the empty boxes!";
+      } else if (q.isClockQ && q.clockAction === "set_clock") {
+        walkBoardTail = " Drag the clock hands to match, then tap the green button to check!";
+      } else {
+        walkBoardTail = " Tap the matching tile below!";
+      }
+    }
+    var fullPrompt = (spokenPrefix || "") + spokenQ + walkBoardTail;
     prState.turnHistory.push({ role: "orbie", text: spokenQ });
     speakWithFullOrbAndFadeToListen(fullPrompt, spokenQ);
   }
@@ -129142,6 +130171,7 @@ window.ORBIE_MATH_BGS = {
   }
 
   function finalizeRightAnswer(spokenFeedback, qObj) {
+    if (window.__KD_PACKS_WALK__) window.__KD_PACKS_WALK__.completeBoardWalk();
     prState.sessionAnswered += 1;
     prState.sessionCorrect += 1;
     prState.questAnswered += 1;
@@ -129180,6 +130210,7 @@ window.ORBIE_MATH_BGS = {
   }
 
   function finalizeWrongOrFollowUp(_isFollowUp, coachSpeech, qObj) {
+    if (window.__KD_PACKS_WALK__) window.__KD_PACKS_WALK__.noteBoardOffTrack();
     prState.attemptOnQ += 1;
     if (prState.attemptOnQ === 1) {
       if (prState.stageCtrl && prState.stageCtrl.onHintShown) {
@@ -129862,10 +130893,24 @@ window.ORBIE_MATH_BGS = {
         return;
       }
     }
+    if (window.__KD_PACKS_WALK__ && !window.__KD_PACKS_WALK__.isBlocked()) {
+      window.__KD_PACKS_WALK__.shelfOffTrack = 0;
+    }
     renderPacksStudio();
+    if (!hint && prState.open && prState.view === "shelf" && window.__KD_PACKS_WALK__ && !window.__KD_PACKS_WALK__.isBlocked() && window.__KD_PACKS_WALK__.shelfActive && !window.__KD_PACKS_WALK__.shelfSpoken) {
+      window.__KD_PACKS_WALK__.shelfSpoken = true;
+      if (window.kidsDesk && typeof window.kidsDesk.speakText === "function") {
+        window.kidsDesk.speakText("Tap any glowing picture card on the top shelf to open a game board!", { forceSound: true });
+      }
+    }
   }
 
   function closePacksStudio() {
+    if (window.__KD_PACKS_WALK__) {
+      window.__KD_PACKS_WALK__.boardActive = false;
+      window.__KD_PACKS_WALK__.setupGlow = false;
+      window.__KD_PACKS_WALK__.clearDomGlows(modalEl);
+    }
     stopLessonVoiceAndMic();
     if (window.KidSafeShield && window.KidSafeShield.setActiveCurriculumTerms) {
       window.KidSafeShield.setActiveCurriculumTerms([]);
@@ -135897,7 +136942,7 @@ window.NintendoGames = {
         clockmachine: "orbie-clock.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=143";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=149";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -136540,7 +137585,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=143";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=149";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);

@@ -560,6 +560,30 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.05); }
   }
+  @keyframes kdMunchWalkPulse {
+    0%, 100% {
+      box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.85), 0 0 24px rgba(250, 204, 21, 0.90);
+    }
+    50% {
+      box-shadow: 0 0 0 11px rgba(250, 204, 21, 0.42), 0 0 38px rgba(253, 224, 71, 1);
+    }
+  }
+  #bigPlayBtn.kd-walk-gold-btn {
+    border-color: #fde047;
+    box-shadow: 0 8px 0 #0f5222, 0 0 0 6px rgba(250, 204, 21, 0.88), 0 0 34px rgba(253, 224, 71, 0.95), inset 0 3px 5px rgba(255,255,255,0.55);
+  }
+  #controlDock.kd-walk-gold-dock::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 25;
+    animation: kdMunchWalkPulse 1.15s ease-in-out infinite;
+  }
+  #controlDock[data-mode="arrows"].kd-walk-gold-dock::after {
+    border-radius: 28px;
+  }
 
   @media (orientation: portrait) {
     html:not([data-in-kidsdesk="1"]) #appShell {
@@ -2868,6 +2892,76 @@ document.title = "Orbie Chomp";
     dpr: 1
   };
 
+  var walkState = {
+    active: true,
+    done: false,
+    step: 1,
+    offTrack: 0,
+    seq: 0,
+    timer: 0,
+    spokeStep1: false,
+    cornerGlowUntil: 0
+  };
+
+  function isMunchWalkBlocked() {
+    try {
+      if (window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_VIDEO_STUDIO_EMBED__)) {
+        return true;
+      }
+    } catch (_e) {}
+    return false;
+  }
+
+  function syncMunchWalkDomGlows() {
+    var blocked = isMunchWalkBlocked();
+    var showPlayGlow = Boolean(!blocked && walkState.active && !walkState.done && walkState.step === 1 && !state.started);
+    var showDockGlow = Boolean(!blocked && walkState.active && !walkState.done && walkState.step === 2 && state.started);
+    if (bigPlayBtn) bigPlayBtn.classList.toggle("kd-walk-gold-btn", showPlayGlow);
+    var dock = document.getElementById("controlDock");
+    if (dock) dock.classList.toggle("kd-walk-gold-dock", showDockGlow);
+  }
+
+  function cancelMunchWalkthrough(markDone) {
+    if (walkState.timer) {
+      clearTimeout(walkState.timer);
+      walkState.timer = 0;
+    }
+    walkState.seq++;
+    if (markDone) {
+      walkState.done = true;
+      walkState.active = false;
+    }
+    syncMunchWalkDomGlows();
+  }
+
+  function completeMunchWalkthrough() {
+    cancelMunchWalkthrough(true);
+  }
+
+  function recordMunchOffTrack() {
+    if (!walkState.active || walkState.done || isMunchWalkBlocked()) return;
+    walkState.offTrack = (walkState.offTrack || 0) + 1;
+    if (walkState.offTrack >= 3) {
+      cancelMunchWalkthrough(true);
+    }
+  }
+
+  function maybeSpeakMunchStep1() {
+    if (!walkState.active || walkState.done || walkState.step !== 1 || state.started || walkState.spokeStep1 || isMunchWalkBlocked()) {
+      return;
+    }
+    syncMunchWalkDomGlows();
+    var canPlayNow = Boolean(htmlAudioUnlocked || (audioCtx && audioCtx.state === "running"));
+    if (!canPlayNow) return;
+    walkState.spokeStep1 = true;
+    var mySeq = ++walkState.seq;
+    walkState.timer = setTimeout(function () {
+      walkState.timer = 0;
+      if (!walkState.active || walkState.done || walkState.step !== 1 || state.started || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
+      speakPhrase("Push the big green button in the middle to start!", { interrupt: true, minHoldMs: 320 });
+    }, 120);
+  }
+
   // Computes exact world-tile coordinates for every slot AND every math symbol (+, −, ×, =)
   // inside the spacious 8.84-tile Center Word House (cols 6.08 .. 14.92, rows 6.06 .. 8.94)
   // so math symbols NEVER get squeezed or hidden by number tiles or ghosts!
@@ -3102,7 +3196,21 @@ document.title = "Orbie Chomp";
   function beginLevelIntroSequence() {
     state.phase = "intro";
     state.phaseTimer = 0.74;
-    speakTargetNow();
+    syncMunchWalkDomGlows();
+    var targetPromise = speakTargetNow();
+    if (walkState.active && !walkState.done && walkState.step === 2 && !isMunchWalkBlocked()) {
+      var mySeq = ++walkState.seq;
+      if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+      Promise.resolve(targetPromise).then(function () {
+        if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
+        walkState.timer = setTimeout(function () {
+          walkState.timer = 0;
+          if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
+          if (!state.started || state.phase === "win" || countFilledSlots() > 0 || anyGhostReturning()) return;
+          speakPhrase("Roll my ball at the bottom—or swipe the maze—to chomp the blinking piece!", { interrupt: false, minHoldMs: 360 });
+        }, 180);
+      });
+    }
   }
 
   function triggerScatterFromCenter(escapeReason) {
@@ -3913,7 +4021,44 @@ document.title = "Orbie Chomp";
 
       // Speak EVERY chomped letter/number right away — including the last one!
       // playStitchedWinReadout automatically waits for lastSpeechEndAcTime before spelling the full word.
-      speakSingleGlyph(g.ch);
+      var glyphPlayP = speakSingleGlyph(g.ch);
+      if (walkState.active && !walkState.done && !isMunchWalkBlocked()) {
+        walkState.offTrack = 0;
+        var remUnfilled = 0;
+        for (var sw = 0; sw < state.slots.length; sw++) {
+          if (state.slots[sw].filled) continue;
+          var hasInc = false;
+          for (var gw = 0; gw < state.ghosts.length; gw++) {
+            if (state.ghosts[gw].mode === "returning" && state.ghosts[gw].slotIndex === sw) {
+              hasInc = true;
+              break;
+            }
+          }
+          if (!hasInc) remUnfilled++;
+        }
+        if (walkState.step <= 2 && remUnfilled >= 1) {
+          walkState.step = 3;
+          syncMunchWalkDomGlows();
+          var myStep3Seq = ++walkState.seq;
+          if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+          Promise.resolve(glyphPlayP).then(function () {
+            if (!walkState.active || walkState.done || walkState.step !== 3 || walkState.seq !== myStep3Seq || isMunchWalkBlocked()) return;
+            walkState.timer = setTimeout(function () {
+              walkState.timer = 0;
+              if (!walkState.active || walkState.done || walkState.step !== 3 || walkState.seq !== myStep3Seq || isMunchWalkBlocked()) return;
+              if (state.phase !== "play") return;
+              walkState.cornerGlowUntil = state.timeSec + 4.5;
+              completeMunchWalkthrough();
+              var nextCue = (state.mode === "numbers")
+                ? "Got it! Now chomp the next blinking piece—and grab a big corner ball if a chaser gets close!"
+                : "Got it! Now chomp the next blinking letter—and grab a big corner ball if a chaser gets close!";
+              speakPhrase(nextCue, { interrupt: false, minHoldMs: 360 });
+            }, 170);
+          });
+        } else if (walkState.step <= 2 && remUnfilled === 0) {
+          completeMunchWalkthrough();
+        }
+      }
     } else {
       // WRONG LETTER/NUMBER (or OUT OF ORDER in HARD / PRO mode!) -> ALL CAPTURED LETTERS ESCAPE!
       g.cooldown = 1.25;
@@ -3945,6 +4090,7 @@ document.title = "Orbie Chomp";
       }
 
       playOrbieClip("fx_oops", "Uh-oh.");
+      recordMunchOffTrack();
     }
   }
 
@@ -4478,8 +4624,27 @@ document.title = "Orbie Chomp";
     var shakeX = state.houseShake > 0 ? Math.sin(state.timeSec * 46) * ts * 0.14 * state.houseShake : 0;
 
     // Scale intro ghosts inside the house to match slot width so 8-letter words & math symbols never overlap!
+    if (walkState.cornerGlowUntil > state.timeSec && state.phase === "play") {
+      var cPulse = 0.55 + 0.45 * Math.sin(state.timeSec * 8.0);
+      for (var pr = 0; pr < ROWS; pr++) {
+        for (var pc = 0; pc < COLS; pc++) {
+          if (state.pellets[pr] && state.pellets[pr][pc] === 2) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc((pc + 0.5) * ts, (pr + 0.5) * ts, ts * (0.48 + cPulse * 0.12), 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(253, 224, 71, " + (0.55 + cPulse * 0.4).toFixed(2) + ")";
+            ctx.lineWidth = Math.max(2.5, ts * 0.09);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+    }
+
     var introGhostR = Math.min(ts * 0.50, layout.slotTiles * ts * 0.47);
     var roamGhostR = ts * 0.65;
+    var walkMustOrder = (state.difficulty === "hard" || state.difficulty === "pro");
+    var showTargetWalkHalo = Boolean(!isMunchWalkBlocked() && walkState.active && !walkState.done && state.phase === "play");
 
     for (var i = 0; i < state.ghosts.length; i++) {
       var g = state.ghosts[i];
@@ -4488,6 +4653,19 @@ document.title = "Orbie Chomp";
       var isIntroSlot = (g.mode === "in_house_intro");
       var gx = (g.x + 0.5) * ts + (isIntroSlot ? shakeX : 0);
       var gy = (g.y + (isIntroSlot ? 0.42 : 0.5)) * ts;
+
+      if (showTargetWalkHalo && !g.isDecoy && g.mode === "roaming" && findAvailableSlotForGlyph(g.ch, walkMustOrder) !== -1) {
+        var gPulse = 0.5 + 0.5 * Math.sin(state.timeSec * 7.2 + i);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(gx, gy, roamGhostR * (1.22 + gPulse * 0.16), 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(250, 204, 21, " + (0.18 + gPulse * 0.18).toFixed(2) + ")";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(253, 224, 71, " + (0.68 + gPulse * 0.30).toFixed(2) + ")";
+        ctx.lineWidth = Math.max(2.8, ts * 0.10);
+        ctx.stroke();
+        ctx.restore();
+      }
       var isChaser = (state.difficulty === "pro" && g.isDecoy && g.mode === "roaming");
       var lookX = g.dx || (isChaser ? (state.orbie.x - g.x) : (g.x - state.orbie.x));
       var lookY = g.dy || (isChaser ? (state.orbie.y - g.y) : (g.y - state.orbie.y));
@@ -4587,6 +4765,13 @@ document.title = "Orbie Chomp";
     focusStage();
     state.started = true;
     startOverlay.classList.add("hidden");
+    if (walkState.active && !walkState.done && walkState.step === 1) {
+      if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+      walkState.seq++;
+      walkState.step = 2;
+      walkState.offTrack = 0;
+    }
+    syncMunchWalkDomGlows();
     beginLevelIntroSequence();
   }
 
@@ -6167,6 +6352,7 @@ document.title = "Orbie Chomp";
       var nextMode = CTRL_MODE_ORDER[(curIdx + 1) % CTRL_MODE_ORDER.length];
       foley.microswitchClick();
       setControlMode(nextMode);
+      if (!state.started) maybeSpeakMunchStep1();
     });
   }
 
@@ -6278,14 +6464,21 @@ document.title = "Orbie Chomp";
   levelSkipBtn.addEventListener("click", function () {
     unlockAudio();
     focusStage();
+    if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+    walkState.seq++;
+    recordMunchOffTrack();
     stopCurrentSpeech();
     setupLevel(state.levelIndex + 1);
+    if (!state.started) maybeSpeakMunchStep1();
   });
 
   // Difficulty Mode pill: EZ -> HARD (in order!) -> PRO (in order + wrong letters chase you!)
   diffToggleBtn.addEventListener("click", function () {
     unlockAudio();
     focusStage();
+    if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+    walkState.seq++;
+    recordMunchOffTrack();
     stopCurrentSpeech();
     if (state.difficulty === "ez") {
       state.difficulty = "hard";
@@ -6301,12 +6494,16 @@ document.title = "Orbie Chomp";
       diffToggleBtn.className = "top-btn diff-ez";
     }
     setupLevel(state.levelIndex);
+    if (!state.started) maybeSpeakMunchStep1();
   });
 
   // Subject Mode pill: abc (words up to 8 letters) <-> 123 (recognition, patterns & math!)
   modeToggleBtn.addEventListener("click", function () {
     unlockAudio();
     focusStage();
+    if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+    walkState.seq++;
+    recordMunchOffTrack();
     stopCurrentSpeech();
     state.mode = (state.mode === "words") ? "numbers" : "words";
     if (state.mode === "numbers") {
@@ -6317,6 +6514,7 @@ document.title = "Orbie Chomp";
       modeToggleBtn.classList.remove("mode-num");
     }
     setupLevel(0);
+    if (!state.started) maybeSpeakMunchStep1();
   });
 
   muteToggleBtn.addEventListener("click", function () {
@@ -6468,6 +6666,8 @@ document.title = "Orbie Chomp";
     rotateTrackballByPixels(14, -9, 80);
     resizeCanvas();
     setupLevel(0);
+    syncMunchWalkDomGlows();
+    setTimeout(maybeSpeakMunchStep1, 220);
     renderFrame();
     if (activeControlMode === "ball") renderTrackball();
     else if (activeControlMode === "joystick") renderJoystick();
@@ -6484,6 +6684,7 @@ document.title = "Orbie Chomp";
       e.preventDefault();
       e.stopPropagation();
     }
+    cancelMunchWalkthrough(false);
     try { stopCurrentOrbieSpeech(); } catch (_e) {}
     try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); } catch (_e2) {}
     try {
@@ -6599,6 +6800,7 @@ document.title = "Orbie Chomp";
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "kidsDesk:pauseGame") {
+      cancelMunchWalkthrough(false);
       try { stopCurrentOrbieSpeech(); } catch (_e) {}
       try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); } catch (_e2) {}
     } else if (d.type === "kidsDesk:syncGrade") {

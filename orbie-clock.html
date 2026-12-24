@@ -215,6 +215,20 @@
       font-size: 22px;
     }
 
+    @keyframes kdClockKpWalkPulse {
+      0%, 100% {
+        box-shadow: 0 3px 0 #7c4f12, 0 0 0 3px rgba(250, 204, 21, 0.88), 0 0 16px rgba(253, 224, 71, 0.90);
+      }
+      50% {
+        box-shadow: 0 3px 0 #7c4f12, 0 0 0 6px rgba(253, 224, 71, 0.50), 0 0 26px rgba(253, 224, 71, 1);
+      }
+    }
+
+    .kp-btn.kd-walk-gold-kp {
+      border-color: #f59e0b !important;
+      animation: kdClockKpWalkPulse 1.1s ease-in-out infinite;
+    }
+
     .ios-haptic-helper {
       position: fixed;
       left: -9999px;
@@ -1228,6 +1242,128 @@
         flyingStars: []
       };
 
+      var clockWalk = {
+        mainActive: true,
+        mainDone: false,
+        mainStep: 1,
+        mainOffTrack: 0,
+        mainSeq: 0,
+        mainTimer: 0,
+        spokeMainStep1: false,
+        handMovedThisQuest: false,
+
+        kpActive: false,
+        kpDone: false,
+        kpStep: 0,
+        kpOffTrack: 0,
+        kpSeq: 0,
+        kpTimer: 0
+      };
+
+      function isClockWalkBlocked() {
+        try {
+          if (window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_VIDEO_STUDIO_EMBED__)) {
+            return true;
+          }
+        } catch (_e) {}
+        return false;
+      }
+
+      function clearClockWalkTimers() {
+        if (clockWalk.mainTimer) {
+          clearTimeout(clockWalk.mainTimer);
+          clockWalk.mainTimer = 0;
+        }
+        if (clockWalk.kpTimer) {
+          clearTimeout(clockWalk.kpTimer);
+          clockWalk.kpTimer = 0;
+        }
+        clockWalk.mainSeq++;
+        clockWalk.kpSeq++;
+      }
+
+      function cancelClockMainWalkthrough(markDone) {
+        if (clockWalk.mainTimer) {
+          clearTimeout(clockWalk.mainTimer);
+          clockWalk.mainTimer = 0;
+        }
+        clockWalk.mainSeq++;
+        if (markDone) {
+          clockWalk.mainDone = true;
+          clockWalk.mainActive = false;
+        }
+      }
+
+      function completeClockMainWalkthrough() {
+        cancelClockMainWalkthrough(true);
+      }
+
+      function recordClockMainOffTrack() {
+        if (!clockWalk.mainActive || clockWalk.mainDone || isClockWalkBlocked()) return;
+        clockWalk.mainOffTrack = (clockWalk.mainOffTrack || 0) + 1;
+        if (clockWalk.mainOffTrack >= 3) {
+          cancelClockMainWalkthrough(true);
+        }
+      }
+
+      function syncKeypadWalkGlows() {
+        var blocked = isClockWalkBlocked();
+        var glowNums = Boolean(!blocked && clockWalk.kpActive && !clockWalk.kpDone && clockWalk.kpStep === 1);
+        var glowGo = Boolean(!blocked && clockWalk.kpActive && !clockWalk.kpDone && clockWalk.kpStep === 2);
+        var numBtns = document.querySelectorAll("[data-kp]");
+        for (var i = 0; i < numBtns.length; i++) {
+          numBtns[i].classList.toggle("kd-walk-gold-kp", glowNums);
+        }
+        var goBtn = document.getElementById("kpGoBtn");
+        if (goBtn) goBtn.classList.toggle("kd-walk-gold-kp", glowGo);
+      }
+
+      function cancelClockKpWalkthrough(markDone) {
+        if (clockWalk.kpTimer) {
+          clearTimeout(clockWalk.kpTimer);
+          clockWalk.kpTimer = 0;
+        }
+        clockWalk.kpSeq++;
+        clockWalk.kpActive = false;
+        if (markDone) {
+          clockWalk.kpDone = true;
+          clockWalk.kpStep = 0;
+        }
+        syncKeypadWalkGlows();
+      }
+
+      function recordClockKpOffTrack() {
+        if (!clockWalk.kpActive || clockWalk.kpDone || isClockWalkBlocked()) return;
+        clockWalk.kpOffTrack = (clockWalk.kpOffTrack || 0) + 1;
+        if (clockWalk.kpOffTrack >= 3) {
+          cancelClockKpWalkthrough(true);
+        }
+      }
+
+      function canClockSpeakWithoutTap() {
+        try {
+          if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.speakText === "function") {
+            return true;
+          }
+        } catch (_e) {}
+        return Boolean(audioCtx && audioCtx.state === "running");
+      }
+
+      function maybeSpeakClockMainStep1() {
+        if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 1 || clockWalk.spokeMainStep1 || st.quest || isClockWalkBlocked()) {
+          return;
+        }
+        if (!canClockSpeakWithoutTap()) return;
+        clockWalk.spokeMainStep1 = true;
+        var mySeq = ++clockWalk.mainSeq;
+        clockWalk.mainTimer = setTimeout(function () {
+          clockWalk.mainTimer = 0;
+          if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 1 || clockWalk.mainSeq !== mySeq || st.quest || isClockWalkBlocked()) return;
+          if (keypadBackdrop && !keypadBackdrop.classList.contains("hidden")) return;
+          sayOrbie("Tap me on my blue cushion so I can give you a time to make!");
+        }, 160);
+      }
+
       try {
         var savedStars = parseInt(localStorage.getItem("kd_clock_machine_stars_v1") || "0", 10);
         if (isFinite(savedStars) && savedStars >= 0) st.stars = savedStars;
@@ -1461,7 +1597,24 @@
         st.timeDisplayText = formatDigital(h, m);
         st.signPulse = 1.15;
 
-        sayOrbie(spokenLine, String(h));
+        var dealSpeechP = sayOrbie(spokenLine, String(h));
+        if (clockWalk.mainActive && !clockWalk.mainDone && !isClockWalkBlocked()) {
+          clockWalk.spokeMainStep1 = true;
+          clockWalk.mainStep = 2;
+          clockWalk.mainOffTrack = 0;
+          clockWalk.handMovedThisQuest = false;
+          if (clockWalk.mainTimer) { clearTimeout(clockWalk.mainTimer); clockWalk.mainTimer = 0; }
+          var myStep2Seq = ++clockWalk.mainSeq;
+          Promise.resolve(dealSpeechP).then(function () {
+            if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 2 || clockWalk.mainSeq !== myStep2Seq || isClockWalkBlocked()) return;
+            clockWalk.mainTimer = setTimeout(function () {
+              clockWalk.mainTimer = 0;
+              if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 2 || clockWalk.mainSeq !== myStep2Seq || isClockWalkBlocked()) return;
+              if (!st.quest || st.quest.resolved || st.activeDragHand || !keypadBackdrop.classList.contains("hidden")) return;
+              sayOrbie("Drag the short red hand and the long blue hand to match!");
+            }, 190);
+          });
+        }
       }
 
       // =========================================================================
@@ -1558,6 +1711,20 @@
         sfx.leverPullFull();
         fireHapticTick(18, true);
         var L = getLayout();
+
+        if (clockWalk.mainActive && !clockWalk.mainDone && !isClockWalkBlocked()) {
+          if (!st.quest) {
+            recordClockMainOffTrack();
+            maybeSpeakClockMainStep1();
+          } else if (!st.quest.resolved) {
+            var matchNow = (normHour(st.hour) === normHour(st.quest.targetH) && normMin(st.min) === normMin(st.quest.targetM));
+            if (matchNow || clockWalk.handMovedThisQuest || clockWalk.mainStep >= 3) {
+              completeClockMainWalkthrough();
+            } else {
+              recordClockMainOffTrack();
+            }
+          }
+        }
 
         // If Orbie put a target time into the Time Sign, check the kid's dials for a ⭐ Star!
         if (st.quest && !st.quest.resolved) {
@@ -1840,15 +2007,40 @@
       function openTimeKeypad() {
         if (st.jerkingSequence) return;
         clearNextQuestTimer();
+        if (clockWalk.mainTimer) { clearTimeout(clockWalk.mainTimer); clockWalk.mainTimer = 0; }
+        clockWalk.mainSeq++;
         keypadDigits = "";
         keypadScreen.textContent = formatDigital(st.hour, st.min);
         keypadBackdrop.classList.remove("hidden");
         sfx.woodTick(1.15);
         fireHapticTick(10, true);
+
+        if (!clockWalk.kpDone && !isClockWalkBlocked()) {
+          clockWalk.kpActive = true;
+          clockWalk.kpStep = 1;
+          syncKeypadWalkGlows();
+          if (clockWalk.kpTimer) { clearTimeout(clockWalk.kpTimer); clockWalk.kpTimer = 0; }
+          var myKpSeq = ++clockWalk.kpSeq;
+          clockWalk.kpTimer = setTimeout(function () {
+            clockWalk.kpTimer = 0;
+            if (!clockWalk.kpActive || clockWalk.kpDone || clockWalk.kpStep !== 1 || clockWalk.kpSeq !== myKpSeq || isClockWalkBlocked()) return;
+            if (keypadBackdrop.classList.contains("hidden")) return;
+            sayOrbie("Tap numbers on the keypad to put in any time you want!");
+          }, 150);
+        } else {
+          syncKeypadWalkGlows();
+        }
       }
 
-      function closeTimeKeypad() {
+      function closeTimeKeypad(wasCanceled) {
         keypadBackdrop.classList.add("hidden");
+        if (wasCanceled && clockWalk.kpActive && !clockWalk.kpDone) {
+          recordClockKpOffTrack();
+        }
+        if (clockWalk.kpTimer) { clearTimeout(clockWalk.kpTimer); clockWalk.kpTimer = 0; }
+        clockWalk.kpSeq++;
+        clockWalk.kpActive = false;
+        syncKeypadWalkGlows();
       }
 
       function updateKeypadPreview() {
@@ -1869,25 +2061,56 @@
           updateKeypadPreview();
           sfx.woodTick(0.95 + keypadDigits.length * 0.08);
           fireHapticTick(10, true);
+
+          if (clockWalk.kpActive && !clockWalk.kpDone && !isClockWalkBlocked() && keypadDigits.length >= 1) {
+            clockWalk.kpOffTrack = 0;
+            var firstTransition = (clockWalk.kpStep === 1);
+            clockWalk.kpStep = 2;
+            syncKeypadWalkGlows();
+            if (firstTransition || clockWalk.kpTimer) {
+              if (clockWalk.kpTimer) { clearTimeout(clockWalk.kpTimer); clockWalk.kpTimer = 0; }
+              var myGoSeq = ++clockWalk.kpSeq;
+              clockWalk.kpTimer = setTimeout(function () {
+                clockWalk.kpTimer = 0;
+                if (!clockWalk.kpActive || clockWalk.kpDone || clockWalk.kpStep !== 2 || clockWalk.kpSeq !== myGoSeq || isClockWalkBlocked()) return;
+                if (keypadBackdrop.classList.contains("hidden")) return;
+                sayOrbie("Now push the green triangle button and watch my machine jump to it!");
+              }, 380);
+            }
+          }
         });
       });
 
       document.getElementById("kpBackBtn").addEventListener("click", function () {
+        if (!keypadDigits.length) {
+          recordClockKpOffTrack();
+        }
         keypadDigits = keypadDigits.slice(0, -1);
         updateKeypadPreview();
         sfx.woodTick(0.8);
         fireHapticTick(10, true);
+        if (!keypadDigits.length && clockWalk.kpActive && !clockWalk.kpDone) {
+          clockWalk.kpStep = 1;
+          syncKeypadWalkGlows();
+        }
       });
 
       document.getElementById("kpGoBtn").addEventListener("click", function () {
         ensureAC();
+        if (clockWalk.kpActive && !clockWalk.kpDone) {
+          if (!keypadDigits.length) {
+            recordClockKpOffTrack();
+          } else {
+            cancelClockKpWalkthrough(true);
+          }
+        }
         var parsed = parseKeypadDigits(keypadDigits);
-        closeTimeKeypad();
+        closeTimeKeypad(false);
         runJerkyTimeChangeTo(parsed.h, parsed.m);
       });
 
       keypadBackdrop.addEventListener("click", function (ev) {
-        if (ev.target === keypadBackdrop) closeTimeKeypad();
+        if (ev.target === keypadBackdrop) closeTimeKeypad(true);
       });
 
       function pointerPos(ev) {
@@ -1958,6 +2181,8 @@
             sfx.seussHornToot(0.95 + hi * 0.12);
             fireAllBellsHornsAndWhistles(L, false);
             fireHapticTick(10, true);
+            recordClockMainOffTrack();
+            maybeSpeakClockMainStep1();
             return;
           }
         }
@@ -1967,6 +2192,8 @@
             impulseSeussMachine(-95, bi % 2 === 0 ? -0.9 : 0.9, 0.35, 160);
             sfx.seussBellClatter();
             fireHapticTick(10, true);
+            recordClockMainOffTrack();
+            maybeSpeakClockMainStep1();
             return;
           }
         }
@@ -1976,6 +2203,8 @@
             impulseSeussMachine(-90, 0.7, 0.35, 150);
             sfx.seussSteamWhistle();
             fireHapticTick(10, true);
+            recordClockMainOffTrack();
+            maybeSpeakClockMainStep1();
             return;
           }
         }
@@ -2020,6 +2249,10 @@
             var hy = D.cy - numR * Math.cos(hAng);
             if (Math.hypot(p.x - hx, p.y - hy) <= D.R * 0.18) {
               st.hour = hr;
+              if (st.quest && !st.quest.resolved) {
+                clockWalk.handMovedThisQuest = true;
+                clockWalk.mainOffTrack = 0;
+              }
               st.hourTilePop[hr] = 1.0;
               st.activeDragHand = "hour";
               st.hourKnobPop = 1.50;
@@ -2061,6 +2294,10 @@
           if (pickedH === 0) pickedH = 12;
           if (pickedH !== st.hour) {
             st.hour = pickedH;
+            if (st.quest && !st.quest.resolved) {
+              clockWalk.handMovedThisQuest = true;
+              clockWalk.mainOffTrack = 0;
+            }
             st.hourTilePop[pickedH] = 1.0;
             st.gearAngle += 22;
             st.gaugeJitter = 0.6;
@@ -2083,6 +2320,10 @@
               st.hourTilePop[prevH] = 0.85;
             }
             st.min = snapped;
+            if (st.quest && !st.quest.resolved) {
+              clockWalk.handMovedThisQuest = true;
+              clockWalk.mainOffTrack = 0;
+            }
             var angStep = shortestDegDiff(deg, st.lastDragMinDeg);
             st.gearAngle += angStep * 1.6;
             st.gaugeJitter = 0.5;
@@ -2144,6 +2385,24 @@
           st.hourVel += 60;
           st.bodySquash = Math.max(st.bodySquash, 0.34);
           st.activeDragHand = null;
+
+          if (clockWalk.mainActive && !clockWalk.mainDone && !isClockWalkBlocked()) {
+            if (!st.quest && clockWalk.mainStep === 1) {
+              recordClockMainOffTrack();
+              maybeSpeakClockMainStep1();
+            } else if (st.quest && !st.quest.resolved && clockWalk.mainStep === 2 && clockWalk.handMovedThisQuest) {
+              clockWalk.mainStep = 3;
+              clockWalk.mainOffTrack = 0;
+              if (clockWalk.mainTimer) { clearTimeout(clockWalk.mainTimer); clockWalk.mainTimer = 0; }
+              var myStep3Seq = ++clockWalk.mainSeq;
+              clockWalk.mainTimer = setTimeout(function () {
+                clockWalk.mainTimer = 0;
+                if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 3 || clockWalk.mainSeq !== myStep3Seq || isClockWalkBlocked()) return;
+                if (!st.quest || st.quest.resolved || st.activeDragHand || st.draggingLever) return;
+                sayOrbie("Now pull down the shiny red ball lever to check it!");
+              }, 160);
+            }
+          }
         }
       }
 
@@ -2621,8 +2880,11 @@
         }
 
         // Spring-Physics Red Hour Hand & Blue Minute Hand (sized so 1..12 stay 100% uncovered!)
-        drawClockHand(ctx, st.hourAngle, R * 0.36, Math.max(6.5, R * 0.088), "#dc2626", "#6b1111", st.hourKnobPop);
-        drawClockHand(ctx, st.minAngle,  R * 0.52, Math.max(5.0, R * 0.062), "#2563eb", "#172e6e", st.minKnobPop);
+        var walkHandsGlow = Boolean(!isClockWalkBlocked() && clockWalk.mainActive && !clockWalk.mainDone && clockWalk.mainStep === 2 && st.quest && !st.quest.resolved);
+        var hPop = walkHandsGlow ? Math.max(st.hourKnobPop, 1.18 + 0.16 * Math.sin(nowSec * 6.5)) : st.hourKnobPop;
+        var mPop = walkHandsGlow ? Math.max(st.minKnobPop,  1.18 + 0.16 * Math.sin(nowSec * 6.5 + 1.2)) : st.minKnobPop;
+        drawClockHand(ctx, st.hourAngle, R * 0.36, Math.max(6.5, R * 0.088), "#dc2626", "#6b1111", hPop);
+        drawClockHand(ctx, st.minAngle,  R * 0.52, Math.max(5.0, R * 0.062), "#2563eb", "#172e6e", mPop);
 
         // Center Brass Pin Cap
         ctx.beginPath();
@@ -2722,12 +2984,18 @@
         ctx.lineWidth = 2.6;
         ctx.stroke();
 
-        if (!st.draggingLever && (st.quest || !st.timeDisplayVisible)) {
-          var pulse = 0.65 + 0.35 * Math.sin(nowSec * 5.4);
+        var walkLeverGlow = Boolean(!isClockWalkBlocked() && clockWalk.mainActive && !clockWalk.mainDone && clockWalk.mainStep === 3 && st.quest && !st.quest.resolved);
+        if (!st.draggingLever && (walkLeverGlow || st.quest || !st.timeDisplayVisible)) {
+          var pulse = 0.65 + 0.35 * Math.sin(nowSec * (walkLeverGlow ? 7.6 : 5.4));
           ctx.beginPath();
-          ctx.arc(lv.baseX, knobY, lv.knobR * (1.38 + pulse * 0.24), 0, Math.PI * 2);
-          ctx.fillStyle = "rgba(255, 208, 70, " + (0.36 * pulse).toFixed(3) + ")";
+          ctx.arc(lv.baseX, knobY, lv.knobR * ((walkLeverGlow ? 1.56 : 1.38) + pulse * (walkLeverGlow ? 0.34 : 0.24)), 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 208, 70, " + ((walkLeverGlow ? 0.56 : 0.36) * pulse).toFixed(3) + ")";
           ctx.fill();
+          if (walkLeverGlow) {
+            ctx.lineWidth = 3.2;
+            ctx.strokeStyle = "rgba(253, 224, 71, " + (0.65 + 0.32 * pulse).toFixed(3) + ")";
+            ctx.stroke();
+          }
         }
 
         ctx.strokeStyle = "#e2e8f0";
@@ -2839,11 +3107,18 @@
         var orbY = O.baseY - O.r * sy - st.orbieHopY * 0.44;
         var spinRot = st.orbieSpin > 0 ? (1 - st.orbieSpin) * Math.PI * 2 : Math.sin(nowSec * 2.5) * 0.06;
 
-        // Floating golden ⭐ badge bobbing right beside Orbie inviting a tap!
-        var starBob = Math.sin(nowSec * 4.2) * 4;
-        var badgeX = O.cx + O.r * 0.92;
-        var badgeY = orbY - O.r * 0.65 + starBob;
-        drawFivePointStar(ctx, badgeX, badgeY, clamp(O.r * 0.28, 10, 16), Math.sin(nowSec * 3) * 0.18, "#ffe066", "#92400e");
+        if (!isClockWalkBlocked() && clockWalk.mainActive && !clockWalk.mainDone && clockWalk.mainStep === 1 && !st.quest) {
+          var orbWalkP = 0.5 + 0.5 * Math.sin(nowSec * 6.4);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(O.cx, orbY, O.r * (1.24 + orbWalkP * 0.14), 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(253, 224, 71, " + (0.20 + orbWalkP * 0.16).toFixed(3) + ")";
+          ctx.fill();
+          ctx.lineWidth = 3.4;
+          ctx.strokeStyle = "rgba(250, 204, 21, " + (0.62 + orbWalkP * 0.34).toFixed(3) + ")";
+          ctx.stroke();
+          ctx.restore();
+        }
 
         drawOrbie(ctx, {
           x: O.cx,
@@ -2902,6 +3177,7 @@
       var btnFs  = document.getElementById("btnFullscreen");
 
       function pauseClockMachineCleanly() {
+        clearClockWalkTimers();
         clearNextQuestTimer();
         clearJerkTimers();
         st.jerkingSequence = false;
@@ -2949,12 +3225,16 @@
       });
 
       btnLvl.addEventListener("click", function () {
+        ensureAC();
         st.levelIdx = (st.levelIdx + 1) % LEVELS.length;
         btnLvl.textContent = LEVELS[st.levelIdx].pill;
         sfx.woodTick(1.15);
         fireHapticTick(10, true);
         if (st.quest && !st.quest.resolved) {
           onTouchOrbieDealTime();
+        } else {
+          recordClockMainOffTrack();
+          maybeSpeakClockMainStep1();
         }
       });
 
@@ -2995,6 +3275,7 @@
         st.hourAngle = ((st.hour % 12) * 30 + st.min * 0.5) % 360;
         st.minAngle = (st.min * 6) % 360;
         requestAnimationFrame(frameLoop);
+        setTimeout(maybeSpeakClockMainStep1, 260);
       };
 
       window.OrbieClockMachine = {
