@@ -1753,6 +1753,7 @@ document.title = "Orbie Chomp";
         try { URL.revokeObjectURL(oldUrl); } catch (_e) {}
       }, 1500);
     }
+    if (typeof stopMunchParentWalkSpeech === "function") stopMunchParentWalkSpeech();
     setCompanionTalking(false);
     if (activeOnDone) {
       var fn = activeOnDone;
@@ -1763,6 +1764,7 @@ document.title = "Orbie Chomp";
 
   function stopCurrentSpeech() {
     activeSpeechSeq++;
+    if (typeof stopMunchParentWalkSpeech === "function") stopMunchParentWalkSpeech();
     stopCurrentOrbieSpeech();
   }
 
@@ -2946,6 +2948,52 @@ document.title = "Orbie Chomp";
     }
   }
 
+  function canSpeakMunchViaParent() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.speakText === "function") {
+        return true;
+      }
+    } catch (_e) {}
+    return false;
+  }
+
+  function stopMunchParentWalkSpeech() {
+    if (!walkState.parentSpeaking) return;
+    walkState.parentSpeaking = false;
+    try {
+      if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === "function") {
+        window.parent.kidsDesk.stopSpeech();
+      }
+    } catch (_e) {}
+  }
+
+  function speakMunchWalkCue(line, localOpts) {
+    if (soundMuted || isMunchWalkBlocked()) return Promise.resolve();
+    if (canSpeakMunchViaParent()) {
+      try {
+        walkState.parentSpeaking = true;
+        return new Promise(function (resolve) {
+          var settled = false;
+          var done = function () {
+            if (settled) return;
+            settled = true;
+            walkState.parentSpeaking = false;
+            resolve();
+          };
+          window.parent.kidsDesk.speakText(line, {
+            forceSound: true,
+            onEnd: done,
+            onCancel: done
+          });
+          setTimeout(done, 6500);
+        });
+      } catch (_pe) {
+        walkState.parentSpeaking = false;
+      }
+    }
+    return speakPhrase(line, localOpts || { interrupt: true, minHoldMs: 320 });
+  }
+
   var munchWalkPrewarmed = false;
   function prewarmMunchWalkthroughLines() {
     if (munchWalkPrewarmed || isMunchWalkBlocked()) return;
@@ -2956,13 +3004,19 @@ document.title = "Orbie Chomp";
       "Got it! Now chomp the next blinking letter—and grab a big corner ball if a chaser gets close!",
       "Got it! Now chomp the next blinking piece—and grab a big corner ball if a chaser gets close!"
     ];
+    try {
+      if (window.parent && window.parent !== window && window.parent.KidsDeskOrb && typeof window.parent.KidsDeskOrb.prefetchPhrases === "function") {
+        window.parent.KidsDeskOrb.prefetchPhrases(lines, true);
+        return;
+      }
+    } catch (_e) {}
     lines.forEach(function (p, i) {
       setTimeout(function () {
-        try { getDecodedPhraseClip(p, false); } catch (_e) {}
+        try { getDecodedPhraseClip(p, false); } catch (_e2) {}
       }, 40 + i * 90);
     });
   }
-  setTimeout(prewarmMunchWalkthroughLines, 120);
+  setTimeout(prewarmMunchWalkthroughLines, 80);
 
   function maybeSpeakMunchStep1() {
     prewarmMunchWalkthroughLines();
@@ -2970,14 +3024,14 @@ document.title = "Orbie Chomp";
       return;
     }
     syncMunchWalkDomGlows();
-    var canPlayNow = Boolean(htmlAudioUnlocked || (audioCtx && audioCtx.state === "running"));
+    var canPlayNow = Boolean(canSpeakMunchViaParent() || htmlAudioUnlocked || (audioCtx && audioCtx.state === "running"));
     if (!canPlayNow) return;
     walkState.spokeStep1 = true;
     var mySeq = ++walkState.seq;
     walkState.timer = setTimeout(function () {
       walkState.timer = 0;
       if (!walkState.active || walkState.done || walkState.step !== 1 || state.started || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
-      speakPhrase("Push the big green button in the middle to start!", { interrupt: true, minHoldMs: 320 });
+      speakMunchWalkCue("Push the big green button in the middle to start!", { interrupt: true, minHoldMs: 320 });
     }, 120);
   }
 
@@ -3226,7 +3280,7 @@ document.title = "Orbie Chomp";
           walkState.timer = 0;
           if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
           if (!state.started || state.phase === "win" || countFilledSlots() > 0 || anyGhostReturning()) return;
-          speakPhrase("Roll my ball at the bottom—or swipe the maze—to chomp the blinking piece!", { interrupt: false, minHoldMs: 360 });
+          speakMunchWalkCue("Roll my ball at the bottom—or swipe the maze—to chomp the blinking piece!", { interrupt: false, minHoldMs: 360 });
         }, 180);
       });
     }
@@ -4071,7 +4125,7 @@ document.title = "Orbie Chomp";
               var nextCue = (state.mode === "numbers")
                 ? "Got it! Now chomp the next blinking piece—and grab a big corner ball if a chaser gets close!"
                 : "Got it! Now chomp the next blinking letter—and grab a big corner ball if a chaser gets close!";
-              speakPhrase(nextCue, { interrupt: false, minHoldMs: 360 });
+              speakMunchWalkCue(nextCue, { interrupt: false, minHoldMs: 360 });
             }, 170);
           });
         } else if (walkState.step <= 2 && remUnfilled === 0) {
@@ -4200,7 +4254,7 @@ document.title = "Orbie Chomp";
       if (pp.life <= 0) state.popups.splice(m, 1);
     }
 
-    if (!state.started || state.phase === "ready") return;
+    if (!state.started || state.phase === "ready" || state.pausedByHost) return;
 
     if (state.phase === "intro") {
       updateOrbie(dt, true);
@@ -6819,10 +6873,13 @@ document.title = "Orbie Chomp";
     var d = ev && ev.data;
     if (!d || typeof d !== "object") return;
     if (d.type === "kidsDesk:pauseGame") {
+      state.pausedByHost = true;
+      stopMunchParentWalkSpeech();
       cancelMunchWalkthrough(false);
       try { stopCurrentOrbieSpeech(); } catch (_e) {}
       try { if (audioCtx && audioCtx.state === "running") audioCtx.suspend(); } catch (_e2) {}
     } else if (d.type === "kidsDesk:syncGrade") {
+      state.pausedByHost = false;
       if (typeof d.locked === "boolean") {
         munchGradeLocked = d.locked;
         if (munchGradeLocked) closeMunchGradeModal();

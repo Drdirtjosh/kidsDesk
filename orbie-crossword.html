@@ -1812,14 +1812,67 @@
         : 'Tap a glowing card on the yellow notepad at the bottom so I can read you the word!';
     }
 
+    function canCwSpeakViaParent() {
+      try {
+        if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.speakText === 'function') {
+          return true;
+        }
+      } catch (_e) {}
+      return false;
+    }
+
+    function stopCwParentWalkSpeech() {
+      if (!cwWalk.parentSpeaking) return;
+      cwWalk.parentSpeaking = false;
+      try {
+        if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === 'function') {
+          window.parent.kidsDesk.stopSpeech();
+        }
+      } catch (_e) {}
+    }
+
+    function speakCwWalkCue(line, opts = {}) {
+      if (!state.soundOn || isCwWalkBlocked()) return Promise.resolve();
+      if (opts.displayBadge) {
+        showLiveSpokenFeedback(String(opts.displayBadge).toUpperCase());
+      }
+      if (canCwSpeakViaParent()) {
+        try {
+          if (opts.interrupt !== false) clearTileSpeechQueue(true);
+          cwWalk.parentSpeaking = true;
+          setCompanionTalking(true);
+          return new Promise(resolve => {
+            let settled = false;
+            const done = () => {
+              if (settled) return;
+              settled = true;
+              cwWalk.parentSpeaking = false;
+              setCompanionTalking(false);
+              resolve();
+            };
+            window.parent.kidsDesk.speakText(line, {
+              forceSound: true,
+              onEnd: done,
+              onCancel: done
+            });
+            setTimeout(done, 6500);
+          });
+        } catch (_pe) {
+          cwWalk.parentSpeaking = false;
+          setCompanionTalking(false);
+        }
+      }
+      return speakPhrase(line, opts);
+    }
+
     function maybeSpeakPendingCwStep1OnTouch() {
       if (!cwWalk.active || cwWalk.step !== 1 || state.isBusy || isCwWalkBlocked()) return;
       const mk = cwWalk.modeKey;
       if (cwWalk.spokeStep1[mk]) return;
-      const canPlayNow = Boolean(htmlAudioUnlocked || (audioCtx && audioCtx.state === 'running'));
+      const canPlayNow = Boolean(canCwSpeakViaParent() || htmlAudioUnlocked || (audioCtx && audioCtx.state === 'running'));
       if (!canPlayNow) return;
       cwWalk.spokeStep1[mk] = true;
-      speakPhrase(getCwStep1Line(mk), {
+      speakCwWalkCue(getCwStep1Line(mk), {
         displayBadge: mk === 'math' ? 'TAP A CARD' : 'TAP A WORD',
         minHoldMs: 420
       });
@@ -1855,10 +1908,10 @@
         cwWalk.timer = setTimeout(() => {
           cwWalk.timer = 0;
           if (!cwWalk.active || cwWalk.modeKey !== mk || cwWalk.step !== 1 || cwWalk.seq !== mySeq || state.isBusy || isCwWalkBlocked()) return;
-          const canPlayNow = Boolean(htmlAudioUnlocked || (audioCtx && audioCtx.state === 'running'));
+          const canPlayNow = Boolean(canCwSpeakViaParent() || htmlAudioUnlocked || (audioCtx && audioCtx.state === 'running'));
           if (!canPlayNow) return;
           cwWalk.spokeStep1[mk] = true;
-          speakPhrase(getCwStep1Line(mk), {
+          speakCwWalkCue(getCwStep1Line(mk), {
             displayBadge: mk === 'math' ? 'TAP A CARD' : 'TAP A WORD',
             minHoldMs: 420
           });
@@ -2118,6 +2171,7 @@
     }
 
     function stopCurrentOrbieSpeech() {
+      if (typeof stopCwParentWalkSpeech === 'function') stopCwParentWalkSpeech();
       clearTimeout(safetyEndTimer);
       safetyEndTimer = 0;
       if (activeBufferSource) {
@@ -2744,6 +2798,7 @@
     }
 
     function enqueueChainTileSpeech(tokenVal, pieceEl, r, c) {
+      if (typeof stopCwParentWalkSpeech === 'function') stopCwParentWalkSpeech();
       const myGen = tileQueueGeneration;
       tileSpeechQueue.push({ tokenVal, pieceEl, r, c });
       if (!tileQueuePumpPromise) {
@@ -2843,8 +2898,22 @@
           'You found it! Now tap the next card at the bottom!',
           'You solved it! Now tap the next math card at the bottom!',
           'Tap a card at the bottom so I can read the math problem!',
-          'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!'
+          'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!',
+          "Now slide your finger straight across those letters on the board—you've got it!"
         );
+        try {
+          if (window.parent && window.parent !== window && window.parent.KidsDeskOrb && typeof window.parent.KidsDeskOrb.prefetchPhrases === 'function') {
+            window.parent.KidsDeskOrb.prefetchPhrases([
+              'Tap a glowing card on the yellow notepad at the bottom so I can read you the word!',
+              'Now find those letters in a straight line on the board and slide your finger all the way across them!',
+              'You found it! Now tap the next card at the bottom!',
+              'You solved it! Now tap the next math card at the bottom!',
+              'Tap a card at the bottom so I can read the math problem!',
+              'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!',
+              "Now slide your finger straight across those letters on the board—you've got it!"
+            ], true);
+          }
+        } catch (_e) {}
       }
       phrases.forEach((p, idx) => {
         const trimmed = String(p || '').trim();
@@ -3425,6 +3494,8 @@
           }
 
           if (!item.found && cwWalk.active && cwWalk.modeKey === state.mode && !isCwWalkBlocked()) {
+            if (!cwWalk.tappedCardModes) cwWalk.tappedCardModes = {};
+            cwWalk.tappedCardModes[state.mode] = true;
             cwWalk.offTrack = 0;
             cwWalk.spokeStep1[cwWalk.modeKey] = true;
             cwWalk.step = 2;
@@ -3445,7 +3516,31 @@
                 const step2Line = curMode === 'math'
                   ? 'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!'
                   : 'Now find those letters in a straight line on the board and slide your finger all the way across them!';
-                speakPhrase(step2Line, {
+                speakCwWalkCue(step2Line, {
+                  displayBadge: curMode === 'math' ? 'SWIPE 5 TILES' : 'SWIPE LETTERS',
+                  interrupt: false,
+                  minHoldMs: 420
+                });
+              }, 180);
+            });
+          } else if (!item.found && cwWalk.awaitingPostFindCardTap === state.mode && !isCwWalkBlocked()) {
+            cwWalk.awaitingPostFindCardTap = '';
+            if (Array.isArray(item.cells) && item.cells[0]) {
+              state.hintCell = item.cells[0];
+              updateSelectionVisuals();
+            }
+            if (cwWalk.timer) { clearTimeout(cwWalk.timer); cwWalk.timer = 0; }
+            const mySeq = ++cwWalk.seq;
+            const curMode = state.mode;
+            Promise.resolve(cardSpeakP).then(() => {
+              if (cwWalk.seq !== mySeq || state.mode !== curMode || isCwWalkBlocked()) return;
+              cwWalk.timer = setTimeout(() => {
+                cwWalk.timer = 0;
+                if (cwWalk.seq !== mySeq || state.mode !== curMode || state.isBusy || state.selected.length > 0 || isCwWalkBlocked()) return;
+                const followLine = curMode === 'math'
+                  ? 'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!'
+                  : "Now slide your finger straight across those letters on the board—you've got it!";
+                speakCwWalkCue(followLine, {
                   displayBadge: curMode === 'math' ? 'SWIPE 5 TILES' : 'SWIPE LETTERS',
                   interrupt: false,
                   minHoldMs: 420
@@ -4031,6 +4126,7 @@
         const allBoardFound = state.targets.length > 0 && state.targets.every(t => t.found);
         if (cwWalk.active && !isCwWalkBlocked()) {
           const finishedMk = cwWalk.modeKey;
+          const hadTappedCard = Boolean(cwWalk.tappedCardModes && cwWalk.tappedCardModes[finishedMk]);
           cwWalk.doneModes[finishedMk] = true;
           cwWalk.active = false;
           cwWalk.step = 0;
@@ -4038,12 +4134,15 @@
           if (cwWalk.timer) { clearTimeout(cwWalk.timer); cwWalk.timer = 0; }
           cwWalk.seq++;
           if (!allBoardFound) {
-            cwWalk.nextCardGlowUntil = Date.now() + 4500;
+            if (!hadTappedCard) {
+              cwWalk.awaitingPostFindCardTap = finishedMk;
+            }
+            cwWalk.nextCardGlowUntil = Date.now() + 5500;
             clearTimeout(cwWalk.nextCardGlowTimer);
             cwWalk.nextCardGlowTimer = setTimeout(() => {
               cwWalk.nextCardGlowUntil = 0;
               renderNotepadList();
-            }, 4600);
+            }, 5600);
             renderNotepadList();
             const postPopSeq = cwWalk.seq;
             const endLine = finishedMk === 'spelling'
@@ -4052,7 +4151,7 @@
             const endBadge = finishedMk === 'spelling' ? 'NEXT WORD!' : 'NEXT PROBLEM!';
             setTimeout(() => {
               if (cwWalk.seq !== postPopSeq || state.isBusy || state.selected.length > 0 || isCwWalkBlocked()) return;
-              speakPhrase(endLine, {
+              speakCwWalkCue(endLine, {
                 displayBadge: endBadge,
                 interrupt: false,
                 minHoldMs: 520

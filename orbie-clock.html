@@ -2810,7 +2810,7 @@
         }
 
         // 6. BIG STRAIGHT-ON CLOCK FACE WITH BIG VISIBLE 1..12 NUMBERS!
-        drawBigStraightClockDial(ctx, L);
+        drawBigStraightClockDial(ctx, L, nowSec);
 
         // 7. Physical Red Ball Lever Mounted on the Contraption
         drawRedClockLever(ctx, L, nowSec);
@@ -2859,7 +2859,8 @@
         drawParticlesAndFlyingStars(ctx);
       }
 
-      function drawBigStraightClockDial(ctx, L) {
+      function drawBigStraightClockDial(ctx, L, nowSec) {
+        nowSec = Number(nowSec) || 0;
         var D = L.dial;
         var R = D.R;
 
