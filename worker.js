@@ -2872,10 +2872,11 @@ async function handleExtractCharacterDNA(request, env) {
       "2. LONG-HAIR COLLAR & CHEST ANTI-BIAS LOCK: If hair reaches or passes the shirt collar or shoulders (especially on a boy-presenting character, where a blind robot would mistakenly default to a short haircut), set hasLongHairLock=true and include verbatim in anatomicalPrompt: " +
       "'long hair extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT chin-length, NOT ear-length, NOT cropped.'\n" +
       "3. FACE, EYES & SMILE DETAILS FOR THE BLIND ROBOT: Describe face contour, warm skin tone plus rosy cheek/nose glow, freckles, or dimples, eye shape, exact iris color with dark outer limbal rings, eyebrow shape/color, nose tip shape, exact open-smile tooth landmarks (such as a central front-tooth gap with smaller side teeth, a missing front tooth, or an even grin), and glasses if worn.\n" +
-      "4. STORYBOOK PROPORTIONS & OUTFIT: Specify cartoon head-to-height stature ratio (5.0 to 7.0 heads tall, calibrated to an illustrated ~" + heroAge + "-year-old storybook protagonist), build, and favorite outfit colors/garments with zero brand logos or printed words.\n" +
+      "4. STORYBOOK PROPORTIONS, OUTFIT & LONG-HAIR BOY ANTI-BIAS: Specify cartoon head-to-height stature ratio (5.0 to 7.0 heads tall, calibrated to an illustrated ~" + heroAge + "-year-old storybook protagonist), natural kid skin texture/freckles, build, and outfit colors/garments with zero brand logos or printed words. CRITICAL ANTI-BIAS RULE: NEVER assume a young child (~4–10 years old) wearing a casual t-shirt is a girl solely because they have long wavy or blonde hair past the shoulders—many boys wear long surfer/skater hair! Check facial bone structure, brow, jaw, clothing cut, and any role hint carefully, and never add unrequested feminine eyelashes or sassy poses.\n" +
       "Return JSON with hasLongHairLock (boolean), isBoyPresentation (boolean), and anatomicalPrompt (a rich 180–230 word visual blueprint written so the blind robot draws an unmistakable storybook match).";
 
-    parts.push({ text: "Write the 180–230 word Blind-Robot Storybook Character JSON blueprint from the visual traits shown in the attached reference image(s)." });
+    const roleHint = body.siblingRole === "brother" ? " (Character role: brother / boy)" : (body.siblingRole === "sister" ? " (Character role: sister / girl)" : "");
+    parts.push({ text: `Character first name label: ${heroName}${roleHint}. Write the 180–230 word Blind-Robot Storybook Character JSON blueprint from the visual traits shown in the attached reference image(s).` });
 
     const extracted = await callGeminiJson(env, sys, parts, 0.2, dnaSchema, {
       safetySettings: blindRobotSafety,
@@ -3011,140 +3012,135 @@ Object.assign(ILLUSTRATION_STYLE_SPECS, {
     pageStyleLock: ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock
   },
   style_02: {
-    id: "style_02", label: "Pastel Kawaii Sticker", allowColoring: true, skipVectorOrbieRef: true,
-    orbieClause: "a minimalist flat pastel-blue kawaii vector circle with thick dark-brown rounded outline, tiny solid dark oval dot eyes, pink oval cheek blushes, and tiny smile",
-    anchorStyleClause: "100% minimalist flat Japanese pastel kawaii vector sticker character design: thick uniform dark-brown rounded outlines, flat candy-pastel color fills with ZERO shading gradients, 2-heads-tall rounded kawaii proportions, tiny solid dark-brown oval button eyes set wide apart, pink oval cheek blushes.",
-    directorCraftNote: "minimalist flat pastel kawaii vector sticker world with thick uniform dark-brown rounded outlines, flat candy-pastel fills, scalloped lollipop trees, and zero gradients",
-    pageStyleLock: "100% minimalist flat Japanese pastel kawaii vector sticker illustration: EVERY single object—sky, trees, props, sidekick, orb, and child—drawn purely in flat candy-pastel vector shapes with thick uniform dark-brown rounded outlines and ZERO shading gradients or realistic textures, tiny solid dark oval dot eyes, pink oval cheek blushes, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+    id: "style_02", label: "Pocket Doodle", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a minimalist flat pastel-blue vector doodle circle with thick dark-brown rounded outline, tiny solid dark oval dot eyes, pink oval cheek blushes, and tiny smile",
+    anchorStyleClause: "100% minimalist flat pastel vector doodle character design: thick uniform dark-brown rounded outlines, flat candy-pastel color fills with ZERO shading gradients, 2-heads-tall rounded cute proportions, tiny solid dark-brown oval button eyes set wide apart, pink oval cheek blushes.",
+    directorCraftNote: "minimalist flat pastel vector doodle world with thick uniform dark-brown rounded outlines, flat candy-pastel fills, scalloped lollipop trees, and zero gradients",
+    pageStyleLock: "100% minimalist flat pastel vector doodle illustration: EVERY single object—sky, trees, props, sidekick, orb, and child—drawn purely in flat candy-pastel vector shapes with thick uniform dark-brown rounded outlines and ZERO shading gradients or realistic textures, tiny solid dark oval dot eyes, pink oval cheek blushes, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
   },
   style_03: {
-    id: "style_03", label: "3D CGI Feature Film", allowColoring: false, skipVectorOrbieRef: false,
+    id: "style_03", label: "Toybox Cinema", allowColoring: false, skipVectorOrbieRef: false,
     anchorStyleClause: "Photorealistic 3D CGI animated feature-film character render with subsurface skin scattering, individual 3D groom-simulated hair strands, 3D fabric weave, and cinematic ray-traced studio lighting.",
     directorCraftNote: "photorealistic 3D CGI animated feature-film scene with ray-traced global illumination, 3D hair strands, volumetric sunbeams, and shallow cinema lens bokeh",
     pageStyleLock: "Photorealistic 3D CGI animated feature-film frame: ray-traced global illumination, subsurface skin scattering, individual 3D groom-simulated hair strands, tactile 3D fabric weave, rich 3D environmental depth and cinema lens bokeh, expressive 3D character faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
   },
   style_04: {
-    id: "style_04", label: "3D Blocky Game World", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_04", label: "Blocktopia", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a smooth 3D blocky-game sky-blue plastic sphere with a flat 2D black smiley decal",
-    anchorStyleClause: "Authentic 3D Blocky R6 smooth-plastic game avatar: cylindrical smooth rounded head, 3D blocky hair accessory, flat 2D face decal preserving exact eye color and smile, rectangular blocky torso, rectangular blocky arms and rectangular blocky legs (no claw hands).",
+    anchorStyleClause: "Authentic 3D blocky smooth-plastic game avatar: cylindrical smooth rounded head, 3D blocky hairpiece, flat 2D face decal preserving exact eye color and smile, rectangular blocky torso, rectangular blocky arms and rectangular blocky legs (no claw hands).",
     directorCraftNote: "100% in-engine 3D blocky voxel and smooth-plastic rectangular-part game world with geometric cube-canopy trees and blocky terrain",
-    pageStyleLock: "100% authentic in-engine 3D Blocky R6 game world screenshot (ZERO 2D painted elements): EVERY tree, rock, building, prop, sidekick, and avatar is built strictly out of smooth-plastic geometric 3D rectangular blocks and voxel parts, starring the classic blocky R6 avatar with cylindrical head, flat 2D face decal, and rectangular blocky torso and limbs, ZERO text, ZERO letters, ZERO UI HUD, ZERO watermarks."
+    pageStyleLock: "100% authentic in-engine 3D blocky smooth-plastic game world screenshot (ZERO 2D painted elements): EVERY tree, rock, building, prop, sidekick, and avatar is built strictly out of smooth-plastic geometric 3D rectangular blocks and voxel parts, starring the classic blocky avatar with cylindrical head, flat 2D face decal, and rectangular blocky torso and limbs, ZERO text, ZERO letters, ZERO UI HUD, ZERO watermarks."
   },
   style_05: {
-    id: "style_05", label: "3D Plastic Snap-Brick Set", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_05", label: "Snap Brick Studio", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a translucent sky-blue plastic snap-brick dome sphere mounted on a clear plastic stand rod with a pad-printed happy face",
-    anchorStyleClause: "Macro studio photograph of a real physical glossy ABS plastic minifigure: cylindrical plastic head, molded plastic hairpiece matching the child's hair color and length, pad-printed eyes and smile, trapezoid printed plastic torso, classic C-grip plastic minifigure hands, and hinged plastic minifigure legs.",
+    anchorStyleClause: "Macro studio photograph of a real physical glossy ABS plastic snap-brick toy figure: cylindrical plastic head, molded plastic hairpiece matching the child's hair color and length, pad-printed eyes and smile, trapezoid printed plastic torso, classic C-grip plastic hands, and hinged plastic brick-figure legs.",
     directorCraftNote: "macro studio photograph of a 100% physical interlocking ABS plastic snap-brick set with visible round plastic studs on every tree, wall, water tile, and ground baseplate",
-    pageStyleLock: "Macro studio photograph of a 100% real physical interlocking glossy ABS plastic snap-brick set and minifigure diorama (ZERO non-brick painted surfaces): EVERY single millimeter of ground, water, trees, props, brick-built sidekick, and printed plastic minifigure with C-grip hands is constructed from real interlocking plastic bricks, plates, slopes, translucent 1x1 water studs, and visible round studs with shallow macro depth of field, ZERO text, ZERO logos, ZERO watermarks."
+    pageStyleLock: "Macro studio photograph of a 100% real physical interlocking glossy ABS plastic snap-brick set and toy figure diorama (ZERO non-brick painted surfaces): EVERY single millimeter of ground, water, trees, props, brick-built sidekick, and printed plastic toy figure with C-grip hands is constructed from real interlocking plastic bricks, plates, slopes, translucent 1x1 water studs, and visible round studs with shallow macro depth of field, ZERO text, ZERO logos, ZERO watermarks."
   },
   style_06: {
-    id: "style_06", label: "3D Polymer Claymation", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_06", label: "Clay Studio", allowColoring: false, skipVectorOrbieRef: true,
     orbieClause: "a hand-rolled matte sky-blue polymer clay ball with visible clay thumbprints, two tiny pressed bead eyes, and a sculpted clay smile",
-    anchorStyleClause: "Macro studio photograph of a hand-sculpted 3D stop-motion matte polymer claymation figure with thick rolled-clay hair, round glossy bead eyes pressed into soft clay, visible artisan clay fingerprints, and chunky sculpted clay clothing (zero 2D drawn lines).",
-    directorCraftNote: "macro studio photograph of a 100% hand-sculpted 3D stop-motion polymer claymation miniature set with visible clay fingerprints, rolled-clay coils, and tabletop studio lighting",
-    pageStyleLock: "Macro studio photograph of a 100% physical 3D stop-motion matte polymer claymation miniature set (ZERO 2D drawing or ink outlines): EVERY single object—ground, coiled-clay water, rolled-clay trees, props, plump clay sidekick, clay orb, and clay child—is hand-sculpted from thick matte modeling clay with visible artisan fingerprints and soft miniature studio lighting, ZERO text, ZERO letters, ZERO watermarks."
+    anchorStyleClause: "Macro studio photograph of a hand-sculpted 3D stop-motion matte polymer clay figure with thick rolled-clay hair, round glossy bead eyes pressed into soft clay, visible artisan clay fingerprints, and chunky sculpted clay clothing (zero 2D drawn lines).",
+    directorCraftNote: "macro studio photograph of a 100% hand-sculpted 3D stop-motion polymer clay miniature set with visible clay fingerprints, rolled-clay coils, and tabletop studio lighting",
+    pageStyleLock: "Macro studio photograph of a 100% physical 3D stop-motion matte polymer clay miniature set (ZERO 2D drawing or ink outlines): EVERY single object—ground, coiled-clay water, rolled-clay trees, props, plump clay sidekick, clay orb, and clay child—is hand-sculpted from thick matte modeling clay with visible artisan fingerprints and soft miniature studio lighting, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_07: {
-    id: "style_07", label: "Hand-Sewn Felt, Yarn & Buttons", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_07", label: "Felt and Yarn", allowColoring: false, skipVectorOrbieRef: true,
     orbieClause: "a round quilted sky-blue wool-felt ball with diagonal quilting stitches, two tiny black bead eyes, and dark-brown embroidery-thread smile",
     anchorStyleClause: "Macro craft photograph of a hand-sewn stuffed wool-felt plush doll: chunky yarn strands for hair matching the child's hair color and length, two glossy 4-hole sewing buttons for eyes, pink felt circle cheeks, embroidered thread smile, and blanket-stitched felt clothing (zero painted surfaces).",
     directorCraftNote: "macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, satin-ribbon, and sewing-button textile diorama with visible blanket stitches everywhere",
     pageStyleLock: "Macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, quilted fabric, satin-ribbon, and sewing-button plush textile diorama (ZERO painted or drawn surfaces): EVERY sky band, cloud, tree, prop, stuffed felt sidekick, quilted felt orb, and yarn-haired button-eyed felt child is cut and sewn from real textured felt and fabric with visible embroidery stitching, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_08: {
-    id: "style_08", label: "3D Layered Paper Shadowbox", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_08", label: "Paper Theater", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a concentric layered sky-blue cut-cardstock paper circle with tiny cut-paper eyes and smile casting a crisp paper drop shadow",
     anchorStyleClause: "3D multi-layered matte colored construction-paper cutout collage figure crafted purely from overlapping razor-cut cardstock paper shapes with distinct 3D drop shadows between paper layers (zero painted brushstrokes).",
     directorCraftNote: "overhead studio photograph of a multi-layered 3D cut-cardstock paper shadowbox lightbox diorama with crisp paper edges and deep drop shadows between every paper plane",
     pageStyleLock: "Overhead studio photograph of a 100% 3D multi-layered matte colored construction-paper cutout shadowbox diorama (ZERO painted gradients or drawn ink lines): EVERY tree, wave, prop, geometric cut-paper sidekick, paper orb, and cut-paper child is built solely from stacked razor-cut overlapping cardstock paper layers casting real 3D drop shadows, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_09: {
-    id: "style_09", label: "Folded Geometric Origami", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_09", label: "Origami Theater", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a crisp faceted polyhedral folded blue origami paper sphere",
     anchorStyleClause: "Studio macro photograph of an angular 100% folded origami paper sculpture figure built entirely from crisp geometric paper folds, sharp creases, and patterned washi paper clothing (zero smooth curved organic surfaces).",
     directorCraftNote: "studio macro photograph of a 100% folded geometric origami paper diorama with accordion-pleated paper water, angular folded paper trees, and sharp paper creases everywhere",
     pageStyleLock: "Studio macro photograph of a 100% folded geometric origami paper sculpture diorama (ZERO smooth organic or painted surfaces): EVERY single object—pleated paper terrain, angular folded origami trees, props, folded origami sidekick, polyhedral origami orb, and angular creased origami child—is constructed purely from crisp folded paper facets and creases, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_10: {
-    id: "style_10", label: "Wax Crayon Sketchbook", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_10", label: "Wax Crayon Doodle", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a cheerful hand-scribbled sky-blue wax-crayon circle with blue crayon eyes and a happy crayon smile",
     anchorStyleClause: "Authentic charming child's hand-drawn crumbly wax-crayon character drawing on textured white sketchbook paper with visible waxy strokes and natural white paper gaps.",
     directorCraftNote: "charming child's hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper with visible waxy strokes and white paper gaps",
     pageStyleLock: "100% authentic hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper: EVERY tree, sky cloud, prop, sidekick, orb, and child is drawn entirely with thick, energetic, textured wax-crayon strokes leaving natural white paper tooth gaps and waxy pigment build-up, ZERO smooth digital gradients, ZERO text, ZERO letters, ZERO watermarks."
   },
-  style_11: {
-    id: "style_11", label: "16-Bit Retro Pixel Art", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a chunky low-resolution 16-bit sky-blue pixel-art orb sprite with pixel eyes and smile",
-    anchorStyleClause: "Authentic chunky low-resolution 16-bit SNES retro RPG pixel-art character sprite on a plain backdrop with a strictly visible crisp square pixel grid and retro pixel dithering (zero anti-aliased smooth lines).",
-    directorCraftNote: "authentic chunky low-resolution 16-bit SNES retro RPG pixel-art game screen with visible square pixel blocks and classic checkerboard pixel dithering across 100% of the canvas",
-    pageStyleLock: "100% authentic chunky low-resolution 16-bit SNES retro video game pixel art (strictly visible crisp square pixel grid across 100% of the entire image with ZERO smooth brushstrokes or vector curves): tiled pixel-art environment, pixel-art props, 16-bit pixel sidekick sprite, pixel blue orb sprite, and 16-bit pixel hero sprite with classic pixel dithering, ZERO text, ZERO HUD numbers, ZERO watermarks."
-  },
   style_12: {
-    id: "style_12", label: "Theatrical Japanese Anime", allowColoring: true, skipVectorOrbieRef: false,
+    id: "style_12", label: "Daydream Studio", allowColoring: true, skipVectorOrbieRef: false,
     anchorStyleClause: ILLUSTRATION_STYLE_SPECS.anime_storybook.anchorStyleClause,
-    directorCraftNote: "high-budget modern Japanese theatrical anime feature-film frame with luminous cyan-and-golden sunbeams, sparkling bokeh, vivid painted foliage, and crisp two-tone cel character shading",
-    pageStyleLock: "High-budget modern Japanese theatrical anime feature-film key visual: crisp fine Japanese anime cel lineart, large glossy multi-highlight anime eyes, two-tone cel character shading over lush luminous anime painted backgrounds with sunbeams and bokeh, modest everyday kid attire, clean five-fingered hands, ZERO text, ZERO kanji, ZERO speech bubbles, ZERO watermarks."
+    directorCraftNote: "high-budget modern theatrical animated feature-film frame with luminous cyan-and-golden sunbeams, sparkling bokeh, vivid painted foliage, and crisp two-tone cel character shading",
+    pageStyleLock: "High-budget modern theatrical animated feature-film key visual: crisp fine cel lineart, large glossy multi-highlight animated eyes, two-tone cel character shading over lush luminous painted gouache backgrounds with sunbeams and bokeh, modest everyday kid attire, clean five-fingered hands, ZERO text, ZERO kanji, ZERO speech bubbles, ZERO watermarks."
   },
   style_13: {
-    id: "style_13", label: "B&W Ink Manga", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a crisp black-and-white inked manga floating sphere with halftone screentone shading, radial ink glow ticks, and happy inked smile",
+    id: "style_13", label: "Pen & Dot Comic", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a crisp black-and-white inked comic floating sphere with halftone screentone shading, radial ink glow ticks, and happy inked smile",
     anchorStyleClause: ILLUSTRATION_STYLE_SPECS.manga_bw.anchorStyleClause,
     directorCraftNote: ILLUSTRATION_STYLE_SPECS.manga_bw.directorCraftNote,
     pageStyleLock: ILLUSTRATION_STYLE_SPECS.manga_bw.pageStyleLock
   },
   style_14: {
-    id: "style_14", label: "1930s Vintage Rubber-Hose Toon", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_14", label: "Classic 1930s Ink", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a vintage 1930s sepia-ink rubber-hose floating ball with classic black pie-slice eyes and a bouncy vintage cartoon grin",
-    anchorStyleClause: "Authentic 1932 vintage sepia-and-cream Fleischer / Steamboat Willie rubber-hose cartoon character cel: black ink on warm sepia-cream wash, classic black pie-slice eyes, curved rubber-hose noodle limbs, white 4-finger cartoon gloves, and oversized vintage cartoon shoes.",
+    anchorStyleClause: "Authentic 1932 vintage sepia-and-cream rubber-hose cartoon character cel: black ink on warm sepia-cream wash, classic black pie-slice eyes, curved rubber-hose noodle limbs, white 4-finger cartoon gloves, and oversized vintage cartoon shoes.",
     directorCraftNote: "1932 vintage sepia-and-cream monochrome rubber-hose animation cel on aged film stock with pie-cut eyes, swaying vintage cartoon scenery, and subtle film grain",
-    pageStyleLock: "100% authentic 1932 vintage sepia-and-cream Fleischer rubber-hose animation cel on aged film stock with subtle film grain and vignette (strictly warm sepia, cream, and black ink monochrome—ZERO modern full color): bouncy rubber-hose limbs, classic black pie-slice eyes, white cartoon gloves, pie-eyed rubber-hose sidekick and orb, swaying 1930s ink-and-wash background, ZERO text, ZERO letters, ZERO watermarks."
+    pageStyleLock: "100% authentic 1932 vintage sepia-and-cream rubber-hose animation cel on aged film stock with subtle film grain and vignette (strictly warm sepia, cream, and black ink monochrome—ZERO modern full color): bouncy rubber-hose limbs, classic black pie-slice eyes, white cartoon gloves, pie-eyed rubber-hose sidekick and orb, swaying 1930s ink-and-wash background, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_15: {
-    id: "style_15", label: "Pop-Art Halftone Comic", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_15", label: "Sunday Funnies", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a bold pop-art comic-inked glowing blue sphere ringed with oversized cyan-and-yellow Ben-Day halftone dots and dynamic ink rays",
-    anchorStyleClause: "Explosive Silver-Age / Spider-Verse pop-art comic book character illustration with heavy pitch-black comic ink shadows, bold expressive ink linework, and oversized CMYK Ben-Day halftone dot shading.",
+    anchorStyleClause: "Explosive Silver-Age pop-art comic book character illustration with heavy pitch-black comic ink shadows, bold expressive ink linework, and oversized CMYK Ben-Day halftone dot shading.",
     directorCraftNote: "explosive pop-art comic book illustration with oversized CMYK Ben-Day halftone dots, heavy pitch-black ink shadows, and punchy cyan/magenta/yellow pop-art energy",
-    pageStyleLock: "100% bold Silver-Age / Spider-Verse pop-art comic book illustration: heavy pitch-black comic ink shadows and crosshatching, oversized visible CMYK Ben-Day halftone dot patterns across sky and surfaces, electric pop-art cyan, hot magenta, and acid yellow palette, dynamic comic-book perspective, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+    pageStyleLock: "100% bold Silver-Age pop-art comic book illustration: heavy pitch-black comic ink shadows and crosshatching, oversized visible CMYK Ben-Day halftone dot patterns across sky and surfaces, electric pop-art cyan, hot magenta, and acid yellow palette, dynamic comic-book perspective, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
   },
   style_16: {
-    id: "style_16", label: "Salvador Dalí Surrealist Oil", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a surrealist 1950s Salvador Dalí sapphire-blue sphere softly melting and draping like a limp pocket watch over a levitating twig while disintegrating around its halo into suspended non-touching blue atomic spheres, keeping two friendly dark pearl eyes and a gentle smile",
-    anchorStyleClause: "Authentic 1950 Salvador Dalí oil painting on canvas (The Madonna of Port Lligat style): clean, smooth classical Spanish Renaissance oil-glazed child portrait face with weightlessly floating hair tendrils, wearing their outfit with a clean rectangular architectural sky-window cutout passing through the torso and a small half-open wooden Dalí drawer below it.",
-    directorCraftNote: "authentic 1950 Salvador Dalí surrealist oil painting opening onto a vast luminous Catalan Port Lligat bay and craggy cliffs with razor-sharp elongated shadows, forked wooden Dalí crutches, limp melting props, and intra-atomic levitating stones",
-    pageStyleLock: "Authentic 1950 Salvador Dalí surrealist oil-on-canvas painting (Spanish Renaissance trompe-l'oeil oil glazes, razor-sharp elongated late-afternoon shadows, vast luminous ochre-and-cerulean Catalan Port Lligat horizon): keep the child's face clean, warm, and recognizable in smooth classical oil paint with weightlessly floating hair filaments and a rectangular architectural horizon-window cutout + small wooden Dalí drawer in their torso, accompanied by slender stilt-limbed/surreal sidekick, melting corpuscular sapphire orb on a floating twig, forked wooden Dalí crutches, and softly melting/levitating environmental forms, ZERO text, ZERO signatures, ZERO watermarks."
+    id: "style_16", label: "1.618", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a surrealist 1950s classical oil-painted sapphire-blue sphere softly melting and draping like a limp pocket watch over a levitating twig while disintegrating around its halo into suspended non-touching blue atomic spheres, keeping two friendly dark pearl eyes and a gentle smile",
+    anchorStyleClause: "Authentic 1950s classical surrealist oil painting on canvas (golden-ratio Renaissance trompe-l'oeil realism): clean, smooth classical oil-glazed child portrait face with weightlessly floating hair tendrils, wearing their outfit with a clean rectangular architectural sky-window cutout passing through the torso and a small half-open wooden drawer below it.",
+    directorCraftNote: "authentic 1950s classical surrealist oil painting opening onto a vast luminous Mediterranean bay and craggy ochre cliffs with razor-sharp elongated late-afternoon shadows, forked wooden crutches, softly melting props, and intra-atomic levitating stones",
+    pageStyleLock: "Authentic 1950s classical surrealist oil-on-canvas painting (Renaissance trompe-l'oeil oil glazes, golden-ratio composition, razor-sharp elongated late-afternoon shadows, vast luminous ochre-and-cerulean coastal cliff horizon): keep the child's face clean, warm, and recognizable in smooth classical oil paint with weightlessly floating hair filaments and a rectangular architectural horizon-window cutout + small wooden drawer in their torso, accompanied by slender surreal sidekick, melting corpuscular sapphire orb on a floating twig, forked wooden crutches, and softly melting/levitating environmental forms, ZERO text, ZERO signatures, ZERO watermarks."
   },
   style_17: {
-    id: "style_17", label: "Van Gogh Swirling Impasto Oil", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a radiant sky-blue smiling sphere painted entirely in concentric swirling impasto oil-paint dashes like a glowing Starry Night star",
-    anchorStyleClause: "Authentic 1889 Vincent van Gogh post-impressionist heavy impasto oil portrait painted entirely in thick, raised, directional bristle and palette-knife strokes of cobalt, ochre, chrome yellow, emerald, and rose on coarse canvas (zero smooth cartoon lines).",
-    directorCraftNote: "authentic 1889 Vincent van Gogh Starry Night heavy impasto oil painting built 100% from thick, rhythmic, swirling ribbons of oil paint across sky, trees, water, and figures",
-    pageStyleLock: "100% authentic 1889 Vincent van Gogh Starry Night heavy post-impressionist impasto oil painting on coarse canvas (ZERO smooth digital lines—every square millimeter built from thick, raised, sculptural palette-knife and bristle brushstrokes): turbulent swirling cobalt-and-gold sky vortexes, flame-like swirling trees, churning oil-stroke terrain, and thick directional impasto oil strokes forming the child, sidekick, and glowing swirling blue orb, ZERO text, ZERO signatures, ZERO watermarks."
+    id: "style_17", label: "Classic Art", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a radiant sky-blue smiling sphere painted entirely in concentric swirling impasto oil-paint dashes like a glowing night star",
+    anchorStyleClause: "Authentic 1889 post-impressionist heavy impasto oil portrait painted entirely in thick, raised, directional bristle and palette-knife strokes of cobalt, ochre, chrome yellow, emerald, and rose on coarse canvas (zero smooth cartoon lines).",
+    directorCraftNote: "authentic 1889 post-impressionist heavy impasto oil painting built 100% from thick, rhythmic, swirling ribbons of oil paint across sky vortexes, trees, water, and figures",
+    pageStyleLock: "100% authentic 1889 post-impressionist heavy impasto oil painting on coarse canvas (ZERO smooth digital lines—every square millimeter built from thick, raised, sculptural palette-knife and bristle brushstrokes): turbulent swirling cobalt-and-gold sky vortexes, flame-like swirling trees, churning oil-stroke terrain, and thick directional impasto oil strokes forming the child, sidekick, and glowing swirling blue orb, ZERO text, ZERO signatures, ZERO watermarks."
   },
   style_18: {
-    id: "style_18", label: "Cathedral Stained-Glass Window", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_18", label: "Classic Art", allowColoring: true, skipVectorOrbieRef: true,
     orbieClause: "a radiant concentric sapphire-and-aqua stained-glass medallion sphere with leaded black outlines and smiling glass segments",
     anchorStyleClause: "Radiant backlit cathedral stained-glass character figure composed 100% of geometric translucent colored glass shards joined by bold dark-charcoal metal lead came outlines.",
     directorCraftNote: "radiant backlit Gothic cathedral stained-glass window composed 100% of thousands of jewel-toned translucent colored glass shards soldered with thick black metal lead came lines",
     pageStyleLock: "100% radiant backlit Gothic cathedral stained-glass window (ZERO non-glass painted surfaces): EVERY single form—sky rays, trees, ground, props, faceted stained-glass sidekick, sapphire-glass orb, and stained-glass child—is built entirely from geometric translucent jewel-toned marbled glass shards soldered together with thick black metal lead came outlines with sunlight blazing from behind, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_19: {
-    id: "style_19", label: "Ancient Roman Stone Mosaic", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_19", label: "Classic Art", allowColoring: false, skipVectorOrbieRef: true,
     orbieClause: "a round concentric cobalt-and-turquoise glass-tesserae mosaic medallion sphere with tiled eyes and smile set in mortar",
     anchorStyleClause: "Ancient Roman / Byzantine architectural mosaic figure crafted 100% from distinct chunky square hand-cut natural stone and glazed ceramic tesserae tiles set in visible cream-gray mortar grout joints.",
     directorCraftNote: "ancient Roman architectural wall mosaic crafted 100% from chunky irregular square hand-cut stone and smalti ceramic tesserae tiles set in wide mortar joints along flowing opus vermiculatum curves",
     pageStyleLock: "100% authentic Ancient Roman / Byzantine architectural wall mosaic (ZERO smooth un-tiled paint anywhere): EVERY single square inch—concentric rings of sky tiles, curving rows of stone tree and ground tiles, props, tiled sidekick, tiled blue orb, and tiled child—is built strictly from distinct chunky hand-cut stone and ceramic tesserae tiles separated by clear mortar grout seams, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_20: {
-    id: "style_20", label: "Midnight Bioluminescent Neon", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a dazzling neon-cyan glowing plasma-wisp smiling orb casting electric cyan and magenta rim-light",
-    anchorStyleClause: "Enchanted midnight bioluminescent neon fantasy character portrait lit dramatically by vivid glowing electric-cyan, neon-magenta, and warm amber rim-lighting against a dark backdrop.",
-    directorCraftNote: "enchanted midnight indigo fantasy world illuminated entirely by vivid glowing electric-cyan, neon-magenta, and ultraviolet bioluminescent flora, runes, and rim-lighting",
-    pageStyleLock: "Enchanted midnight bioluminescent neon fantasy illustration: set under a deep starry indigo-violet night sky illuminated entirely by glowing electric-cyan vines, neon-magenta and ultraviolet bioluminescent flora, glowing turquoise water/runes, radiant neon-lit sidekick, glowing neon-cyan plasma smiling orb, and dramatic colorful neon rim-lighting across the child's hair, face, and outfit, clean five-fingered hands, ZERO text, ZERO letters, ZERO watermarks."
+    id: "style_20", label: "Black Light", allowColoring: false, skipVectorOrbieRef: true,
+    anchorBackdropClause: "PLAIN SOLID DEEP BLACK-VELVET INDIGO BACKDROP (#0B061E)",
+    orbieClause: "a dazzling UV-reactive fluorescent electric-cyan (#00F5FF) glowing plasma-orb sprite with bright white glowing eyes and smile casting neon cyan and laser-lime blacklight glow",
+    anchorStyleClause: "Mystical UV-reactive blacklight velvet-poster fantasy illustration on deep matte black-velvet indigo (#0B061E), painted with intense glowing fluorescent blacklight pigments (highlighter yellow #F7FF00, laser lime #39FF14, electric cyan #00F5FF, hot neon magenta #FF1493, and luminous white cores) with natural textured readable facial features lit by vibrant UV neon rim-lighting.",
+    directorCraftNote: "mystical dark black-velvet (#0B061E) fantasy world glowing with UV-reactive fluorescent blacklight colors (highlighter yellow, laser lime, electric cyan, hot magenta, ultraviolet flora, and glowing white cores)",
+    pageStyleLock: "Mystical UV-reactive blacklight dark-velvet fantasy illustration: deep matte black-velvet indigo (#0B061E) shadows and night sky making intense UV-fluorescent blacklight colors pop and thrive as if lit by an ultraviolet blacklight lamp — glowing laser-lime (#39FF14) moss and ferns, fluorescent highlighter-yellow (#F7FF00) sparkles and crystal runes, electric-cyan (#00F5FF) glowing water and vines, hot neon-magenta (#FF1493) glowing mushrooms and blossoms, radiant UV-glowing pearlescent sidekick, glowing electric-cyan plasma smiling orb, and vibrant UV blacklight rim-glow on the child's hair and outfit while keeping the child's face warm, bright, naturally textured, and clearly readable, clean five-fingered hands, ZERO text, ZERO letters, ZERO watermarks."
   }
 });
 
 function resolveIllustrationStyleSpec(rawStyle) {
   const key = String(rawStyle || "style_01").trim().toLowerCase();
+  if (key === "style_11") return ILLUSTRATION_STYLE_SPECS.style_01;
   return ILLUSTRATION_STYLE_SPECS[key] || ILLUSTRATION_STYLE_SPECS.style_01 || ILLUSTRATION_STYLE_SPECS.watercolor;
 }
 
@@ -3236,28 +3232,78 @@ async function handleGenerateHeroAnchor(request, env) {
   }
   const previousAnchorUrl = String(body.previousAnchorUrl || "").trim();
 
+  let visualEditLead = "";
   if (adjustmentNotes) {
-    dnaPrompt = dnaPrompt.replace(/\s*USER CHARACTER ADJUSTMENTS[\s\S]*$/i, "").trim();
-    dnaPrompt += ` USER CHARACTER ADJUSTMENTS (MUST APPLY CLEARLY & OVERRIDE ANY CONFLICTING EARLIER DETAIL): ${adjustmentNotes}.`;
-    dna.anatomicalPrompt = dnaPrompt;
-    dna.lastAdjustmentNotes = adjustmentNotes;
+    let baseCleanDna = dnaPrompt.replace(/\s*USER CHARACTER ADJUSTMENTS[\s\S]*$/i, "").trim();
+    // Deterministic immediate conflict cleanup before & in case fast LLM merge times out:
+    const hasMalePronoun = /\b(he|him|his|boy|son|brother)\b/i.test(adjustmentNotes) && !/\b(she|her|hers|girl|daughter|sister)\b/i.test(adjustmentNotes);
+    const hasFemalePronoun = /\b(she|her|hers|girl|daughter|sister)\b/i.test(adjustmentNotes) && !/\b(he|him|his|boy|son|brother)\b/i.test(adjustmentNotes);
+    if (hasMalePronoun) {
+      dna.isBoyPresentation = true;
+      baseCleanDna = baseCleanDna
+        .replace(/\byoung girl hero\b/gi, "Young boy hero")
+        .replace(/\bgirl hero\b/gi, "boy hero")
+        .replace(/\byoung girl\b/gi, "young boy");
+    } else if (hasFemalePronoun) {
+      dna.isBoyPresentation = false;
+      baseCleanDna = baseCleanDna
+        .replace(/\byoung boy hero\b/gi, "Young girl hero")
+        .replace(/\bboy hero\b/gi, "girl hero")
+        .replace(/\byoung boy\b/gi, "young girl");
+    }
+    if (/\b(not\s+so\s+smooth|isn['’]?t\s+so\s+smooth|less\s+smooth|textured\s+skin|rougher\s+skin|freckles)\b/i.test(adjustmentNotes)) {
+      baseCleanDna = baseCleanDna.replace(/\b(smooth|porcelain|flawless)\b/gi, "natural textured");
+    }
+
+    const mergedDnaJson = await callGeminiJson(
+      env,
+      "You are a precision character-blueprint editor for a children's book illustrator. Given `previousBlueprint` and `userAdjustments`, REWRITE `previousBlueprint` in place (`rewrittenBlueprint`, 110-190 words) so EVERY change requested in `userAdjustments` completely REPLACES any older conflicting wording (zero leftover contradictory words!). CRITICAL RULES: (1) If `userAdjustments` uses male pronouns ('his', 'him', 'he', 'boy') while `previousBlueprint` said 'girl', change the character to a boy with natural relaxed standing arms at his sides (unlocking any hand-on-hip pose) and set `isBoyPresentation`: true (and vice-versa for 'her'/'she'/'girl'). (2) If the user says hair length is right or asks only for messier/curlier hair, preserve the exact hair length while changing texture. (3) Replace any changed clothing length (e.g., longer knee-length shorts), shoulder/body build, or skin texture (e.g., natural textured kid skin with freckles and real skin grain, not smooth/airbrushed) directly inside `rewrittenBlueprint`. (4) Also write `visualEditLead` (2 concise imperative sentences starting with 'Modify the attached character portrait...' stating ONLY the exact visual edits to apply to the attached portrait, explicitly unlocking hand-on-hip pose to relaxed arms at sides if build/gender/pose changed, while keeping face identity, eye color, tooth gap, shirt pattern, and unchanged traits locked). Return JSON: { \"visualEditLead\": \"...\", \"rewrittenBlueprint\": \"...\", \"isBoyPresentation\": true, \"hasLongHairLock\": true }",
+      [{ text: `previousBlueprint:\n${baseCleanDna}\n\nuserAdjustments:\n${adjustmentNotes}` }],
+      0.2,
+      null,
+      { fast: true, timeoutMs: 6500, maxTokens: 700 }
+    );
+
+    if (mergedDnaJson && typeof mergedDnaJson.rewrittenBlueprint === "string" && mergedDnaJson.rewrittenBlueprint.trim().length > 45) {
+      dnaPrompt = mergedDnaJson.rewrittenBlueprint.trim();
+      visualEditLead = String(mergedDnaJson.visualEditLead || "").trim();
+      if (typeof mergedDnaJson.isBoyPresentation === "boolean") dna.isBoyPresentation = mergedDnaJson.isBoyPresentation;
+      if (typeof mergedDnaJson.hasLongHairLock === "boolean") dna.hasLongHairLock = mergedDnaJson.hasLongHairLock;
+    } else {
+      dnaPrompt = `${baseCleanDna} UPDATED TRAITS (OVERRIDE OLDER TRAITS): ${adjustmentNotes}.`;
+    }
+
+    if (!visualEditLead) {
+      const poseUnlock = hasMalePronoun ? " (reading clearly as a boy with natural relaxed standing posture and arms relaxed at his sides instead of hand on hip)" : "";
+      visualEditLead = `Modify the attached character portrait to apply these exact changes clearly${poseUnlock} while keeping the same child's face, eyes, smile/teeth, and unchanged clothing details: ${adjustmentNotes}.`;
+    }
+
+    if (/\b(exact right length|same length|long hair|longer hair|past shoulders|below shoulders|waist-length)\b/i.test(adjustmentNotes) && !/\b(short hair|shorter hair|buzz cut|crew cut|cropped)\b/i.test(adjustmentNotes)) {
+      if (dna.hasLongHairLock) dna.hasLongHairLock = true;
+    }
     if (/\b(long hair|longer hair|past shoulders|below shoulders|waist-length)\b/i.test(adjustmentNotes)) {
       dna.hasLongHairLock = true;
     } else if (/\b(short hair|shorter hair|buzz cut|crew cut|cropped|bob|chin-length)\b/i.test(adjustmentNotes)) {
       dna.hasLongHairLock = false;
     }
+
+    dna.anatomicalPrompt = dnaPrompt;
+    dna.promptBlock = dnaPrompt;
+    dna.lastAdjustmentNotes = adjustmentNotes;
   }
 
   const prevRef = (adjustmentNotes && previousAnchorUrl)
     ? (await loadR2ImageAsBase64Ref(env, previousAnchorUrl))
     : null;
 
+  const anchorBackdrop = styleSpec.anchorBackdropClause || "PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB)";
   const anchorPrompt = prevRef
-    ? ("Update the attached children's picture-book character portrait while keeping the exact same child's core identity on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) (ONE single standing full-body child figure, ZERO scenery, ZERO props, ZERO text/letters). " +
+    ? (visualEditLead +
+       " Keep ONE single full-body standing child figure on a " + anchorBackdrop + " with ZERO scenery, ZERO props, and ZERO text/letters. " +
        "Visual Art Medium: " + styleSpec.anchorStyleClause + " " +
-       "APPLY THESE EXACT ADJUSTMENTS CLEARLY: " + adjustmentNotes + ". Updated character blueprint: " + dnaPrompt)
+       "Rewritten character blueprint (authoritative — replaces any older conflicting trait): " + dnaPrompt)
     : ("Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) " +
-       "on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with ZERO scenery, ZERO background props, ZERO furniture, and ZERO text/letters anywhere. " +
+       "on a " + anchorBackdrop + " with ZERO scenery, ZERO background props, ZERO furniture, and ZERO text/letters anywhere. " +
        "Visual Art Medium: " + styleSpec.anchorStyleClause + " " + dnaPrompt);
 
   const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1");
@@ -3684,14 +3730,21 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     ? rawPanels.map((p, idx) => `Panel ${idx + 1} (${p.speakerRole} speaks: "${p.dialogue}"): ${p.storyBeat || ""}`).join("\n\n")
     : pages.map((p, idx) => `Page ${idx + 1}:\n${p}`).join("\n\n");
 
-  const hasCompanion = Boolean((customSibling && customSibling.name) || (storyCompanion && !/^just\s+/i.test(storyCompanion.trim())));
+  let effectiveCompanion = String(storyCompanion || "").trim();
+  if (!(customSibling && customSibling.name) && (!effectiveCompanion || /^just\s+/i.test(effectiveCompanion))) {
+    const storyCreatureMatch = [storyAbout, customStoryPrompt, fullStoryIdea, unitsForDirector].join(" ").match(/\b(unicorn|pegasus|dragon|puppy|dog|kitten|cat|bunny|rabbit|fox|pony|robot|owl|dolphin|dinosaur|dino|turtle|panda|koala|otter)\b/i);
+    if (storyCreatureMatch && storyCreatureMatch[1]) {
+      effectiveCompanion = "the " + storyCreatureMatch[1].toLowerCase();
+    }
+  }
+  const hasCompanion = Boolean((customSibling && customSibling.name) || (effectiveCompanion && !/^just\s+/i.test(effectiveCompanion)));
   const customSibDesc = (customSibling && customSibling.name)
     ? `${heroName}'s custom ${customSibling.role || "sibling"} named "${customSibling.name}" (DISTINCT child character with their own dedicated Reference Image 2 blueprint: ${String(customSibling.dnaPrompt || "").slice(0, 260)})`
     : "";
   const directorSys =
     `You are a master children's picture-book Art Director staging cohesive ${styleSpec.label} illustrations (${styleSpec.directorCraftNote}) across ${isComic ? panelCount + " square comic panels" : pages.length + " hardcover spreads"}.\n` +
     `MANDATORY ART-DIRECTION RULES:\n` +
-    `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, colors, and features of "${storyCompanion}" so they look 100% identical in every scene where they appear.` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
+    `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, colors, and features of "${effectiveCompanion}" so they look 100% identical and CLEARLY VISIBLE beside ${heroName} and ${orbName} in EVERY scene (always set companionPresent: true and orbiePresent: true on every spread!).` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
     `2. WORLD PALETTE LOCK: Create ONE 20–35 word 'worldVisualPalette' locking the architectural/botanical look and color harmony of "${storySetting}".\n` +
     `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, move to a DIFFERENT sub-location and background vantage point on every single page so no two spreads ever look repeated, and NEVER use the phrase 'character sheet').\n` +
     `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
@@ -3701,12 +3754,12 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const dirJson = await callGeminiJson(
     env,
     directorSys,
-    [{ text: `Book Title: ${bookTitle}\nHero Summary: ${dnaPrompt.slice(0, 320)}\nCompanions: ${storyCompanion}\nSetting: ${storySetting}\n\nStory Text:\n${unitsForDirector}` }],
+    [{ text: `Book Title: ${bookTitle}\nHero Summary: ${dnaPrompt.slice(0, 320)}\nCompanions: ${effectiveCompanion || storyCompanion} (plus floating blue helper orb ${orbName} on every spread)\nSetting: ${storySetting}\n\nStory Text:\n${unitsForDirector}` }],
     0.35
   );
 
   const companionVisualBlueprint = hasCompanion
-    ? String((dirJson && dirJson.companionVisualBlueprint) || `Consistent friendly storybook companion (${storyCompanion}) with identical colors and features on every page`).trim()
+    ? String((dirJson && dirJson.companionVisualBlueprint) || `Friendly storybook sidekick (${effectiveCompanion}) with consistent colors, expressive face, and unmistakable features on every page`).trim()
     : "";
   const worldVisualPalette = String((dirJson && dirJson.worldVisualPalette) || `Cohesive ${styleSpec.directorCraftNote} world of ${storySetting}`).trim();
   const FALLBACK_CAMERAS = [
@@ -3723,24 +3776,40 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     "leaping forward in a dynamic breakthrough motion",
     "cheering joyfully together in a triumphant celebration pose"
   ];
+  const FALLBACK_COMP_POSES = [
+    "trotting cheerfully right beside the hero",
+    "leaning in curiously with bright eyes to help inspect the clue",
+    "stepping right up alongside the hero to help out",
+    "bounding forward energetically in sync with the hero",
+    "prancing and celebrating happily beside the hero"
+  ];
   const rawDirScenes = (dirJson && Array.isArray(dirJson.scenes)) ? dirJson.scenes : [];
   const dirScenes = Array.from({ length: Math.max(rawDirScenes.length, isComic ? panelCount : pages.length) }, (_, si) => {
     const baseSc = rawDirScenes[si] || {};
     return Object.assign({}, baseSc, {
+      orbiePresent: true,
+      companionPresent: Boolean(hasCompanion),
       cameraAngle: baseSc.cameraAngle || FALLBACK_CAMERAS[si % FALLBACK_CAMERAS.length],
-      heroActionPose: baseSc.heroActionPose || FALLBACK_POSES[si % FALLBACK_POSES.length]
+      heroActionPose: baseSc.heroActionPose || FALLBACK_POSES[si % FALLBACK_POSES.length],
+      companionActionPose: hasCompanion ? (baseSc.companionActionPose || FALLBACK_COMP_POSES[si % FALLBACK_COMP_POSES.length]) : ""
     });
   });
 
   const sceneCards = isComic
     ? rawPanels.map((pan, i) => Object.assign({}, dirScenes[i] || {}, {
+        orbiePresent: true,
+        companionPresent: Boolean(hasCompanion),
         dialogue: pan.dialogue || "",
         speakerRole: pan.speakerRole || "hero",
         storyBeat: pan.storyBeat || "",
         manpu: pan.manpu || "none",
         mouthAnchor: (dirScenes[i] && dirScenes[i].mouthAnchor) || { x: pan.speakerRole === "orbie" ? 0.50 : (pan.speakerRole === "friend" ? 0.66 : 0.36), y: pan.speakerRole === "orbie" ? 0.42 : 0.64 }
       }))
-    : pages.map((pg, i) => Object.assign({}, dirScenes[i] || {}, { text: pg }));
+    : pages.map((pg, i) => Object.assign({}, dirScenes[i] || {}, {
+        orbiePresent: true,
+        companionPresent: Boolean(hasCompanion),
+        text: pg
+      }));
 
   return { bookTitle, pages, sceneCards, companionVisualBlueprint, worldVisualPalette, writingStyle: useRhyming ? "rhyming" : "prose" };
 }
@@ -3759,7 +3828,7 @@ function buildRichPageIllustrationPrompt(opts) {
     .replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "")
     .replace(/character sheet/gi, "storybook hero")
     .trim()
-    .slice(0, 440);
+    .slice(0, 1400);
 
   const longHairReminder = dna && dna.hasLongHairLock
     ? ` MANDATORY LONG-HAIR LOCK FOR ${heroName.toUpperCase()}: Keep ${heroName}'s hair consistently LONG, extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT chin-length, NOT cropped.`
@@ -3779,7 +3848,7 @@ function buildRichPageIllustrationPrompt(opts) {
       .replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "")
       .replace(/character sheet/gi, "storybook sibling")
       .trim()
-      .slice(0, 420);
+      .slice(0, 1200);
     const sibLongHair = sibDnaObj && sibDnaObj.hasLongHairLock
       ? ` Keep ${sibName}'s hair consistently LONG past the shoulders onto the upper chest.`
       : "";
@@ -3795,14 +3864,15 @@ function buildRichPageIllustrationPrompt(opts) {
   }
 
   const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : "sky-blue helper orb";
-  const orbieShapeLock = sc.orbiePresent !== false
-    ? (styleSpec.orbieClause
-        ? ` Floating nearby is ${orbName}: ${styleSpec.orbieClause} — strictly NO planetary/Saturn rings.`
-        : ` Floating nearby is ${orbName} (${orbieRefLabel}): a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`)
-    : "";
+  const orbieVisualDesc = styleSpec.orbieClause
+    ? `${styleSpec.orbieClause} (strictly NO planetary/Saturn rings)`
+    : `(${orbieRefLabel}) a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile (strictly NO arms, NO legs, and strictly NO planetary/Saturn rings)`;
+  const orbieShapeLock = ` MANDATORY FLOATING ORB COMPANION IN FRAME — ${orbName} MUST BE CLEARLY VISIBLE floating in the air near ${heroName}: ${orbieVisualDesc}.`;
+  const hasActiveSidekick = Boolean((customSibling && customSibling.name) || companionVisualBlueprint);
+  const castLockLead = `MANDATORY FULL CAST IN FRAME (DO NOT OMIT ANY CHARACTER: 1. Child Hero ${heroName}; 2. Floating Blue Orb ${orbName} [${orbieVisualDesc}]${hasActiveSidekick ? `; 3. Sidekick Companion [${customSibling && customSibling.name ? customSibling.name : companionVisualBlueprint}]` : ""}): `;
 
   const storyBeatExcerpt = String(pageText || sc.storyBeat || sc.dialogue || "").replace(/\s+/g, " ").trim().slice(0, 260);
-  const distinctPageLead = `UNIQUE SCENE & CAMERA LOCK (Spread ${(opts.pageIdx || 0) + 1} — DO NOT REPEAT ANY PRIOR PAGE BACKGROUND OR POSE${opts.prevSceneSummary ? `; strictly different setting spot & framing from previous spread [${opts.prevSceneSummary}]` : ""}): Camera Shot: ${sc.cameraAngle || "dynamic storybook framing"}. ${heroName}'s Active Pose & Expression: ${sc.heroActionPose || "actively exploring"} (${sc.expression || "expressive wonder"}). Distinct Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}. `;
+  const distinctPageLead = castLockLead + `UNIQUE SCENE & CAMERA LOCK (Spread ${(opts.pageIdx || 0) + 1} — DO NOT REPEAT ANY PRIOR PAGE BACKGROUND OR POSE${opts.prevSceneSummary ? `; strictly different setting spot & framing from previous spread [${opts.prevSceneSummary}]` : ""}): Camera Shot: ${sc.cameraAngle || "dynamic storybook framing"}. ${heroName}'s Active Pose & Expression: ${sc.heroActionPose || "actively exploring"} (${sc.expression || "expressive wonder"}). Distinct Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}. `;
 
   if (isComic) {
     return (
@@ -3852,7 +3922,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   const siblingRef = (customSibling && customSibling.siblingAnchorUrl && sc.companionPresent !== false)
     ? await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl)
     : null;
-  const orbieRef = (!styleSpecForWave.skipVectorOrbieRef && sc.orbiePresent !== false && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
+  const orbieRef = (!styleSpecForWave.skipVectorOrbieRef && sc.orbiePresent !== false) ? await ensureIsolatedOrbieAnchorRef(env) : null;
 
   const refs = [];
   let heroRefIdx = 0;
@@ -4017,8 +4087,8 @@ function assembleFinishedPaidBookRecord(jobId, stateObj) {
       ? ((pageArtSpecs[0]?.panels?.[0]?.colorUrl) || heroAnchorUrl)
       : ((pageArtSpecs[0]?.colorUrl) || heroAnchorUrl),
     icon: isComic ? "\uD83D\uDDDE\uFE0F" : "\uD83C\uDF1F",
-    spineColor: isComic ? "#8f2d1e" : "#174936",
-    spineTrim: "#f5cb5c",
+    spineColor: resolveIllustrationStyleSpec(stateObj.artStyle).id === "style_20" ? "#0b061e" : (isComic ? "#8f2d1e" : "#174936"),
+    spineTrim: resolveIllustrationStyleSpec(stateObj.artStyle).id === "style_20" ? "#00f5ff" : "#f5cb5c",
     pages: finalPages,
     pageArtSpecs
   };
@@ -4041,11 +4111,12 @@ async function promoteBookImagesToR2AndPersistVault(env, db, kv, jobId, finished
   finishedBook.createdAt = Number(finishedBook.createdAt) || ts;
   finishedBook.updatedAt = ts;
 
+  const promotedStyleId = resolveIllustrationStyleSpec(finishedBook.artStyle).id;
   if (finishedBook.heroAnchorUrl && String(finishedBook.heroAnchorUrl).startsWith("data:image/")) {
-    finishedBook.heroAnchorUrl = await promoteSingleDataUrlToR2(env, `books/${cleanJobId}/hero_anchor.png`, finishedBook.heroAnchorUrl);
+    finishedBook.heroAnchorUrl = await promoteSingleDataUrlToR2(env, `books/${cleanJobId}/hero_anchor_${promotedStyleId}.png`, finishedBook.heroAnchorUrl);
   }
   if (finishedBook.customSibling && finishedBook.customSibling.siblingAnchorUrl && String(finishedBook.customSibling.siblingAnchorUrl).startsWith("data:image/")) {
-    finishedBook.customSibling.siblingAnchorUrl = await promoteSingleDataUrlToR2(env, `books/${cleanJobId}/sibling_anchor.png`, finishedBook.customSibling.siblingAnchorUrl);
+    finishedBook.customSibling.siblingAnchorUrl = await promoteSingleDataUrlToR2(env, `books/${cleanJobId}/sibling_anchor_${promotedStyleId}.png`, finishedBook.customSibling.siblingAnchorUrl);
   }
   if (Array.isArray(finishedBook.pageArtSpecs)) {
     for (let si = 0; si < finishedBook.pageArtSpecs.length; si++) {
@@ -4333,25 +4404,38 @@ async function handleRecoverBookArt(request, env) {
     const savedPrompt = String(body.scenePromptUsed || "").trim();
     const pageTxt = String(pages[uIdx] || titleStr);
 
+    const recStyleSpec = resolveIllustrationStyleSpec(meta.artStyle);
+    const isUrlMatchingRecStyle = (u) => {
+      const s = String(u || "").trim();
+      if (!s) return false;
+      const m = s.match(/(?:anchors\/(?:hero|sibling)_|\/(?:hero|sibling)_anchor_)([a-z0-9_]+?)(?:_[0-9a-f]{10,}|\.png)/i);
+      if (m && m[1]) return resolveIllustrationStyleSpec(m[1]).id === recStyleSpec.id;
+      if (/\/(?:hero|sibling)_anchor\.png(?:\?|$)/i.test(s)) return recStyleSpec.id === "style_01";
+      return true;
+    };
+    const recCreatureMatch = pages.join(" ").match(/\b(unicorn|pegasus|dragon|puppy|dog|kitten|cat|bunny|rabbit|fox|pony|robot|owl|dolphin|dinosaur|dino|turtle|panda|koala|otter)\b/i);
+    const recCompBlueprint = (!meta.customSibling && recCreatureMatch && recCreatureMatch[1])
+      ? `Friendly storybook sidekick (the ${recCreatureMatch[1].toLowerCase()}) with consistent colors and unmistakable features`
+      : "";
     const synthState = {
       isComic,
-      includeColoring: Boolean(meta.hasColoringEdition || meta.paidTier === "tier2_699"),
+      includeColoring: Boolean((meta.hasColoringEdition || meta.paidTier === "tier2_699") && recStyleSpec.allowColoring !== false),
       heroName,
       orbName,
       dna,
       dnaPrompt,
-      heroAnchorUrl: String(meta.heroAnchorUrl || ""),
-      companionVisualBlueprint: "",
-      worldVisualPalette: `Warm richly illustrated storybook world matching "${titleStr}"`,
+      heroAnchorUrl: isUrlMatchingRecStyle(meta.heroAnchorUrl) ? String(meta.heroAnchorUrl || "") : "",
+      companionVisualBlueprint: recCompBlueprint,
+      worldVisualPalette: `Cohesive ${recStyleSpec.directorCraftNote} world matching "${titleStr}"`,
       pages,
-      artStyle: String(meta.artStyle || "watercolor"),
+      artStyle: recStyleSpec.id,
       customSibling: meta.customSibling || null,
       sceneCards: Array.from({ length: totalUnits }, (_, idx) => ({
         storyBeat: idx === uIdx && savedPrompt ? savedPrompt.slice(0, 280) : String(pages[idx] || titleStr).slice(0, 260),
         sceneStaging: String(pages[idx] || titleStr).slice(0, 260),
         dialogue: isComic ? String(pages[idx] || "") : "",
         orbiePresent: true,
-        companionPresent: Boolean(meta.customSibling)
+        companionPresent: Boolean(meta.customSibling || recCompBlueprint)
       }))
     };
 
@@ -4688,14 +4772,27 @@ async function handlePaidBookJob(request, env, ctx) {
   }
 
   try {
-    // Ensure clean #F5F2EB HeroAnchor.png (in chosen artStyle) + optional SiblingAnchor.png + isolated ringless OrbieAnchor.png
+    // Ensure clean style-matched HeroAnchor.png (never reusing an anchor from a different artStyle!) + optional SiblingAnchor.png
+    const isUrlMatchingChosenStyle = (u) => {
+      const s = String(u || "").trim();
+      if (!s) return false;
+      const m = s.match(/(?:anchors\/(?:hero|sibling)_|\/(?:hero|sibling)_anchor_)([a-z0-9_]+?)(?:_[0-9a-f]{10,}|\.png)/i);
+      if (m && m[1]) {
+        return resolveIllustrationStyleSpec(m[1]).id === styleSpec.id;
+      }
+      if (/\/(?:hero|sibling)_anchor\.png(?:\?|$)/i.test(s)) {
+        return styleSpec.id === "style_01";
+      }
+      return true;
+    };
+    const jobAnchorBackdrop = styleSpec.anchorBackdropClause || "PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB)";
     const cleanHeroDnaPrompt = dnaPrompt.replace(/7\.\s*Art Craftsmanship Lock:[\s\S]*$/i, "").trim();
-    let heroAnchorUrl = String(body.heroAnchorUrl || "");
-    let heroRef = await loadR2ImageAsBase64Ref(env, heroAnchorUrl);
+    let heroAnchorUrl = isUrlMatchingChosenStyle(body.heroAnchorUrl) ? String(body.heroAnchorUrl || "") : "";
+    let heroRef = heroAnchorUrl ? (await loadR2ImageAsBase64Ref(env, heroAnchorUrl)) : null;
     if (!heroRef) {
       const ancGen = await callGeminiMultimodalImage(
         env,
-        "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + cleanHeroDnaPrompt,
+        "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a " + jobAnchorBackdrop + " with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + cleanHeroDnaPrompt,
         [],
         "1:1"
       );
@@ -4705,11 +4802,14 @@ async function handlePaidBookJob(request, env, ctx) {
       }
     }
     if (customSibling) {
-      let sibRef = await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl);
+      if (!isUrlMatchingChosenStyle(customSibling.siblingAnchorUrl)) {
+        customSibling.siblingAnchorUrl = "";
+      }
+      let sibRef = customSibling.siblingAnchorUrl ? (await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl)) : null;
       if (!sibRef) {
         const sibGen = await callGeminiMultimodalImage(
           env,
-          "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + customSibling.dnaPrompt,
+          "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a " + jobAnchorBackdrop + " with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + customSibling.dnaPrompt,
           [],
           "1:1"
         );
@@ -8386,10 +8486,10 @@ async function handleRedrawSinglePage(request, env) {
     : "";
   const changeDirective = changeNotes ? ` APPLY THESE REQUESTED ILLUSTRATION CHANGES CLEARLY: ${changeNotes}.` : " Fresh, improved camera framing and lively storybook staging.";
   const basePrompt = (spec.scenePromptUsed ||
-    (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
+    (`${redrawStyleSpec.pageStyleLock} Full-bleed high-definition children's illustration matching the attached HeroAnchor character reference faithfully, with floating blue orb companion (${redrawStyleSpec.orbieClause || "smooth sky-blue smiling helper orb"}) clearly visible. Lively action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
 
   const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
-  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium.", refs, redrawAspect);
+  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium and keeping Orbie and any story sidekick clearly visible.", refs, redrawAspect);
   if (!colorImg) return jsonResponse({ ok: false, error: "Could not redraw page right now." }, 503);
   if (redrawJti) {
     await kv.put(`kd_sp_completed:${redrawJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
@@ -9073,6 +9173,8 @@ function sanitizeServerKidDeskProfile(prevProf, incProf) {
     voiceBuddy: cleanStr(incProf.voiceBuddy, 64, "KCQ1wApH6YWfIiTbVTjf"),
     sidekickName: cleanStr(incProf.sidekickName, 20, "Orbie"),
     hobby: cleanStr(incProf.hobby, 80, "Exploring outside"),
+    heroAnchorUrl: (incProf.heroAnchorUrl && !String(incProf.heroAnchorUrl).startsWith("data:")) ? cleanStr(incProf.heroAnchorUrl, 360, (prevProf && prevProf.heroAnchorUrl) || "") : ((prevProf && prevProf.heroAnchorUrl) || ""),
+    heroAnchorStyle: cleanStr(incProf.heroAnchorStyle, 24, (prevProf && prevProf.heroAnchorStyle) || ""),
     updatedAt: incTs || Date.now()
   };
   if (incProf.characterDNA && typeof incProf.characterDNA === "object" && JSON.stringify(incProf.characterDNA).length <= 4096) {
@@ -9873,8 +9975,8 @@ async function handleBookQuiz(request, env) {
     "3. ZERO ANSWER LEAKING: NEVER include words or descriptive adjectives from the correct choice inside the question stem (e.g., NEVER ask 'What graceful white bird...' if a choice is 'A graceful white swan').",
     "4. PARALLEL SAME-STORY CHOICES: All 4 choices MUST match in grammar and length (4 to 13 words each; e.g., four 'Because ...' clauses for a Why question, four place phrases for a Where question, four observation/action phrases for a What question).",
     "5. BELIEVABLE SAME-WORLD DISTRACTORS: All 3 wrong choices MUST be plausible places, motives, objects, or details from THIS story's own world so a child who truly read the story recognizes the right answer, while guessing fails. NEVER use silly jokes or modern playground/chore filler.",
-    "6. Vary correctIndex naturally across 0, 1, 2, and 3. Map pageIndex to the exact 0-based page ([Page 1] -> 0, [Page 2] -> 1).",
-    'Return ONLY valid JSON matching this exact structure: {"questions":[{"pageIndex":0,"q":"...","choices":["...","...","...","..."],"correctIndex":1,"hint":"1 gentle clue pointing to that part of the page without spoiling the answer","explain":"1 short complete sentence stating what happened on that page"}]}'
+    "6. Include BOTH 'correctChoice' (an EXACT character-for-character copy of the 1 true answer string from choices) AND 'correctIndex' (strictly 0-based array index: 0 for choices[0], 1 for choices[1], 2 for choices[2], 3 for choices[3]). Vary where the right choice sits across 0, 1, 2, and 3. Map pageIndex to the exact 0-based page ([Page 1] -> 0, [Page 2] -> 1).",
+    'Return ONLY valid JSON matching this exact structure: {"questions":[{"pageIndex":0,"q":"...","choices":["First option","Second option","Third option","Fourth option"],"correctChoice":"Third option","correctIndex":2,"hint":"1 gentle clue pointing to that part of the page without spoiling the answer","explain":"1 short complete sentence stating what happened on that page"}]}'
   ].join("\n");
 
   const userPayload =
@@ -9897,17 +9999,72 @@ async function handleBookQuiz(request, env) {
         : [];
       if (choices.length < 4) return null;
       if (/^true$/i.test(choices[0]) && /^false$/i.test(choices[1])) return null;
-      let cIdx = Number(item.correctIndex);
-      if (!Number.isFinite(cIdx) || cIdx < 0 || cIdx >= choices.length) cIdx = 0;
-      cIdx = Math.round(cIdx);
       let pIdx = Number(item.pageIndex);
       if (!Number.isFinite(pIdx)) pIdx = Math.min(maxPageIdx, idx);
       pIdx = Math.max(0, Math.min(maxPageIdx, Math.round(pIdx)));
       const qClean = String(item.q || item.question || "").replace(/^\s*(?:Question\s*)?\d+[)\.:\-]\s*/i, "").trim();
       if (qClean.length < 8) return null;
 
-      const rightChoice = choices[cIdx];
       const pgProse = pageTextByIdx[pIdx] || "";
+      const rawExplainForVerify = String(item.explain || item.explainOneSentence || "");
+      const normQuizCmp = (s) => String(s || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      let cIdx = Number(item.correctIndex);
+      if (!Number.isFinite(cIdx) || cIdx < 0 || cIdx >= choices.length) cIdx = 0;
+      cIdx = Math.round(cIdx);
+
+      const rawCorrectStr = String(item.correctChoice || item.correctAnswer || item.rightChoice || item.answer || "")
+        .replace(/^\s*[A-Da-d][)\.:\-]\s*/, "")
+        .trim();
+      let lockedByExactString = false;
+      if (/^[A-Da-d]$/.test(rawCorrectStr)) {
+        const lIdx = "abcd".indexOf(rawCorrectStr.toLowerCase());
+        if (lIdx >= 0 && lIdx < choices.length) { cIdx = lIdx; lockedByExactString = true; }
+      } else if (rawCorrectStr.length >= 2) {
+        const targetNorm = normQuizCmp(rawCorrectStr);
+        const exactHit = choices.findIndex((ch) => normQuizCmp(ch) === targetNorm);
+        if (exactHit !== -1) {
+          cIdx = exactHit;
+          lockedByExactString = true;
+        } else {
+          const targetWords = targetNorm.split(" ").filter((w) => w.length >= 3 && !QUIZ_STOPWORDS.has(w));
+          if (targetWords.length) {
+            let bestOverlapIdx = -1, bestOverlapRatio = 0;
+            choices.forEach((ch, ci) => {
+              const cw = new Set(normQuizCmp(ch).split(" ").filter((w) => w.length >= 3));
+              let hits = 0;
+              targetWords.forEach((tw) => { if (cw.has(tw)) hits++; });
+              const ratio = hits / targetWords.length;
+              if (ratio > bestOverlapRatio) { bestOverlapRatio = ratio; bestOverlapIdx = ci; }
+            });
+            if (bestOverlapIdx !== -1 && bestOverlapRatio >= 0.66) {
+              cIdx = bestOverlapIdx;
+              lockedByExactString = true;
+            }
+          }
+        }
+      }
+
+      if (!lockedByExactString && (rawExplainForVerify || pgProse)) {
+        const stemSet = new Set(normQuizCmp(qClean).split(" ").filter((w) => w.length >= 3));
+        const expSet = new Set(normQuizCmp(rawExplainForVerify).split(" ").filter((w) => w.length >= 3));
+        const pgSet = new Set(normQuizCmp(pgProse).split(" ").filter((w) => w.length >= 3));
+        let bestGIdx = cIdx, bestGScore = -1, curGScore = 0;
+        choices.forEach((ch, ci) => {
+          const toks = normQuizCmp(ch).split(" ").filter((w) => w.length >= 3 && !QUIZ_STOPWORDS.has(w) && !stemSet.has(w));
+          let sc = 0;
+          toks.forEach((tw) => {
+            if (expSet.has(tw)) sc += 3;
+            if (pgSet.has(tw)) sc += 2;
+          });
+          if (ci === cIdx) curGScore = sc;
+          if (sc > bestGScore) { bestGScore = sc; bestGIdx = ci; }
+        });
+        if (bestGIdx !== cIdx && ((curGScore === 0 && bestGScore >= 3) || (bestGScore >= curGScore + 5))) {
+          cIdx = bestGIdx;
+        }
+      }
+
+      const rightChoice = choices[cIdx];
       const autoHighlights = Array.isArray(item.highlightWords) && item.highlightWords.length >= 2
         ? item.highlightWords.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 5)
         : extractPageContentWordsForQuiz(pgProse, rightChoice, String(item.explain || item.explainOneSentence || ""));
@@ -9922,6 +10079,7 @@ async function handleBookQuiz(request, env) {
         kind: "mc",
         q: qClean,
         choices,
+        correctChoice: rightChoice,
         correctIndex: cIdx,
         pageIndex: pIdx,
         highlightWords: autoHighlights,
@@ -10792,7 +10950,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v144-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v146-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
