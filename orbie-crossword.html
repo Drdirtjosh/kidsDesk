@@ -1753,7 +1753,7 @@
       offTrack: 0,
       seq: 0,
       timer: 0,
-      tourCueSeen: false,
+      tourCueUntil: 0,
       spokeStep1: { spelling: false, math: false },
       nextCardGlowUntil: 0,
       nextCardGlowTimer: 0,
@@ -1762,7 +1762,7 @@
     };
 
     function isCwWalkBlocked() {
-      if (cwWalk.tourCueSeen) return true;
+      if (cwWalk.tourCueUntil && Date.now() < cwWalk.tourCueUntil) return true;
       try {
         if (window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_VIDEO_STUDIO_EMBED__)) {
           return true;
@@ -4606,7 +4606,7 @@
       const d = ev && ev.data;
       if (!d || typeof d !== 'object') return;
       if (d.type === 'kidsDesk:tourCue') {
-        cwWalk.tourCueSeen = true;
+        cwWalk.tourCueUntil = Date.now() + 12000;
         cancelCwWalkthrough(false);
         if (window.__cwTourTimers) {
           window.__cwTourTimers.forEach(t => clearTimeout(t));
@@ -4658,6 +4658,7 @@
         return;
       }
       if (d.type === 'kidsDesk:pauseGame') {
+        cwWalk.tourCueUntil = 0;
         cancelCwWalkthrough(false);
         abortActiveCelebration();
         try { if (audioCtx && audioCtx.state === 'running') audioCtx.suspend(); } catch (_e) {}
