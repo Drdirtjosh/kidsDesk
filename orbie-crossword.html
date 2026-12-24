@@ -1079,34 +1079,7 @@
         <div id="companionHintCard" class="companion-dock tactile-btn" title="Tap Orbie for a friendly spoken Hint!">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="companion-orbie-wrap">
-              <svg viewBox="0 0 100 100" class="w-full h-full overflow-visible">
-                <defs>
-                  <radialGradient id="companionSphereGrad" cx="32%" cy="26%" r="70%">
-                    <stop offset="0%" stop-color="#ffffff" />
-                    <stop offset="20%" stop-color="#ccf4ff" />
-                    <stop offset="52%" stop-color="#29c5f6" />
-                    <stop offset="85%" stop-color="#0284c7" />
-                    <stop offset="100%" stop-color="#075985" />
-                  </radialGradient>
-                </defs>
-                <circle cx="50" cy="50" r="45" fill="url(#companionSphereGrad)" stroke="#0369a1" stroke-width="2.5" />
-                <ellipse cx="33" cy="24" rx="15" ry="8" transform="rotate(-24 33 24)" fill="rgba(255,255,255,0.86)" />
-                <g id="companionFaceGroup">
-                  <ellipse cx="27" cy="56" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.72" />
-                  <ellipse cx="73" cy="56" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.72" />
-                  <g id="companionEyes">
-                    <ellipse cx="36" cy="44" rx="5.5" ry="7.2" fill="#0f172a" />
-                    <circle cx="34.2" cy="41.2" r="2.2" fill="#ffffff" />
-                    <circle cx="37.5" cy="46.8" r="1.1" fill="#ffffff" opacity="0.8" />
-                    <ellipse cx="64" cy="44" rx="5.5" ry="7.2" fill="#0f172a" />
-                    <circle cx="62.2" cy="41.2" r="2.2" fill="#ffffff" />
-                    <circle cx="65.5" cy="46.8" r="1.1" fill="#ffffff" opacity="0.8" />
-                  </g>
-                  <path d="M 47.5 50.5 Q 50 47.8 52.5 50.5" fill="none" stroke="#0f172a" stroke-width="2.3" stroke-linecap="round" />
-                  <path id="companionSmile" d="M 40 58 Q 50 67 60 58" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" />
-                  <ellipse id="companionTalkO" cx="50" cy="60.5" rx="6.5" ry="7.5" fill="#0f172a" class="hidden" />
-                </g>
-              </svg>
+              <canvas id="cwCompanionOrbieCanvas" width="128" height="128" class="w-full h-full block"></canvas>
             </div>
 
             <div class="flex flex-col min-w-0">
@@ -1176,29 +1149,9 @@
   <canvas id="fxCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-[90]"></canvas>
 
   <!-- GIANT CONVERGED ROUND ARMLESS/LEGLESS ORBIE SPHERE FOR FULL WORD/EQUATION CELEBRATION -->
-  <div id="convergedMegaOrbie" class="converged-mega-orbie hidden p-3.5">
-    <div class="absolute top-[11%] left-[21%] w-[28%] h-[13%] bg-white/85 rounded-full -rotate-24 blur-[0.4px]"></div>
-
-    <svg viewBox="0 0 140 82" class="w-[66%] h-[38%] overflow-visible shrink-0 -mt-0.5">
-      <ellipse cx="22" cy="54" rx="12" ry="7" fill="#fb7185" opacity="0.78" />
-      <ellipse cx="118" cy="54" rx="12" ry="7" fill="#fb7185" opacity="0.78" />
-      <ellipse cx="44" cy="34" rx="9.5" ry="12.5" fill="#0f172a" />
-      <circle cx="40.5" cy="29" r="3.8" fill="#ffffff" />
-      <circle cx="47" cy="39" r="1.8" fill="#ffffff" opacity="0.85" />
-
-      <ellipse cx="96" cy="34" rx="9.5" ry="12.5" fill="#0f172a" />
-      <circle cx="92.5" cy="29" r="3.8" fill="#ffffff" />
-      <circle cx="99" cy="39" r="1.8" fill="#ffffff" opacity="0.85" />
-
-      <path d="M 65.5 44 Q 70 39.5 74.5 44" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round" />
-
-      <g class="mega-talking-mouth" style="transform-origin: 70px 60px;">
-        <ellipse cx="70" cy="60" rx="13" ry="11" fill="#0f172a" />
-        <ellipse cx="70" cy="65" rx="8" ry="4.5" fill="#fb7185" />
-      </g>
-    </svg>
-
-    <div id="megaBellyText" class="font-orbie font-bold text-white text-center tracking-wider px-2.5 py-0.5 rounded-2xl bg-white/15 backdrop-blur-[2px] border border-white/35 drop-shadow-[0_3px_8px_rgba(7,40,95,0.85)] leading-tight mt-1">
+  <div id="convergedMegaOrbie" class="converged-mega-orbie hidden p-3.5" style="background:transparent !important;box-shadow:none !important;">
+    <canvas id="cwMegaOrbieCanvas" width="240" height="240" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+    <div id="megaBellyText" class="relative z-10 font-orbie font-bold text-white text-center tracking-wider px-2.5 py-0.5 rounded-2xl bg-black/25 backdrop-blur-[2px] border border-white/40 drop-shadow-[0_3px_8px_rgba(7,24,18,0.88)] leading-tight mt-24">
       GARDEN
     </div>
   </div>
@@ -1207,19 +1160,7 @@
   <div id="victoryModal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/55 backdrop-blur-sm p-3">
     <div class="bg-[#fffdf5] border-4 border-amber-300 rounded-3xl p-4 sm:p-6 max-w-sm w-full max-h-[90dvh] text-center shadow-2xl flex flex-col items-center justify-center">
       <div class="mx-auto w-20 h-20 sm:w-24 sm:h-24 mb-2 animate-bounce shrink-0">
-        <svg viewBox="0 0 100 100" class="w-full h-full">
-          <circle cx="50" cy="50" r="45" fill="url(#companionSphereGrad)" stroke="#0284c7" stroke-width="2.5" />
-          <ellipse cx="33" cy="24" rx="14" ry="7.5" transform="rotate(-24 33 24)" fill="rgba(255,255,255,0.88)" />
-          <ellipse cx="26" cy="55" rx="8" ry="4.8" fill="#fb7185" opacity="0.78" />
-          <ellipse cx="74" cy="55" rx="8" ry="4.8" fill="#fb7185" opacity="0.78" />
-          <ellipse cx="36" cy="43" rx="5.8" ry="7.5" fill="#0f172a" />
-          <circle cx="34" cy="40" r="2.3" fill="#ffffff" />
-          <ellipse cx="64" cy="43" rx="5.8" ry="7.5" fill="#0f172a" />
-          <circle cx="62" cy="40" r="2.3" fill="#ffffff" />
-          <path d="M 47.5 49.5 Q 50 47 52.5 49.5" fill="none" stroke="#0f172a" stroke-width="2.4" stroke-linecap="round" />
-          <path d="M 38 57 Q 50 69 62 57 Z" fill="#0f172a" />
-          <ellipse cx="50" cy="62" rx="6" ry="3" fill="#fb7185" />
-        </svg>
+        <canvas id="cwVictoryOrbieCanvas" width="160" height="160" class="w-full h-full block"></canvas>
       </div>
       <h2 class="font-orbie text-2xl sm:text-3xl font-bold text-amber-950 mb-1">Hooray! You Did It!</h2>
       <p id="victoryMessage" class="text-xs sm:text-base font-extrabold text-amber-800 mb-3.5">
@@ -2162,12 +2103,199 @@
       }, 1700);
     }
 
+    let cwCompanionTalking = false;
+    let cwSpeechEnv = null;
+    let cwSpeechStartAcT = 0;
+    let cwSmoothedJaw = 0;
+    let cwOrbiePaused = false;
+
+    const CW_ORB_THEMES = {
+      sky:      { core: '#64d8ff', mid: '#1d8fd6', deep: '#0c3c6e', glow: 'rgba(67,190,240,0.46)' },
+      ocean:    { core: '#38b6e8', mid: '#1d6fa3', deep: '#103754', glow: 'rgba(56,182,232,0.46)' },
+      forest:   { core: '#38b86d', mid: '#1d7a44', deep: '#0c3b1e', glow: 'rgba(56,184,109,0.46)' },
+      emerald:  { core: '#34d399', mid: '#059669', deep: '#064e3b', glow: 'rgba(52,211,153,0.46)' },
+      mint:     { core: '#5eead4', mid: '#0d9488', deep: '#134e4a', glow: 'rgba(94,234,212,0.46)' },
+      sunshine: { core: '#fde047', mid: '#d97706', deep: '#78350f', glow: 'rgba(250,204,21,0.46)' },
+      tangerine:{ core: '#fb923c', mid: '#c2410c', deep: '#6c1e06', glow: 'rgba(251,146,60,0.46)' },
+      coral:    { core: '#fb7185', mid: '#be123c', deep: '#58081c', glow: 'rgba(251,113,133,0.46)' },
+      berry:    { core: '#f472b6', mid: '#be185d', deep: '#500724', glow: 'rgba(244,114,182,0.46)' },
+      lavender: { core: '#c084fc', mid: '#7e22ce', deep: '#3b0764', glow: 'rgba(192,132,252,0.46)' }
+    };
+
+    function getCwParentOrb() {
+      try {
+        if (window.parent && window.parent !== window && window.parent.KidsDeskOrb) {
+          return window.parent.KidsDeskOrb;
+        }
+      } catch (_e) {}
+      return null;
+    }
+
+    function resolveCwOrbTheme() {
+      const pOrb = getCwParentOrb();
+      if (pOrb && typeof pOrb.getActiveTheme === 'function') {
+        const pt = pOrb.getActiveTheme();
+        if (pt && pt.core) return pt;
+      }
+      try {
+        const raw = localStorage.getItem('kd_custom_orb_face_v1');
+        if (raw) {
+          const sf = JSON.parse(raw);
+          if (sf && sf.orbColor && CW_ORB_THEMES[sf.orbColor]) return CW_ORB_THEMES[sf.orbColor];
+        }
+      } catch (_e2) {}
+      return CW_ORB_THEMES.ocean;
+    }
+
+    function sampleCwTargetJaw(nowSec) {
+      let j = 0;
+      const pOrb = getCwParentOrb();
+      if (pOrb && typeof pOrb.getJawOpen === 'function') {
+        j = Math.max(j, Number(pOrb.getJawOpen()) || 0);
+      }
+      if (cwSpeechEnv && audioCtx) {
+        const el = Math.max(0, audioCtx.currentTime - cwSpeechStartAcT);
+        const idx = Math.floor(el * 50);
+        if (idx >= 0 && idx < cwSpeechEnv.length) {
+          j = Math.max(j, cwSpeechEnv[idx]);
+        }
+      } else if (cwCompanionTalking) {
+        const wave = Math.max(0, 0.42 + 0.42 * Math.sin(nowSec * 19.5) + 0.24 * Math.cos(nowSec * 31.0));
+        j = Math.max(j, Math.min(0.92, wave));
+      }
+      return Math.max(0, Math.min(1, j));
+    }
+
+    function drawCwLivingOrbieCanvas(cv, jawVal, nowSec, extraGlow) {
+      if (!cv) return;
+      const W = cv.width || 128;
+      const H = cv.height || 128;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+      const cx = W * 0.5;
+      const cy = H * 0.5;
+      const R = Math.min(W, H) * (extraGlow ? 0.43 : 0.43);
+      const theme = resolveCwOrbTheme();
+      const pOrb = getCwParentOrb();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      if (extraGlow || jawVal > 0.04) {
+        const aura = ctx.createRadialGradient(0, 0, R * 0.5, 0, 0, R * 1.24);
+        aura.addColorStop(0, extraGlow ? 'rgba(253,224,71,0.58)' : theme.glow);
+        aura.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, R * 1.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+      const grad = ctx.createRadialGradient(-R * 0.32, -R * 0.34, R * 0.06, 0, 0, R * 1.08);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.18, theme.core);
+      grad.addColorStop(0.70, theme.mid);
+      grad.addColorStop(1, theme.deep);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.beginPath();
+      ctx.ellipse(-R * 0.33, -R * 0.38, R * 0.32, R * 0.16, -0.52, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(18, 28, 22, 0.80)';
+      ctx.lineWidth = Math.max(1.8, R * 0.052);
+      ctx.stroke();
+
+      const blinkPh = (nowSec + 1.7) % 4.1;
+      const blink = blinkPh > 3.94 ? Math.sin(((blinkPh - 3.94) / 0.16) * Math.PI) : 0;
+      const expr = {
+        gazeX: Math.sin(nowSec * 1.1) * 2.5,
+        gazeY: Math.cos(nowSec * 0.9) * 1.4,
+        blink: blink,
+        blush: extraGlow ? 0.46 : 0.32,
+        mouth: 'big_smile',
+        jawOpen: jawVal,
+        allowAccessories: true
+      };
+
+      if (pOrb && typeof pOrb.renderCustomFaceFeatures === 'function') {
+        pOrb.renderCustomFaceFeatures(ctx, R / 82, expr);
+      } else {
+        const s = R / 82;
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.ellipse(-22 * s, -12 * s, 9 * s, Math.max(1.2 * s, 11 * s * (1 - 0.9 * blink)), 0, 0, Math.PI * 2);
+        ctx.ellipse( 22 * s, -12 * s, 9 * s, Math.max(1.2 * s, 11 * s * (1 - 0.9 * blink)), 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(1.8, 3.8 * s);
+        ctx.lineCap = 'round';
+        if (jawVal > 0.025) {
+          const hw = 19 * s, oh = (2 + jawVal * 18) * s;
+          ctx.beginPath();
+          ctx.moveTo(-hw, 18 * s);
+          ctx.quadraticCurveTo(0, 20 * s, hw, 18 * s);
+          ctx.bezierCurveTo(hw * 0.85, 18 * s + oh, -hw * 0.85, 18 * s + oh, -hw, 18 * s);
+          ctx.closePath();
+          ctx.fillStyle = '#200910';
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(-20 * s, 17 * s);
+          ctx.quadraticCurveTo(0, 29 * s, 20 * s, 17 * s);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    let cwOrbieRaf = 0;
+    function tickCwOrbieCanvases(nowMs) {
+      cwOrbieRaf = 0;
+      if (cwOrbiePaused || document.hidden) return;
+      const nowSec = (nowMs || performance.now()) * 0.001;
+      const tgt = sampleCwTargetJaw(nowSec);
+      cwSmoothedJaw += (tgt - cwSmoothedJaw) * (tgt > cwSmoothedJaw ? 0.52 : 0.36);
+      if (cwSmoothedJaw < 0.005) cwSmoothedJaw = 0;
+
+      drawCwLivingOrbieCanvas(document.getElementById('cwCompanionOrbieCanvas'), cwSmoothedJaw, nowSec, false);
+      const megaEl = document.getElementById('convergedMegaOrbie');
+      if (megaEl && !megaEl.classList.contains('hidden')) {
+        drawCwLivingOrbieCanvas(document.getElementById('cwMegaOrbieCanvas'), cwSmoothedJaw, nowSec, true);
+      }
+      const vicEl = document.getElementById('victoryModal');
+      if (vicEl && !vicEl.classList.contains('hidden')) {
+        drawCwLivingOrbieCanvas(document.getElementById('cwVictoryOrbieCanvas'), cwSmoothedJaw, nowSec, true);
+      }
+      cwOrbieRaf = requestAnimationFrame(tickCwOrbieCanvases);
+    }
+
+    function kickCwOrbieLoop() {
+      cwOrbiePaused = false;
+      if (!cwOrbieRaf && !document.hidden) {
+        cwOrbieRaf = requestAnimationFrame(tickCwOrbieCanvases);
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !cwOrbiePaused) kickCwOrbieLoop();
+    });
+    setTimeout(kickCwOrbieLoop, 0);
+    ['pointerdown', 'touchstart', 'click'].forEach(evN => document.addEventListener(evN, () => { if (cwOrbiePaused) kickCwOrbieLoop(); }, { passive: true }));
+    window.addEventListener('focus', () => { if (cwOrbiePaused) kickCwOrbieLoop(); });
+
     function setCompanionTalking(talking) {
-      const smile = document.getElementById('companionSmile');
-      const talkO = document.getElementById('companionTalkO');
-      if (!smile || !talkO) return;
-      smile.classList.toggle('hidden', talking);
-      talkO.classList.toggle('hidden', !talking);
+      cwCompanionTalking = Boolean(talking);
+      if (!talking) cwSpeechEnv = null;
+      kickCwOrbieLoop();
     }
 
     function stopCurrentOrbieSpeech() {
@@ -2548,6 +2676,20 @@
             gain.connect(audioCtx.destination);
 
             activeBufferSource = src;
+            try {
+              const hopE = Math.max(120, Math.floor(sr / 50));
+              const lenE = Math.max(1, Math.ceil(clipObj.samples.length / hopE));
+              const envE = new Float32Array(lenE);
+              for (let ef = 0; ef < lenE; ef++) {
+                const a0 = ef * hopE, a1 = Math.min(clipObj.samples.length, a0 + hopE);
+                let sq = 0;
+                for (let ei = a0; ei < a1; ei += 2) sq += clipObj.samples[ei] * clipObj.samples[ei];
+                const rms = Math.sqrt(sq / Math.max(1, Math.ceil((a1 - a0) / 2)));
+                envE[ef] = Math.max(0, Math.min(1, (rms - 0.014) * 4.8));
+              }
+              cwSpeechEnv = envE;
+              cwSpeechStartAcT = audioCtx.currentTime;
+            } catch (_ee) {}
             setCompanionTalking(true);
             const durMs = Math.ceil((clipObj.samples.length / sr) * 1000);
 
@@ -4762,6 +4904,8 @@
         return;
       }
       if (d.type === 'kidsDesk:pauseGame') {
+        cwOrbiePaused = true;
+        if (cwOrbieRaf) { cancelAnimationFrame(cwOrbieRaf); cwOrbieRaf = 0; }
         cwWalk.tourCueUntil = 0;
         cancelCwWalkthrough(false);
         abortActiveCelebration();

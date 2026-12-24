@@ -26487,7 +26487,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v155-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v156-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -26952,7 +26952,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <canvas id="fdLineCanvas" width="1088" height="608"></canvas>
         </div>
 
-        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay hidden" role="region" aria-label="Movable Brass Magnifying Glass — Drag rim or handle to place anywhere, draw right inside glass">
+        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay is-parked" role="region" aria-label="Movable Brass Magnifying Glass — Drag rim or handle to place anywhere, draw right inside glass">
           <div class="fd-brass-lens-shell">
             <canvas id="fdBrassLensCanvas" width="280" height="280" aria-hidden="true"></canvas>
             <svg class="fd-brass-frame-svg" viewBox="0 0 220 220" aria-hidden="true">
@@ -36650,7 +36650,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=155", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=156", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -40031,7 +40031,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v155-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v156-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -40170,7 +40170,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v155-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v156-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -44029,6 +44029,300 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     ctx.restore();
   }
 
+  // Unified Authoritative Elastic Pixar-Style Connected Mouth Engine:
+  // Preserves the child's exact drawn mouth (even funky zigzags, hooks, fish-tails, loops, or 2-stroke lips!)
+  // at rest, and smoothly parts & relaxes the drawn stroke(s) naturally from pinned corners with contour-hugging
+  // teeth and double-lobed tongue every single time Orbie moves her mouth!
+  function renderElasticCustomMouth(ctx, mouthStrokes, jaw, visemeRound, opts) {
+    const valid = (Array.isArray(mouthStrokes) ? mouthStrokes : []).filter(function (st) {
+      return st && Array.isArray(st.pts) && st.pts.length >= 2;
+    });
+    if (!valid.length) return;
+    const o = opts || {};
+    const freezeMotion = Boolean(o.freezeMotion);
+    const lineArtOnly = Boolean(o.lineArtOnly);
+    const strokeOverride = o.strokeOverride || null;
+    const jawAmt = Art.clamp(Number(jaw) || 0, 0, 1);
+    const vRound = Number(visemeRound) || 0;
+
+    const resamplePolyline = function (pts, targetCount) {
+      if (!pts || pts.length < 2) return pts || [];
+      const cum = [0];
+      for (let i = 1; i < pts.length; i++) {
+        cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+      }
+      const total = cum[cum.length - 1];
+      if (total < 1e-3) return pts.slice();
+      const out = [];
+      let seg = 0;
+      for (let k = 0; k < targetCount; k++) {
+        const d = (k / (targetCount - 1)) * total;
+        while (seg < cum.length - 2 && cum[seg + 1] < d) seg++;
+        const span = Math.max(1e-5, cum[seg + 1] - cum[seg]);
+        const t = Art.clamp((d - cum[seg]) / span, 0, 1);
+        out.push([
+          Art.lerp(pts[seg][0], pts[seg + 1][0], t),
+          Art.lerp(pts[seg][1], pts[seg + 1][1], t)
+        ]);
+      }
+      return out;
+    };
+
+    const strokeOrganicLip = function (pts, col, lw, closeIt) {
+      if (!pts || pts.length < 2) return;
+      ctx.save();
+      ctx.strokeStyle = strokeOverride || col || "#142419";
+      ctx.lineWidth = Math.min(lw || 6.4, 8.0);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      if (pts.length === 2 || closeIt) {
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+        if (closeIt) ctx.closePath();
+      } else {
+        for (let i = 1; i < pts.length - 1; i++) {
+          const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+          const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+          ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+        }
+        ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    const fillOrganicMouthInterior = function (polyPts, upperRefPts, minX, maxX, minY, maxY, openAmt) {
+      if (lineArtOnly || !polyPts || polyPts.length < 6 || openAmt < 0.030) return;
+      const mH = Math.max(1, maxY - minY);
+      if (mH < 2.0) return;
+      const mCx = (minX + maxX) * 0.5;
+      const mW = Math.max(10, maxX - minX);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-95, 8, 190, 132);
+      ctx.clip();
+
+      ctx.beginPath();
+      ctx.moveTo(polyPts[0][0], polyPts[0][1]);
+      for (let i = 1; i < polyPts.length; i++) {
+        ctx.lineTo(polyPts[i][0], polyPts[i][1]);
+      }
+      ctx.closePath();
+
+      const cavG = ctx.createLinearGradient(0, minY, 0, maxY);
+      cavG.addColorStop(0, "#1f080e");
+      cavG.addColorStop(0.55, "#36111b");
+      cavG.addColorStop(1, "#4a1825");
+      ctx.fillStyle = cavG;
+      ctx.fill("nonzero");
+      ctx.clip("nonzero");
+
+      if (mH > 4.0 && upperRefPts && upperRefPts.length >= 4) {
+        const toothDepth = Math.min(4.6, mH * 0.27);
+        ctx.fillStyle = "#fffdf9";
+        ctx.beginPath();
+        ctx.moveTo(upperRefPts[0][0], upperRefPts[0][1] - 2);
+        for (let i = 1; i < upperRefPts.length; i++) {
+          ctx.lineTo(upperRefPts[i][0], upperRefPts[i][1] - 2);
+        }
+        for (let i = upperRefPts.length - 1; i >= 0; i--) {
+          const u = i / Math.max(1, upperRefPts.length - 1);
+          const taper = Math.pow(Math.sin(Math.PI * u), 0.55);
+          ctx.lineTo(upperRefPts[i][0], upperRefPts[i][1] + toothDepth * taper);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      const tY = maxY - mH * 0.06;
+      const tRx = mW * 0.23;
+      const tRy = Math.max(2.6, mH * 0.44);
+      const tg = ctx.createLinearGradient(0, tY - tRy, 0, maxY + 2);
+      tg.addColorStop(0, "#f68796");
+      tg.addColorStop(1, "#cf4d60");
+      ctx.fillStyle = tg;
+      ctx.beginPath();
+      ctx.ellipse(mCx - tRx * 0.42, tY, tRx, tRy, -0.12, 0, Math.PI * 2);
+      ctx.ellipse(mCx + tRx * 0.42, tY, tRx, tRy, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (mH > 6.0) {
+        ctx.strokeStyle = "rgba(130, 28, 46, 0.34)";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(mCx, tY - tRy * 0.55);
+        ctx.lineTo(mCx, maxY);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const vowelScaleX = freezeMotion
+      ? 1.0
+      : Art.clamp(1.0 - vRound * 0.16 * Math.min(1, jawAmt * 1.5) - Math.max(0, jawAmt - 0.62) * 0.10, 0.74, 1.15);
+
+    const primary = valid[0];
+    const pPts = primary.pts;
+    const firstPt = pPts[0];
+    const lastPt = pPts[pPts.length - 1];
+    const pb = computeStrokesBounds([primary], { minX: -24, maxX: 24, minY: 18, maxY: 34, cx: 0, cy: 26 });
+    const diagSpan = Math.max(12, Math.hypot(pb.maxX - pb.minX, pb.maxY - pb.minY));
+    const endDist = Math.hypot(lastPt[0] - firstPt[0], lastPt[1] - firstPt[1]);
+    const isClosedSingleLoop = Boolean(
+      valid.length === 1 &&
+      (primary.fill || (pPts.length >= 6 && endDist <= Math.max(11, diagSpan * 0.26) && (pb.maxY - pb.minY) >= 5.5))
+    );
+
+    const orientStrokeLR = function (pts) {
+      if (!pts || pts.length < 2) return pts || [];
+      const q = Math.max(1, Math.floor(pts.length * 0.25));
+      let headX = 0, tailX = 0;
+      for (let i = 0; i < q; i++) {
+        headX += pts[i][0];
+        tailX += pts[pts.length - 1 - i][0];
+      }
+      return (headX <= tailX) ? pts.slice() : pts.slice().reverse();
+    };
+
+    if (valid.length === 1 && !isClosedSingleLoop) {
+      const ordered = orientStrokeLR(pPts);
+      if (freezeMotion || jawAmt <= 0.015) {
+        paintStrokeList(ctx, valid, strokeOverride);
+      } else {
+        const sampled = resamplePolyline(ordered, 31);
+        const leftPt = sampled[0];
+        const rightPt = sampled[sampled.length - 1];
+        const midCx = pb.cx;
+        const upperPts = [];
+        const lowerPts = [];
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+        const relaxUpper = Art.clamp(jawAmt * 0.68, 0, 0.64);
+        const relaxLower = Art.clamp(jawAmt * 0.92, 0, 0.84);
+
+        for (let i = 0; i < sampled.length; i++) {
+          const u = i / (sampled.length - 1);
+          const env = Math.pow(Math.sin(Math.PI * u), 0.76);
+          const rawX = sampled[i][0];
+          const bx = midCx + (rawX - midCx) * vowelScaleX;
+          const rawY = Math.max(11, sampled[i][1]);
+
+          const chordY = Art.lerp(Math.max(11, leftPt[1]), Math.max(11, rightPt[1]), u) + Math.sin(Math.PI * u) * 2.2;
+          const baseUpperY = Art.lerp(rawY, chordY, relaxUpper * env);
+          const baseLowerY = Art.lerp(rawY, chordY, relaxLower * env);
+
+          const uy = Math.max(11, baseUpperY - jawAmt * 4.2 * env);
+          const ly = Math.min(68, Math.max(uy + jawAmt * 3.0 * env, baseLowerY + jawAmt * 16.5 * env));
+
+          upperPts.push([bx, uy]);
+          lowerPts.push([bx, ly]);
+          if (bx < minX) minX = bx;
+          if (bx > maxX) maxX = bx;
+          if (uy < minY) minY = uy;
+          if (ly > maxY) maxY = ly;
+        }
+
+        const poly = upperPts.concat(lowerPts.slice().reverse());
+        fillOrganicMouthInterior(poly, upperPts, minX, maxX, minY, maxY, jawAmt);
+        strokeOrganicLip(lowerPts, primary.color, primary.size, false);
+        strokeOrganicLip(upperPts, primary.color, primary.size, false);
+      }
+    } else if (isClosedSingleLoop) {
+      if (freezeMotion) {
+        paintStrokeList(ctx, valid, strokeOverride);
+        return;
+      }
+      const loopSampled = resamplePolyline(pPts.concat([pPts[0]]), 46);
+      const lb = computeStrokesBounds([{ pts: loopSampled }], { minX: -24, maxX: 24, minY: 16, maxY: 40, cx: 0, cy: 28 });
+      const spanX = Math.max(10, lb.maxX - lb.minX);
+      const midY = Art.clamp(lb.cy, 15, 52);
+      const openScale = 0.10 + jawAmt * 1.26;
+
+      const morphed = [];
+      const upperHalf = [];
+      let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
+      for (let i = 0; i < loopSampled.length; i++) {
+        const px = lb.cx + (loopSampled[i][0] - lb.cx) * vowelScaleX;
+        const py = loopSampled[i][1];
+        const uX = Art.clamp((loopSampled[i][0] - lb.minX) / spanX, 0, 1);
+        const cornerPin = Math.pow(Math.sin(Math.PI * uX), 0.52);
+        const dy = py - midY;
+        const dirBoost = dy >= 0 ? 1.18 : 0.74;
+        const smileRestArch = Math.sin(Math.PI * uX) * 4.4 * (1 - Math.min(1, jawAmt * 2.1));
+        const ny = Art.clamp(midY - 2.2 + smileRestArch + dy * Art.lerp(0.22, openScale * dirBoost, cornerPin), 11, 68);
+        morphed.push([px, ny]);
+        if (dy <= 0) upperHalf.push([px, ny]);
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (ny < minY) minY = ny;
+        if (ny > maxY) maxY = ny;
+      }
+      upperHalf.sort(function (a, b) { return a[0] - b[0]; });
+
+      fillOrganicMouthInterior(morphed, upperHalf, minX, maxX, minY, maxY, jawAmt);
+      strokeOrganicLip(morphed, primary.color, primary.size, true);
+    } else {
+      if (freezeMotion || jawAmt <= 0.015) {
+        paintStrokeList(ctx, valid, strokeOverride);
+        return;
+      }
+      const scored = valid.map(function (st) {
+        let sumY = 0;
+        st.pts.forEach(function (p) { sumY += p[1]; });
+        return { st: st, meanY: sumY / Math.max(1, st.pts.length) };
+      }).sort(function (a, b) { return a.meanY - b.meanY; });
+
+      const topStroke = scored[0].st;
+      const botStroke = scored[scored.length - 1].st;
+      const extraStrokes = scored.slice(1, -1).map(function (x) { return x.st; });
+
+      const topSampled = resamplePolyline(orientStrokeLR(topStroke.pts), 29);
+      const botSampled = resamplePolyline(orientStrokeLR(botStroke.pts), 29);
+
+      const openT = jawAmt;
+      const midCx = ((topSampled[0][0] + topSampled[28][0] + botSampled[0][0] + botSampled[28][0]) * 0.25);
+      const upperOut = [];
+      const lowerOut = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+      for (let i = 0; i < 29; i++) {
+        const u = i / 28;
+        const env = Math.pow(Math.sin(Math.PI * u), 0.74);
+        const tx = midCx + (topSampled[i][0] - midCx) * vowelScaleX;
+        const bx = midCx + (botSampled[i][0] - midCx) * vowelScaleX;
+        const ty = Math.max(11, topSampled[i][1]);
+        const by = Math.max(11, botSampled[i][1]);
+        const seamX = (tx + bx) * 0.5;
+        const seamY = (ty + by) * 0.5;
+        const naturalHalfGap = Math.max(0, (by - ty) * 0.5);
+
+        const cornerWeld = Art.lerp(0, Math.min(1, openT * 2.2), Math.pow(Math.sin(Math.PI * u), 0.35));
+        const ux = Art.lerp(seamX, tx, cornerWeld);
+        const lx = Art.lerp(seamX, bx, cornerWeld);
+        const uy = Math.max(11, seamY - (naturalHalfGap * Math.min(1, openT * 1.4) + openT * 3.6) * env);
+        const ly = Math.min(68, Math.max(uy + openT * 2.8 * env, seamY + (naturalHalfGap * Math.min(1, openT * 1.4) + openT * 14.2) * env));
+
+        upperOut.push([ux, uy]);
+        lowerOut.push([lx, ly]);
+        minX = Math.min(minX, ux, lx);
+        maxX = Math.max(maxX, ux, lx);
+        minY = Math.min(minY, uy, ly);
+        maxY = Math.max(maxY, uy, ly);
+      }
+
+      const poly = upperOut.concat(lowerOut.slice().reverse());
+      fillOrganicMouthInterior(poly, upperOut, minX, maxX, minY, maxY, openT);
+
+      extraStrokes.forEach(function (est) {
+        strokeOrganicLip(est.pts, est.color, est.size, false);
+      });
+      strokeOrganicLip(lowerOut, botStroke.color, botStroke.size, false);
+      strokeOrganicLip(upperOut, topStroke.color, topStroke.size, false);
+    }
+  }
+
   function renderLivingOrb(ctx, cx, cy, radiusPx, opts) {
     const options = opts || {};
     const now = performance.now();
@@ -44266,95 +44560,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ctx.restore();
     }
 
-    // MOUTH LAYER (Elastic Pixar-Style Connected Mouth Engine: Smooths Wavy/Zigzag Lines as Jaw Opens + Contour-Hugging Teeth, Heart Tongue & Corner Dimples!)
+    // MOUTH LAYER (Unified Elastic Pixar-Style Connected Mouth Engine!)
     const mouthStrokes = (layers.mouth || []).filter(function (st) {
       return st && Array.isArray(st.pts) && st.pts.length >= 2;
     });
     if (mouthStrokes.length) {
-      // At rest or while drawing in Draw-Your-Orbie (#orbFaceModal), preserve the child's exact drawn mouth 100%!
-      if (freezeMotion || jaw <= 0.028) {
-        paintStrokeList(ctx, mouthStrokes, strokeOverride);
-      } else {
-        // Clean, strictly convex syllable-shaped talking lips (zero self-intersecting polyline bowties on hooked/smirk mouths!)
-        const primary = mouthStrokes[0];
-        const mb = computeStrokesBounds(mouthStrokes, { minX: -22, maxX: 22, minY: 16, maxY: 36, cx: 0, cy: 25 });
-        const vRound = Number(puppet.visemeRound || 0);
-        const vowelScaleX = Art.clamp(
-          1.0 - vRound * 0.18 * Math.min(1, jaw * 1.45) - Math.max(0, jaw - 0.64) * 0.09,
-          0.72,
-          1.14
-        );
-        const baseHalfW = Art.clamp((mb.maxX - mb.minX) * 0.46, 11.5, 24.5);
-        const hw = baseHalfW * vowelScaleX;
-        const openH = 1.8 + jaw * 18.8;
-        const topArch = Art.lerp(2.8, -1.5 * Math.max(0, vRound), Math.min(1, jaw * 1.35));
-        const mCx = Art.clamp(mb.cx, -14, 14);
-        const mCy = Art.clamp(mb.cy - jaw * 2.2, 15, 42);
-        const cornerY = mCy - 0.8;
-
-        const traceCleanMouthPath = function () {
-          ctx.beginPath();
-          ctx.moveTo(mCx - hw, cornerY);
-          ctx.quadraticCurveTo(mCx, cornerY + topArch - jaw * 2.1, mCx + hw, cornerY);
-          ctx.bezierCurveTo(
-            mCx + hw * 0.86,
-            cornerY + openH,
-            mCx - hw * 0.86,
-            cornerY + openH,
-            mCx - hw,
-            cornerY
-          );
-          ctx.closePath();
-        };
-
-        if (!lineArtOnly) {
-          ctx.save();
-          traceCleanMouthPath();
-          const cavG = ctx.createLinearGradient(0, cornerY - 2, 0, cornerY + openH);
-          cavG.addColorStop(0, "#1d070d");
-          cavG.addColorStop(0.6, "#34101a");
-          cavG.addColorStop(1, "#471724");
-          ctx.fillStyle = cavG;
-          ctx.fill();
-          ctx.clip();
-
-          // Warm coral tongue nestled cleanly at the bottom of the lower lip bowl
-          if (jaw > 0.16) {
-            const tRx = hw * 0.56;
-            const tRy = Math.max(2.4, openH * 0.44);
-            const tCy = cornerY + openH * 0.96;
-            const tg = ctx.createLinearGradient(0, tCy - tRy, 0, cornerY + openH + 2);
-            tg.addColorStop(0, "#f58594");
-            tg.addColorStop(1, "#cf4c5f");
-            ctx.fillStyle = tg;
-            ctx.beginPath();
-            ctx.ellipse(mCx, tCy, tRx, tRy, 0, 0, Math.PI * 2);
-            ctx.fill();
-          }
-
-          // Clean horizontal upper teeth gleam on open vowels
-          if (jaw > 0.24) {
-            const toothH = Math.min(4.0, openH * 0.24);
-            ctx.fillStyle = "#fffdf9";
-            ctx.beginPath();
-            ctx.moveTo(mCx - hw * 0.78, cornerY - 2.5);
-            ctx.lineTo(mCx + hw * 0.78, cornerY - 2.5);
-            ctx.quadraticCurveTo(mCx, cornerY + topArch + toothH - jaw * 1.5, mCx - hw * 0.78, cornerY - 2.5);
-            ctx.closePath();
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        ctx.save();
-        traceCleanMouthPath();
-        ctx.strokeStyle = strokeOverride || primary.color || "#142419";
-        ctx.lineWidth = Art.clamp((primary.size || 5.4) * 0.82, 2.8, 5.4);
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.stroke();
-        ctx.restore();
-      }
+      renderElasticCustomMouth(ctx, mouthStrokes, jaw, puppet.visemeRound || 0, {
+        freezeMotion: freezeMotion,
+        lineArtOnly: lineArtOnly,
+        strokeOverride: strokeOverride
+      });
     }
 
     // HAIR LAYER (Spring-Physics Sway & Bounce Anchored at Top Crown!)
@@ -47383,15 +47598,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ctx.restore();
     }
 
-    // 4. Kid's exact drawn MOUTH (pure ink, live jaw sync, plus comedy gag expressions when triggered!)
+    // 4. Kid's exact drawn MOUTH (Unified Elastic Pixar-Style Connected Mouth Engine everywhere she talks!)
     const specialGagMouths = {
-      o: 1, gasp: 1, sad: 1, frown: 1, strain: 1, effort: 1,
+      gasp: 1, sad: 1, frown: 1, strain: 1, effort: 1,
       puffed: 1, constipated: 1, cringe: 1, uncomfortable: 1, shrug: 1, flat: 1
     };
     const mx = gx * 0.38;
     const my = 24 + (Number(f.mouthY) || 0) + gy * 0.28;
 
-    if (specialGagMouths[mouthKind] && jaw <= 0.12) {
+    if (specialGagMouths[mouthKind] && jaw <= 0.015 && f.allowComedyGags === true) {
       ctx.save();
       ctx.strokeStyle = "#13231a";
       ctx.fillStyle = "#13231a";
@@ -47446,65 +47661,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
       ctx.restore();
     } else if (mouthStrokes.length) {
-      const mb = computeStrokesBounds(mouthStrokes, { cx: 0, cy: 24, minX: -24, maxX: 24, minY: 14, maxY: 34 });
+      const vRound = (f.visemeRound !== undefined) ? Number(f.visemeRound) : (puppet.visemeRound || 0);
       ctx.save();
-      ctx.translate(mx, gy * 0.25);
-      if (jaw > 0.028) {
-        const vRound = (f.visemeRound !== undefined) ? Number(f.visemeRound) : (puppet.visemeRound || 0);
-        const baseHalfW = Math.max(11.5, Math.min(24.5, (mb.maxX - mb.minX) * 0.46));
-        const widthMod = Art.clamp(1.0 - vRound * 0.18 * Math.min(1, jaw * 1.45) - Math.max(0, jaw - 0.64) * 0.09, 0.72, 1.14);
-        const hw = baseHalfW * widthMod;
-        const openH = (1.8 + jaw * 18.8);
-        const topArch = Art.lerp(2.8, -1.5 * Math.max(0, vRound), Math.min(1, jaw * 1.35));
-        const mCx = Art.clamp(mb.cx, -14, 14);
-        const mCy = Art.clamp(mb.cy - jaw * 2.2, 15, 42);
-        const cornerY = mCy - 0.8;
-
-        const traceKdMouth = function () {
-          ctx.beginPath();
-          ctx.moveTo(mCx - hw, cornerY);
-          ctx.quadraticCurveTo(mCx, cornerY + topArch - jaw * 2.1, mCx + hw, cornerY);
-          ctx.bezierCurveTo(mCx + hw * 0.86, cornerY + openH, mCx - hw * 0.86, cornerY + openH, mCx - hw, cornerY);
-          ctx.closePath();
-        };
-
-        ctx.save();
-        traceKdMouth();
-        ctx.fillStyle = "#200910";
-        ctx.fill();
-        ctx.clip();
-
-        if (jaw > 0.16 && s >= 0.30) {
-          ctx.fillStyle = "#eb7586";
-          ctx.beginPath();
-          ctx.ellipse(mCx, cornerY + openH * 0.96, hw * 0.55, Math.max(2.2, openH * 0.42), 0, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        if (jaw > 0.24 && s >= 0.34) {
-          ctx.fillStyle = "#fffdf9";
-          const toothH = Math.min(4.0, openH * 0.24);
-          ctx.beginPath();
-          ctx.moveTo(mCx - hw * 0.78, cornerY - 2.5);
-          ctx.lineTo(mCx + hw * 0.78, cornerY - 2.5);
-          ctx.quadraticCurveTo(mCx, cornerY + topArch + toothH - jaw * 1.5, mCx - hw * 0.78, cornerY - 2.5);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-
-        traceKdMouth();
-        ctx.strokeStyle = mouthStrokes[0].color || "#13231a";
-        ctx.lineWidth = Math.min(5.4, Math.max(2.8, (mouthStrokes[0].size || 5.4) * 0.82));
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        ctx.stroke();
-      } else {
-        const bigBoost = mouthKind === "big_smile" ? 1.12 : 1.0;
-        ctx.translate(mb.cx, mb.cy);
-        ctx.scale(bigBoost, bigBoost);
-        ctx.translate(-mb.cx, -mb.cy);
-        paintStrokeList(ctx, mouthStrokes, null);
-      }
+      ctx.translate(mx, (Number(f.mouthY) || 0) + gy * 0.25);
+      renderElasticCustomMouth(ctx, mouthStrokes, jaw, vRound, {
+        freezeMotion: false,
+        lineArtOnly: false,
+        strokeOverride: null
+      });
       ctx.restore();
     }
 
@@ -47534,6 +47698,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     normalizeVoiceId: normalizeFreeOrbieVoiceId,
     getActiveTheme: getActiveOrbThemeLive,
     renderCustomFaceFeatures: renderCustomFaceFeatures,
+    renderElasticCustomMouth: renderElasticCustomMouth,
+    getJawOpen: function () { return puppet.speaking ? (Number(puppet.jawOpen) || 0) : 0; },
+    getVisemeRound: function () { return Number(puppet.visemeRound) || 0; },
+    isSpeaking: function () { return Boolean(puppet.speaking); },
     computeWordTimestamps: computeWordTimestampsForText,
     getActiveAudioElement: function () { return activeAudioEl || null; },
     getPlaybackProgress: function () {
@@ -49110,6 +49278,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       );
       boardWrap.classList.toggle("fd-props-open-portrait", anyPropOpen);
     }
+    if (typeof syncMagZoomDockUI === "function") syncMagZoomDockUI();
   }
 
   // JS-Heap CPU Backups for `lineCanvas` & `paintCanvas` so iOS WebKit GPU canvas eviction can NEVER erase drawings!
@@ -52834,18 +53003,40 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     };
   }
 
+  function getParkedBrassHomeBoardPoint() {
+    const bw = Math.max(1, (boardWrap && boardWrap.clientWidth) || 360);
+    const bh = Math.max(1, (boardWrap && boardWrap.clientHeight) || 360);
+    const portProps = Boolean(
+      document.body &&
+      document.body.classList.contains("is-native-portrait") &&
+      boardWrap &&
+      boardWrap.classList.contains("fd-props-open-portrait")
+    );
+    return {
+      bx: Math.round(bw * 0.5),
+      by: Math.round(portProps ? Math.max(76, bh - 186) : Math.max(58, bh - 46))
+    };
+  }
+
   function refreshBrassMagnifierLens() {
-    if (!fdState.magMode || !fdBrassOverlay || !fdBrassLensCanvas || !fdBrassLensCtx) return;
+    if (!fdBrassOverlay || !fdBrassLensCanvas || !fdBrassLensCtx) return;
+    if (!modal || modal.classList.contains("hidden")) return;
     const bw = Math.max(1, boardWrap.clientWidth || 360);
     const bh = Math.max(1, boardWrap.clientHeight || 360);
-    if (!brassGlassState.initialized) {
-      const initPt = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
-      brassGlassState.bx = initPt.bx;
-      brassGlassState.by = initPt.by;
-      brassGlassState.initialized = true;
+    if (!fdState.magMode) {
+      const homePt = getParkedBrassHomeBoardPoint();
+      brassGlassState.bx = homePt.bx;
+      brassGlassState.by = homePt.by;
+    } else {
+      if (!brassGlassState.initialized) {
+        const initPt = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
+        brassGlassState.bx = initPt.bx;
+        brassGlassState.by = initPt.by;
+        brassGlassState.initialized = true;
+      }
+      brassGlassState.bx = Art.clamp(brassGlassState.bx, 38, Math.max(39, bw - 38));
+      brassGlassState.by = Art.clamp(brassGlassState.by, 38, Math.max(39, bh - 52));
     }
-    brassGlassState.bx = Art.clamp(brassGlassState.bx, 38, Math.max(39, bw - 38));
-    brassGlassState.by = Art.clamp(brassGlassState.by, 38, Math.max(39, bh - 52));
     fdBrassOverlay.style.left = Math.round(brassGlassState.bx) + "px";
     fdBrassOverlay.style.top = Math.round(brassGlassState.by) + "px";
 
@@ -52924,8 +53115,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       fdMagGlassBtn.classList.toggle("active", Boolean(fdState.magMode));
     }
     if (fdBrassOverlay) {
-      fdBrassOverlay.classList.toggle("hidden", !fdState.magMode);
-      if (fdState.magMode) refreshBrassMagnifierLens();
+      fdBrassOverlay.classList.toggle("hidden", zoomed);
+      fdBrassOverlay.classList.toggle("is-parked", !fdState.magMode);
+      if (!zoomed) refreshBrassMagnifierLens();
     }
     if (fdMagZoomBadge) {
       fdMagZoomBadge.textContent = zoomed ? pctText : "2.4x";
@@ -53013,8 +53205,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           if (stickerHintEl) stickerHintEl.classList.add("hidden");
         }, 2800);
       }
-    } else if (!silentToast && stickerHintEl) {
-      stickerHintEl.classList.add("hidden");
+    } else {
+      brassGlassState.hasCustomPlacement = false;
+      if (!silentToast && stickerHintEl) {
+        stickerHintEl.classList.add("hidden");
+      }
     }
     syncMagZoomDockUI();
   }
@@ -53129,13 +53324,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       e.stopPropagation();
       closeFdPopovers();
 
-      const lensSample = mapBrassLensEventToCanvasPt(e);
-      if (lensSample.normR <= 0.78) {
-        throughLensDrawing = true;
-        const hp = document.getElementById("fdBrassDragHintPill");
-        if (hp) hp.classList.add("is-faded");
-        beginBoardPaintAtPoint({ x: lensSample.x, y: lensSample.y }, e, fdBrassOverlay);
-        return;
+      const wasParked = !fdState.magMode;
+      if (!wasParked) {
+        const lensSample = mapBrassLensEventToCanvasPt(e);
+        if (lensSample.normR <= 0.76) {
+          throughLensDrawing = true;
+          const hp = document.getElementById("fdBrassDragHintPill");
+          if (hp) hp.classList.add("is-faded");
+          beginBoardPaintAtPoint({ x: lensSample.x, y: lensSample.y }, e, fdBrassOverlay);
+          return;
+        }
       }
 
       throughLensDrawing = false;
@@ -53144,7 +53342,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         startClientX: e.clientX,
         startClientY: e.clientY,
         origBx: brassGlassState.bx,
-        origBy: brassGlassState.by
+        origBy: brassGlassState.by,
+        wasParked: wasParked,
+        moved: false
       };
       try { fdBrassOverlay.setPointerCapture(e.pointerId); } catch (_err) {}
     });
@@ -53160,6 +53360,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (!lensDrag) return;
       e.preventDefault();
       e.stopPropagation();
+      const rawDist = Math.hypot(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY);
+      if (rawDist >= 5) {
+        lensDrag.moved = true;
+        if (!fdState.magMode) {
+          fdState.magMode = true;
+          brassGlassState.initialized = true;
+          fdBrassOverlay.classList.remove("is-parked");
+          flashBrassDragHintPill();
+        }
+      }
+      if (!lensDrag.moved && lensDrag.wasParked) return;
       const delta = (desk && typeof desk.pointerDeltaLogical === "function")
         ? desk.pointerDeltaLogical(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY)
         : { dx: e.clientX - lensDrag.startClientX, dy: e.clientY - lensDrag.startClientY };
@@ -53176,8 +53387,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (!lensDrag) return;
       e.preventDefault();
       e.stopPropagation();
-      brassGlassState.hasCustomPlacement = true;
+      const wasParkedTap = Boolean(lensDrag.wasParked && !lensDrag.moved);
       lensDrag = null;
+      if (wasParkedTap) {
+        brassGlassState.hasCustomPlacement = false;
+        setMagnifierMode(true, false, false);
+        desk.playSoftPaperRustle();
+        return;
+      }
+      brassGlassState.hasCustomPlacement = true;
       refreshBrassMagnifierLens();
     }
     fdBrassOverlay.addEventListener("pointerup", finishBrassOverlayGesture);
@@ -93427,7 +93645,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       ctx.restore();
     }
 
-    if (f.mouth === "o" && jaw <= 0.12) {
+    if (false && f.mouth === "o") {
       ctx.save();
       ctx.fillStyle = "#13231a";
       ctx.beginPath();
@@ -121110,7 +121328,7 @@ window.ORBIE_MATH_BGS = {
             { atMs: 1200, fn: function () {
               const insBtn = document.getElementById("fdInsertMenuBtn");
               const insPop = document.getElementById("fdInsertPopover");
-              if (insPop && insPop.classList.contains("hidden") && insBtn) insBtn.click();
+              if (insPop && insPop.classList.contains("hidden") && insBtn && insBtn.offsetParent !== null) insBtn.click();
             } },
             { atMs: 2250, fn: function () {
               const insPop = document.getElementById("fdInsertPopover");
@@ -137512,7 +137730,7 @@ window.NintendoGames = {
         clockmachine: "orbie-clock.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=155";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=156";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -138168,7 +138386,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=155";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=156";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -140398,7 +140616,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   }
 </style>
 <style id="kdV155ShirtTieDyeAndMultiShelfBookcaseStyles">
-  /* === kidsDesk v155: Authentic Spiral Shirt Tie-Dye Book + Realistic Multi-Shelf Bookcase Zoom === */
+  /* === kidsDesk v156: Authentic Spiral Shirt Tie-Dye Book + Realistic Multi-Shelf Bookcase Zoom === */
   :root {
     --kd-shirt-tiedye-bg:
       /* Fine white rubber-band crease pleats radiating from spiral center */
@@ -140636,10 +140854,30 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   }
 </style>
 <style id="kdV155PaintMagnifierAndPortraitTopbarStyles">
-  /* === kidsDesk v155: Movable Placeable Paint Magnifying Glass + Zero-Overlap Portrait Paint Topbar === */
+  /* === kidsDesk v156: Clean Paint Topbar (Zero Dropdown Clutter) + Always-Present Movable Brass Magnifying Glass Prop === */
+  #freeDrawModal .studio-topbar .popover-anchor,
+  #freeDrawModal #fdStudioMenuBtn,
+  #freeDrawModal #fdInsertMenuBtn,
+  #freeDrawModal #fdMagGlassBtn {
+    display: none !important;
+  }
+
   #fdBrassMagnifierOverlay {
     touch-action: none !important;
     cursor: grab !important;
+    transition: transform 0.20s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transform-origin: 40% 40% !important;
+  }
+  #fdBrassMagnifierOverlay.is-parked {
+    transform: scale(0.54) !important;
+    filter: drop-shadow(0 6px 12px rgba(24, 12, 3, 0.34)) !important;
+    z-index: 43 !important;
+  }
+  #fdBrassMagnifierOverlay.is-parked #fdBrassCloseBtn,
+  #fdBrassMagnifierOverlay.is-parked #fdBrassDragHintPill {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
   }
   #fdBrassMagnifierOverlay:active {
     cursor: grabbing !important;
@@ -140706,13 +140944,13 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     display: none !important;
   }
   body.is-native-portrait #freeDrawModal #closeFreeDrawBtn {
-    min-width: 31px !important;
-    width: 31px !important;
-    height: 32px !important;
-    min-height: 32px !important;
-    padding: 0 !important;
+    min-width: 38px !important;
+    width: auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 11px !important;
     justify-content: center !important;
-    font-size: 15px !important;
+    font-size: 14px !important;
     border-radius: 999px !important;
   }
   body.is-native-portrait #freeDrawModal #fdStudioMenuBtn,

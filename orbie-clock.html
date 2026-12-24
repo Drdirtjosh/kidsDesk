@@ -245,7 +245,7 @@
     <header class="floating-hud" aria-label="Orbie's Clock Machine">
       <div class="hud-cluster">
         <button type="button" id="btnExitToDesk" class="pill-btn exit-desk-btn" title="Back to kidsDesk" aria-label="Back to Desk">&larr; Desk</button>
-        <button type="button" id="btnLevelCycle" class="pill-btn level-cycle" title="Switch Time Step (:00, :30, :05, :01)">:00</button>
+        <button type="button" id="btnLevelCycle" class="pill-btn level-cycle" style="display:none !important;" aria-hidden="true" tabindex="-1">:00</button>
       </div>
 
       <div class="hud-cluster">
@@ -480,10 +480,27 @@
         src.connect(g);
         g.connect(c.destination);
         activeBufferSource = src;
-        jawTimerEnd = performance.now() + (buf.duration * 1000) + 60;
+        var localEnv = null;
+        try {
+          var ch0 = buf.getChannelData(0);
+          var sr0 = buf.sampleRate || 44100;
+          var hop0 = Math.max(120, Math.floor(sr0 / 50));
+          var nE = Math.max(1, Math.ceil(ch0.length / hop0));
+          localEnv = new Float32Array(nE);
+          for (var ef = 0; ef < nE; ef++) {
+            var a0 = ef * hop0, a1 = Math.min(ch0.length, a0 + hop0), sq = 0;
+            for (var ei = a0; ei < a1; ei += 2) sq += ch0[ei] * ch0[ei];
+            var rms = Math.sqrt(sq / Math.max(1, Math.ceil((a1 - a0) / 2)));
+            localEnv[ef] = clamp((rms - 0.014) * 4.8, 0, 1);
+          }
+        } catch (_eEnv) {}
+        st._clockSpeechEnv = localEnv;
+        st._clockSpeechStartAcT = c.currentTime;
+        jawTimerEnd = localEnv ? 0 : (performance.now() + (buf.duration * 1000) + 40);
         src.onended = function () {
           if (mySeq === activeSpeechSeq) {
             activeBufferSource = null;
+            st._clockSpeechEnv = null;
             jawTimerEnd = 0;
           }
           if (onDone) onDone();
@@ -599,11 +616,12 @@
                 if (pSeq === activeSpeechSeq) jawTimerEnd = 0;
                 resolve();
               };
-              jawTimerEnd = performance.now() + 900;
+              var hasLiveParentJaw = Boolean(window.parent.KidsDeskOrb && typeof window.parent.KidsDeskOrb.getJawOpen === "function");
+              jawTimerEnd = 0;
               window.parent.kidsDesk.speakText(clean, {
                 forceSound: true,
                 onStart: function () {
-                  if (pSeq === activeSpeechSeq && !finished) {
+                  if (pSeq === activeSpeechSeq && !finished && !hasLiveParentJaw) {
                     jawTimerEnd = performance.now() + 5200;
                   }
                 },
@@ -1011,11 +1029,54 @@
         ctx.restore();
       }
 
+      var CLOCK_ORB_THEMES = {
+        sky:      { core: "#64d8ff", mid: "#1d8fd6", deep: "#0c3c6e", glow: "rgba(67,190,240,0.44)" },
+        ocean:    { core: "#38b6e8", mid: "#1d6fa3", deep: "#103754", glow: "rgba(56,182,232,0.46)" },
+        forest:   { core: "#38b86d", mid: "#1d7a44", deep: "#0c3b1e", glow: "rgba(56,184,109,0.44)" },
+        emerald:  { core: "#34d399", mid: "#059669", deep: "#064e3b", glow: "rgba(52,211,153,0.44)" },
+        mint:     { core: "#5eead4", mid: "#0d9488", deep: "#134e4a", glow: "rgba(94,234,212,0.44)" },
+        sunshine: { core: "#fde047", mid: "#d97706", deep: "#78350f", glow: "rgba(250,204,21,0.46)" },
+        tangerine:{ core: "#fb923c", mid: "#c2410c", deep: "#6c1e06", glow: "rgba(251,146,60,0.45)" },
+        coral:    { core: "#fb7185", mid: "#be123c", deep: "#58081c", glow: "rgba(251,113,133,0.45)" },
+        berry:    { core: "#f472b6", mid: "#be185d", deep: "#500724", glow: "rgba(244,114,182,0.45)" },
+        lavender: { core: "#c084fc", mid: "#7e22ce", deep: "#3b0764", glow: "rgba(192,132,252,0.45)" }
+      };
+
+      function getClockParentOrb() {
+        try {
+          if (window.parent && window.parent !== window && window.parent.KidsDeskOrb) {
+            return window.parent.KidsDeskOrb;
+          }
+        } catch (_e) {}
+        return null;
+      }
+
+      function getStoredClockOrbFace() {
+        try {
+          var raw = localStorage.getItem("kd_custom_orb_face_v1");
+          if (raw) return JSON.parse(raw);
+        } catch (_e) {}
+        return null;
+      }
+
+      function resolveClockOrbTheme(fallbackTheme) {
+        var pOrb = getClockParentOrb();
+        if (pOrb && typeof pOrb.getActiveTheme === "function") {
+          var pt = pOrb.getActiveTheme();
+          if (pt && pt.core) return pt;
+        }
+        var sf = getStoredClockOrbFace();
+        if (sf && sf.orbColor && CLOCK_ORB_THEMES[sf.orbColor]) {
+          return CLOCK_ORB_THEMES[sf.orbColor];
+        }
+        return fallbackTheme || THEMES.blue;
+      }
+
       function drawOrbie(ctx, opts) {
         var x = opts.x, y = opts.y, R = Math.max(7, opts.r || 40);
         var sx = opts.scaleX || 1, sy = opts.scaleY || 1;
         var tilt = opts.tilt || 0;
-        var theme = opts.theme || THEMES.blue;
+        var theme = resolveClockOrbTheme(opts.theme);
         var face = opts.face || {};
 
         if (opts.shadowY !== undefined) {
@@ -1080,7 +1141,12 @@
           eyeScale: face.eyeScale || 1
         };
         var faceScale = (R / 82) * (R < 24 ? 1.25 : 1.0);
-        drawOrbieFace(ctx, faceScale, faceObj);
+        var pOrb = getClockParentOrb();
+        if (pOrb && typeof pOrb.renderCustomFaceFeatures === "function") {
+          pOrb.renderCustomFaceFeatures(ctx, faceScale, faceObj);
+        } else {
+          drawOrbieFace(ctx, faceScale, faceObj);
+        }
         ctx.restore();
       }
 
@@ -1555,7 +1621,8 @@
         clearNextQuestTimer();
         clearJerkTimers();
         var L = getLayout();
-        var lvl = LEVELS[st.levelIdx];
+        var adaptiveIdx = st.stars < 2 ? 0 : (st.stars < 5 ? (st.stars % 2 === 0 ? 1 : 0) : (st.stars % 3 === 0 ? 1 : 2));
+        var lvl = LEVELS[adaptiveIdx] || LEVELS[0];
         var curH = normHour(st.hour);
         var curM = normMin(st.min);
         var h = 12, m = 0, tries = 0, key = "";
@@ -2193,9 +2260,13 @@
         //    - Tapping the time when a Star Question is active repeats Orbie's spoken prompt;
         //      otherwise opens the Put-In-Time keypad!
         var S = L.sign;
+        var ext123 = st.ext123Rect;
+        if (ext123 && p.x >= ext123.x - 8 && p.x <= ext123.x + ext123.w + 8 && p.y >= ext123.y - 8 && p.y <= ext123.y + ext123.h + 8) {
+          openTimeKeypad();
+          return;
+        }
         if (p.x >= S.x - 10 && p.x <= S.x + S.w + 10 && p.y >= S.y - 10 && p.y <= S.y + S.h + 10) {
-          var hit123 = (p.x <= S.x + S.w * 0.34);
-          if (!hit123 && st.quest && !st.quest.resolved) {
+          if (st.quest && !st.quest.resolved) {
             st.signPulse = 1.0;
             sfx.trampolineBoing(1.1);
             fireHapticTick(10, true);
@@ -2316,7 +2387,7 @@
         var dx = p.x - D.cx;
         var dy = p.y - D.cy;
         var deg = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
-        var snap = st.quest ? (st.quest.snap || LEVELS[st.levelIdx].snap || 5) : (LEVELS[st.levelIdx].snap === 1 ? 1 : 5);
+        var snap = (st.quest && st.quest.snap === 1) ? 1 : 5;
 
         if (!st.quest) {
           st.timeDisplayVisible = false;
@@ -2612,13 +2683,24 @@
         st.orbieSpin = Math.max(0, st.orbieSpin - dt * 1.7);
         st.happyTimer = Math.max(0, st.happyTimer - dt);
 
-        if (nowMs < jawTimerEnd) {
+        var liveTargetJaw = 0;
+        try {
+          if (window.parent && window.parent !== window && window.parent.KidsDeskOrb && typeof window.parent.KidsDeskOrb.getJawOpen === "function") {
+            liveTargetJaw = Math.max(liveTargetJaw, Number(window.parent.KidsDeskOrb.getJawOpen()) || 0);
+          }
+        } catch (_pje) {}
+        if (st._clockSpeechEnv && audioCtx) {
+          var elap = Math.max(0, audioCtx.currentTime - (st._clockSpeechStartAcT || 0));
+          var eIdx = Math.floor(elap * 50);
+          if (eIdx >= 0 && eIdx < st._clockSpeechEnv.length) {
+            liveTargetJaw = Math.max(liveTargetJaw, st._clockSpeechEnv[eIdx]);
+          }
+        } else if (nowMs < jawTimerEnd) {
           var tSec = nowMs * 0.001;
-          var wave = 0.52 + 0.34 * Math.sin(tSec * 24) + 0.22 * Math.cos(tSec * 37);
-          jawEnergy = lerp(jawEnergy, clamp(wave, 0.12, 0.95), Math.min(1, dt * 24));
-        } else {
-          jawEnergy = lerp(jawEnergy, 0, Math.min(1, dt * 18));
+          var wave = Math.max(0, 0.44 + 0.42 * Math.sin(tSec * 19.5) + 0.26 * Math.cos(tSec * 31));
+          liveTargetJaw = Math.max(liveTargetJaw, clamp(wave, 0, 0.95));
         }
+        jawEnergy = lerp(jawEnergy, liveTargetJaw, Math.min(1, dt * (liveTargetJaw > jawEnergy ? 28 : 20)));
 
         for (var tb = st.tubeBubbles.length - 1; tb >= 0; tb--) {
           st.tubeBubbles[tb].u += st.tubeBubbles[tb].speed * dt;
@@ -2891,34 +2973,40 @@
           ctx.stroke();
         }
 
-        // BIG, BOLD, UNCOVERED 1..12 NUMBERS!
-        var numR = R * 0.712;
-        var bigNumPx = Math.max(17, Math.round(R * 0.26));
+        // Spring-Physics Red Hour Hand & Blue Minute Hand (drawn cleanly inside inner ring so 1..12 numbers are NEVER covered!)
+        var walkHandsGlow = Boolean(!isClockWalkBlocked() && clockWalk.mainActive && !clockWalk.mainDone && clockWalk.mainStep === 2 && st.quest && !st.quest.resolved);
+        var hPop = walkHandsGlow ? Math.max(st.hourKnobPop, 1.15 + 0.13 * Math.sin(nowSec * 6.5)) : st.hourKnobPop;
+        var mPop = walkHandsGlow ? Math.max(st.minKnobPop,  1.15 + 0.13 * Math.sin(nowSec * 6.5 + 1.2)) : st.minKnobPop;
+        drawClockHand(ctx, st.hourAngle, R * 0.295, Math.max(5.8, R * 0.082), "#dc2626", "#6b1111", hPop);
+        drawClockHand(ctx, st.minAngle,  R * 0.425, Math.max(4.4, R * 0.056), "#2563eb", "#172e6e", mPop);
+
+        // BIG, BOLD, HIGH-CONTRAST 1..12 NUMBERS (drawn above hands/halos with crisp ivory halo backing!)
+        var numR = R * 0.728;
+        var bigNumPx = Math.max(20, Math.round(R * 0.295));
         for (var n = 1; n <= 12; n++) {
           var nAng = (n * 30) * Math.PI / 180;
           var nx = numR * Math.sin(nAng);
           var ny = -numR * Math.cos(nAng);
           var pop = st.hourTilePop[n] || 0;
-          var scN = 1 + Math.sin(pop * Math.PI) * 0.55;
+          var scN = 1 + Math.sin(pop * Math.PI) * 0.50;
           var isCurH = (st.hour === n);
+          var numStr = String(n);
 
           ctx.save();
           ctx.translate(nx, ny);
           ctx.scale(scN, scN);
-          ctx.fillStyle = isCurH ? "#b91c1c" : "#1f1004";
-          ctx.font = "900 " + bigNumPx + "px Georgia, 'Trebuchet MS', serif";
+          ctx.font = "900 " + bigNumPx + 'px "Avenir Next", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillText(String(n), 0, 1.5);
+          ctx.lineJoin = "round";
+          ctx.miterLimit = 2;
+          ctx.strokeStyle = "#fffef9";
+          ctx.lineWidth = Math.max(3.8, R * 0.054);
+          ctx.strokeText(numStr, 0, 1);
+          ctx.fillStyle = isCurH ? "#b91c1c" : "#120802";
+          ctx.fillText(numStr, 0, 1);
           ctx.restore();
         }
-
-        // Spring-Physics Red Hour Hand & Blue Minute Hand (sized so 1..12 stay 100% uncovered!)
-        var walkHandsGlow = Boolean(!isClockWalkBlocked() && clockWalk.mainActive && !clockWalk.mainDone && clockWalk.mainStep === 2 && st.quest && !st.quest.resolved);
-        var hPop = walkHandsGlow ? Math.max(st.hourKnobPop, 1.18 + 0.16 * Math.sin(nowSec * 6.5)) : st.hourKnobPop;
-        var mPop = walkHandsGlow ? Math.max(st.minKnobPop,  1.18 + 0.16 * Math.sin(nowSec * 6.5 + 1.2)) : st.minKnobPop;
-        drawClockHand(ctx, st.hourAngle, R * 0.36, Math.max(6.5, R * 0.088), "#dc2626", "#6b1111", hPop);
-        drawClockHand(ctx, st.minAngle,  R * 0.52, Math.max(5.0, R * 0.062), "#2563eb", "#172e6e", mPop);
 
         // Center Brass Pin Cap
         ctx.beginPath();
@@ -2979,9 +3067,9 @@
         ctx.stroke();
 
         if ((knobScale || 1) > 1.08) {
-          var kr = Math.max(10, width * 1.45) * (knobScale || 1);
+          var kr = Math.max(8.5, width * 1.18) * Math.min(1.32, knobScale || 1);
           ctx.beginPath();
-          ctx.arc(0, -len * 0.74, kr, 0, Math.PI * 2);
+          ctx.arc(0, -len * 0.62, kr, 0, Math.PI * 2);
           ctx.fillStyle = "rgba(255, 232, 118, 0.42)";
           ctx.fill();
           ctx.lineWidth = 2.2;
@@ -3079,37 +3167,49 @@
           ctx.fill();
         }
 
+        // External clickable "123" brass-emerald keycap mounted cleanly OUTSIDE to the left of the brass plaque
+        // so 100% of the inner parchment is open for big, centered digital numbers!
+        var kw = clamp(Math.round(S.h * 0.92), 36, 50);
+        var kh = clamp(Math.round(S.h * 0.68), 24, 34);
+        var outerFrameGap = Math.max(12, S.w * 0.09);
+        var kx = Math.max(10, S.x - outerFrameGap - kw);
+        var ky = S.cy - kh * 0.5;
+        st.ext123Rect = { x: kx, y: ky, w: kw, h: kh };
+
+        ctx.save();
+        roundRect(ctx, kx, ky, kw, kh, 8);
+        ctx.fillStyle = "#1a5c45";
+        ctx.fill();
+        ctx.lineWidth = 2.0;
+        ctx.strokeStyle = "#c9933b";
+        ctx.stroke();
+        ctx.fillStyle = "#fff8e7";
+        ctx.font = "900 " + Math.max(12, Math.round(kh * 0.48)) + 'px "Avenir Next", "Trebuchet MS", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("123", kx + kw * 0.5, ky + kh * 0.52);
+        ctx.restore();
+
         ctx.translate(S.cx, S.cy);
         ctx.scale(popSc, popSc);
 
-        // Left clickable "123" brass keycap badge (lets you type/put in any time anytime!)
-        var kw = clamp(S.w * 0.21, 36, 52);
-        var kh = clamp(S.h * 0.50, 22, 34);
-        roundRect(ctx, -S.w * 0.45, -kh * 0.5, kw, kh, 7);
-        ctx.fillStyle = "#1f634c";
-        ctx.fill();
-        ctx.lineWidth = 1.8;
-        ctx.strokeStyle = "#2b1605";
-        ctx.stroke();
-        ctx.fillStyle = "#fff8e7";
-        ctx.font = "900 " + Math.max(11, Math.round(kh * 0.48)) + "px 'Trebuchet MS', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("123", -S.w * 0.45 + kw * 0.5, 1);
-
-        // Center Bold Storybook Ink Time (or "— : —" while freely spinning dials before lever pull!)
+        // Dead-centered, extra-large, high-contrast digital target time inside the brass plaque (zero star, zero overlap!)
         var disp = st.timeDisplayVisible ? st.timeDisplayText : "\u2014 : \u2014";
-        var numPx = clamp(Math.round(Math.min(S.h * 0.58, S.w * 0.22)), 20, 40);
-        ctx.font = "900 " + numPx + "px Georgia, 'Trebuchet MS', serif";
-        ctx.fillStyle = st.timeDisplayVisible ? "#241204" : "rgba(60, 32, 10, 0.45)";
+        var numPx = clamp(Math.round(Math.min(S.h * 0.78, S.w * 0.30)), 25, 50);
+        ctx.font = "900 " + numPx + 'px "Avenir Next", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText(disp, st.quest ? S.w * 0.04 : S.w * 0.09, 2);
-
-        // Twinkling Golden Star on right of sign when Orbie put a Star Challenge Time in!
-        if (st.quest && !st.quest.resolved) {
-          drawFivePointStar(ctx, S.w * 0.39, 0, clamp(S.h * 0.22, 9, 15), Math.sin(nowSec * 4) * 0.2, "#f59e0b", "#78350f");
+        ctx.lineJoin = "round";
+        ctx.miterLimit = 2;
+        if (st.timeDisplayVisible) {
+          ctx.strokeStyle = "#fffef9";
+          ctx.lineWidth = Math.max(3.2, numPx * 0.13);
+          ctx.strokeText(disp, 0, 1);
+          ctx.fillStyle = "#140801";
+        } else {
+          ctx.fillStyle = "rgba(60, 32, 10, 0.48)";
         }
+        ctx.fillText(disp, 0, 1);
 
         ctx.restore();
       }
