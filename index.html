@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "150";
+        var TARGET_VER = "151";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -21061,14 +21061,16 @@ body.is-native-portrait #kdPacksStudioModal #kdPackCardChoices {
   pointer-events: none;
   z-index: 14;
 }
-#orbiesMathModal @keyframes kdWalkPulseGold {
+@keyframes kdWalkPulseGold {
   0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.72), 0 6px 16px rgba(18, 46, 28, 0.34); transform: scale(1); }
   50% { box-shadow: 0 0 0 11px rgba(250, 204, 21, 0.32), 0 0 24px rgba(253, 224, 71, 0.85); transform: scale(1.06); }
 }
+#orbiesMathModal .kd-ready-btn.walk-ready-glow,
 .kd-ready-btn.walk-ready-glow {
   border-color: #fde047 !important;
   animation: kdWalkPulseGold 1.25s ease-in-out infinite !important;
 }
+#orbiesMathModal .kd-ready-btn,
 .kd-ready-btn {
   position: absolute;
   right: 14px;
@@ -26443,7 +26445,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v150-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v151-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -36605,7 +36607,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=150", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=151", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -39986,7 +39988,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v150-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v151-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -40125,7 +40127,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v150-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v151-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -41305,6 +41307,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   // Runs on first user touch (NEVER binds `keydown`, so hardware volume rockers work freely!)
+  let realUserGestureSeen = false;
   let lastDirectUserGestureAt = 0;
   window.addEventListener("pointerdown", function (ev) {
     if (ev && ev.isTrusted) {
@@ -42337,30 +42340,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  let stoppingOrbSpeech = false;
   function stopOrbSpeech(forceTourStop) {
+    if (stoppingOrbSpeech) return;
     if (window.__KD_PROTECT_TOUR_SPEECH__ && !forceTourStop) return;
-    speakToken++;
-    pendingGestureResumeFn = null;
-    emitNeedsTapToHear(false);
-    clearBoundaryTimers();
-    const cancelCb = activeOnEndCancelHook;
-    activeOnEndCancelHook = null;
-    const wasSpeaking = puppet.speaking;
-    const wasPending = inflightSpeakPending;
-    inflightSpeakPending = false;
-    puppet.paused = false;
-    puppet.speaking = false;
-    puppet.usingFallbackSynth = false;
-    cleanupActiveMediaAudio();
-    if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.stopVoices === "function") {
-      try { window.KidsDeskOrbiesMath.stopVoices(); } catch (_omv) {}
-    }
-    if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch (_e) {}
-    }
-    if (wasSpeaking || wasPending) notifySpeechState(false);
-    if (typeof cancelCb === "function") {
-      try { cancelCb(); } catch (_e) {}
+    stoppingOrbSpeech = true;
+    try {
+      speakToken++;
+      pendingGestureResumeFn = null;
+      emitNeedsTapToHear(false);
+      clearBoundaryTimers();
+      const cancelCb = activeOnEndCancelHook;
+      activeOnEndCancelHook = null;
+      const wasSpeaking = puppet.speaking;
+      const wasPending = inflightSpeakPending;
+      inflightSpeakPending = false;
+      puppet.paused = false;
+      puppet.speaking = false;
+      puppet.usingFallbackSynth = false;
+      cleanupActiveMediaAudio();
+      if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.stopVoices === "function") {
+        try { window.KidsDeskOrbiesMath.stopVoices(true); } catch (_omv) {}
+      }
+      if ("speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (_e) {}
+      }
+      if (wasSpeaking || wasPending) notifySpeechState(false);
+      if (typeof cancelCb === "function") {
+        try { cancelCb(); } catch (_e) {}
+      }
+    } finally {
+      stoppingOrbSpeech = false;
     }
   }
 
@@ -43040,16 +43050,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (window.__KD_TOUR_ACTIVE__ && !fullFluentWholeClip) return;
     const face = ensureOrbFaceData();
     const voiceId = face.voiceId || ORBIE_OFFICIAL_VOICE_ID;
-    const keepWhole = Boolean(fullFluentWholeClip || window.__KD_VIDEO_STUDIO_EMBED__ || window.__KD_TOUR_ACTIVE__);
     const toEnqueue = [];
+    // Always chunk with groupTextIntoOptimalTtsBlocks(phrase) directly so memClipCache keys match speakWithNeuralVoice 1:1!
     list.forEach(function (phrase) {
       if (!phrase) return;
-      const prog = keepWhole ? null : splitInteractiveFirstSentenceSafe(phrase);
-      const subPhrases = prog ? [prog.first, prog.rest] : [phrase];
-      subPhrases.forEach(function (sp) {
-        groupTextIntoOptimalTtsBlocks(sp).forEach(function (bObj) {
-          if (bObj && bObj.raw) toEnqueue.push({ blk: bObj.raw, voiceId: voiceId });
-        });
+      groupTextIntoOptimalTtsBlocks(phrase).forEach(function (bObj) {
+        if (bObj && bObj.raw) toEnqueue.push({ blk: bObj.raw, voiceId: voiceId });
       });
     });
     if (highPriorityFront) {
@@ -43081,6 +43087,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     prewarmedVoiceId = warmKey;
     prefetchPhrases([
       "Hi " + kidName + "! What would you like to work on today? Say Math, Reading, or Science, or ask me any question!",
+      "Hi " + kidName + "! What would you like to work on today? Say Math, Reading, or Science, or ask me any question! Tap the numbers, the open book, the green sprout, or the backpack!",
       "How can I help?",
       "Way to go!",
       "You nailed it!",
@@ -58222,11 +58229,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         hwState.lobbyStarterBySubj[subj] = q;
       }
       const sq = hwState.lobbyStarterBySubj[subj];
-      if (sq && sq.speak) toWarm.push(sq.speak);
+      if (sq && sq.speak) {
+        if (isHwWalkAllowed() && !hwWalk.step2Done) {
+          toWarm.push(sq.speak + " Now tap the big green mic button and tell me your answer!");
+        }
+        toWarm.push(sq.speak);
+      }
     });
     hwState.subject = prevSubj;
     if (toWarm.length && window.KidsDeskOrb && window.KidsDeskOrb.prefetchPhrases) {
-      window.KidsDeskOrb.prefetchPhrases(toWarm);
+      window.KidsDeskOrb.prefetchPhrases(toWarm, true);
     }
   }
 
@@ -92127,25 +92139,35 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
       // Yield immediately if user has any live audio request or speech playing!
       if (liveRequestsInFlight > 0 || speaking) {
-        setTimeout(pumpPrewarmQueue, 900);
+        setTimeout(pumpPrewarmQueue, 380);
         return;
       }
       var phrase = prewarmQueue.shift();
       fetchOrbieAudioBytes(phrase, false).then(function () {
-        setTimeout(pumpPrewarmQueue, 750);
+        setTimeout(pumpPrewarmQueue, 150);
       }).catch(function () {
-        setTimeout(pumpPrewarmQueue, 750);
+        setTimeout(pumpPrewarmQueue, 180);
       });
     }
 
-    function prewarm(phrases) {
+    function prewarm(phrases, highPriorityFront) {
       if (!Array.isArray(phrases)) return;
-      for (var i = 0; i < phrases.length; i++) {
-        if (prewarmQueue.indexOf(phrases[i]) === -1) prewarmQueue.push(phrases[i]);
+      if (highPriorityFront) {
+        for (var j = phrases.length - 1; j >= 0; j--) {
+          var pj = phrases[j];
+          if (!pj) continue;
+          var ex = prewarmQueue.indexOf(pj);
+          if (ex !== -1) prewarmQueue.splice(ex, 1);
+          prewarmQueue.unshift(pj);
+        }
+      } else {
+        for (var i = 0; i < phrases.length; i++) {
+          if (phrases[i] && prewarmQueue.indexOf(phrases[i]) === -1) prewarmQueue.push(phrases[i]);
+        }
       }
       if (!prewarmRunning) {
         prewarmRunning = true;
-        setTimeout(pumpPrewarmQueue, 1600);
+        setTimeout(pumpPrewarmQueue, highPriorityFront ? 80 : 650);
       }
     }
 
@@ -92208,14 +92230,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       _testAssembleBlend: assembleSegmentedPauseBlend,
       _testAssembleLetters: assembleSegmentedLetterSpell,
       prewarmRampSpecs: prewarmRampSpecs,
-      stop: function () {
-        activeSeq++;
-        pendingGestureSpeak = null;
-        if (speaking && global.KidsDeskOrb && typeof global.KidsDeskOrb.stop === "function") {
-          try { global.KidsDeskOrb.stop(); } catch (_kos) {}
-        }
-        cleanupAudio(false, true);
-      },
+      stop: (function () {
+        var stoppingSoundsEngine = false;
+        return function (skipOrbStop) {
+          if (stoppingSoundsEngine) return;
+          stoppingSoundsEngine = true;
+          try {
+            activeSeq++;
+            pendingGestureSpeak = null;
+            var wasLocalSpeaking = speaking;
+            cleanupAudio(false, true);
+            if (!skipOrbStop && wasLocalSpeaking && global.KidsDeskOrb && typeof global.KidsDeskOrb.stop === "function") {
+              try { global.KidsDeskOrb.stop(); } catch (_kos) {}
+            }
+          } finally {
+            stoppingSoundsEngine = false;
+          }
+        };
+      })(),
       unlock: unlock,
       prepareForMicStart: prepareForMicStart,
       recoverAfterMic: recoverAfterMic,
@@ -94707,14 +94739,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       st.walkStep = 1;
       st.walkOffTrack = 0;
       var line1 = "";
+      var warmLines = [];
       if (key === "letters_make") {
         line1 = "Push the red pump button twice to pop out a blank Orbie!";
+        warmLines = [
+          line1,
+          "Spin the letter wheel and drag a letter into the glowing box on the machine!",
+          "Now pull the red lever to make your Letter-Orbie!",
+          "Line your letters up on the slide, then push the bright red button to read your word!",
+          "You spelled it! Keep spelling new words, or tap Ask Orbie up top!"
+        ];
       } else if (key === "sounds_break") {
         line1 = "Spin the wheel and tap the glowing word tile in front to hear it!";
+        warmLines = [
+          line1,
+          "Tap that glowing tile again—or drag it—into the top funnel!",
+          "Now pull the red lever to blast the word into sounds!",
+          "You broke it into sounds! Tap any Orbie to hear it, or roll them down the slide to blend them back!"
+        ];
       } else {
         line1 = "Push the red button on the pump twice to pop out a blank Orbie!";
+        warmLines = [
+          line1,
+          "Spin the wheel to hear sounds, then drag a sound tile into the box on the machine!",
+          "Now pull the red lever to make your talking Sound-Orbie!",
+          "Drag your Sound-Orbie onto the top of the slide—then make more sounds to line up a word!",
+          "Now push the bright red button by the slide to roll and blend your word!",
+          "You built a word! Keep blending new words, or tap Ask Orbie up top!"
+        ];
       }
-      speakWalkStep(line1, 160);
+      voice.prewarm(warmLines, true);
+      speakWalkStep(line1, 90);
       return true;
     }
 
@@ -95283,9 +95338,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
                 completeWalkthrough();
                 setTimeout(function () {
                   if (!isSoundsWalkBlocked()) {
-                    sayPhrase("Tap each little Orbie to hear its sound—or line them up on the slide and push the red button to blend them back together!");
+                    var breakDoneMsg = "You broke it into sounds! Tap any Orbie to hear it, or roll them down the slide to blend them back!";
+                    showCaption(breakDoneMsg, 3800);
+                    sayPhrase(breakDoneMsg);
                   }
-                }, 240);
+                }, 220);
               }
               if (act.cb) act.cb(itemF.orbRef);
             } else {
@@ -95458,13 +95515,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         if (onCompleteCb) onCompleteCb(null);
         return false;
       }
+      var completedMakeWalkKey = "";
       if (!st.demo && st.walkActive) {
         if ((st.walkKey === "sounds_make" || st.walkKey === "letters_make") && (st.rampSlots.length >= 2 || st.walkStep >= 5)) {
+          completedMakeWalkKey = st.walkKey;
           completeWalkthrough();
         } else {
           recordWalkOffTrack();
         }
       }
+      var origRampCompleteCb = onCompleteCb;
+      onCompleteCb = function (resOrb) {
+        if (completedMakeWalkKey && resOrb && !resOrb.isNonWord && !isSoundsWalkBlocked()) {
+          var makeDoneMsg = completedMakeWalkKey === "letters_make"
+            ? "You spelled it! Keep spelling new words, or tap Ask Orbie up top!"
+            : "You built a word! Keep blending new words, or tap Ask Orbie up top!";
+          setTimeout(function () {
+            if (!st.demo && !isSoundsWalkBlocked()) {
+              showCaption(makeDoneMsg, 3800);
+              sayPhrase(makeDoneMsg);
+            }
+          }, 240);
+        }
+        if (origRampCompleteCb) origRampCompleteCb(resOrb);
+      };
       sfx.woodTileClick();
       st.rampBtnPress = 1;
       evacuateCatchBoxToDesk(L);
@@ -104023,18 +104097,25 @@ window.ORBIE_MATH_BGS = {
       }
     }
 
-    function stop() {
-      if (typeof activePendingFinish === "function") {
-        var pf = activePendingFinish;
-        activePendingFinish = null;
-        try { pf(true); } catch (_pfe) {}
+    var stoppingMathEngine = false;
+    function stop(skipOrbStop) {
+      if (stoppingMathEngine) return;
+      stoppingMathEngine = true;
+      try {
+        if (typeof activePendingFinish === "function") {
+          var pf = activePendingFinish;
+          activePendingFinish = null;
+          try { pf(true); } catch (_pfe) {}
+        }
+        activeSeq++;
+        localSpeaking = false;
+        if (!skipOrbStop && global.KidsDeskOrb && typeof global.KidsDeskOrb.stop === "function") {
+          global.KidsDeskOrb.stop();
+        }
+        if (onStatusChange) onStatusChange(false, false);
+      } finally {
+        stoppingMathEngine = false;
       }
-      activeSeq++;
-      localSpeaking = false;
-      if (global.KidsDeskOrb && typeof global.KidsDeskOrb.stop === "function") {
-        global.KidsDeskOrb.stop();
-      }
-      if (onStatusChange) onStatusChange(false, false);
     }
 
     var activePendingFinish = null;
@@ -104112,9 +104193,9 @@ window.ORBIE_MATH_BGS = {
       return jawSmooth;
     }
 
-    function prewarm(phrases) {
+    function prewarm(phrases, highPriorityFront) {
       if (Array.isArray(phrases) && global.KidsDeskOrb && typeof global.KidsDeskOrb.prefetchPhrases === "function") {
-        global.KidsDeskOrb.prefetchPhrases(phrases.slice(0, 14));
+        global.KidsDeskOrb.prefetchPhrases(phrases.slice(0, 18), highPriorityFront !== false);
       }
     }
 
@@ -104842,9 +104923,10 @@ window.ORBIE_MATH_BGS = {
   // EXACT RATIONAL FRACTION MATH & SPOKEN ENGLISH
   // ==========================================================================
   function gcd(a, b) {
-    a = Math.abs(Math.round(a));
-    b = Math.abs(Math.round(b));
-    while (b) { var t = a % b; a = b; b = t; }
+    a = Number.isFinite(a) ? Math.abs(Math.round(a)) : 0;
+    b = Number.isFinite(b) ? Math.abs(Math.round(b)) : 0;
+    var guard = 0;
+    while (b && guard++ < 64) { var t = a % b; a = b; b = t; }
     return a || 1;
   }
 
@@ -105709,30 +105791,44 @@ window.ORBIE_MATH_BGS = {
         if (mode === "paused" || isFracWalkBlocked()) return;
         voice.prewarm([
           "Push the red button on the pump twice to pop out a whole Orbie!",
-          "Now drag me up into the top funnel of the big machine!",
-          "Pick a number tile to choose how many pieces to cut me into!",
-          "Now pull the red handle down to slice me!",
-          "Drag slices onto the left and right scale trays to compare them!",
-          "Great job! Now tap the glowing green check button!"
-        ]);
-      }, 320);
+          "Now drag me into the funnel on top of the big machine!",
+          "Now tap a number tile at the bottom to pick how many slices!",
+          "Now pull the red lever on the side to slice me up!",
+          "Now tap the green check button in the bottom corner!"
+        ], true);
+      }, 40);
     }
 
     var subtitleFadeTimer = 0;
-    function showWorkshopCaption(line) {
+    function showWorkshopCaption(line, holdMs) {
       if (!workshopSubEl) return;
       clearTimeout(subtitleFadeTimer);
       workshopSubEl.textContent = line;
       workshopSubEl.classList.add("visible");
       subtitleFadeTimer = setTimeout(function () {
         workshopSubEl.classList.remove("visible");
-      }, 2600);
+      }, holdMs || 6500);
     }
 
     function sayWorkshop(line, opts) {
       if (isFracWalkBlocked()) return;
-      showWorkshopCaption(line);
-      voice.speak(line, opts);
+      showWorkshopCaption(line, 8500);
+      var origOpts = opts || {};
+      var origDone = origOpts.onDone;
+      var wrappedOpts = {};
+      for (var k in origOpts) {
+        if (Object.prototype.hasOwnProperty.call(origOpts, k)) wrappedOpts[k] = origOpts[k];
+      }
+      wrappedOpts.onDone = function (superseded) {
+        if (!superseded && workshopSubEl) {
+          clearTimeout(subtitleFadeTimer);
+          subtitleFadeTimer = setTimeout(function () {
+            if (workshopSubEl) workshopSubEl.classList.remove("visible");
+          }, 900);
+        }
+        if (typeof origDone === "function") origDone(superseded);
+      };
+      voice.speak(line, wrappedOpts);
     }
 
     function syncWorkshopCanvasBuffer() {
@@ -106078,6 +106174,13 @@ window.ORBIE_MATH_BGS = {
       num = clamp(Math.round(num), 2, 12);
       ws.machineDenom = num;
       sfx.woodTileClick();
+      var pWord = ordPluralFor(num);
+      var sWord = ordSingFor(num);
+      voice.prewarm([
+        ws.walkthroughActive
+          ? ("Look, " + pWord + "! You did it—now hang slices on both claws to balance, or bounce them on the trampoline!")
+          : ("Look, " + pWord + "! Each slice is one " + sWord + ".")
+      ], true);
       if (ws.funnelOrbie) {
         announceMachineReadyIfBothLoaded();
       } else if (ws.walkthroughActive && ws.walkthroughStage !== "pick_number") {
@@ -106567,7 +106670,7 @@ window.ORBIE_MATH_BGS = {
             ws.walkthroughActive = false;
             ws.walkthroughStage = "done";
             ws.postSplitGlowTimer = 4.2;
-            sayWorkshop("Look, " + pluralWord + "! Now drag slices onto the two hanging claws to balance, or toss them on the trampoline!");
+            sayWorkshop("Look, " + pluralWord + "! You did it—now hang slices on both claws to balance, or bounce them on the trampoline!");
           } else {
             sayWorkshop("Look, " + pluralWord + "! Each slice is one " + singWord + ".");
           }
@@ -108044,9 +108147,10 @@ window.ORBIE_MATH_BGS = {
 
     function factorCutChain(d) {
       var steps = [];
+      var target = (Number.isFinite(d) && d > 1) ? Math.round(d) : 1;
       var cur = 1;
-      while (cur < d) {
-        var f = ((d / cur) % 2 === 0) ? 2 : 3;
+      while (cur < target && steps.length < 12) {
+        var f = ((target / cur) % 2 === 0) ? 2 : 3;
         cur *= f;
         steps.push({ div: f, reachD: cur });
       }
@@ -109093,17 +109197,43 @@ window.ORBIE_MATH_BGS = {
 
       if (mode === "questions" && !isFracWalkBlocked()) {
         voice.speak(buildQuestPromptVoice(q));
-        // Prefetch Stage 2 prompt, Win celebration, and Next Question in background so `✓ Ready` responds in 0ms!
-        var aheadLines = [buildQuestWinVoice(q)];
-        if (q.type === "manual_cut_problem") {
+        // Prefetch intermediate walkthrough cues, Win + Ending Direction, and Next Question at front priority!
+        var baseWinVoice = buildQuestWinVoice(q);
+        var walkWinVoice = baseWinVoice + " You've got it—now solve the next one on your own!";
+        var aheadLines = [qs.walkActive ? walkWinVoice : baseWinVoice];
+        if (qs.walkActive) {
+          if (q.type === "split_fill") {
+            aheadLines.unshift(
+              "Nice cut! Now drag " + numberToWords(q.n) + (q.n === 1 ? " slice" : " slices") + " up into the empty circle!",
+              spokenFraction(q.n, q.d) + "! Now tap the green check button in the bottom corner!"
+            );
+          } else if (q.type === "equal_pie") {
+            aheadLines.unshift(spokenFraction(q.targetN, q.rightD) + "! Now tap the green check button in the bottom corner!");
+          } else if (q.type === "compare_showdown") {
+            aheadLines.unshift("Now tap the green check button in the bottom corner!");
+          } else if (q.type === "bounce_combine") {
+            aheadLines.unshift(
+              "Now drag your slices up into the empty circle to show the total!",
+              "Now tap the green check button in the bottom corner!"
+            );
+          } else if (q.type === "manual_cut_problem") {
+            var savedStgW = qs.cutStage;
+            qs.cutStage = "solve_problem";
+            var stg2Voice = buildQuestPromptVoice(q);
+            qs.cutStage = savedStgW;
+            aheadLines.unshift(
+              "Now drag your slices up into both squares to match " + spokenFraction(q.aN, q.aD) + " and " + spokenFraction(q.bN, q.bD) + ", then tap the green check!",
+              stg2Voice
+            );
+          }
+          aheadLines.push(baseWinVoice);
+        } else if (q.type === "manual_cut_problem") {
           var savedStg0 = qs.cutStage;
           qs.cutStage = "solve_problem";
           aheadLines.unshift(buildQuestPromptVoice(q));
           qs.cutStage = savedStg0;
         } else if (q.type === "split_fill") {
-          aheadLines.unshift(qs.walkActive
-            ? ("Nice cut! Now drag " + numberToWords(q.n) + (q.n === 1 ? " slice" : " slices") + " up into the empty circle!")
-            : ("Nice slice! Put " + spokenFraction(q.n, q.d) + " in the circle, then tap the green check!"));
+          aheadLines.unshift("Nice slice! Put " + spokenFraction(q.n, q.d) + " in the circle, then tap the green check!");
         }
         try {
           var nextPreviewQ = buildDynamicQuest(qs.qIdx + 1);
@@ -109115,7 +109245,7 @@ window.ORBIE_MATH_BGS = {
           }
         } catch (_preErr) {}
         if (global.KidsDeskOrb && typeof global.KidsDeskOrb.prefetchPhrases === "function") {
-          global.KidsDeskOrb.prefetchPhrases(aheadLines);
+          global.KidsDeskOrb.prefetchPhrases(aheadLines, true);
         }
       }
     }
@@ -109222,6 +109352,7 @@ window.ORBIE_MATH_BGS = {
     function completeCurrentQuest() {
       if (qs.solved) return;
       qs.solved = true;
+      var wasSliceWalk = Boolean(qs.walkActive);
       setReadyBtnWalkGlow(false);
       if (qs.cur && qs.cur.type) {
         qs.walkDoneByType[qs.cur.type] = true;
@@ -109244,7 +109375,10 @@ window.ORBIE_MATH_BGS = {
       sfx.marimbaSuccess();
 
       var q = qs.cur;
-      var winText = buildQuestWinVoice(q) + (earnedStar ? "" : " Try the next one without the final step to earn a star!");
+      var winTail = !earnedStar
+        ? " Try the next one without the final step to earn a star!"
+        : (wasSliceWalk ? " You've got it—now solve the next one on your own!" : "");
+      var winText = buildQuestWinVoice(q) + winTail;
       var hitSevenVideo = earnedStar && (totalSlicingSolvedCount > 0 && (totalSlicingSolvedCount % 7) === 0);
 
       if (hitSevenVideo && cfg && typeof cfg.onEverySevenQuestions === "function") {
@@ -110995,10 +111129,55 @@ window.ORBIE_MATH_BGS = {
       return Boolean(global.__KD_TOUR_ACTIVE__ || global.__KD_VIDEO_STUDIO_EMBED__);
     }
 
-    function prefetchMathPhrasesNow(phrases) {
+    function prefetchMathPhrasesNow(phrases, highPriorityFront) {
       if (!Array.isArray(phrases) || !phrases.length || isCatWalkBlocked()) return;
       if (global.KidsDeskOrb && typeof global.KidsDeskOrb.prefetchPhrases === "function") {
-        try { global.KidsDeskOrb.prefetchPhrases(phrases, false); } catch (_pf) {}
+        try { global.KidsDeskOrb.prefetchPhrases(phrases, Boolean(highPriorityFront)); } catch (_pf) {}
+      }
+    }
+
+    function walkEndingTailForMode(mode) {
+      if (mode === "add") return " You did it! Build another problem, or tap Subtraction up top!";
+      if (mode === "sub") return " You did it! Make another problem, or tap the purple Mission button up top!";
+      if (mode === "mul") return " You did it! Try another one, or tap Divide up top!";
+      return " You did it! Try another one, or tap the purple Mission button up top!";
+    }
+
+    function prewarmModeWalkthroughLines(mode) {
+      if (isCatWalkBlocked()) return;
+      if (mode === "add") {
+        prefetchMathPhrasesNow([
+          "Let's add! Push the red pump button twice to pop out an Orbie!",
+          "Now drag me onto a tray, or drop me in the top funnel to make a group!",
+          "Pick a number tile at the bottom, then pull the side lever!",
+          "One! Great! Now put Orbies onto a second tray so we have two groups!",
+          "One! Ready! Push the big red plus button at the bottom to add them up!",
+          "Two! Ready! Push the big red plus button at the bottom to add them up!"
+        ], true);
+      } else if (mode === "sub") {
+        prefetchMathPhrasesNow([
+          "Take-away time! Push the red pump button to make some Orbies.",
+          "Now drag your Orbies up into the top of the big machine!",
+          "One! Now tap a smaller number tile to put it in the front box!",
+          "Two! Now tap a smaller number tile to put it in the front box!",
+          "Now pull the red lever on the side!"
+        ], true);
+      } else if (mode === "mul") {
+        prefetchMathPhrasesNow([
+          "Push the red pump button twice to pop out an Orbie!",
+          "Now drag your Orbies into the funnel on top of the machine!",
+          "One! Now tap a number tile to pick how many groups to make!",
+          "Two! Now tap a number tile to pick how many groups to make!",
+          "Now pull the red lever on the side to launch all the groups!"
+        ], true);
+      } else {
+        prefetchMathPhrasesNow([
+          "Push the red pump button to make Orbies to share!",
+          "Drag all your Orbies into the top of the machine!",
+          "One! Now tap a number tile to pick how many equal groups!",
+          "Two! Now tap a number tile to pick how many equal groups!",
+          "Pull the red lever on the side to split them evenly!"
+        ], true);
       }
     }
 
@@ -111009,8 +111188,8 @@ window.ORBIE_MATH_BGS = {
         if (!active || isCatWalkBlocked()) return;
         var quickCounts = ["Zero!"];
         for (var i = 1; i <= 30; i++) quickCounts.push(capWord(i) + "!");
-        prefetchMathPhrasesNow(quickCounts);
-      }, 450);
+        prefetchMathPhrasesNow(quickCounts, false);
+      }, 2800);
     }
 
     function say(line, opts) {
@@ -111019,9 +111198,24 @@ window.ORBIE_MATH_BGS = {
         clearTimeout(subTimer);
         subEl.textContent = line;
         subEl.classList.add("visible");
-        subTimer = setTimeout(function () { subEl.classList.remove("visible"); }, 2600);
+        subTimer = setTimeout(function () { subEl.classList.remove("visible"); }, 8500);
       }
-      voice.speak(line, opts);
+      var origOpts = opts || {};
+      var origDone = origOpts.onDone;
+      var wrappedOpts = {};
+      for (var k in origOpts) {
+        if (Object.prototype.hasOwnProperty.call(origOpts, k)) wrappedOpts[k] = origOpts[k];
+      }
+      wrappedOpts.onDone = function (superseded) {
+        if (!superseded && subEl) {
+          clearTimeout(subTimer);
+          subTimer = setTimeout(function () {
+            if (subEl) subEl.classList.remove("visible");
+          }, 900);
+        }
+        if (typeof origDone === "function") origDone(superseded);
+      };
+      voice.speak(line, wrappedOpts);
     }
 
     // States only the exact answer quantity aloud!
@@ -111442,14 +111636,15 @@ window.ORBIE_MATH_BGS = {
         say(mNames[mode] || "Let's play!");
         return;
       }
+      prewarmModeWalkthroughLines(mode);
       var hasDeskOrbies = orbiesInZone("desk").length > 0;
       if (mode === "add") {
         if (hasDeskOrbies) {
           st.walkthroughStep = "place_orbie";
-          say("Let's add! Now drag me onto a hanging tray—or drop me in the top funnel to spit out a bigger group!");
+          say("Let's add! Drag me onto a tray, or drop me in the top funnel to make a group!");
         } else {
           st.walkthroughStep = "pump";
-          say("Let's add! Tap the red button on the air pump until an Orbie pops onto the desk.");
+          say("Let's add! Push the red pump button twice to pop out an Orbie!");
         }
       } else if (mode === "sub") {
         if (hasDeskOrbies) {
@@ -111473,7 +111668,7 @@ window.ORBIE_MATH_BGS = {
           say("Drag all your Orbies into the top of the machine!");
         } else {
           st.walkthroughStep = "pump";
-          say("Push the red pump button to make a bunch of Orbies to share!");
+          say("Push the red pump button to make Orbies to share!");
         }
       }
     }
@@ -111535,10 +111730,11 @@ window.ORBIE_MATH_BGS = {
         if (cntM > 0 && numM) {
           var ansM = st.opMode === "sub" ? (cntM - numM) : (st.opMode === "mul" ? (cntM * numM) : (cntM % numM === 0 ? Math.round(cntM / numM) : -1));
           if (ansM >= 0) {
+            var machAnsStr = st.walkthroughActive ? (answerPhrase(ansM) + walkEndingTailForMode(st.opMode)) : answerPhrase(ansM);
             prefetchMathPhrasesNow([
               capWord(cntM) + " " + opSpokenWord(st.opMode) + " " + numWord(numM) + " equals",
-              answerPhrase(ansM)
-            ]);
+              machAnsStr
+            ], true);
           }
         }
         return;
@@ -111548,13 +111744,20 @@ window.ORBIE_MATH_BGS = {
       if (countsA.length >= 2 || (countsA.length >= 1 && prevB > 0)) {
         var terms = prevB > 0 ? [prevB].concat(countsA) : countsA.slice();
         var sumT = terms.reduce(function (a, b) { return a + b; }, 0);
+        var addAnsStr = st.walkthroughActive ? (answerPhrase(sumT) + walkEndingTailForMode("add")) : answerPhrase(sumT);
         prefetchMathPhrasesNow([
           capWord(terms[0]) + " plus " + terms.slice(1).map(numWord).join(" plus ") + " equals",
-          answerPhrase(sumT)
-        ]);
+          addAnsStr
+        ], true);
       }
       if (st.addFunnelOrbie && st.selectedNum) {
-        prefetchMathPhrasesNow([capWord(st.selectedNum) + "!"]);
+        var willTwo = (countsA.length + 1 >= 2) || (prevB > 0);
+        var trayFollow = st.walkthroughActive
+          ? (willTwo
+            ? ((st.walkthroughSpokenMask & 16) ? "" : " Ready! Push the big red plus button at the bottom to add them up!")
+            : ((st.walkthroughSpokenMask & 8) ? "" : " Great! Now put Orbies onto a second tray so we have two groups!"))
+          : "";
+        prefetchMathPhrasesNow([capWord(st.selectedNum) + "!" + trayFollow], true);
       }
     }
 
@@ -111694,7 +111897,7 @@ window.ORBIE_MATH_BGS = {
             if (!(st.walkthroughSpokenMask & 1)) {
               st.walkthroughSpokenMask |= 1;
               if (st.opMode === "add") {
-                say("Now drag me onto a hanging tray—or drop me in the top funnel to spit out a bigger group!");
+                say("Now drag me onto a tray, or drop me in the top funnel to make a group!");
               } else if (st.opMode === "sub") {
                 say("Now drag your Orbies up into the top of the big machine!");
               } else if (st.opMode === "mul") {
@@ -111733,7 +111936,7 @@ window.ORBIE_MATH_BGS = {
           st.walkthroughStep = st.selectedNum ? "pull_lever" : "pick_num";
           if (!st.selectedNum && !(st.walkthroughSpokenMask & 2)) {
             st.walkthroughSpokenMask |= 2;
-            say("Now pick a number tile from the bottom rail, then pull the side lever to shoot that many onto a tray!");
+            say("Pick a number tile at the bottom, then pull the side lever!");
           }
         }
         return;
@@ -111774,7 +111977,9 @@ window.ORBIE_MATH_BGS = {
             ? "Now tap a smaller number tile to put it in the front box!"
             : (st.opMode === "mul"
               ? "Now tap a number tile to pick how many groups to make!"
-              : "Now tap a number tile to pick how many equal groups to split into!");
+              : "Now tap a number tile to pick how many equal groups!");
+          var nextCntPrompt = capWord(count + 1) + "!";
+          prefetchMathPhrasesNow([nextCntPrompt], true);
           say(capWord(count) + "! " + step3Prompt);
           return;
         }
@@ -111909,11 +112114,14 @@ window.ORBIE_MATH_BGS = {
         st.machineRumbling = true;
         st.machineRumbleTimer = 0;
         st.machineRumbleCueMask = 0;
+        var wasMachineWalk = Boolean(st.walkthroughActive);
         st.walkthroughDoneModes[st.opMode] = true;
         cancelCatWalkthrough();
 
-        var ansPhrase = answerPhrase(ansNum);
-        voice.prewarm([ansPhrase]);
+        var ansPhrase = wasMachineWalk
+          ? (answerPhrase(ansNum) + walkEndingTailForMode(st.opMode))
+          : answerPhrase(ansNum);
+        voice.prewarm([ansPhrase], true);
 
         var mySeq = ++speechSeqId;
         var finalEq = totalInMachine + " " + sym + " " + num + " = " + ansNum;
@@ -111978,19 +112186,19 @@ window.ORBIE_MATH_BGS = {
           st.walkthroughStep = "red_btn";
           if (!(st.walkthroughSpokenMask & 16)) {
             st.walkthroughSpokenMask |= 16;
-            followUpAddWalk = " Ready to launch! Push the big shiny red button at the bottom to catapult them into the catch box and add them up!";
+            followUpAddWalk = " Ready! Push the big red plus button at the bottom to add them up!";
           }
         } else {
           st.walkthroughStep = "tray2";
           if (!(st.walkthroughSpokenMask & 8)) {
             st.walkthroughSpokenMask |= 8;
-            followUpAddWalk = " Great! Now pump up more Orbies and drop them onto another tray so we have two groups to add.";
+            followUpAddWalk = " Great! Now put Orbies onto a second tray so we have two groups!";
           }
         }
       }
 
       var trayWord = capWord(N) + "!" + followUpAddWalk;
-      voice.prewarm([trayWord]);
+      voice.prewarm([trayWord], true);
 
       st.firingCannon = true;
       st.cannonSpawnTimer = 0;
@@ -112044,6 +112252,7 @@ window.ORBIE_MATH_BGS = {
         return;
       }
 
+      var wasAddWalk = Boolean(st.walkthroughActive);
       st.walkthroughDoneModes.add = true;
       cancelCatWalkthrough();
       st.launchingCatapult = true;
@@ -112053,9 +112262,11 @@ window.ORBIE_MATH_BGS = {
       var sumTotal = addTerms.reduce(function (a, b) { return a + b; }, 0);
       var eqStr = addTerms.join(" + ") + " = " + sumTotal;
       var spokenProblem = capWord(addTerms[0]) + " plus " + addTerms.slice(1).map(numWord).join(" plus ") + " equals";
-      var ansSpeech = answerPhrase(sumTotal);
+      var ansSpeech = wasAddWalk
+        ? (answerPhrase(sumTotal) + walkEndingTailForMode("add"))
+        : answerPhrase(sumTotal);
 
-      voice.prewarm([ansSpeech]);
+      voice.prewarm([ansSpeech], true);
 
       if (prevInBox > 0 && st.chainHistoryStr) {
         var cleanChainBase = st.chainHistoryStr.replace(/\s*=\s*-?\d+\s*$/, "");
@@ -112376,14 +112587,14 @@ window.ORBIE_MATH_BGS = {
                 st.walkthroughStep = "red_btn";
                 if (!(st.walkthroughSpokenMask & 16)) {
                   st.walkthroughSpokenMask |= 16;
-                  say(capWord(newCnt) + "! Ready to launch! Push the big shiny red button at the bottom to catapult them into the catch box and add them up!");
+                  say(capWord(newCnt) + "! Ready! Push the big red plus button at the bottom to add them up!");
                   return;
                 }
               } else {
                 st.walkthroughStep = "tray2";
                 if (!(st.walkthroughSpokenMask & 8)) {
                   st.walkthroughSpokenMask |= 8;
-                  say(capWord(newCnt) + "! Great! Now pump up more Orbies and drop them onto another tray so we have two groups to add.");
+                  say(capWord(newCnt) + "! Great! Now put Orbies onto a second tray so we have two groups!");
                   return;
                 }
               }
@@ -115231,23 +115442,30 @@ window.ORBIE_MATH_BGS = {
     pill.textContent = "\u2b50 " + (starsTotal || 0) + " \u2022 \ud83c\udfac " + progressTxt;
   }
 
-  function stopAllOrbiesMathVoices() {
-    clearTimeout(soundsPostMicTimer);
-    soundsPostMicTimer = 0;
-    if (sharedMathVoice && typeof sharedMathVoice.stop === "function") {
-      try { sharedMathVoice.stop(); } catch (_smv) {}
-    }
-    if (soundsApp && typeof soundsApp.cancelWalkthrough === "function") {
-      try { soundsApp.cancelWalkthrough(false); } catch (_sacw) {}
-    }
-    if (soundsApp && typeof soundsApp.stopDemo === "function") {
-      try { soundsApp.stopDemo(true); } catch (_sad) {}
-    }
-    if (soundsVoice && typeof soundsVoice.stop === "function") {
-      try { soundsVoice.stop(); } catch (_sv) {}
-    }
-    if (fractionApp && fractionApp.voice && typeof fractionApp.voice.stop === "function") {
-      try { fractionApp.voice.stop(); } catch (_fv) {}
+  var stoppingOmVoices = false;
+  function stopAllOrbiesMathVoices(fromOrbStop) {
+    if (stoppingOmVoices) return;
+    stoppingOmVoices = true;
+    try {
+      clearTimeout(soundsPostMicTimer);
+      soundsPostMicTimer = 0;
+      if (sharedMathVoice && typeof sharedMathVoice.stop === "function") {
+        try { sharedMathVoice.stop(Boolean(fromOrbStop)); } catch (_smv) {}
+      }
+      if (soundsApp && typeof soundsApp.cancelWalkthrough === "function") {
+        try { soundsApp.cancelWalkthrough(false); } catch (_sacw) {}
+      }
+      if (soundsApp && typeof soundsApp.stopDemo === "function") {
+        try { soundsApp.stopDemo(true); } catch (_sad) {}
+      }
+      if (soundsVoice && typeof soundsVoice.stop === "function") {
+        try { soundsVoice.stop(true); } catch (_sv) {}
+      }
+      if (fractionApp && fractionApp.voice && fractionApp.voice !== sharedMathVoice && typeof fractionApp.voice.stop === "function") {
+        try { fractionApp.voice.stop(true); } catch (_fv) {}
+      }
+    } finally {
+      stoppingOmVoices = false;
     }
   }
 
@@ -129875,6 +130093,16 @@ window.ORBIE_MATH_BGS = {
       }
     }
     var fullPrompt = (spokenPrefix || "") + spokenQ + walkBoardTail;
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function" && Array.isArray(prState.questionPool)) {
+      var previewLines = [];
+      for (var pi = 0; pi < prState.questionPool.length && previewLines.length < 2; pi++) {
+        var pq = prState.questionPool[pi];
+        if (pq && pq.uid !== q.uid && !prState.askedUids.has(pq.uid)) {
+          previewLines.push(pq._cleanQuestionOnly || pq.q);
+        }
+      }
+      if (previewLines.length) window.KidsDeskOrb.prefetchPhrases(previewLines, false);
+    }
     prState.turnHistory.push({ role: "orbie", text: spokenQ });
     speakWithFullOrbAndFadeToListen(fullPrompt, spokenQ);
   }
@@ -137030,7 +137258,7 @@ window.NintendoGames = {
         clockmachine: "orbie-clock.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=150";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=151";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -137673,7 +137901,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=150";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=151";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);

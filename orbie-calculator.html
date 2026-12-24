@@ -3494,11 +3494,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     if (!spWalk.step) spWalk.step = "1";
     syncSpellerWalkGlows();
 
-    voice.prewarmPhrases([
+    var spWalkWarmList = [
       "Tap my face and say any word you want to spell!",
       "Tap the green button if that's right, or the orange button to say it again!",
-      "Now push the big dark green button at the bottom so I read and spell your whole word!"
-    ]);
+      "Now push the big dark green button at the bottom so I read and spell your whole word!",
+      "You did it! Spell another word anytime, or tap Clear to start fresh!"
+    ];
+    voice.prewarmPhrases(spWalkWarmList);
+    try {
+      if (window.parent && window.parent !== window && window.parent.KidsDeskOrb && typeof window.parent.KidsDeskOrb.prefetchPhrases === "function") {
+        window.parent.KidsDeskOrb.prefetchPhrases(spWalkWarmList, true);
+      }
+    } catch (_pwErr) {}
 
     if (spWalk.step === "1" && !spWalk.spokeStep1) {
       var mySeq = ++spWalk.seq;
@@ -3919,6 +3926,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       return;
     }
 
+    var wasSpellerWalk = Boolean(spWalk.active && !spWalk.done && !isSpellerWalkBlocked());
     if (spWalk.active && !spWalk.done) {
       completeSpellerWalkthrough();
     }
@@ -4019,6 +4027,17 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     appState.isRunningEnterSeq = false;
     appState.clearOnNextType = true;
     renderSpellingBoard();
+
+    if (wasSpellerWalk && activeViewMode === "speller" && !isSpellerWalkBlocked()) {
+      var doneSpellerLine = "You did it! Spell another word anytime, or tap Clear to start fresh!";
+      try {
+        if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.speakText === "function") {
+          window.parent.kidsDesk.speakText(doneSpellerLine, { forceSound: true });
+          return;
+        }
+      } catch (_spDoneErr) {}
+      voice.speakPhrase(doneSpellerLine);
+    }
   }
 
   async function handleRepeatButton() {
@@ -5023,7 +5042,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       voice.speakPhrase(KidSafeSpellerShield.SAFE_MESSAGE);
       return;
     }
-    if (spWalk.active && !spWalk.done) {
+    var continueMicWalkToEnter = Boolean(spWalk.active && !spWalk.done && !isSpellerWalkBlocked() && word.trim().length >= 2);
+    if (spWalk.active && !spWalk.done && !continueMicWalkToEnter) {
       completeSpellerWalkthrough();
     }
     cancelMicFlow();
@@ -5034,6 +5054,29 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     appState.orbBounce = 1;
     sfx.marimbaSuccess();
     renderSpellingBoard();
+    if (continueMicWalkToEnter && activeViewMode === "speller") {
+      spWalk.offTrack = 0;
+      spWalk.step = "2B";
+      syncSpellerWalkGlows();
+      var myEnterCueSeq = ++spWalk.seq;
+      spWalk.timer = setTimeout(function () {
+        spWalk.timer = 0;
+        if (!spWalk.active || spWalk.done || spWalk.step !== "2B" || spWalk.seq !== myEnterCueSeq || isSpellerWalkBlocked()) return;
+        if (appState.isRunningEnterSeq || activeViewMode !== "speller") return;
+        var enterCue = "Now push the big dark green button at the bottom so I read and spell your whole word!";
+        try {
+          if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.speakText === "function") {
+            spWalk.parentSpeaking = true;
+            window.parent.kidsDesk.speakText(enterCue, {
+              forceSound: true,
+              onEnd: function () { spWalk.parentSpeaking = false; }
+            });
+            return;
+          }
+        } catch (_mcErr) {}
+        voice.speakPhrase(enterCue);
+      }, 240);
+    }
   }
 
   // ==========================================================================

@@ -2946,7 +2946,26 @@ document.title = "Orbie Chomp";
     }
   }
 
+  var munchWalkPrewarmed = false;
+  function prewarmMunchWalkthroughLines() {
+    if (munchWalkPrewarmed || isMunchWalkBlocked()) return;
+    munchWalkPrewarmed = true;
+    var lines = [
+      "Push the big green button in the middle to start!",
+      "Roll my ball at the bottom—or swipe the maze—to chomp the blinking piece!",
+      "Got it! Now chomp the next blinking letter—and grab a big corner ball if a chaser gets close!",
+      "Got it! Now chomp the next blinking piece—and grab a big corner ball if a chaser gets close!"
+    ];
+    lines.forEach(function (p, i) {
+      setTimeout(function () {
+        try { getDecodedPhraseClip(p, false); } catch (_e) {}
+      }, 40 + i * 90);
+    });
+  }
+  setTimeout(prewarmMunchWalkthroughLines, 120);
+
   function maybeSpeakMunchStep1() {
+    prewarmMunchWalkthroughLines();
     if (!walkState.active || walkState.done || walkState.step !== 1 || state.started || walkState.spokeStep1 || isMunchWalkBlocked()) {
       return;
     }

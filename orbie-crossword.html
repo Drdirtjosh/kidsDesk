@@ -2841,6 +2841,7 @@
           'Tap a glowing card on the yellow notepad at the bottom so I can read you the word!',
           'Now find those letters in a straight line on the board and slide your finger all the way across them!',
           'You found it! Now tap the next card at the bottom!',
+          'You solved it! Now tap the next math card at the bottom!',
           'Tap a card at the bottom so I can read the math problem!',
           'Now slide your finger straight across all five tiles—the problem, equals, and the right answer!'
         );
@@ -2853,7 +2854,7 @@
           : (trimmed.charAt(0).toUpperCase() + trimmed.slice(1) + '.');
         setTimeout(() => {
           fetchUniversalOrbieBytes(prompt, false).catch(() => {});
-        }, 90 + idx * 120);
+        }, 35 + idx * 55);
       });
     }
 
@@ -4036,7 +4037,7 @@
           cwWalk.offTrack = 0;
           if (cwWalk.timer) { clearTimeout(cwWalk.timer); cwWalk.timer = 0; }
           cwWalk.seq++;
-          if (finishedMk === 'spelling' && !allBoardFound) {
+          if (!allBoardFound) {
             cwWalk.nextCardGlowUntil = Date.now() + 4500;
             clearTimeout(cwWalk.nextCardGlowTimer);
             cwWalk.nextCardGlowTimer = setTimeout(() => {
@@ -4045,10 +4046,14 @@
             }, 4600);
             renderNotepadList();
             const postPopSeq = cwWalk.seq;
+            const endLine = finishedMk === 'spelling'
+              ? 'You found it! Now tap the next card at the bottom!'
+              : 'You solved it! Now tap the next math card at the bottom!';
+            const endBadge = finishedMk === 'spelling' ? 'NEXT WORD!' : 'NEXT PROBLEM!';
             setTimeout(() => {
               if (cwWalk.seq !== postPopSeq || state.isBusy || state.selected.length > 0 || isCwWalkBlocked()) return;
-              speakPhrase('You found it! Now tap the next card at the bottom!', {
-                displayBadge: 'NEXT WORD!',
+              speakPhrase(endLine, {
+                displayBadge: endBadge,
                 interrupt: false,
                 minHoldMs: 520
               });

@@ -1349,7 +1349,32 @@
         return Boolean(audioCtx && audioCtx.state === "running");
       }
 
+      var clockWalkPrewarmed = false;
+      function prewarmClockWalkLines() {
+        if (clockWalkPrewarmed || isClockWalkBlocked()) return;
+        clockWalkPrewarmed = true;
+        var lines = [
+          "Tap me on my blue cushion so I can give you a time to make!",
+          "Drag the short red hand and the long blue hand to match!",
+          "Now pull the big red ball lever down to check your time!",
+          "Tap numbers on the keypad to put in any time you want!",
+          "Now push the green triangle button and watch my machine jump to it!",
+          "You did it! Tap the digital clock anytime to type a new time!"
+        ];
+        try {
+          if (window.parent && window.parent !== window && window.parent.KidsDeskOrb && typeof window.parent.KidsDeskOrb.prefetchPhrases === "function") {
+            window.parent.KidsDeskOrb.prefetchPhrases(lines, true);
+            return;
+          }
+        } catch (_e) {}
+        lines.forEach(function (l, i) {
+          setTimeout(function () { fetchOrbiePhraseBytes(l).catch(function () {}); }, 40 + i * 90);
+        });
+      }
+      setTimeout(prewarmClockWalkLines, 80);
+
       function maybeSpeakClockMainStep1() {
+        prewarmClockWalkLines();
         if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 1 || clockWalk.spokeMainStep1 || st.quest || isClockWalkBlocked()) {
           return;
         }
@@ -1620,7 +1645,7 @@
       // =========================================================================
       // PUT-IN-TIME (123) DR. SEUSS JERKY & BOUNCY CLOCKWORK SEQUENCE!
       // =========================================================================
-      function runJerkyTimeChangeTo(targetH, targetM) {
+      function runJerkyTimeChangeTo(targetH, targetM, announceKpWalkEnd) {
         clearNextQuestTimer();
         clearJerkTimers();
         st.quest = null; // Manual time entry puts machine into playful show-me mode!
@@ -1695,7 +1720,9 @@
                   sfx.mildChime();
                 }
                 fireHapticTick(isFifthSet ? 20 : 12, true);
-                sayOrbie(formatSpokenTime(targetH, targetM, true) + "!", String(targetH));
+                var kpSpoken = formatSpokenTime(targetH, targetM, true) + "!" +
+                  (announceKpWalkEnd ? " You did it! Tap the digital clock anytime to type a new time!" : "");
+                sayOrbie(kpSpoken, String(targetH));
               }
             }, (idx - 1) * stepMs);
             st.jerkTimers.push(tid);
@@ -1711,6 +1738,7 @@
         sfx.leverPullFull();
         fireHapticTick(18, true);
         var L = getLayout();
+        var completedMainWalkOnWin = false;
 
         if (clockWalk.mainActive && !clockWalk.mainDone && !isClockWalkBlocked()) {
           if (!st.quest) {
@@ -1719,6 +1747,7 @@
           } else if (!st.quest.resolved) {
             var matchNow = (normHour(st.hour) === normHour(st.quest.targetH) && normMin(st.min) === normMin(st.quest.targetM));
             if (matchNow || clockWalk.handMovedThisQuest || clockWalk.mainStep >= 3) {
+              completedMainWalkOnWin = Boolean(matchNow);
               completeClockMainWalkthrough();
             } else {
               recordClockMainOffTrack();
@@ -1773,7 +1802,9 @@
               st.signPulse = 0.85;
               spawnStarBurst(L.dial.cx, L.dial.cy, 7);
               awardStarFromClock(L.dial.cx, L.dial.cy - L.dial.R * 0.4, false);
-              winSpeechPromise = sayOrbie("Yes! " + formatSpokenTime(th, tm, true) + "!", String(th));
+              var winClockLine = "Yes! " + formatSpokenTime(th, tm, true) + "!" +
+                (completedMainWalkOnWin ? " You did it—here comes your next time!" : "");
+              winSpeechPromise = sayOrbie(winClockLine, String(th));
             }
 
             // Automatically deal the next question right after the celebration & speech finish!
@@ -2097,16 +2128,18 @@
 
       document.getElementById("kpGoBtn").addEventListener("click", function () {
         ensureAC();
+        var finishedKpWalk = false;
         if (clockWalk.kpActive && !clockWalk.kpDone) {
           if (!keypadDigits.length) {
             recordClockKpOffTrack();
           } else {
+            finishedKpWalk = true;
             cancelClockKpWalkthrough(true);
           }
         }
         var parsed = parseKeypadDigits(keypadDigits);
         closeTimeKeypad(false);
-        runJerkyTimeChangeTo(parsed.h, parsed.m);
+        runJerkyTimeChangeTo(parsed.h, parsed.m, finishedKpWalk);
       });
 
       keypadBackdrop.addEventListener("click", function (ev) {
