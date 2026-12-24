@@ -26518,7 +26518,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v158-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v159-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -26983,7 +26983,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <canvas id="fdLineCanvas" width="1088" height="608"></canvas>
         </div>
 
-        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay is-parked" role="region" aria-label="Movable Brass Magnifying Glass — Drag rim or handle to place anywhere, draw right inside glass">
+        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay is-parked" role="button" tabindex="0" aria-label="Brass Magnifying Glass — Drag anywhere on page, click or tap to zoom in">
           <div class="fd-brass-lens-shell">
             <canvas id="fdBrassLensCanvas" width="280" height="280" aria-hidden="true"></canvas>
             <svg class="fd-brass-frame-svg" viewBox="0 0 220 220" aria-hidden="true">
@@ -27028,7 +27028,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <path d="M 36 74 A 56 56 0 0 1 39 65" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
             <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Put Away Magnifying Glass" aria-label="Put Away Magnifying Glass">&times;</button>
-            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill">Drag rim or handle to move</span>
+            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill">Tap glass to zoom in</span>
           </div>
         </div>
 
@@ -27056,7 +27056,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <button id="fdQuickToolsCornerBtn" type="button" class="fd-corner-summon-btn left hidden" title="Show Crayons &amp; Brushes">&#128397;&#65039;</button>
 
         <div id="fdMagZoomDock" class="fd-mag-zoom-dock" role="group" aria-label="Magnifying Glass Zoom">
-          <button id="fdZoomBackBtn" type="button" class="fd-mag-dock-btn back hidden" title="Go Back One Zoom Step" aria-label="Zoom Back">&#8592; Back</button>
+          <button id="fdZoomBackBtn" type="button" class="fd-mag-dock-btn back hidden" title="Zoom Out" aria-label="Zoom Out">&#8592; Zoom Out</button>
           <button id="fdMagGlassBtn" type="button" class="fd-mag-dock-btn glass" title="Brass Magnifying Glass — Slide over drawing to enlarge, click to zoom in" aria-label="Brass Magnifying Glass">
             <svg class="fd-mag-svg" viewBox="0 0 36 36" width="27" height="27" aria-hidden="true">
               <defs>
@@ -27384,7 +27384,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
             <span id="bsPageCounter" class="seg-badge">1–2</span>
             <button id="bsNextPageBtn" class="seg-btn" type="button" aria-label="Next Page">&#8594;</button>
           </div>
-          <button id="bsEditFreePageBtn" class="studio-action-pill hidden" type="button" title="Edit Scene, Poses &amp; Words ($0)">&#9999;&#65039;<span class="kd-port-hide-xs"> Edit</span></button>
+          <button id="bsEditFreePageBtn" class="studio-action-pill kd-prominent-edit-pill hidden" type="button" title="Edit Book Title, Words &amp; Page">&#9999;&#65039; <span class="bs-edit-lbl">Edit Book</span></button>
           <button id="bsAddFreePageBtn" class="studio-action-pill hidden" type="button" title="Add New Page ($0)">&#10133;<span class="kd-port-hide-xs"> Page</span></button>
           <button id="bsColorKidPageBtn" class="studio-action-pill hidden" type="button" title="Color This Page">&#127912;<span class="kd-port-hide-xs"> Color</span></button>
           <div class="popover-anchor" id="bsReaderMoreAnchor">
@@ -36704,7 +36704,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=158", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=159", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -40085,7 +40085,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v158-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v159-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -40224,7 +40224,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v158-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v159-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -49723,25 +49723,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         }
         renderTemplateLayer();
       }
-      canvasStack.style.width = availW + "px";
-      canvasStack.style.height = availH + "px";
+      canvasStack.style.setProperty("width", availW + "px", "important");
+      canvasStack.style.setProperty("height", availH + "px", "important");
+      canvasStack.classList.remove("is-letterboxed");
     } else {
-      // Fit active drawing proportionally so rotating between Portrait & Landscape never squashes or cuts art in half!
+      // Fit active drawing proportionally so rotating between Portrait & Landscape never squashes or stretches art!
       const artRatio = Math.max(0.25, bgCanvas.width / Math.max(1, bgCanvas.height));
       const boxRatio = availW / Math.max(1, availH);
       let fitW = availW;
       let fitH = availH;
-      if (Math.abs(artRatio - boxRatio) > 0.08) {
+      if (Math.abs(artRatio - boxRatio) > 0.04) {
         if (boxRatio > artRatio) {
           fitH = availH;
-          fitW = Math.round(availH * artRatio);
+          fitW = Math.max(120, Math.round(availH * artRatio));
         } else {
           fitW = availW;
-          fitH = Math.round(availW / artRatio);
+          fitH = Math.max(120, Math.round(availW / artRatio));
         }
       }
-      canvasStack.style.width = fitW + "px";
-      canvasStack.style.height = fitH + "px";
+      canvasStack.style.setProperty("width", fitW + "px", "important");
+      canvasStack.style.setProperty("height", fitH + "px", "important");
+      canvasStack.classList.toggle("is-letterboxed", (fitW < availW - 6) || (fitH < availH - 6));
     }
     boardWrap.classList.add("fd-portrait-props-tucked");
     syncOrientLockBadgeUI();
@@ -52754,6 +52756,35 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
+  function drawImageAspectContain(targetCtx, img, destW, destH) {
+    if (!targetCtx || !img) return;
+    const iw = Math.max(1, img.naturalWidth || img.width || destW);
+    const ih = Math.max(1, img.naturalHeight || img.height || destH);
+    const scale = Math.min(destW / iw, destH / ih);
+    const dw = Math.round(iw * scale);
+    const dh = Math.round(ih * scale);
+    const dx = Math.round((destW - dw) * 0.5);
+    const dy = Math.round((destH - dh) * 0.5);
+    targetCtx.drawImage(img, dx, dy, dw, dh);
+  }
+
+  function ensureBoardMatchesLiveViewportForFreshSheet() {
+    const bsz = getLogicalBoardSize();
+    const availW = Math.max(180, bsz.w);
+    const availH = Math.max(180, bsz.h);
+    const targetRatio = availW / Math.max(1, availH);
+    const nextW = targetRatio >= 1 ? 1280 : Math.round(Art.clamp(1280 * targetRatio, 320, 1200));
+    const nextH = targetRatio >= 1 ? Math.round(Art.clamp(1280 / targetRatio, 320, 1200)) : 1280;
+    if (Math.abs(bgCanvas.width - nextW) > 6 || Math.abs(bgCanvas.height - nextH) > 6) {
+      bgCanvas.width = nextW; bgCanvas.height = nextH;
+      paintCanvas.width = nextW; paintCanvas.height = nextH;
+      lineCanvas.width = nextW; lineCanvas.height = nextH;
+    }
+    canvasStack.style.setProperty("width", Math.ceil(availW) + "px", "important");
+    canvasStack.style.setProperty("height", Math.ceil(availH) + "px", "important");
+    canvasStack.classList.remove("is-letterboxed");
+  }
+
   function loadSavedPaintingIntoBoard(rec) {
     if (!rec) return;
     resetZoomFullPage();
@@ -52764,30 +52795,51 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.bg = rec.bg || "parchment";
     if (bgSelect) bgSelect.value = fdState.bg;
     fdState.customBgHex = rec.customBgHex || null;
-    renderBackgroundLayer();
-    if (fdState.customBgHex) {
-      bgCtx.fillStyle = fdState.customBgHex;
-      bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
-    }
-    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
-    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
 
+    let loadedPaintImg = null;
+    let loadedLineImg = null;
     let pendingLoads = 0;
+
+    function commitLoadedSavedLayers() {
+      const refImg = loadedPaintImg || loadedLineImg;
+      if (refImg && refImg.naturalWidth > 64 && refImg.naturalHeight > 64) {
+        const nw = refImg.naturalWidth;
+        const nh = refImg.naturalHeight;
+        if (bgCanvas.width !== nw || bgCanvas.height !== nh) {
+          bgCanvas.width = nw; bgCanvas.height = nh;
+          paintCanvas.width = nw; paintCanvas.height = nh;
+          lineCanvas.width = nw; lineCanvas.height = nh;
+        }
+      }
+      renderBackgroundLayer();
+      if (fdState.customBgHex) {
+        bgCtx.fillStyle = fdState.customBgHex;
+        bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+      }
+      paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+      fdState.traceHapticDots = [];
+      lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+      if (loadedPaintImg) drawImageAspectContain(paintCtx, loadedPaintImg, paintCanvas.width, paintCanvas.height);
+      if (loadedLineImg) drawImageAspectContain(lineCtx, loadedLineImg, lineCanvas.width, lineCanvas.height);
+      fdState.hasUserPaintStrokes = true;
+      markPageDirty();
+      snapshotCpuPaintBackup(Boolean(loadedPaintImg));
+      snapshotCpuLineBackup(Boolean(loadedLineImg));
+      fitProportionalPageBox();
+      syncKidUndoRedoButtonsUI();
+    }
+
     function finishLayerLoad() {
       pendingLoads--;
       if (pendingLoads <= 0) {
-        fdState.hasUserPaintStrokes = true;
-        markPageDirty();
-        snapshotCpuPaintBackup(true);
-        snapshotCpuLineBackup(true);
-        syncKidUndoRedoButtonsUI();
+        commitLoadedSavedLayers();
       }
     }
     if (rec.paintDataUrl) {
       pendingLoads++;
       const pIm = new Image();
       pIm.onload = function () {
-        paintCtx.drawImage(pIm, 0, 0, paintCanvas.width, paintCanvas.height);
+        loadedPaintImg = pIm;
         finishLayerLoad();
       };
       pIm.onerror = finishLayerLoad;
@@ -52797,13 +52849,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       pendingLoads++;
       const lIm = new Image();
       lIm.onload = function () {
-        lineCtx.drawImage(lIm, 0, 0, lineCanvas.width, lineCanvas.height);
+        loadedLineImg = lIm;
         finishLayerLoad();
       };
       lIm.onerror = finishLayerLoad;
       lIm.src = rec.lineDataUrl;
     }
-    if (pendingLoads === 0) finishLayerLoad();
+    if (pendingLoads === 0) commitLoadedSavedLayers();
     desk.playSoftPaperRustle();
   }
 
@@ -52817,6 +52869,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.bg = "white";
     if (bgSelect) bgSelect.value = "white";
     fdState.customBgHex = null;
+    ensureBoardMatchesLiveViewportForFreshSheet();
     renderBackgroundLayer();
     paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
     fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
@@ -52824,6 +52877,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     drawWhiteToTransparentInkOntoLineLayer(item.lineDataUrl);
     if (fdState.tool === "eraser") setActiveTool("crayon");
     markPageDirty();
+    fitProportionalPageBox();
     syncKidUndoRedoButtonsUI();
     desk.playSoftPaperRustle();
   }
@@ -53314,8 +53368,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         brassGlassState.by = initPt.by;
         brassGlassState.initialized = true;
       }
-      brassGlassState.bx = Art.clamp(brassGlassState.bx, 38, Math.max(39, bw - 38));
-      brassGlassState.by = Art.clamp(brassGlassState.by, 38, Math.max(39, bh - 52));
+      const padLeft = bw < 520 ? 68 : 78;
+      const padRight = bw < 520 ? 84 : 96;
+      const padTop = bh < 520 ? 68 : 76;
+      const padBot = bh < 520 ? 84 : 96;
+      brassGlassState.bx = Art.clamp(brassGlassState.bx, padLeft, Math.max(padLeft + 1, bw - padRight));
+      brassGlassState.by = Art.clamp(brassGlassState.by, padTop, Math.max(padTop + 1, bh - padBot));
     }
     fdBrassOverlay.style.left = Math.round(brassGlassState.bx) + "px";
     fdBrassOverlay.style.top = Math.round(brassGlassState.by) + "px";
@@ -53337,9 +53395,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const sx = mapped.cx - srcSpanW * 0.5;
     const sy = mapped.cy - srcSpanH * 0.5;
 
+    const activePaperFill = fdState.customBgHex || (
+      fdState.bg === "white" ? "#ffffff" :
+      fdState.bg === "sky" ? "#e9f5ff" :
+      fdState.bg === "mint" ? "#ebfbee" :
+      fdState.bg === "night" ? "#192236" : "#fdf8ee"
+    );
     lctx.save();
     lctx.clearRect(0, 0, LW, LH);
-    lctx.fillStyle = canvasStack.style.backgroundColor || "#fdf8ee";
+    lctx.fillStyle = activePaperFill;
     lctx.fillRect(0, 0, LW, LH);
 
     const scaleX = LW / srcSpanW;
@@ -53369,8 +53433,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (!boardWrap) return;
     const bw = Math.max(1, boardWrap.clientWidth || 360);
     const bh = Math.max(1, boardWrap.clientHeight || 360);
-    brassGlassState.bx = Art.clamp(bx, 38, Math.max(39, bw - 38));
-    brassGlassState.by = Art.clamp(by, 38, Math.max(39, bh - 52));
+    const padLeft = bw < 520 ? 68 : 78;
+    const padRight = bw < 520 ? 84 : 96;
+    const padTop = bh < 520 ? 68 : 76;
+    const padBot = bh < 520 ? 84 : 96;
+    brassGlassState.bx = Art.clamp(bx, padLeft, Math.max(padLeft + 1, bw - padRight));
+    brassGlassState.by = Art.clamp(by, padTop, Math.max(padTop + 1, bh - padBot));
     brassGlassState.initialized = true;
     refreshBrassMagnifierLens();
   }
@@ -53392,15 +53460,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const pctText = Math.round(fdZoom * 100) + "%";
     if (fdZoomLabel) fdZoomLabel.textContent = pctText;
     if (fdMagGlassBtn) {
-      fdMagGlassBtn.classList.toggle("active", Boolean(fdState.magMode));
+      fdMagGlassBtn.classList.toggle("active", Boolean(fdState.magMode || zoomed));
+      fdMagGlassBtn.classList.toggle("is-zoom-step-visible", Boolean(zoomed && fdZoom < 5.9 && !fdState.magMode));
     }
     if (fdBrassOverlay) {
-      fdBrassOverlay.classList.toggle("hidden", zoomed);
+      const hideBrass = Boolean(zoomed && !fdState.magMode);
+      fdBrassOverlay.classList.toggle("hidden", hideBrass);
       fdBrassOverlay.classList.toggle("is-parked", !fdState.magMode);
-      if (!zoomed) refreshBrassMagnifierLens();
+      if (!hideBrass) refreshBrassMagnifierLens();
     }
     if (fdMagZoomBadge) {
-      fdMagZoomBadge.textContent = zoomed ? pctText : "2.4x";
+      fdMagZoomBadge.textContent = zoomed ? (pctText + " +") : "2.4x";
       fdMagZoomBadge.classList.toggle("hidden", !zoomed && !fdState.magMode);
     }
     if (fdZoomBackBtn) {
@@ -53478,7 +53548,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       brassGlassState.initialized = true;
       flashBrassDragHintPill();
       if (!silentToast && stickerHintEl) {
-        stickerHintEl.textContent = "\uD83D\uDD0D Drag the brass rim or handle to place your magnifying glass anywhere — and draw right inside!";
+        stickerHintEl.textContent = "\uD83D\uDD0D Drag the magnifying glass over any spot, then click or tap it to zoom right in!";
         stickerHintEl.classList.remove("hidden");
         clearTimeout(fdState._magHintTimer);
         fdState._magHintTimer = setTimeout(function () {
@@ -53591,57 +53661,39 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
   }
 
-  // Movable, Placeable Brass Magnifying Glass Prop:
-  // - Grab the Brass Rim or Mahogany Handle (normR > 0.78) to drag & park it anywhere on the board!
-  // - Touch/draw inside the clear glass lens (normR <= 0.78) to paint at 2.35x optical magnification right through the glass!
+  // Movable & Click-to-Zoom Brass Magnifying Glass Prop:
+  // - Drag anywhere on the magnifying glass (lens, brass rim, or handle) to slide it smoothly over any part of the page!
+  // - Click or tap the magnifying glass to immediately zoom the canvas into that exact spot (2.15x -> 3.55x -> 5.85x)!
   if (fdBrassOverlay) {
     let lensDrag = null;
-    let throughLensDrawing = false;
+    let lastBrassZoomMs = 0;
 
     fdBrassOverlay.addEventListener("pointerdown", function (e) {
       if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn")) return;
+      if (e.button !== undefined && e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
       closeFdPopovers();
+      refreshBrassMagnifierLens();
 
-      const wasParked = !fdState.magMode;
-      if (!wasParked) {
-        const lensSample = mapBrassLensEventToCanvasPt(e);
-        if (lensSample.normR <= 0.76) {
-          throughLensDrawing = true;
-          const hp = document.getElementById("fdBrassDragHintPill");
-          if (hp) hp.classList.add("is-faded");
-          beginBoardPaintAtPoint({ x: lensSample.x, y: lensSample.y }, e, fdBrassOverlay);
-          return;
-        }
-      }
-
-      throughLensDrawing = false;
       lensDrag = {
         pointerId: e.pointerId,
         startClientX: e.clientX,
         startClientY: e.clientY,
         origBx: brassGlassState.bx,
         origBy: brassGlassState.by,
-        wasParked: wasParked,
+        wasParked: !fdState.magMode,
         moved: false
       };
       try { fdBrassOverlay.setPointerCapture(e.pointerId); } catch (_err) {}
     });
 
     fdBrassOverlay.addEventListener("pointermove", function (e) {
-      if (throughLensDrawing) {
-        e.preventDefault();
-        e.stopPropagation();
-        const lensSample = mapBrassLensEventToCanvasPt(e);
-        continueBoardPaintAtPoint({ x: lensSample.x, y: lensSample.y }, e);
-        return;
-      }
-      if (!lensDrag) return;
+      if (!lensDrag || (e.pointerId !== undefined && lensDrag.pointerId !== undefined && e.pointerId !== lensDrag.pointerId)) return;
       e.preventDefault();
       e.stopPropagation();
       const rawDist = Math.hypot(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY);
-      if (rawDist >= 5) {
+      if (rawDist >= 7) {
         lensDrag.moved = true;
         if (!fdState.magMode) {
           fdState.magMode = true;
@@ -53650,7 +53702,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           flashBrassDragHintPill();
         }
       }
-      if (!lensDrag.moved && lensDrag.wasParked) return;
+      if (!lensDrag.moved) return;
       const delta = (desk && typeof desk.pointerDeltaLogical === "function")
         ? desk.pointerDeltaLogical(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY)
         : { dx: e.clientX - lensDrag.startClientX, dy: e.clientY - lensDrag.startClientY };
@@ -53659,32 +53711,44 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
 
     function finishBrassOverlayGesture(e) {
-      if (throughLensDrawing) {
-        throughLensDrawing = false;
-        endStroke(e);
-        return;
-      }
       if (!lensDrag) return;
       e.preventDefault();
       e.stopPropagation();
-      const wasParkedTap = Boolean(lensDrag.wasParked && !lensDrag.moved);
+      const wasTap = !lensDrag.moved;
+      const wasParked = lensDrag.wasParked;
       lensDrag = null;
-      if (wasParkedTap) {
-        brassGlassState.hasCustomPlacement = false;
-        setMagnifierMode(true, false, false);
-        desk.playSoftPaperRustle();
+      if (wasTap) {
+        lastBrassZoomMs = Date.now();
+        if (wasParked) {
+          const targetCx = fdZoomFocus.nx * Math.max(1, paintCanvas.width);
+          const targetCy = fdZoomFocus.ny * Math.max(1, paintCanvas.height);
+          zoomFromBrassGlassClick(targetCx, targetCy, null);
+        } else {
+          refreshBrassMagnifierLens();
+          zoomFromBrassGlassClick(brassGlassState.canvasX, brassGlassState.canvasY, e);
+        }
         return;
       }
       brassGlassState.hasCustomPlacement = true;
       refreshBrassMagnifierLens();
+      flashBrassDragHintPill();
     }
     fdBrassOverlay.addEventListener("pointerup", finishBrassOverlayGesture);
-    fdBrassOverlay.addEventListener("pointercancel", function (e) {
-      if (throughLensDrawing) {
-        throughLensDrawing = false;
-        endStroke(e);
-      }
+    fdBrassOverlay.addEventListener("pointercancel", function () {
       lensDrag = null;
+    });
+    fdBrassOverlay.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        if (Date.now() - lastBrassZoomMs < 250) return;
+        lastBrassZoomMs = Date.now();
+        if (!fdState.magMode) {
+          zoomFromBrassGlassClick(fdZoomFocus.nx * paintCanvas.width, fdZoomFocus.ny * paintCanvas.height, null);
+        } else {
+          refreshBrassMagnifierLens();
+          zoomFromBrassGlassClick(brassGlassState.canvasX, brassGlassState.canvasY, null);
+        }
+      }
     });
   }
 
@@ -53742,6 +53806,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         return;
       }
       closeFdPopovers();
+      if (fdZoom > 1.01 && !fdState.magMode) {
+        zoomStepTowardNormalized(fdZoomFocus.nx, fdZoomFocus.ny, e);
+        return;
+      }
       setMagnifierMode(!fdState.magMode, false, brassGlassState.hasCustomPlacement);
       desk.playSoftPaperRustle();
     });
@@ -53804,7 +53872,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const tctx = tmp.getContext("2d");
       tctx.fillStyle = "#ffffff";
       tctx.fillRect(0, 0, W, H);
-      tctx.drawImage(img, 0, 0, W, H);
+      drawImageAspectContain(tctx, img, W, H);
       const idata = tctx.getImageData(0, 0, W, H);
       const d = idata.data;
       for (let i = 0; i < d.length; i += 4) {
@@ -53906,12 +53974,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
     renderBackgroundLayer();
 
+    modal.classList.remove("hidden");
+    ensureBoardMatchesLiveViewportForFreshSheet();
+    renderBackgroundLayer();
+    paintCtx.clearRect(0, 0, paintCanvas.width, paintCanvas.height);
+    fdState.traceHapticDots = []; lineCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+
     if (opts.isColoringPage && opts.lineArtOverlayUrl) {
       drawWhiteToTransparentInkOntoLineLayer(opts.lineArtOverlayUrl);
       if (opts.paintLayerOnlyUrl) {
         const pImg = new Image();
         pImg.onload = function () {
-          paintCtx.drawImage(pImg, 0, 0, paintCanvas.width, paintCanvas.height);
+          drawImageAspectContain(paintCtx, pImg, paintCanvas.width, paintCanvas.height);
           fdState.hasUserPaintStrokes = true;
           snapshotCpuPaintBackup(true);
         };
@@ -53920,7 +53994,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     } else if (existingDataUrl) {
       const img = new Image();
       img.onload = function () {
-        paintCtx.drawImage(img, 0, 0, paintCanvas.width, paintCanvas.height);
+        drawImageAspectContain(paintCtx, img, paintCanvas.width, paintCanvas.height);
         fdState.hasUserPaintStrokes = true;
         snapshotCpuPaintBackup(true);
       };
@@ -53999,13 +54073,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // Park #kidsDeskCanvas GPU backing store while full-screen Paint Studio is open
     window.dispatchEvent(new Event("resize"));
     if (orientChooserEl) orientChooserEl.classList.add("hidden");
-    fdState.lockedOrientation = "landscape";
+    const liveOpenOrient = (document.body.classList.contains("is-native-portrait") || window.innerHeight > window.innerWidth)
+      ? "portrait"
+      : "landscape";
+    fdState.lockedOrientation = liveOpenOrient;
     wipeOrbieSparkleTraceOverlay(false);
     if (holderEl && !fdState._userDismissedHolder) holderEl.classList.remove("hidden");
     if (paletteCardEl && !fdState._userDismissedPalette) paletteCardEl.classList.remove("hidden");
     if (!fdState.hasUserPaintStrokes && !fdState.cpuLineBackup && !fdState.cpuPaintBackup) {
+      resizeBlankCanvasesToFullBoard(liveOpenOrient);
       requestAnimationFrame(function () {
-        resizeBlankCanvasesToFullBoard("landscape");
+        if (!fdState.hasUserPaintStrokes && !fdState.cpuLineBackup && !fdState.cpuPaintBackup) {
+          resizeBlankCanvasesToFullBoard(liveOpenOrient);
+        } else {
+          fitProportionalPageBox();
+        }
         syncTopTogglePills();
         syncOrientLockBadgeUI();
         syncKidUndoRedoButtonsUI();
@@ -55420,6 +55502,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     },
     drawShapeCenter: function (shapeId, optColor, drawOpts) {
       const opts = drawOpts || {};
+      if (!fdState.isPageDirty && !fdState.hasUserPaintStrokes && !fdState.cpuLineBackup && !fdState.cpuPaintBackup) {
+        const bszNow = getLogicalBoardSize();
+        const bRatioNow = bszNow.w / Math.max(1, bszNow.h);
+        const cRatioNow = bgCanvas.width / Math.max(1, bgCanvas.height);
+        if (Math.abs(bRatioNow - cRatioNow) > 0.10) {
+          ensureBoardMatchesLiveViewportForFreshSheet();
+          renderBackgroundLayer();
+        }
+      }
       markPageDirty();
       pushUndoSnapshot();
       const targetIsLine = Boolean(opts.useLineLayer !== undefined ? opts.useLineLayer : true);
@@ -71556,7 +71647,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     const editPulledBtn = ensurePulledBookEditButton();
     if (editPulledBtn) {
-      editPulledBtn.classList.toggle("hidden", !bk.isParentUploaded);
+      editPulledBtn.classList.toggle("hidden", !isCurrentBookAnyEditable(bk));
     }
     const delPulledBtn = ensurePulledBookDeleteButton();
     if (delPulledBtn) {
@@ -72063,6 +72154,447 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     return Boolean(bk && window.KidsDeskFreeVault && typeof window.KidsDeskFreeVault.isFreeEditableBook === "function" && window.KidsDeskFreeVault.isFreeEditableBook(bk));
   }
 
+  function isPaidCustomEditableBook(bk) {
+    if (!bk || isCurrentBookFreeEditable(bk) || bk.isParentUploaded) return false;
+    return Boolean(bk.paidTier === "tier1_499" || bk.paidTier === "tier2_699" || bk.isCreatedByKid);
+  }
+
+  function isCurrentBookAnyEditable(bk) {
+    if (!bk) return false;
+    return Boolean(isCurrentBookFreeEditable(bk) || isPaidCustomEditableBook(bk) || bk.isParentUploaded);
+  }
+
+  function openPaidPageRedrawModal(bk, pIdx, optTriggerBtn) {
+    if (!bk) return;
+    const REDRAW_COST = 60;
+    const promoTokSaved = (function () { try { return String(localStorage.getItem("kd_promo_pass_token_v42") || ""); } catch (_p) { return ""; } })();
+    const isMasterBypass = Boolean((desk && desk.isMasterAllAccess && desk.isMasterAllAccess()) || (window.KidsDeskAuth && window.KidsDeskAuth.isAllAccess && window.KidsDeskAuth.isAllAccess()));
+    const isPromoFree = Boolean(promoTokSaved);
+    const vcAvail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
+    const oldM = document.getElementById("kdRedrawChargeModal");
+    if (oldM) oldM.remove();
+    const m = document.createElement("div");
+    m.id = "kdRedrawChargeModal";
+    m.className = "modal-backdrop";
+    m.innerHTML =
+      '<div class="parchment-card narrow" style="max-width:440px;">' +
+        '<div class="card-header">' +
+          '<h2>&#127912; Change Page Illustration</h2>' +
+          '<button type="button" class="close-card-btn" id="kdCloseRedrawM">&times;</button>' +
+        '</div>' +
+        '<div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:10px;padding:8px 11px;margin:6px 0 10px;font-size:0.83rem;color:#78350f;font-weight:700;">' +
+          '&#128179; Changing or redrawing a page illustration charges <strong>' + REDRAW_COST + ' Voice Credits ($0.79)</strong>.' +
+          ((isPromoFree || isMasterBypass) ? ' <em>(Covered by your active Free Pass &bull; 0 Credits deducted)</em>' : (' (Your balance: <strong>' + vcAvail + ' Voice Credits</strong>)')) +
+        '</div>' +
+        '<label style="display:block;font-size:0.82rem;font-weight:800;color:#1e3f2b;margin-bottom:4px;">What would you like changed? (optional)</label>' +
+        '<input type="text" id="kdRedrawNotesInp" maxlength="220" placeholder="e.g. Make the invention bigger, add sunglasses..." style="width:100%;padding:8px 10px;border-radius:9px;border:1.5px solid #bfa57a;font-size:0.86rem;margin-bottom:10px;" />' +
+        '<div id="kdRedrawChargeErr" style="color:#b91c1c;font-size:0.8rem;font-weight:700;margin-bottom:8px;display:none;"></div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">' +
+          '<button type="button" class="secondary-wood-btn" id="kdCancelRedrawM">Cancel</button>' +
+          '<button type="button" class="primary-forest-btn" id="kdConfirmRedrawM">' +
+            ((isPromoFree || isMasterBypass) ? "&#8635; Redraw Page (Free Pass)" : ("&#8635; Pay " + REDRAW_COST + " Credits ($0.79) &amp; Redraw")) +
+          '</button>' +
+        '</div>' +
+      '</div>';
+    (document.getElementById("appLandscapeRoot") || document.body).appendChild(m);
+    const closeM = function () { m.remove(); };
+    document.getElementById("kdCloseRedrawM").addEventListener("click", closeM);
+    document.getElementById("kdCancelRedrawM").addEventListener("click", closeM);
+    m.addEventListener("click", function (ev) { if (ev.target === m) closeM(); });
+    document.getElementById("kdConfirmRedrawM").addEventListener("click", function () {
+      const confirmBtn = document.getElementById("kdConfirmRedrawM");
+      const errEl = document.getElementById("kdRedrawChargeErr");
+      const notesVal = String((document.getElementById("kdRedrawNotesInp") || {}).value || "").trim();
+      const tok = (window.KidsDeskAuth && window.KidsDeskAuth.getToken && window.KidsDeskAuth.getToken()) || "";
+
+      if (notesVal && window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(notesVal)) {
+        if (errEl) {
+          errEl.style.display = "block";
+          errEl.textContent = "Let's keep illustration notes friendly and kid-safe! Try another description.";
+        }
+        return;
+      }
+
+      if (!isPromoFree && !isMasterBypass) {
+        if (!tok && !(window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn())) {
+          if (errEl) {
+            errEl.style.display = "block";
+            errEl.textContent = "Please sign in to your parent account to spend Voice Credits on page redraws.";
+          }
+          return;
+        }
+        const nowAvail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
+        if (nowAvail < REDRAW_COST) {
+          if (errEl) {
+            errEl.style.display = "block";
+            errEl.textContent = "You need " + REDRAW_COST + " Voice Credits for a page change (" + nowAvail + " available).";
+          }
+          return;
+        }
+      }
+
+      const executeRedrawSpendNow = function () {
+        if (confirmBtn) {
+          confirmBtn.disabled = true;
+          confirmBtn.textContent = "Authorizing...";
+        }
+
+        const redrawEmail = (window.KidsDeskAuth && typeof window.KidsDeskAuth.getEmail === "function") ? window.KidsDeskAuth.getEmail() : "";
+        const simCust = Boolean(window.KidsDeskAuth && typeof window.KidsDeskAuth.isSimulatingCustomer === "function" && window.KidsDeskAuth.isSimulatingCustomer());
+        fetch("/api/kids/authorize-spend", {
+          method: "POST",
+          headers: Object.assign(
+            { "Content-Type": "application/json" },
+            tok ? { "Authorization": "Bearer " + tok } : {},
+            redrawEmail ? { "X-KidsDesk-Email": redrawEmail } : {}
+          ),
+          body: JSON.stringify({
+            action: "page_redraw",
+            bookId: bk.id,
+            creditCost: REDRAW_COST,
+            method: isMasterBypass ? "creator_bypass" : (isPromoFree ? "promo_code" : "voice_credits"),
+            explicitSpendMethod: !isMasterBypass,
+            simulateCustomerView: simCust,
+            email: redrawEmail,
+            promoPassToken: promoTokSaved,
+            token: tok
+          })
+        }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (authRes) {
+          if (!authRes || !authRes.ok || !authRes.spendPassToken) {
+            if (confirmBtn) {
+              confirmBtn.disabled = false;
+              confirmBtn.innerHTML = (isPromoFree || isMasterBypass) ? "&#8635; Redraw Page (Free Pass)" : ("&#8635; Pay " + REDRAW_COST + " Voice Credits &amp; Redraw");
+            }
+            if (errEl) {
+              errEl.style.display = "block";
+              errEl.textContent = (authRes && authRes.error) || "Could not authorize page redraw right now — 0 credits charged.";
+            }
+            return;
+          }
+
+          let deducted = false;
+          const spendTok = authRes.spendPassToken;
+          if (!isPromoFree && !isMasterBypass && Number(authRes.chargedCredits || 0) > 0) {
+            if (authRes.serverDeducted && typeof authRes.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
+              window.KidsDeskAuth.setVoiceCredits(authRes.remainingCredits, false);
+              deducted = true;
+            } else if (desk && typeof desk.spendVoiceCredits === "function") {
+              desk.spendVoiceCredits(REDRAW_COST, { parentApprovedPurchase: true });
+              deducted = true;
+            }
+          }
+
+          const refundRedrawIfFailed = function () {
+            fetch("/api/kids/refund-spend", {
+              method: "POST",
+              headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+              body: JSON.stringify({ spendPassToken: spendTok, token: tok })
+            }).then(function (rr) { return rr.json().catch(function () { return null; }); }).then(function (rData) {
+              if (rData && rData.ok && rData.serverRefunded && typeof rData.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
+                window.KidsDeskAuth.setVoiceCredits(rData.remainingCredits, false);
+              } else if (deducted) {
+                if (desk && typeof desk.refundVoiceCredits === "function") desk.refundVoiceCredits(REDRAW_COST);
+                else if (window.KidsDeskAuth && typeof window.KidsDeskAuth.addVoiceCredits === "function") window.KidsDeskAuth.addVoiceCredits(REDRAW_COST);
+              }
+            }).catch(function () {
+              if (deducted) {
+                if (desk && typeof desk.refundVoiceCredits === "function") desk.refundVoiceCredits(REDRAW_COST);
+                else if (window.KidsDeskAuth && typeof window.KidsDeskAuth.addVoiceCredits === "function") window.KidsDeskAuth.addVoiceCredits(REDRAW_COST);
+              }
+            });
+          };
+
+          closeM();
+          if (optTriggerBtn) {
+            optTriggerBtn.disabled = true;
+            optTriggerBtn.textContent = "Painting...";
+          }
+          const activePlateEl = document.getElementById("bsActivePlateFrameEl");
+          let redrawLoaderOv = null;
+          if (activePlateEl) {
+            redrawLoaderOv = document.createElement("div");
+            redrawLoaderOv.className = "kd-plate-redraw-loading-ov";
+            redrawLoaderOv.innerHTML = '<div class="kd-short24-stage-wrap"><canvas class="kd-loading-short24-canvas" data-kd-loading-short="24"></canvas></div><strong>Painting New Illustration...</strong>';
+            activePlateEl.appendChild(redrawLoaderOv);
+          }
+
+          if (!Array.isArray(bk.pageArtSpecs)) bk.pageArtSpecs = [];
+          fetch("/api/kids/redraw-single-page", {
+            method: "POST",
+            headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+            body: JSON.stringify({
+              bookId: bk.id,
+              pageIndex: pIdx,
+              changeNotes: notesVal,
+              paidWithVoiceCredits: true,
+              spendPassToken: spendTok,
+              bookManifest: bk,
+              token: tok
+            })
+          }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (res) {
+            if (res && res.ok && res.pageSpec) {
+              bk.pageArtSpecs[pIdx] = res.pageSpec;
+              bk.redrawsUsed = Number(bk.redrawsUsed || 0) + 1;
+              if (pIdx === 0 && res.pageSpec.colorUrl) bk.coverImageUrl = res.pageSpec.colorUrl;
+              persistUpdatedKidBookToVault(bk);
+              renderHdReaderSpread();
+              showBriefShelfToast(deducted ? ("Page updated (-" + REDRAW_COST + " Voice Credits)") : "Page illustration updated!");
+            } else {
+              if (redrawLoaderOv && redrawLoaderOv.parentNode) redrawLoaderOv.parentNode.removeChild(redrawLoaderOv);
+              refundRedrawIfFailed();
+              if (optTriggerBtn) {
+                optTriggerBtn.disabled = false;
+                optTriggerBtn.innerHTML = "&#8635; Redraw Art";
+              }
+              showBriefShelfToast((res && res.error) || "Could not redraw right now — credits refunded.");
+            }
+          }).catch(function () {
+            refundRedrawIfFailed();
+            if (optTriggerBtn) {
+              optTriggerBtn.disabled = false;
+              optTriggerBtn.innerHTML = "&#8635; Redraw Art";
+            }
+            showBriefShelfToast("Offline — credits refunded.");
+          });
+        }).catch(function () {
+          if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = (isPromoFree || isMasterBypass) ? "&#8635; Redraw Page (Free Pass)" : ("&#8635; Pay " + REDRAW_COST + " Voice Credits &amp; Redraw");
+          }
+          if (errEl) {
+            errEl.style.display = "block";
+            errEl.textContent = "Offline — could not reach server (0 credits charged).";
+          }
+        });
+      };
+
+      if (!isPromoFree && !isMasterBypass && desk && typeof desk.requireParentPin === "function") {
+        desk.requireParentPin("Spend " + REDRAW_COST + " Voice Credits to Redraw Page", executeRedrawSpendNow, { isPaidAiSpend: true });
+      } else {
+        executeRedrawSpendNow();
+      }
+    });
+  }
+
+  function openPaidCustomBookEditorModal(bk, optPageIdx, optComicPanelIdx) {
+    if (!bk) return;
+    stopReaderNarration();
+    const pages = getActiveBookPages(bk);
+    const isComicBk = Boolean(bk.isComicBook || (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[0] && bk.pageArtSpecs[0].kind === "comic"));
+    const comicPanels = (isComicBk && bk.pageArtSpecs && bk.pageArtSpecs[0] && Array.isArray(bk.pageArtSpecs[0].panels))
+      ? bk.pageArtSpecs[0].panels
+      : [];
+    let curEditIdx = isComicBk
+      ? Math.max(0, Math.min(comicPanels.length - 1, typeof optComicPanelIdx === "number" ? optComicPanelIdx : (readerState.activeComicPanelIdx >= 0 ? readerState.activeComicPanelIdx : 0)))
+      : Math.max(0, Math.min(Math.max(0, pages.length - 1), typeof optPageIdx === "number" ? optPageIdx : (readerState.onTitleSpread ? 0 : (readerState.pageIndex || 0))));
+
+    const oldEd = document.getElementById("kdPaidCustomBookEditModal");
+    if (oldEd) oldEd.remove();
+    const m = document.createElement("div");
+    m.id = "kdPaidCustomBookEditModal";
+    m.className = "modal-backdrop";
+
+    const getSlotWords = function (idx) {
+      if (isComicBk) {
+        const pan = comicPanels[idx] || {};
+        return String(pan.dialogue || pan.text || "");
+      }
+      return String((Array.isArray(bk.pages) ? bk.pages[idx] : pages[idx]) || "");
+    };
+
+    const totalSlots = isComicBk ? Math.max(1, comicPanels.length) : Math.max(1, pages.length);
+    const canRedrawPaid = Boolean(bk.paidTier === "tier1_499" || bk.paidTier === "tier2_699");
+
+    m.innerHTML =
+      '<div class="parchment-card narrow" style="max-width:480px;width:94vw;">' +
+        '<div class="card-header">' +
+          '<h2>&#9999;&#65039; Edit Book &amp; Page</h2>' +
+          '<button type="button" class="close-card-btn" id="kdClosePaidBkEditBtn">&times;</button>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:9px;margin-top:4px;">' +
+          '<div>' +
+            '<label for="kdEditPaidBkTitleInp" style="display:block;font-size:0.8rem;font-weight:800;color:#1e3f2b;margin-bottom:3px;">Book Title ($0 Free Edit)</label>' +
+            '<input type="text" id="kdEditPaidBkTitleInp" maxlength="110" value="' + escapeHtml(bk.title || "") + '" style="width:100%;padding:8px 10px;border-radius:9px;border:1.5px solid #bfa57a;font-size:0.92rem;font-weight:800;background:#fffdf8;color:#1f2937;" />' +
+          '</div>' +
+          '<div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">' +
+              '<label for="kdEditPaidBkWordsArea" id="kdEditPaidSlotLbl" style="font-size:0.8rem;font-weight:800;color:#1e3f2b;">' +
+                (isComicBk ? ('Comic Box ' + (curEditIdx + 1) + ' of ' + totalSlots + ' Words') : ('Page ' + (curEditIdx + 1) + ' of ' + totalSlots + ' Story Words')) +
+              '</label>' +
+              (totalSlots > 1
+                ? ('<div style="display:flex;gap:5px;">' +
+                     '<button type="button" class="studio-action-pill" id="kdEditPaidPrevSlotBtn" style="padding:3px 9px;font-size:0.76rem;">&#8592; Prev</button>' +
+                     '<button type="button" class="studio-action-pill" id="kdEditPaidNextSlotBtn" style="padding:3px 9px;font-size:0.76rem;">Next &#8594;</button>' +
+                   '</div>')
+                : '') +
+            '</div>' +
+            '<textarea id="kdEditPaidBkWordsArea" rows="4" maxlength="1500" style="width:100%;padding:9px 11px;border-radius:10px;border:1.5px solid #bfa57a;font-size:0.9rem;line-height:1.45;background:#fffdf8;color:#1f2937;resize:vertical;">' + escapeHtml(getSlotWords(curEditIdx)) + '</textarea>' +
+          '</div>' +
+          '<div id="kdEditPaidBkErr" style="display:none;color:#b91c1c;font-size:0.8rem;font-weight:700;"></div>' +
+          '<div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:4px;border-top:1px solid rgba(181,141,82,0.32);">' +
+            '<button type="button" class="studio-action-pill gold" id="kdEditPaidOpenPaintBtn" style="flex:1 1 auto;justify-content:center;">&#127912; Paint / Color Page ($0)</button>' +
+            (canRedrawPaid && !isComicBk
+              ? '<button type="button" class="studio-action-pill" id="kdEditPaidOpenRedrawBtn" style="flex:1 1 auto;justify-content:center;">&#8635; Redraw Art (60 Cr / $0.79)</button>'
+              : '') +
+          '</div>' +
+          '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:2px;">' +
+            '<button type="button" class="secondary-wood-btn" id="kdCancelPaidBkEditBtn">Cancel</button>' +
+            '<button type="button" class="primary-forest-btn" id="kdSavePaidBkEditBtn">&#10003; Save Words &amp; Title ($0)</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    (document.getElementById("appLandscapeRoot") || document.body).appendChild(m);
+    const closeEd = function () { m.remove(); };
+    document.getElementById("kdClosePaidBkEditBtn").addEventListener("click", closeEd);
+    document.getElementById("kdCancelPaidBkEditBtn").addEventListener("click", closeEd);
+    m.addEventListener("click", function (ev) { if (ev.target === m) closeEd(); });
+
+    const titleInp = document.getElementById("kdEditPaidBkTitleInp");
+    const wordsArea = document.getElementById("kdEditPaidBkWordsArea");
+    const slotLbl = document.getElementById("kdEditPaidSlotLbl");
+    const errBox = document.getElementById("kdEditPaidBkErr");
+
+    const commitSlotLocally = function () {
+      const wVal = String((wordsArea && wordsArea.value) || "").trim();
+      if (window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(wVal)) {
+        if (errBox) {
+          errBox.style.display = "block";
+          errBox.textContent = "Let's keep our storybook words friendly and kid-safe!";
+        }
+        return false;
+      }
+      if (isComicBk && comicPanels[curEditIdx]) {
+        comicPanels[curEditIdx].dialogue = wVal;
+        comicPanels[curEditIdx].text = wVal;
+      } else {
+        if (!Array.isArray(bk.pages)) bk.pages = pages.slice();
+        bk.pages[curEditIdx] = wVal;
+        if (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[curEditIdx]) {
+          bk.pageArtSpecs[curEditIdx].proseText = wVal;
+        }
+      }
+      fetch("/api/kids/update-art-view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign(
+          { bookId: bk.id, pageIndex: isComicBk ? 0 : curEditIdx, newPageText: wVal },
+          isComicBk ? { panelIndex: curEditIdx } : {}
+        ))
+      }).catch(function () {});
+      return true;
+    };
+
+    const refreshSlotUi = function () {
+      if (slotLbl) {
+        slotLbl.textContent = isComicBk
+          ? ("Comic Box " + (curEditIdx + 1) + " of " + totalSlots + " Words")
+          : ("Page " + (curEditIdx + 1) + " of " + totalSlots + " Story Words");
+      }
+      if (wordsArea) wordsArea.value = getSlotWords(curEditIdx);
+      if (errBox) errBox.style.display = "none";
+    };
+
+    const prevSlotBtn = document.getElementById("kdEditPaidPrevSlotBtn");
+    const nextSlotBtn = document.getElementById("kdEditPaidNextSlotBtn");
+    if (prevSlotBtn) {
+      prevSlotBtn.addEventListener("click", function () {
+        if (!commitSlotLocally()) return;
+        curEditIdx = (curEditIdx - 1 + totalSlots) % totalSlots;
+        refreshSlotUi();
+      });
+    }
+    if (nextSlotBtn) {
+      nextSlotBtn.addEventListener("click", function () {
+        if (!commitSlotLocally()) return;
+        curEditIdx = (curEditIdx + 1) % totalSlots;
+        refreshSlotUi();
+      });
+    }
+
+    const paintBtn = document.getElementById("kdEditPaidOpenPaintBtn");
+    if (paintBtn) {
+      paintBtn.addEventListener("click", function () {
+        closeEd();
+        if (isComicBk) {
+          readerState.activeComicPanelIdx = curEditIdx;
+          launchColoringForSavedKidBookPage(curEditIdx);
+        } else {
+          readerState.onTitleSpread = false;
+          readerState.pageIndex = curEditIdx;
+          renderHdReaderSpread();
+          launchColoringForSavedKidBookPage();
+        }
+      });
+    }
+
+    const redrawOpenBtn = document.getElementById("kdEditPaidOpenRedrawBtn");
+    if (redrawOpenBtn) {
+      redrawOpenBtn.addEventListener("click", function () {
+        closeEd();
+        readerState.onTitleSpread = false;
+        readerState.pageIndex = curEditIdx;
+        renderHdReaderSpread();
+        openPaidPageRedrawModal(bk, curEditIdx, null);
+      });
+    }
+
+    document.getElementById("kdSavePaidBkEditBtn").addEventListener("click", function () {
+      const tVal = String((titleInp && titleInp.value) || "").replace(/\s+/g, " ").trim();
+      if (!tVal) {
+        if (errBox) {
+          errBox.style.display = "block";
+          errBox.textContent = "Please enter a title for your book.";
+        }
+        return;
+      }
+      if (window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(tVal)) {
+        if (errBox) {
+          errBox.style.display = "block";
+          errBox.textContent = "Let's keep our book title friendly and kid-safe!";
+        }
+        return;
+      }
+      if (!commitSlotLocally()) return;
+      bk.title = tVal;
+      delete bk._kdCleanPaginated;
+      persistUpdatedKidBookToVault(bk);
+      fetch("/api/kids/update-art-view", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.assign(
+          { bookId: bk.id, pageIndex: isComicBk ? 0 : curEditIdx, newTitle: tVal, newPageText: getSlotWords(curEditIdx) },
+          isComicBk ? { panelIndex: curEditIdx } : {}
+        ))
+      }).catch(function () {});
+      if (!isComicBk) {
+        readerState.onTitleSpread = false;
+        readerState.pageIndex = curEditIdx;
+      }
+      closeEd();
+      renderHdReaderSpread();
+      showBriefShelfToast("Saved book edits!");
+    });
+  }
+
+  function openAnyBookEditorFromReader(initialTab, optComicPanelIdx) {
+    const bk = readerState.activeBook;
+    if (!bk) return;
+    if (isCurrentBookFreeEditable(bk)) {
+      launchFreeBookDirector(initialTab || "scene", optComicPanelIdx);
+      return;
+    }
+    if (bk.isParentUploaded && desk && typeof desk.openParentBookUploader === "function") {
+      stopReaderNarration();
+      desk.openParentBookUploader(bk);
+      return;
+    }
+    if (isPaidCustomEditableBook(bk)) {
+      const pIdx = readerState.onTitleSpread ? 0 : Math.max(0, readerState.pageIndex || 0);
+      openPaidCustomBookEditorModal(bk, pIdx, optComicPanelIdx);
+    }
+  }
+
   function launchFreeBookDirector(initialTab, optComicPanelIdx) {
     const bk = readerState.activeBook;
     if (!isCurrentBookFreeEditable(bk)) return;
@@ -72258,14 +72790,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const hasPainted = Boolean(sp.kidPaintedUrl || sp.drawnImageUrl);
     const canFix = isPaidCustom;
     return (
-      '<div class="kd-tier2-corner-tab" role="group" aria-label="Page Art View">' +
+      '<div class="kd-tier2-corner-tab" role="group" aria-label="Page Edit &amp; Art Tools">' +
+        '<button type="button" class="kd-t2-pill edit-book-go" data-kd-float-edit-book="1" title="Edit Book Title, Words &amp; Art">&#9999;&#65039; Edit Page</button>' +
         (isTier2
           ? ('<button type="button" class="kd-t2-pill' + (cur === "color" ? ' active' : '') + '" data-kd-artview="color" title="Original Full-Color Plate">&#127912; Color</button>' +
              '<button type="button" class="kd-t2-pill' + (cur === "line" ? ' active' : '') + '" data-kd-artview="line" title="1:1 Coloring Line Art">&#9999;&#65039; Line</button>' +
              (hasPainted ? '<button type="button" class="kd-t2-pill' + (cur === "painted" ? ' active' : '') + '" data-kd-artview="painted" title="My Painted Page">&#128397;&#65039; My Art</button>' : '') +
              '<button type="button" class="kd-t2-pill paint-go" data-kd-open-paint="1" title="Color This Page in 2-Layer Paint Studio">&#128396;&#65039; Paint</button>')
           : '') +
-        (canFix ? '<button type="button" class="kd-t2-pill" data-kd-redraw-page="1" title="Change or Redraw Page Art (60 Voice Credits / $0.79)">&#8635; Change Art (60 Cr / $0.79)</button>' : '') +
+        (canFix ? '<button type="button" class="kd-t2-pill" data-kd-redraw-page="1" title="Change or Redraw Page Art (60 Voice Credits / $0.79)">&#8635; Redraw Art</button>' : '') +
       '</div>'
     );
   }
@@ -72312,7 +72845,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       );
     }
     if (plate.kind === "kid_free_canvas") {
-      const freeSceneEditPill = '';
+      const freeSceneEditPill = (!isTitleSpread && isCurrentBookFreeEditable(bk))
+        ? '<div class="kd-tier2-corner-tab" role="group" aria-label="Edit Free Page"><button type="button" class="kd-t2-pill edit-book-go" data-kd-float-edit-book="1" title="Edit Scene, Poses &amp; Words ($0)">&#9999;&#65039; Edit Page</button></div>'
+        : '';
       return (
         '<div class="' + frameCls + '">' +
           singleFlipOverlay +
@@ -72336,12 +72871,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function wireLeftLeafInteractions(bk, plate, pIdx, rawText, isTitleSpread) {
+    if (hdLeftLeaf) {
+      const isFullBleedArt = Boolean(plate && (plate.kind === "img" || plate.kind === "kid_free_canvas"));
+      hdLeftLeaf.classList.toggle("is-fullbleed-art-leaf", isFullBleedArt);
+    }
     const activeImgEl = document.getElementById("bsActivePlateImgEl");
     if (activeImgEl) {
       activeImgEl.onerror = function () {
         activeImgEl.onerror = null;
         const frameParent = document.getElementById("bsActivePlateFrameEl");
         if (isTitleSpread && frameParent) {
+          if (hdLeftLeaf) hdLeftLeaf.classList.remove("is-fullbleed-art-leaf");
           frameParent.className = "hd-plate-frame hd-classic-emblem-plate";
           frameParent.innerHTML =
             '<div class="hd-emblem-ornament">\u2726 \u2756 \u2726</div>' +
@@ -72373,207 +72913,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (redrawBtn) {
         redrawBtn.addEventListener("click", function (e) {
           e.preventDefault(); e.stopPropagation();
-          const REDRAW_COST = 60;
-          const promoTokSaved = (function () { try { return String(localStorage.getItem("kd_promo_pass_token_v42") || ""); } catch (_p) { return ""; } })();
-          const isMasterBypass = Boolean((desk && desk.isMasterAllAccess && desk.isMasterAllAccess()) || (window.KidsDeskAuth && window.KidsDeskAuth.isAllAccess && window.KidsDeskAuth.isAllAccess()));
-          const isPromoFree = Boolean(promoTokSaved);
-          const vcAvail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
-          const oldM = document.getElementById("kdRedrawChargeModal");
-          if (oldM) oldM.remove();
-          const m = document.createElement("div");
-          m.id = "kdRedrawChargeModal";
-          m.className = "modal-backdrop";
-          m.innerHTML =
-            '<div class="parchment-card narrow" style="max-width:440px;">' +
-              '<div class="card-header">' +
-                '<h2>&#127912; Change Page Illustration</h2>' +
-                '<button type="button" class="close-card-btn" id="kdCloseRedrawM">&times;</button>' +
-              '</div>' +
-              '<div style="background:#fef3c7;border:1.5px solid #d97706;border-radius:10px;padding:8px 11px;margin:6px 0 10px;font-size:0.83rem;color:#78350f;font-weight:700;">' +
-                '&#128179; Changing or redrawing a page illustration charges <strong>' + REDRAW_COST + ' Voice Credits ($0.79)</strong>.' +
-                ((isPromoFree || isMasterBypass) ? ' <em>(Covered by your active Free Pass &bull; 0 Credits deducted)</em>' : (' (Your balance: <strong>' + vcAvail + ' Voice Credits</strong>)')) +
-              '</div>' +
-              '<label style="display:block;font-size:0.82rem;font-weight:800;color:#1e3f2b;margin-bottom:4px;">What would you like changed? (optional)</label>' +
-              '<input type="text" id="kdRedrawNotesInp" maxlength="220" placeholder="e.g. Make the invention bigger, add sunglasses..." style="width:100%;padding:8px 10px;border-radius:9px;border:1.5px solid #bfa57a;font-size:0.86rem;margin-bottom:10px;" />' +
-              '<div id="kdRedrawChargeErr" style="color:#b91c1c;font-size:0.8rem;font-weight:700;margin-bottom:8px;display:none;"></div>' +
-              '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">' +
-                '<button type="button" class="secondary-wood-btn" id="kdCancelRedrawM">Cancel</button>' +
-                '<button type="button" class="primary-forest-btn" id="kdConfirmRedrawM">' +
-                  ((isPromoFree || isMasterBypass) ? "&#8635; Redraw Page (Free Pass)" : ("&#8635; Pay " + REDRAW_COST + " Credits ($0.79) &amp; Redraw")) +
-                '</button>' +
-              '</div>' +
-            '</div>';
-          (document.getElementById("appLandscapeRoot") || document.body).appendChild(m);
-          const closeM = function () { m.remove(); };
-          document.getElementById("kdCloseRedrawM").addEventListener("click", closeM);
-          document.getElementById("kdCancelRedrawM").addEventListener("click", closeM);
-          m.addEventListener("click", function (ev) { if (ev.target === m) closeM(); });
-          document.getElementById("kdConfirmRedrawM").addEventListener("click", function () {
-            const confirmBtn = document.getElementById("kdConfirmRedrawM");
-            const errEl = document.getElementById("kdRedrawChargeErr");
-            const notesVal = String((document.getElementById("kdRedrawNotesInp") || {}).value || "").trim();
-            const tok = (window.KidsDeskAuth && window.KidsDeskAuth.getToken && window.KidsDeskAuth.getToken()) || "";
-
-            if (notesVal && window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(notesVal)) {
-              if (errEl) {
-                errEl.style.display = "block";
-                errEl.textContent = "Let's keep illustration notes friendly and kid-safe! Try another description.";
-              }
-              return;
-            }
-
-            if (!isPromoFree && !isMasterBypass) {
-              if (!tok && !(window.KidsDeskAuth && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn())) {
-                if (errEl) {
-                  errEl.style.display = "block";
-                  errEl.textContent = "Please sign in to your parent account to spend Voice Credits on page redraws.";
-                }
-                return;
-              }
-              const nowAvail = (desk && typeof desk.getVoiceCredits === "function") ? desk.getVoiceCredits() : 0;
-              if (nowAvail < REDRAW_COST) {
-                if (errEl) {
-                  errEl.style.display = "block";
-                  errEl.textContent = "You need " + REDRAW_COST + " Voice Credits for a page change (" + nowAvail + " available).";
-                }
-                return;
-              }
-            }
-
-            const executeRedrawSpendNow = function () {
-              if (confirmBtn) {
-                confirmBtn.disabled = true;
-                confirmBtn.textContent = "Authorizing...";
-              }
-
-              const redrawEmail = (window.KidsDeskAuth && typeof window.KidsDeskAuth.getEmail === "function") ? window.KidsDeskAuth.getEmail() : "";
-              const simCust = Boolean(window.KidsDeskAuth && typeof window.KidsDeskAuth.isSimulatingCustomer === "function" && window.KidsDeskAuth.isSimulatingCustomer());
-              fetch("/api/kids/authorize-spend", {
-              method: "POST",
-              headers: Object.assign(
-                { "Content-Type": "application/json" },
-                tok ? { "Authorization": "Bearer " + tok } : {},
-                redrawEmail ? { "X-KidsDesk-Email": redrawEmail } : {}
-              ),
-              body: JSON.stringify({
-                action: "page_redraw",
-                bookId: bk.id,
-                creditCost: REDRAW_COST,
-                method: isMasterBypass ? "creator_bypass" : (isPromoFree ? "promo_code" : "voice_credits"),
-                explicitSpendMethod: !isMasterBypass,
-                simulateCustomerView: simCust,
-                email: redrawEmail,
-                promoPassToken: promoTokSaved,
-                token: tok
-              })
-            }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (authRes) {
-              if (!authRes || !authRes.ok || !authRes.spendPassToken) {
-                if (confirmBtn) {
-                  confirmBtn.disabled = false;
-                  confirmBtn.innerHTML = (isPromoFree || isMasterBypass) ? "&#8635; Redraw Page (Free Pass)" : ("&#8635; Pay " + REDRAW_COST + " Voice Credits &amp; Redraw");
-                }
-                if (errEl) {
-                  errEl.style.display = "block";
-                  errEl.textContent = (authRes && authRes.error) || "Could not authorize page redraw right now — 0 credits charged.";
-                }
-                return;
-              }
-
-              let deducted = false;
-              const spendTok = authRes.spendPassToken;
-              if (!isPromoFree && !isMasterBypass && Number(authRes.chargedCredits || 0) > 0) {
-                if (authRes.serverDeducted && typeof authRes.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
-                  window.KidsDeskAuth.setVoiceCredits(authRes.remainingCredits, false);
-                  deducted = true;
-                } else if (desk && typeof desk.spendVoiceCredits === "function") {
-                  desk.spendVoiceCredits(REDRAW_COST, { parentApprovedPurchase: true });
-                  deducted = true;
-                }
-              }
-
-              const refundRedrawIfFailed = function () {
-                fetch("/api/kids/refund-spend", {
-                  method: "POST",
-                  headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
-                  body: JSON.stringify({ spendPassToken: spendTok, token: tok })
-                }).then(function (rr) { return rr.json().catch(function () { return null; }); }).then(function (rData) {
-                  if (rData && rData.ok && rData.serverRefunded && typeof rData.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
-                    window.KidsDeskAuth.setVoiceCredits(rData.remainingCredits, false);
-                  } else if (deducted) {
-                    if (desk && typeof desk.refundVoiceCredits === "function") desk.refundVoiceCredits(REDRAW_COST);
-                    else if (window.KidsDeskAuth && typeof window.KidsDeskAuth.addVoiceCredits === "function") window.KidsDeskAuth.addVoiceCredits(REDRAW_COST);
-                  }
-                }).catch(function () {
-                  if (deducted) {
-                    if (desk && typeof desk.refundVoiceCredits === "function") desk.refundVoiceCredits(REDRAW_COST);
-                    else if (window.KidsDeskAuth && typeof window.KidsDeskAuth.addVoiceCredits === "function") window.KidsDeskAuth.addVoiceCredits(REDRAW_COST);
-                  }
-                });
-              };
-
-              closeM();
-              redrawBtn.disabled = true;
-              redrawBtn.textContent = "Painting...";
-              const activePlateEl = document.getElementById("bsActivePlateFrameEl");
-              let redrawLoaderOv = null;
-              if (activePlateEl) {
-                redrawLoaderOv = document.createElement("div");
-                redrawLoaderOv.className = "kd-plate-redraw-loading-ov";
-                redrawLoaderOv.innerHTML = '<div class="kd-short24-stage-wrap"><canvas class="kd-loading-short24-canvas" data-kd-loading-short="24"></canvas></div><strong>Painting New Illustration...</strong>';
-                activePlateEl.appendChild(redrawLoaderOv);
-              }
-
-              fetch("/api/kids/redraw-single-page", {
-                method: "POST",
-                headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
-                body: JSON.stringify({
-                  bookId: bk.id,
-                  pageIndex: pIdx,
-                  changeNotes: notesVal,
-                  paidWithVoiceCredits: true,
-                  spendPassToken: spendTok,
-                  bookManifest: bk,
-                  token: tok
-                })
-              }).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (res) {
-                if (res && res.ok && res.pageSpec) {
-                  bk.pageArtSpecs[pIdx] = res.pageSpec;
-                  bk.redrawsUsed = Number(bk.redrawsUsed || 0) + 1;
-                  if (pIdx === 0 && res.pageSpec.colorUrl) bk.coverImageUrl = res.pageSpec.colorUrl;
-                  persistUpdatedKidBookToVault(bk);
-                  renderHdReaderSpread();
-                  showBriefShelfToast(deducted ? ("Page updated (-" + REDRAW_COST + " Voice Credits)") : "Page illustration updated!");
-                } else {
-                  if (redrawLoaderOv && redrawLoaderOv.parentNode) redrawLoaderOv.parentNode.removeChild(redrawLoaderOv);
-                  refundRedrawIfFailed();
-                  redrawBtn.disabled = false;
-                  redrawBtn.textContent = "↻ Change Art (60 Credits)";
-                  showBriefShelfToast((res && res.error) || "Could not redraw right now — credits refunded.");
-                }
-              }).catch(function () {
-                refundRedrawIfFailed();
-                redrawBtn.disabled = false;
-                redrawBtn.textContent = "↻ Change Art (60 Credits)";
-                showBriefShelfToast("Offline — credits refunded.");
-              });
-            }).catch(function () {
-              if (confirmBtn) {
-                confirmBtn.disabled = false;
-                confirmBtn.innerHTML = (isPromoFree || isMasterBypass) ? "&#8635; Redraw Page (Free Pass)" : ("&#8635; Pay " + REDRAW_COST + " Voice Credits &amp; Redraw");
-              }
-              if (errEl) {
-                errEl.style.display = "block";
-                errEl.textContent = "Offline — could not reach server (0 credits charged).";
-              }
-            });
-            };
-
-            if (!isPromoFree && !isMasterBypass && desk && typeof desk.requireParentPin === "function") {
-              desk.requireParentPin("Spend " + REDRAW_COST + " Voice Credits to Redraw Page", executeRedrawSpendNow, { isPaidAiSpend: true });
-            } else {
-              executeRedrawSpendNow();
-            }
-          });
+          openPaidPageRedrawModal(bk, pIdx, redrawBtn);
+        });
+      }
+    }
+    if (hdLeftLeaf) {
+      const floatEditBtn = hdLeftLeaf.querySelector("[data-kd-float-edit-book]");
+      if (floatEditBtn) {
+        floatEditBtn.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openAnyBookEditorFromReader("scene");
         });
       }
     }
@@ -74604,11 +74954,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     syncReaderToolbarExtras(bk);
     const freeEditableNow = isCurrentBookFreeEditable(bk) && !(isComicPlate && readerState.comicFoldedClosed);
+    const anyEditableNow = isCurrentBookAnyEditable(bk) && !(isComicPlate && readerState.comicFoldedClosed);
     if (editFreePageBtn) {
-      editFreePageBtn.classList.toggle("hidden", !freeEditableNow);
-      editFreePageBtn.innerHTML = isComicPlate
-        ? "&#9999;&#65039;<span class='kd-port-hide-xs'> Edit Square</span>"
-        : "&#9999;&#65039;<span class='kd-port-hide-xs'> Edit Page</span>";
+      editFreePageBtn.classList.toggle("hidden", !anyEditableNow);
+      const editLbl = bk.isParentUploaded
+        ? "Edit Book"
+        : (isComicPlate ? "Edit Square" : (showingTitleSpread ? "Edit Book" : "Edit Page"));
+      editFreePageBtn.innerHTML = "&#9999;&#65039; <span class='bs-edit-lbl'>" + editLbl + "</span>";
     }
     if (addFreePageBtn) {
       const comicPanLen = (isComicPlate && plate && plate.spec && Array.isArray(plate.spec.panels)) ? plate.spec.panels.length : 0;
@@ -74824,9 +75176,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           (bk.desc ? '<p class="hd-dedicated-book-desc">' + escapeHtml(bk.desc) + '</p>' : '') +
           '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;">' +
             '<button type="button" class="primary-forest-btn" id="bsTitleInlinePlayBtn" style="padding:6px 15px;font-size:0.84rem;">&#9654; Play Story</button>' +
-            (isCurrentBookFreeEditable(bk)
-              ? '<button type="button" class="studio-action-pill" id="bsTitleEditFreeBookBtn" style="padding:6px 13px;font-size:0.8rem;">&#9999;&#65039; Edit Title &amp; Pages</button>' +
-                '<button type="button" class="studio-action-pill" id="bsTitleAddFreePageBtn" style="padding:6px 13px;font-size:0.8rem;">&#10133; Add Page</button>'
+            (isCurrentBookAnyEditable(bk)
+              ? '<button type="button" class="studio-action-pill kd-prominent-edit-pill" id="bsTitleEditFreeBookBtn" style="padding:7px 14px;font-size:0.84rem;">&#9999;&#65039; Edit Book &amp; Pages</button>' +
+                (isCurrentBookFreeEditable(bk) ? '<button type="button" class="studio-action-pill" id="bsTitleAddFreePageBtn" style="padding:6px 13px;font-size:0.8rem;">&#10133; Add Page</button>' : '')
               : '') +
             (ddShopTitle
               ? ('<a href="' + escapeHtml(ddShopTitle.url) + '" target="_blank" rel="noopener" class="studio-action-pill gold kd-drdirt-buy-link" style="text-decoration:none;padding:6px 13px;font-size:0.8rem;">&#128218; ' + escapeHtml(ddShopTitle.coverLabel) + ' &#8599;</a>')
@@ -74849,7 +75201,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         tEditFreeBtn.addEventListener("click", function (e) {
           e.preventDefault();
           e.stopPropagation();
-          launchFreeBookDirector("words");
+          openAnyBookEditorFromReader("words");
         });
       }
       const tAddFreeBtn = document.getElementById("bsTitleAddFreePageBtn");
@@ -74898,16 +75250,25 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // For unseeded Free 48-Cast stories: clean rag-paper page with ZERO fake green box and ZERO repeated book title/badge clutter!
     if (!hasRealVisualPlate && plate && plate.unseededVaultSpec && readerState.viewMode === "spread" && !readerState.wordZoomFocus) {
       hdBookFrame.classList.remove("single-page-mode");
-      hdLeftLeaf.classList.remove("hidden");
+      hdLeftLeaf.classList.remove("hidden", "is-fullbleed-art-leaf");
       twoLeavesActive = true;
       hdLeftLeaf.innerHTML =
         '<div class="kd-clean-unillustrated-card">' +
           '<div class="kd-clean-ornament">\u2726 \u2756 \u2726</div>' +
+          (isCurrentBookAnyEditable(bk)
+            ? '<button type="button" class="studio-action-pill kd-prominent-edit-pill kd-put-me-in-btn" id="bsCardEditBookPageBtn">&#9999;&#65039; Edit Book &amp; Words</button>'
+            : '') +
           (bk.isCreatedByKid
             ? '<button type="button" class="studio-action-pill kd-put-me-in-btn" id="bsDrawFreeBookPageBtn" style="background:#fffaf0;border:1.5px solid #b68a3a;color:#2b1a08;">&#127912; Draw Page Picture</button>'
             : '') +
           '<button type="button" class="studio-action-pill gold kd-put-me-in-btn" id="bsUpgradeFreeBookPaidBtn">&#10024; Illustrate With My Character</button>' +
         '</div>';
+      const cardEditBtn = document.getElementById("bsCardEditBookPageBtn");
+      if (cardEditBtn) {
+        cardEditBtn.addEventListener("click", function () {
+          openAnyBookEditorFromReader("words");
+        });
+      }
       const drawFreeBtn = document.getElementById("bsDrawFreeBookPageBtn");
       if (drawFreeBtn) {
         drawFreeBtn.addEventListener("click", function () {
@@ -75812,7 +76173,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   readPageBtn.addEventListener("click", readCurrentPageOutLoud);
   if (editFreePageBtn) {
     editFreePageBtn.addEventListener("click", function () {
-      launchFreeBookDirector("scene");
+      openAnyBookEditorFromReader("scene");
     });
   }
   if (addFreePageBtn) {
@@ -76199,14 +76560,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       btn = document.createElement("button");
       btn.id = "bsEditPulledParentBookBtn";
       btn.type = "button";
-      btn.className = "studio-action-pill hidden";
-      btn.innerHTML = "&#9998; Edit Book";
+      btn.className = "studio-action-pill kd-prominent-edit-pill hidden";
+      btn.innerHTML = "&#9999;&#65039; Edit Book";
       btn.addEventListener("click", function (e) {
         e.stopPropagation();
         const bk = readerState.pulledBook;
-        if (bk && desk && typeof desk.openParentBookUploader === "function") {
+        if (!bk) return;
+        if (bk.isParentUploaded && desk && typeof desk.openParentBookUploader === "function") {
           putPulledBookBack();
           desk.openParentBookUploader(bk);
+          return;
+        }
+        if (isCurrentBookAnyEditable(bk)) {
+          readerState.openingCover = false;
+          if (pulloutBook3D) pulloutBook3D.classList.remove("cover-swinging-open");
+          openBookInHdReader(bk, { quietTour: true });
+          setTimeout(function () {
+            openAnyBookEditorFromReader("words");
+          }, 90);
         }
       });
       actionsRow.insertBefore(btn, pulloutOpenBtn || null);
@@ -77256,10 +77627,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     galleryFilter: "all",
     comicPanelsPref: 6,
     paidPlaceChip: "Jungle Treehouse",
+    paidCustomPlace: "",
     paidWeatherChip: "Golden Afternoon Sun",
     paidGearChips: ["Brass Explorer Compass"],
+    paidCustomProp: "",
     paidStoryProp: "Brass Explorer Compass",
     paidSparkChip: "A hidden door behind the vines",
+    paidCustomSpark: "",
     paidMoodId: "adventure",
     orbieRailLine: "",
     orbieRailBusy: false,
@@ -77323,9 +77697,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       paidStoryAbout: String(bmState.paidStoryAbout || "").slice(0, 260),
       paidStoryProp: String(bmState.paidStoryProp || "").slice(0, 140),
       paidPlaceChip: String(bmState.paidPlaceChip || "").slice(0, 80),
+      paidCustomPlace: String(bmState.paidCustomPlace || "").slice(0, 120),
       paidWeatherChip: String(bmState.paidWeatherChip || "").slice(0, 80),
       paidGearChips: Array.isArray(bmState.paidGearChips) ? bmState.paidGearChips.slice(0, 3) : [],
+      paidCustomProp: String(bmState.paidCustomProp || "").slice(0, 120),
       paidSparkChip: String(bmState.paidSparkChip || "").slice(0, 120),
+      paidCustomSpark: String(bmState.paidCustomSpark || "").slice(0, 140),
       paidMoodId: String(bmState.paidMoodId || "adventure").slice(0, 32),
       comicPanelsPref: bmState.comicPanelsPref === 8 ? 8 : 6,
       initialPortraitIncludedUsed: Boolean(bmState.initialPortraitIncludedUsed),
@@ -77517,13 +77894,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function composePaidSettingFromTrays() {
-    const pl = String(bmState.paidPlaceChip || "").trim();
+    const customPl = String(bmState.paidCustomPlace || "").trim();
+    const pl = customPl || String(bmState.paidPlaceChip || "").trim();
     const wt = String(bmState.paidWeatherChip || "").trim();
-    if (pl && wt) return pl + " (" + wt + ")";
+    if (pl && wt) {
+      if (pl.toLowerCase().indexOf(wt.toLowerCase()) !== -1) return pl;
+      return pl + " (" + wt + ")";
+    }
     return pl || wt || "Jungle Treehouse";
   }
 
   function composePaidPropFromTrays() {
+    const customPr = String(bmState.paidCustomProp || "").trim();
+    if (customPr) return customPr;
     if (Array.isArray(bmState.paidGearChips) && bmState.paidGearChips.length) {
       return bmState.paidGearChips.join(" & ");
     }
@@ -77531,8 +77914,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function composePaidAboutFromTrays() {
-    const sp = String(bmState.paidSparkChip || "").trim() || PAID_SPARK_IDEAS[0];
+    const customSp = String(bmState.paidCustomSpark || "").trim();
+    const sp = customSp || String(bmState.paidSparkChip || "").trim() || PAID_SPARK_IDEAS[0];
     const moodObj = PAID_HEART_MOODS.find(function (m) { return m.id === bmState.paidMoodId; }) || PAID_HEART_MOODS[0];
+    if (/\btone\s*:/i.test(sp)) return sp;
     return sp + " — Tone: " + moodObj.label;
   }
 
@@ -78205,16 +78590,122 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
   }
 
+  function updateLivePaidLockedSummaryDom(summaryText) {
+    if (!hdRightEl) return;
+    const sumEl = document.getElementById("kdBmPaidLockedSummary");
+    if (sumEl) {
+      const s = String(summaryText || "");
+      const clipped = s.length > 56 ? (s.slice(0, 56) + "...") : s;
+      sumEl.innerHTML = "Locked in: <strong>" + esc(clipped) + "</strong>";
+    }
+  }
+
   function syncPaidStoryFieldFromInput(val) {
     const v = String(val || "").trim();
     if (bmState.stepKey === "paid_preview") { bmState.charAdjustText = v; return; }
-    if (bmState.paidStoryQIdx === 0) bmState.paidStorySetting = v;
-    else if (bmState.paidStoryQIdx === 1) {
+    if (bmState.paidStoryQIdx === 0) {
+      if (v) {
+        const matchPresetPl = PAID_PLACE_IDEAS.find(function (pl) { return pl.toLowerCase() === v.toLowerCase(); });
+        if (matchPresetPl) {
+          bmState.paidCustomPlace = "";
+          bmState.paidPlaceChip = matchPresetPl;
+        } else {
+          bmState.paidCustomPlace = v;
+          bmState.paidPlaceChip = "";
+        }
+      } else {
+        bmState.paidCustomPlace = "";
+        if (!bmState.paidPlaceChip) bmState.paidPlaceChip = PAID_PLACE_IDEAS[0];
+      }
+      bmState.paidStorySetting = composePaidSettingFromTrays();
+      if (hdRightEl) {
+        const hasCustomPl = Boolean(String(bmState.paidCustomPlace || "").trim());
+        Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-place]")).forEach(function (btn) {
+          const plVal = String(btn.getAttribute("data-bm-recipe-place") || "");
+          const isOn = !hasCustomPl && String(bmState.paidPlaceChip || "").toLowerCase() === plVal.toLowerCase();
+          btn.classList.toggle("checked", isOn);
+          const chk = btn.querySelector(".kd-bm-trait-chk");
+          if (chk) chk.innerHTML = isOn ? "&#9745;" : "&#9744;";
+        });
+      }
+      updateLivePaidLockedSummaryDom(bmState.paidStorySetting);
+    } else if (bmState.paidStoryQIdx === 1) {
       bmState.companionNameErr = "";
-      parseSpokenOrTypedCompanionIdea(v);
+      if (v) {
+        parseSpokenOrTypedCompanionIdea(v);
+      } else {
+        bmState.companionCustomLook = "";
+      }
+      bmState.paidStoryCompanion = composeCompanionSummaryFromState();
+      if (hdRightEl) {
+        const hasCustomComp = Boolean(String(bmState.companionCustomLook || "").trim() && bmState.companionRoleId === "solo");
+        Array.from(hdRightEl.querySelectorAll("[data-bm-comp-role]")).forEach(function (btn) {
+          const rId = String(btn.getAttribute("data-bm-comp-role") || "");
+          const isOn = !hasCustomComp && bmState.companionRoleId === rId;
+          btn.classList.toggle("checked", isOn);
+          const chk = btn.querySelector(".kd-bm-trait-chk");
+          if (chk) chk.innerHTML = isOn ? "&#9745;" : "&#9744;";
+        });
+        const compSumEl = document.getElementById("kdBmCompLiveSummary");
+        if (compSumEl) {
+          const liveP = bmState.paidStoryCompanion || ("Just " + getHeroName() + " & " + getOrbName());
+          compSumEl.innerHTML = "Joining " + esc(getHeroName()) + ": <strong>" + esc(liveP) + "</strong>";
+        }
+      }
+    } else if (bmState.paidStoryQIdx === 2) {
+      if (v) {
+        const matchPresetGr = PAID_GEAR_IDEAS.find(function (gr) { return gr.toLowerCase() === v.toLowerCase(); });
+        if (matchPresetGr) {
+          bmState.paidCustomProp = "";
+          bmState.paidGearChips = [matchPresetGr];
+        } else {
+          bmState.paidCustomProp = v;
+        }
+      } else {
+        bmState.paidCustomProp = "";
+        if (!Array.isArray(bmState.paidGearChips) || !bmState.paidGearChips.length) {
+          bmState.paidGearChips = [PAID_GEAR_IDEAS[0]];
+        }
+      }
+      bmState.paidStoryProp = composePaidPropFromTrays();
+      if (hdRightEl) {
+        const hasCustomPr = Boolean(String(bmState.paidCustomProp || "").trim());
+        Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-gear]")).forEach(function (btn) {
+          const grVal = String(btn.getAttribute("data-bm-recipe-gear") || "");
+          const isOn = !hasCustomPr && Array.isArray(bmState.paidGearChips) && bmState.paidGearChips.indexOf(grVal) !== -1;
+          btn.classList.toggle("checked", isOn);
+          const chk = btn.querySelector(".kd-bm-trait-chk");
+          if (chk) chk.innerHTML = isOn ? "&#9745;" : "&#9744;";
+        });
+      }
+      updateLivePaidLockedSummaryDom(bmState.paidStoryProp);
+    } else if (bmState.paidStoryQIdx === 3) {
+      if (v) {
+        const matchPresetSp = PAID_SPARK_IDEAS.find(function (sp) { return sp.toLowerCase() === v.toLowerCase(); });
+        if (matchPresetSp) {
+          bmState.paidCustomSpark = "";
+          bmState.paidSparkChip = matchPresetSp;
+        } else {
+          bmState.paidCustomSpark = v;
+          bmState.paidSparkChip = "";
+        }
+      } else {
+        bmState.paidCustomSpark = "";
+        if (!bmState.paidSparkChip) bmState.paidSparkChip = PAID_SPARK_IDEAS[0];
+      }
+      bmState.paidStoryAbout = composePaidAboutFromTrays();
+      if (hdRightEl) {
+        const hasCustomSp = Boolean(String(bmState.paidCustomSpark || "").trim());
+        Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-spark]")).forEach(function (btn) {
+          const spVal = String(btn.getAttribute("data-bm-recipe-spark") || "");
+          const isOn = !hasCustomSp && String(bmState.paidSparkChip || "").toLowerCase() === spVal.toLowerCase();
+          btn.classList.toggle("checked", isOn);
+          const chk = btn.querySelector(".kd-bm-trait-chk");
+          if (chk) chk.innerHTML = isOn ? "&#9745;" : "&#9744;";
+        });
+      }
+      updateLivePaidLockedSummaryDom(bmState.paidStoryAbout);
     }
-    else if (bmState.paidStoryQIdx === 2) bmState.paidStoryProp = v;
-    else if (bmState.paidStoryQIdx === 3) bmState.paidStoryAbout = v;
   }
 
   function buildUpfrontHeroNameBarHtml() {
@@ -78837,15 +79328,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
                 '</button>' +
               '</div>' +
               '<div class="kd-bm-interview-input-row" style="margin:0;">' +
-                '<input type="text" id="kdBmPaidStoryInput" class="kd-bm-clean-input" maxlength="140" placeholder="Or tell ' + esc(orb) + ' who joins (e.g. a baby dragon, a unicorn named Sparkle)..." value="' + esc(bmState.companionCustomLook || "") + '" autocomplete="off" />' +
-                '<button type="button" class="studio-action-pill" id="kdBmAskOrbieSlotBtn"' + (bmState.orbieRailBusy ? ' disabled' : '') + '>Ask ' + esc(orb) + '</button>' +
+                '<input type="text" id="kdBmPaidStoryInput" class="kd-bm-clean-input" maxlength="140" placeholder="Or type/tell ' + esc(orb) + ' who joins (e.g. a baby dragon, a unicorn)..." value="' + esc(bmState.companionCustomLook || "") + '" autocomplete="off" />' +
+                '<button type="button" class="studio-action-pill gold" id="kdBmAskOrbieSlotBtn"' + (bmState.orbieRailBusy ? ' disabled' : '') + '>Use Idea &#10003;</button>' +
               '</div>' +
             '</div>' +
             '<div class="kd-bm-walkthrough-scroll">' +
               '<div class="kd-bm-q3-section-lbl">1. Sidekick Click Boxes <small>(Included &bull; Name is optional)</small></div>' +
               '<div class="kd-bm-quick-chips-grid cols-4">' +
                 PAID_COMPANION_ROLES.map(function (role) {
-                  const on = bmState.companionRoleId === role.id;
+                  const hasCustomFreeLook = Boolean(String(bmState.companionCustomLook || "").trim() && bmState.companionRoleId === "solo");
+                  const on = !hasCustomFreeLook && bmState.companionRoleId === role.id;
                   const displayLbl = role.id === "solo" ? ("Just " + hero + " & " + orb) : role.label;
                   return (
                     '<button type="button" class="kd-bm-trait-box' + (on ? ' checked' : '') + '" data-bm-comp-role="' + esc(role.id) + '">' +
@@ -78921,20 +79413,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
       // Guardrailed Orbie Co-Author Conversation Bar + 2-Layer Custom Checkboxes for qIdx 0 (World+Sky), 2 (Pocket Gear), 3 (Spark+Heart)
       let curText = "";
+      let customInputVal = "";
       let placeholder = "";
       let traysHtml = "";
       let defaultOrbieCue = "";
 
       if (qIdx === 0) {
-        if (!bmState.paidStorySetting) bmState.paidStorySetting = composePaidSettingFromTrays();
+        bmState.paidStorySetting = composePaidSettingFromTrays();
         curText = bmState.paidStorySetting;
-        placeholder = "Or type/tell " + orb + " a custom place & weather...";
-        defaultOrbieCue = "Mix a Place + Sky Mood below, or tap Talk With " + orb + " and tell me where our story starts!";
+        customInputVal = String(bmState.paidCustomPlace || "");
+        const hasCustomPl = Boolean(customInputVal.trim());
+        placeholder = "Or type your own place (e.g. A carnival, Dinosaur Island)...";
+        defaultOrbieCue = "Pick a Place + Sky Mood below, or type/tell " + orb + " any custom place!";
         traysHtml =
-          '<div class="kd-bm-tray-label"><span>1. Pick a Place</span><small>Tap any checkbox</small></div>' +
+          '<div class="kd-bm-tray-label"><span>1. Pick a Place</span><small>' + (hasCustomPl ? 'Custom place active above &#10003;' : 'Tap any checkbox') + '</small></div>' +
           '<div class="kd-bm-quick-chips-grid">' +
             PAID_PLACE_IDEAS.map(function (pl) {
-              const on = String(bmState.paidPlaceChip || "").toLowerCase() === pl.toLowerCase();
+              const on = !hasCustomPl && String(bmState.paidPlaceChip || "").toLowerCase() === pl.toLowerCase();
               return (
                 '<button type="button" class="kd-bm-trait-box' + (on ? ' checked' : '') + '" data-bm-recipe-place="' + esc(pl) + '">' +
                   '<span class="kd-bm-trait-chk">' + (on ? "&#9745;" : "&#9744;") + '</span>' +
@@ -78956,15 +79451,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             }).join("") +
           '</div>';
       } else if (qIdx === 2) {
-        if (!bmState.paidStoryProp) bmState.paidStoryProp = composePaidPropFromTrays();
+        bmState.paidStoryProp = composePaidPropFromTrays();
         curText = bmState.paidStoryProp;
-        placeholder = "Or type/tell " + orb + " a special item " + hero + " carries...";
-        defaultOrbieCue = "Check 1 or 2 special items for " + hero + " to carry in the pictures—or tell me an idea!";
+        customInputVal = String(bmState.paidCustomProp || "");
+        const hasCustomPr = Boolean(customInputVal.trim());
+        placeholder = "Or type a custom item " + hero + " carries...";
+        defaultOrbieCue = "Check 1 or 2 special items for " + hero + " to carry—or type your own item above!";
         traysHtml =
-          '<div class="kd-bm-tray-label"><span>Signature Gear Painted Into Scenes</span><small>Check 1 or 2 items</small></div>' +
+          '<div class="kd-bm-tray-label"><span>Signature Gear Painted Into Scenes</span><small>' + (hasCustomPr ? 'Custom item active above &#10003;' : 'Check 1 or 2 items') + '</small></div>' +
           '<div class="kd-bm-quick-chips-grid">' +
             PAID_GEAR_IDEAS.map(function (gr) {
-              const on = Array.isArray(bmState.paidGearChips) && bmState.paidGearChips.indexOf(gr) !== -1;
+              const on = !hasCustomPr && Array.isArray(bmState.paidGearChips) && bmState.paidGearChips.indexOf(gr) !== -1;
               return (
                 '<button type="button" class="kd-bm-trait-box' + (on ? ' checked' : '') + '" data-bm-recipe-gear="' + esc(gr) + '">' +
                   '<span class="kd-bm-trait-chk">' + (on ? "&#9745;" : "&#9744;") + '</span>' +
@@ -78974,15 +79471,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             }).join("") +
           '</div>';
       } else {
-        if (!bmState.paidStoryAbout) bmState.paidStoryAbout = composePaidAboutFromTrays();
+        bmState.paidStoryAbout = composePaidAboutFromTrays();
         curText = bmState.paidStoryAbout;
-        placeholder = "Or type/tell " + orb + " what happens in the story...";
-        defaultOrbieCue = "Pick the surprise spark and story mood below—or tell me what surprise we discover!";
+        customInputVal = String(bmState.paidCustomSpark || "");
+        const hasCustomSp = Boolean(customInputVal.trim());
+        placeholder = "Or type your own story twist or adventure...";
+        defaultOrbieCue = "Pick the surprise spark and story mood below—or type your own twist above!";
         traysHtml =
-          '<div class="kd-bm-tray-label"><span>1. The Story Spark / Surprise</span><small>Tap a twist</small></div>' +
+          '<div class="kd-bm-tray-label"><span>1. The Story Spark / Surprise</span><small>' + (hasCustomSp ? 'Custom twist active above &#10003;' : 'Tap a twist') + '</small></div>' +
           '<div class="kd-bm-quick-chips-grid">' +
             PAID_SPARK_IDEAS.map(function (sp) {
-              const on = String(bmState.paidSparkChip || "").toLowerCase() === sp.toLowerCase();
+              const on = !hasCustomSp && String(bmState.paidSparkChip || "").toLowerCase() === sp.toLowerCase();
               return (
                 '<button type="button" class="kd-bm-trait-box' + (on ? ' checked' : '') + '" data-bm-recipe-spark="' + esc(sp) + '">' +
                   '<span class="kd-bm-trait-chk">' + (on ? "&#9745;" : "&#9744;") + '</span>' +
@@ -79018,15 +79517,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               '</button>' +
             '</div>' +
             '<div class="kd-bm-interview-input-row" style="margin:0;">' +
-              '<input type="text" id="kdBmPaidStoryInput" class="kd-bm-clean-input" maxlength="160" placeholder="' + esc(placeholder) + '" value="' + esc(curText) + '" autocomplete="off" />' +
-              '<button type="button" class="studio-action-pill" id="kdBmAskOrbieSlotBtn"' + (bmState.orbieRailBusy ? ' disabled' : '') + '>Ask ' + esc(orb) + '</button>' +
+              '<input type="text" id="kdBmPaidStoryInput" class="kd-bm-clean-input" maxlength="160" placeholder="' + esc(placeholder) + '" value="' + esc(customInputVal) + '" autocomplete="off" />' +
+              '<button type="button" class="studio-action-pill gold" id="kdBmAskOrbieSlotBtn"' + (bmState.orbieRailBusy ? ' disabled' : '') + '>Use Idea &#10003;</button>' +
             '</div>' +
           '</div>' +
           '<div class="kd-bm-walkthrough-scroll">' +
             traysHtml +
           '</div>' +
           '<div class="kd-bm-step-footer">' +
-            '<span class="kd-bm-picked-summary">Locked in: <strong>' + esc(curText.slice(0, 56)) + (curText.length > 56 ? "..." : "") + '</strong></span>' +
+            '<span class="kd-bm-picked-summary" id="kdBmPaidLockedSummary">Locked in: <strong>' + esc(curText.slice(0, 56)) + (curText.length > 56 ? "..." : "") + '</strong></span>' +
             '<button type="button" class="primary-forest-btn" id="kdBmPaidStoryNextBtn">' + nextBtnText + '</button>' +
           '</div>' +
         '</div>'
@@ -79064,27 +79563,33 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             '<div class="kd-bm-confirm-grid-4">' +
               '<button type="button" class="kd-bm-check-card compact checked" data-bm-change-gallery-style="1">' +
                 '<img src="' + esc(styleObj.thumb) + '" alt="' + esc(styleObj.label) + '" style="width:44px;height:35px;object-fit:cover;border-radius:6px;border:1.2px solid #b58d52;flex-shrink:0;" />' +
-                '<div class="kd-bm-card-copy"><strong>' + esc(styleObj.label) + '</strong><span>' + esc(wsObj.shortLabel + " • " + fmtBadge + " (Tap to change)") + '</span></div>' +
+                '<div class="kd-bm-card-copy"><strong>' + esc(styleObj.label) + '</strong><span>' + esc(wsObj.shortLabel + " • " + fmtBadge) + '</span></div>' +
+                '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
               '</button>' +
               '<button type="button" class="kd-bm-check-card compact checked" data-bm-jump-hero-preview="1">' +
                 '<span class="kd-bm-box">&#9745;</span>' +
-                '<div class="kd-bm-card-copy"><strong id="kdBmConfirmHeroCardTitle">&#129464; ' + esc(hero) + '&rsquo;s Character Look</strong><span>Tap to view or adjust hero</span></div>' +
+                '<div class="kd-bm-card-copy"><strong id="kdBmConfirmHeroCardTitle">&#129464; ' + esc(hero) + '&rsquo;s Character Look</strong><span>View or adjust character</span></div>' +
+                '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
               '</button>' +
               '<button type="button" class="kd-bm-check-card compact checked" data-bm-jump-story-q="0">' +
                 '<span class="kd-bm-box">&#9745;</span>' +
-                '<div class="kd-bm-card-copy"><strong>' + esc(whereTxt) + '</strong><span>Tap to change place &amp; sky mood</span></div>' +
+                '<div class="kd-bm-card-copy"><strong>' + esc(whereTxt) + '</strong><span>Place &amp; sky mood</span></div>' +
+                '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
               '</button>' +
               '<button type="button" class="kd-bm-check-card compact checked" data-bm-jump-story-q="1">' +
                 '<span class="kd-bm-box">&#9745;</span>' +
-                '<div class="kd-bm-card-copy"><strong id="kdBmConfirmPaidWhoTitle">' + esc(whoTxt) + '</strong><span>Tap to change sidekick</span></div>' +
+                '<div class="kd-bm-card-copy"><strong id="kdBmConfirmPaidWhoTitle">' + esc(whoTxt) + '</strong><span>Sidekick</span></div>' +
+                '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
               '</button>' +
               '<button type="button" class="kd-bm-check-card compact checked" data-bm-jump-story-q="2">' +
                 '<span class="kd-bm-box">&#9745;</span>' +
-                '<div class="kd-bm-card-copy"><strong>&#127890; ' + esc(propTxt) + '</strong><span>Tap to change signature gear</span></div>' +
+                '<div class="kd-bm-card-copy"><strong>&#127890; ' + esc(propTxt) + '</strong><span>Signature gear</span></div>' +
+                '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
               '</button>' +
               '<button type="button" class="kd-bm-check-card compact checked" data-bm-jump-story-q="3">' +
                 '<span class="kd-bm-box">&#9745;</span>' +
-                '<div class="kd-bm-card-copy"><strong>' + esc(aboutTxt) + '</strong><span>Tap to change story twist &amp; mood</span></div>' +
+                '<div class="kd-bm-card-copy"><strong>' + esc(aboutTxt) + '</strong><span>Story twist &amp; mood</span></div>' +
+                '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
               '</button>' +
             '</div>' +
           '</div>' +
@@ -79387,19 +79892,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '<div class="kd-bm-big-choices two-col">' +
             '<button type="button" class="kd-bm-check-card compact checked" data-bm-edit-jump="kind">' +
               '<span class="kd-bm-box">&#9745;</span>' +
-              '<div class="kd-bm-card-copy"><strong>' + esc(sum.typeLabel) + '</strong><span>Tap to change kind</span></div>' +
+              '<div class="kd-bm-card-copy"><strong>' + esc(sum.typeLabel) + '</strong><span>Kind of book</span></div>' +
+              '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
             '</button>' +
             '<button type="button" class="kd-bm-check-card compact checked" data-bm-edit-jump="scene">' +
               '<span class="kd-bm-box">&#9745;</span>' +
-              '<div class="kd-bm-card-copy"><strong>' + esc(sum.whereLabel) + '</strong><span>Tap to change place</span></div>' +
+              '<div class="kd-bm-card-copy"><strong>' + esc(sum.whereLabel) + '</strong><span>Story place</span></div>' +
+              '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
             '</button>' +
             '<button type="button" class="kd-bm-check-card compact checked" data-bm-edit-jump="free_character">' +
               '<span class="kd-bm-box">&#9745;</span>' +
-              '<div class="kd-bm-card-copy"><strong id="kdBmFreeConfirmKidsTitle">' + esc(sum.kidsOnlyLabel || sum.whoLabel) + '</strong><span>Tap to change character</span></div>' +
+              '<div class="kd-bm-card-copy"><strong id="kdBmFreeConfirmKidsTitle">' + esc(sum.kidsOnlyLabel || sum.whoLabel) + '</strong><span>Main character</span></div>' +
+              '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
             '</button>' +
             '<button type="button" class="kd-bm-check-card compact checked" data-bm-edit-jump="free_sidekick">' +
               '<span class="kd-bm-box">&#9745;</span>' +
-              '<div class="kd-bm-card-copy"><strong id="kdBmFreeConfirmSkTitle">' + esc(sum.sidekickLabel || ("Just " + getHeroName() + " & " + getOrbName())) + '</strong><span>Tap to change sidekick</span></div>' +
+              '<div class="kd-bm-card-copy"><strong id="kdBmFreeConfirmSkTitle">' + esc(sum.sidekickLabel || ("Just " + getHeroName() + " & " + getOrbName())) + '</strong><span>Sidekick</span></div>' +
+              '<span class="kd-bm-card-edit-pill">&#9999;&#65039; Edit</span>' +
             '</button>' +
           '</div>' +
           (sum.isComic
@@ -79491,7 +80000,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           '</div>' +
           '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
             '<span class="kd-bm-step-pill">' + esc(meta.badge) + '</span>' +
-            '<button type="button" class="studio-action-pill" id="kdBmVoicePickBtn" title="Say your choice">&#127908;</button>' +
+            '<button type="button" class="studio-action-pill" id="kdBmVoicePickBtn" title="Say your choice"' + (bmState.stepKey === "paid_story_interview" ? ' style="display:none;"' : '') + '>&#127908;</button>' +
             '<button type="button" class="studio-action-pill" id="kdBmReplayPromptBtn" title="Hear ' + esc(getOrbName()) + ' again">&#128266; Repeat</button>' +
           '</div>' +
         '</div>' +
@@ -80081,6 +80590,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const miniOrbTap = document.getElementById("kdBmMiniHeaderOrb");
     const voiceBtn = document.getElementById("kdBmVoicePickBtn");
     const startBmQuickVoiceListen = function (withSnappyGreeting) {
+      if (bmState.stepKey === "paid_story_interview") {
+        const psBtn = document.getElementById("kdBmPaidSpeakBtn");
+        if (psBtn && !psBtn.disabled) { psBtn.click(); return; }
+      }
       if (!voiceBtn || !window.KidsDeskMic || !window.KidsDeskMic.listenOnce) return;
       clearStepTimers();
       if (desk && desk.stopSpeech) desk.stopSpeech();
@@ -81569,6 +82082,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // Multi-Layer Story Recipe Checkboxes (Place + Weather, Pocket Gear, Story Spark + Mood)
     Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-place]")).forEach(function (btn) {
       btn.onclick = function () {
+        bmState.paidCustomPlace = "";
         bmState.paidPlaceChip = btn.getAttribute("data-bm-recipe-place") || PAID_PLACE_IDEAS[0];
         bmState.paidStorySetting = composePaidSettingFromTrays();
         bmState.companionNameErr = "";
@@ -81578,6 +82092,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
     Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-weather]")).forEach(function (btn) {
       btn.onclick = function () {
+        if (paidStoryInp && bmState.paidStoryQIdx === 0 && paidStoryInp.value.trim()) {
+          syncPaidStoryFieldFromInput(paidStoryInp.value);
+        }
         bmState.paidWeatherChip = btn.getAttribute("data-bm-recipe-weather") || PAID_WEATHER_IDEAS[0];
         bmState.paidStorySetting = composePaidSettingFromTrays();
         bmState.companionNameErr = "";
@@ -81588,13 +82105,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-gear]")).forEach(function (btn) {
       btn.onclick = function () {
         const gVal = btn.getAttribute("data-bm-recipe-gear") || "";
+        const wasCustomProp = Boolean(String(bmState.paidCustomProp || "").trim());
+        bmState.paidCustomProp = "";
         if (!Array.isArray(bmState.paidGearChips)) bmState.paidGearChips = [];
-        const pos = bmState.paidGearChips.indexOf(gVal);
-        if (pos !== -1) {
-          if (bmState.paidGearChips.length > 1) bmState.paidGearChips.splice(pos, 1);
+        if (wasCustomProp) {
+          bmState.paidGearChips = gVal ? [gVal] : [PAID_GEAR_IDEAS[0]];
         } else {
-          if (bmState.paidGearChips.length >= 2) bmState.paidGearChips.shift();
-          bmState.paidGearChips.push(gVal);
+          const pos = bmState.paidGearChips.indexOf(gVal);
+          if (pos !== -1) {
+            if (bmState.paidGearChips.length > 1) bmState.paidGearChips.splice(pos, 1);
+          } else {
+            if (bmState.paidGearChips.length >= 2) bmState.paidGearChips.shift();
+            bmState.paidGearChips.push(gVal);
+          }
         }
         bmState.paidStoryProp = composePaidPropFromTrays();
         bmState.companionNameErr = "";
@@ -81604,6 +82127,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
     Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-spark]")).forEach(function (btn) {
       btn.onclick = function () {
+        bmState.paidCustomSpark = "";
         bmState.paidSparkChip = btn.getAttribute("data-bm-recipe-spark") || PAID_SPARK_IDEAS[0];
         bmState.paidStoryAbout = composePaidAboutFromTrays();
         bmState.companionNameErr = "";
@@ -81613,6 +82137,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     });
     Array.from(hdRightEl.querySelectorAll("[data-bm-recipe-mood]")).forEach(function (btn) {
       btn.onclick = function () {
+        if (paidStoryInp && bmState.paidStoryQIdx === 3 && paidStoryInp.value.trim()) {
+          syncPaidStoryFieldFromInput(paidStoryInp.value);
+        }
         bmState.paidMoodId = btn.getAttribute("data-bm-recipe-mood") || "adventure";
         bmState.paidStoryAbout = composePaidAboutFromTrays();
         bmState.companionNameErr = "";
@@ -81707,7 +82234,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         window.KidsDeskMic.listenOnce({
           onInterim: function (alts) {
             const live = String((alts && alts[0]) || "").trim();
-            if (live && paidStoryInp && (!window.KidSafeShield || !window.KidSafeShield.hasProfanity(live))) paidStoryInp.value = live;
+            if (live && paidStoryInp && (!window.KidSafeShield || !window.KidSafeShield.hasProfanity(live))) {
+              paidStoryInp.value = live;
+              syncPaidStoryFieldFromInput(live);
+            }
             return false;
           },
           onResult: function (alts) {
@@ -81742,14 +82272,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           return Boolean(txt && window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(txt));
         };
         if (bmState.paidStoryQIdx === 0) {
-          const rawSet = (paidStoryInp && paidStoryInp.value.trim()) || composePaidSettingFromTrays();
-          const s0 = sanitizeKidStorySlotOnRails(0, rawSet);
-          if (s0.blocked) {
-            bmState.companionNameErr = "Let's keep our story places friendly and kid-safe! Pick a checkbox below.";
-            renderOpenBookWizardStage();
-            return;
+          if (paidStoryInp && paidStoryInp.value.trim()) {
+            const s0 = sanitizeKidStorySlotOnRails(0, paidStoryInp.value.trim());
+            if (s0.blocked) {
+              bmState.companionNameErr = "Let's keep our story places friendly and kid-safe! Pick a checkbox below.";
+              renderOpenBookWizardStage();
+              return;
+            }
+            syncPaidStoryFieldFromInput(s0.clean);
           }
-          bmState.paidStorySetting = s0.clean || composePaidSettingFromTrays();
+          bmState.paidStorySetting = composePaidSettingFromTrays();
         } else if (bmState.paidStoryQIdx === 1) {
           if (paidStoryInp && paidStoryInp.value.trim()) {
             parseSpokenOrTypedCompanionIdea(paidStoryInp.value.trim());
@@ -81784,23 +82316,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
             bmState.paidStoryCompanion = composeCompanionSummaryFromState() || ("Just " + getHeroName() + " & " + getOrbName());
           }
         } else if (bmState.paidStoryQIdx === 2) {
-          const rawProp = (paidStoryInp && paidStoryInp.value.trim()) || composePaidPropFromTrays();
-          const s2 = sanitizeKidStorySlotOnRails(2, rawProp);
-          if (s2.blocked) {
-            bmState.companionNameErr = "Let's pick a friendly, kid-safe story item!";
-            renderOpenBookWizardStage();
-            return;
+          if (paidStoryInp && paidStoryInp.value.trim()) {
+            const s2 = sanitizeKidStorySlotOnRails(2, paidStoryInp.value.trim());
+            if (s2.blocked) {
+              bmState.companionNameErr = "Let's pick a friendly, kid-safe story item!";
+              renderOpenBookWizardStage();
+              return;
+            }
+            syncPaidStoryFieldFromInput(s2.clean);
           }
-          bmState.paidStoryProp = s2.clean || composePaidPropFromTrays();
+          bmState.paidStoryProp = composePaidPropFromTrays();
         } else if (bmState.paidStoryQIdx === 3) {
-          const rawAbt = (paidStoryInp && paidStoryInp.value.trim()) || composePaidAboutFromTrays();
-          const s3 = sanitizeKidStorySlotOnRails(3, rawAbt);
+          const typedAbt = (paidStoryInp && paidStoryInp.value.trim()) || "";
+          const s3 = sanitizeKidStorySlotOnRails(3, typedAbt || composePaidAboutFromTrays());
           if (s3.blocked) {
             bmState.companionNameErr = "Let's keep our story ideas friendly and kid-safe! Pick a spark below.";
             renderOpenBookWizardStage();
             return;
           }
-          bmState.paidStoryAbout = s3.clean || composePaidAboutFromTrays();
+          if (typedAbt && s3.clean) syncPaidStoryFieldFromInput(s3.clean);
+          bmState.paidStoryAbout = composePaidAboutFromTrays();
         }
         bmState.companionNameErr = "";
         saveActivePaidBookSession();
@@ -82268,6 +82803,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (bmState.stepKey === "paid_walkthrough" && /\b(paint|next|done|finish|ready|continue)\b/.test(low)) {
       const wNxt = document.getElementById("kdBmWalkNextBtn");
       if (wNxt && !wNxt.disabled) wNxt.click();
+      return;
+    }
+
+    if (bmState.stepKey === "paid_story_interview") {
+      if (/\b(next step|next|continue|review book|done)\b/.test(low)) {
+        const sNxt = document.getElementById("kdBmPaidStoryNextBtn");
+        if (sNxt && !sNxt.disabled) sNxt.click();
+        return;
+      }
+      const recipeBtns = Array.from(hdRightEl.querySelectorAll("button[data-bm-recipe-place], button[data-bm-recipe-weather], button[data-bm-comp-role], button[data-bm-recipe-gear], button[data-bm-recipe-spark], button[data-bm-recipe-mood]"));
+      for (let ri = 0; ri < recipeBtns.length; ri++) {
+        const rTxt = String(recipeBtns[ri].textContent || "").replace(/[\u2610\u2611]/g, "").trim().toLowerCase();
+        if (rTxt && (low === rTxt || low.indexOf(rTxt) !== -1)) {
+          clickFromVoice(recipeBtns[ri]);
+          return;
+        }
+      }
+      const sInp = document.getElementById("kdBmPaidStoryInput");
+      const useBtn = document.getElementById("kdBmAskOrbieSlotBtn");
+      if (sInp) {
+        sInp.value = String(spoken || "").trim();
+        syncPaidStoryFieldFromInput(sInp.value);
+        if (useBtn && !useBtn.disabled) useBtn.click();
+      }
       return;
     }
 
@@ -83335,6 +83894,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     bmState.editingFromConfirm = false;
     bmState.editingFreeFromConfirm = false;
     bmState.writingStyle = "prose";
+    bmState.paidStoryQIdx = 0;
+    bmState.paidPlaceChip = "Jungle Treehouse";
+    bmState.paidCustomPlace = "";
+    bmState.paidWeatherChip = "Golden Afternoon Sun";
+    bmState.paidGearChips = ["Brass Explorer Compass"];
+    bmState.paidCustomProp = "";
+    bmState.paidStoryProp = "Brass Explorer Compass";
+    bmState.paidSparkChip = "A hidden door behind the vines";
+    bmState.paidCustomSpark = "";
+    bmState.paidMoodId = "adventure";
+    bmState.paidStorySetting = "";
+    bmState.paidStoryCompanion = "";
+    bmState.paidStoryAbout = "";
     bmState.promoSavedCode = (function () { try { return String(localStorage.getItem(PROMO_WORD_STORAGE_KEY) || ""); } catch (_e) { return ""; } })();
     bmState.promoPassToken = (function () { try { return String(localStorage.getItem(PROMO_TOKEN_STORAGE_KEY) || ""); } catch (_e) { return ""; } })();
     if (bmState.promoPassToken && isStoredPromoTokenExpired(bmState.promoPassToken) && !bmState.promoSavedCode) {
@@ -83429,10 +84001,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     bmState.orbieRailBusy = false;
     if (savedSess) {
       if (savedSess.paidStoryProp) bmState.paidStoryProp = savedSess.paidStoryProp;
-      if (savedSess.paidPlaceChip) bmState.paidPlaceChip = savedSess.paidPlaceChip;
+      if (typeof savedSess.paidCustomPlace === "string") bmState.paidCustomPlace = savedSess.paidCustomPlace;
+      if (savedSess.paidPlaceChip || bmState.paidCustomPlace) bmState.paidPlaceChip = bmState.paidCustomPlace ? "" : savedSess.paidPlaceChip;
       if (savedSess.paidWeatherChip) bmState.paidWeatherChip = savedSess.paidWeatherChip;
+      if (typeof savedSess.paidCustomProp === "string") bmState.paidCustomProp = savedSess.paidCustomProp;
       if (Array.isArray(savedSess.paidGearChips) && savedSess.paidGearChips.length) bmState.paidGearChips = savedSess.paidGearChips.slice();
-      if (savedSess.paidSparkChip) bmState.paidSparkChip = savedSess.paidSparkChip;
+      if (typeof savedSess.paidCustomSpark === "string") bmState.paidCustomSpark = savedSess.paidCustomSpark;
+      if (savedSess.paidSparkChip || bmState.paidCustomSpark) bmState.paidSparkChip = bmState.paidCustomSpark ? "" : savedSess.paidSparkChip;
       if (savedSess.paidMoodId) bmState.paidMoodId = savedSess.paidMoodId;
       if (savedSess.comicPanelsPref) bmState.comicPanelsPref = savedSess.comicPanelsPref === 8 ? 8 : 6;
       if (savedSess.artStyle) applyArtStyleLock(savedSess.artStyle);
@@ -95399,10 +95974,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
       var mySeq = ++st.walkSeq;
       var wait = Math.max(0, delayMs || 0);
-      st.walkTimer = setTimeout(function () {
+      var trySpeakWhenQuiet = function (retriesLeft) {
         st.walkTimer = 0;
         if (!st.walkActive || st.walkSeq !== mySeq || isSoundsWalkBlocked()) return;
+        if (st.dragType || st.rollingBlend || st.rampSoundOut || st.machineRumbling) return;
+        if (voice && typeof voice.isSpeaking === "function" && voice.isSpeaking()) {
+          if (retriesLeft > 0) {
+            st.walkTimer = setTimeout(function () { trySpeakWhenQuiet(retriesLeft - 1); }, 220);
+          }
+          return;
+        }
         sayPhrase(line);
+      };
+      st.walkTimer = setTimeout(function () {
+        trySpeakWhenQuiet(14);
       }, wait);
     }
 
@@ -106857,14 +107442,16 @@ window.ORBIE_MATH_BGS = {
 
     function announceMachineReadyIfBothLoaded() {
       if (ws.funnelOrbie && ws.machineDenom && !ws.splitting) {
+        var pName = ordPluralFor(ws.machineDenom);
+        var capPName = pName.charAt(0).toUpperCase() + pName.slice(1);
         if (ws.walkthroughActive) {
           markFracWsOnTrack();
           ws.walkthroughStage = "pull_lever";
           ws.speakerTargetId = "funnel";
-          sayWorkshop("Now pull the red lever on the side to slice me up!");
+          sayWorkshop(capPName + "! Pull the red lever to slice me!");
         } else {
           ws.speakerTargetId = "funnel";
-          sayWorkshop("Pull the lever to split me into " + ordPluralFor(ws.machineDenom) + "!");
+          sayWorkshop("Pull the lever to split me into " + pName + "!");
         }
       }
     }
@@ -106883,8 +107470,11 @@ window.ORBIE_MATH_BGS = {
       ], true);
       if (ws.funnelOrbie) {
         announceMachineReadyIfBothLoaded();
-      } else if (ws.walkthroughActive && ws.walkthroughStage !== "pick_number") {
-        markFracWsOffTrack();
+      } else {
+        sayWorkshop(pWord.charAt(0).toUpperCase() + pWord.slice(1) + "!");
+        if (ws.walkthroughActive && ws.walkthroughStage !== "pick_number") {
+          markFracWsOffTrack();
+        }
       }
     }
 
@@ -107206,7 +107796,7 @@ window.ORBIE_MATH_BGS = {
               markFracWsOnTrack();
               ws.walkthroughStage = "pick_number";
               ws.speakerTargetId = "funnel";
-              sayWorkshop("Now tap a number tile at the bottom to pick how many slices!");
+              sayWorkshop("One! Now tap a number tile at the bottom!");
             } else {
               ws.speakerTargetId = "funnel";
               sayWorkshop("One!");
@@ -112746,15 +113336,11 @@ window.ORBIE_MATH_BGS = {
           st.walkthroughStep = "pull_lever";
           if (!(st.walkthroughSpokenMask & 4)) {
             st.walkthroughSpokenMask |= 4;
-            if (st.opMode === "sub") {
-              say("Now pull the red lever on the side!");
-            } else if (st.opMode === "mul") {
-              say("Now pull the red lever on the side to launch all the groups!");
-            } else {
-              say("Pull the red lever on the side to split them evenly!");
-            }
+            say(capWord(num) + "! Now pull the red lever on the side!");
+            return;
           }
         }
+        say(capWord(num) + "!");
         return;
       }
 
@@ -138102,7 +138688,7 @@ window.NintendoGames = {
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
       var fromParam = fromLibrary ? "&from=library" : "";
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam + "&v=158";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam + "&v=159";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -138767,7 +139353,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=158";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=159";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -138776,17 +139362,26 @@ window.NintendoGames = {
 
     var activeIframeMicCancelFn = null;
 
+    function releaseIframeMicHardwareForPlayback() {
+      if (window.KidsDeskMic) {
+        try {
+          if (typeof window.KidsDeskMic.stop === "function") window.KidsDeskMic.stop();
+          else if (typeof window.KidsDeskMic.stopTurnKeepGrant === "function") window.KidsDeskMic.stopTurnKeepGrant();
+        } catch (_ms) {}
+      }
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = "playback"; } catch (_as) {}
+      }
+    }
+
     function cancelActiveIframeMicSession(stopSharedMic) {
       if (typeof activeIframeMicCancelFn === "function") {
         var fn = activeIframeMicCancelFn;
         activeIframeMicCancelFn = null;
         try { fn(); } catch (_cf) {}
       }
-      if (stopSharedMic && window.KidsDeskMic) {
-        try {
-          if (typeof window.KidsDeskMic.stopTurnKeepGrant === "function") window.KidsDeskMic.stopTurnKeepGrant();
-          else if (typeof window.KidsDeskMic.stop === "function") window.KidsDeskMic.stop();
-        } catch (_ms) {}
+      if (stopSharedMic) {
+        releaseIframeMicHardwareForPlayback();
       }
     }
 
@@ -138812,10 +139407,7 @@ window.NintendoGames = {
         if (settledIframeTurn) return;
         settledIframeTurn = true;
         activeIframeMicCancelFn = null;
-        try {
-          if (window.KidsDeskMic.stopTurnKeepGrant) window.KidsDeskMic.stopTurnKeepGrant();
-          else window.KidsDeskMic.stop();
-        } catch (_ks) {}
+        releaseIframeMicHardwareForPlayback();
         if (typeof o.onResult === "function") o.onResult(latestIframeAlts.slice());
       }, waitLimit);
       activeIframeMicCancelFn = function () {
@@ -138824,8 +139416,8 @@ window.NintendoGames = {
       };
       var launchListen = function () {
         window.KidsDeskMic.listenOnce({
-          expectOpenSpeech: false,
-          fastAnswerMode: true,
+          expectOpenSpeech: Boolean(o.expectOpenSpeech),
+          fastAnswerMode: Boolean(o.fastAnswerMode),
           hint: String(o.hint || "English spelling word or math equation like three plus four"),
           onInterim: function (alts) {
             var list = Array.isArray(alts) ? alts : (alts ? [String(alts)] : []);
@@ -138840,6 +139432,7 @@ window.NintendoGames = {
             settledIframeTurn = true;
             activeIframeMicCancelFn = null;
             clearTimeout(iframeWatchdog);
+            releaseIframeMicHardwareForPlayback();
             var list = Array.isArray(alts) ? alts : (alts ? [String(alts)] : []);
             if (typeof o.onResult === "function") o.onResult(list);
           },
@@ -138849,6 +139442,7 @@ window.NintendoGames = {
               settledIframeTurn = true;
               activeIframeMicCancelFn = null;
               clearTimeout(iframeWatchdog);
+              releaseIframeMicHardwareForPlayback();
               if (typeof o.onBlocked === "function") o.onBlocked();
             } else if (st === "idle" || st === "paused" || st === "muted") {
               // Guard against iOS post-audio 25ms premature onend right after tap: retry once synchronously!
@@ -138862,6 +139456,7 @@ window.NintendoGames = {
               settledIframeTurn = true;
               activeIframeMicCancelFn = null;
               clearTimeout(iframeWatchdog);
+              releaseIframeMicHardwareForPlayback();
               if (typeof o.onResult === "function") o.onResult(latestIframeAlts.slice());
             }
           }
@@ -139058,17 +139653,25 @@ body.is-native-portrait #freeDrawModal #fdBoardWrap.fd-portrait-props-tucked {
   margin: 0 !important;
   width: 100% !important;
   height: auto !important;
-  background: #fdf8ee !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  background: #efe4cf !important;
   border: none !important;
   border-radius: 0 !important;
 }
 #freeDrawModal #fdCanvasStack,
 body.is-native-portrait #freeDrawModal #fdCanvasStack {
-  width: 100% !important;
-  height: 100% !important;
   border-radius: 0 !important;
   box-shadow: none !important;
   border: none !important;
+  flex: 0 0 auto !important;
+}
+#freeDrawModal #fdCanvasStack.is-letterboxed,
+body.is-native-portrait #freeDrawModal #fdCanvasStack.is-letterboxed {
+  border-radius: 8px !important;
+  box-shadow: 0 10px 26px rgba(32, 16, 4, 0.24), 0 0 0 2px rgba(157, 113, 64, 0.42) !important;
 }
 #freeDrawModal .fd-corner-summon-btn.left {
   left: max(10px, env(safe-area-inset-left, 0px)) !important;
@@ -141285,7 +141888,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   #freeDrawModal .studio-topbar .popover-anchor,
   #freeDrawModal #fdStudioMenuBtn,
   #freeDrawModal #fdInsertMenuBtn,
-  #freeDrawModal #fdMagGlassBtn {
+  #freeDrawModal #fdMagGlassBtn:not(.is-zoom-step-visible) {
     display: none !important;
   }
 
@@ -141440,6 +142043,201 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     padding: 0 !important;
   }
 </style>
+<style id="kdV159ProminentBookEditingStyles">
+  /* Prominent Gold-Amber Book Edit Pill Across Topbar, Pullout & Title Page */
+  .studio-action-pill.kd-prominent-edit-pill,
+  #bsEditFreePageBtn.kd-prominent-edit-pill,
+  #bsEditPulledParentBookBtn.kd-prominent-edit-pill,
+  #bsTitleEditFreeBookBtn.kd-prominent-edit-pill {
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+    color: #2b1603 !important;
+    border: 2px solid #92400e !important;
+    font-weight: 900 !important;
+    box-shadow: 0 3px 10px rgba(180, 83, 9, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+    letter-spacing: 0.01em !important;
+  }
+  .studio-action-pill.kd-prominent-edit-pill:hover,
+  #bsEditFreePageBtn.kd-prominent-edit-pill:hover,
+  #bsEditPulledParentBookBtn.kd-prominent-edit-pill:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+  }
+  #bsEditFreePageBtn .bs-edit-lbl {
+    display: inline !important;
+    font-weight: 900 !important;
+  }
+  body.is-native-portrait #bsReaderToolbar #bsEditFreePageBtn {
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    flex-shrink: 0 !important;
+  }
+  /* Upgraded Readable Floating Page Edit & Art Corner Pills (was microscopic 9.5px!) */
+  #bsReaderView .kd-tier2-corner-tab {
+    top: 10px !important;
+    right: 10px !important;
+    left: auto !important;
+    gap: 5px !important;
+    padding: 4px 6px !important;
+    border-radius: 14px !important;
+    background: rgba(25, 18, 10, 0.56) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    border: 1.5px solid rgba(255, 248, 228, 0.42) !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28) !important;
+    z-index: 32 !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    max-width: calc(100% - 20px) !important;
+  }
+  #bsReaderView .kd-tier2-corner-tab .kd-t2-pill {
+    padding: 5px 10px !important;
+    font-size: 12px !important;
+    min-height: 29px !important;
+    line-height: 1.15 !important;
+    font-weight: 800 !important;
+    border-radius: 999px !important;
+    background: rgba(255, 251, 240, 0.96) !important;
+    color: #2b1a08 !important;
+    border: 1.4px solid rgba(180, 134, 62, 0.85) !important;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18) !important;
+  }
+  #bsReaderView .kd-tier2-corner-tab .kd-t2-pill.active {
+    background: #166534 !important;
+    color: #fffbeb !important;
+    border-color: #bbf7d0 !important;
+  }
+  #bsReaderView .kd-tier2-corner-tab .kd-t2-pill.paint-go {
+    background: #fef08a !important;
+    color: #422006 !important;
+    border-color: #ca8a04 !important;
+  }
+  #bsReaderView .kd-tier2-corner-tab .kd-t2-pill.edit-book-go {
+    background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%) !important;
+    color: #2b1603 !important;
+    border: 1.6px solid #78350f !important;
+    font-weight: 900 !important;
+  }
+  /* Prominent Edit Badges on Book Maker Review Cards & Character Preview */
+  #bookMakerModal .kd-bm-card-edit-pill {
+    margin-left: auto;
+    flex-shrink: 0;
+    align-self: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+    color: #2b1603;
+    border: 1.5px solid #92400e;
+    font-size: 0.75rem;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 2px 5px rgba(146, 64, 14, 0.2);
+  }
+  #bookMakerModal #kdBmEditWalkTraitsBtn {
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%) !important;
+    border: 1.8px solid #b45309 !important;
+    color: #451a03 !important;
+    font-weight: 800 !important;
+  }
+</style>
+<style id="kdV159FullBleedReaderIllustrations">
+  /* Full-Page Edge-to-Edge Borderless Illustrations When Reading Books */
+  #bsReaderView .hd-book-leaf.left-leaf.is-fullbleed-art-leaf,
+  #bsReaderView .hd-hardcover-book-frame.real-3d-open-tome .hd-book-leaf.left-leaf.is-fullbleed-art-leaf,
+  body.is-native-portrait #bsReaderView .hd-hardcover-book-frame.real-3d-open-tome .hd-book-leaf.left-leaf.is-fullbleed-art-leaf,
+  #bsReaderView #bsHdLeftLeaf:has(#bsActivePlateFrameEl:not(.hd-classic-emblem-plate)),
+  #bsReaderView #bsHdLeftLeaf:has(#bsKidFreeArtCanvas),
+  body.is-native-portrait #bsReaderView #bsHdLeftLeaf:has(#bsActivePlateFrameEl:not(.hd-classic-emblem-plate)),
+  body.is-native-portrait #bsReaderView #bsHdLeftLeaf:has(#bsKidFreeArtCanvas) {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #bsReaderView .hd-book-leaf.left-leaf.is-fullbleed-art-leaf > .hd-plate-frame:not(.hd-classic-emblem-plate):not(.hd-draw-invite-box):not(.hd-loading-art-box),
+  body.is-native-portrait #bsReaderView .hd-book-leaf.left-leaf.is-fullbleed-art-leaf > .hd-plate-frame:not(.hd-classic-emblem-plate):not(.hd-draw-invite-box):not(.hd-loading-art-box),
+  #bsReaderView #bsActivePlateFrameEl:not(.hd-classic-emblem-plate),
+  body.is-native-portrait #bsReaderView #bsActivePlateFrameEl:not(.hd-classic-emblem-plate),
+  #bsReaderView .hd-hardcover-book-frame.is-blacklight-book-style #bsActivePlateFrameEl:not(.hd-classic-emblem-plate) {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  #bsReaderView .hd-book-leaf.left-leaf.is-fullbleed-art-leaf > .hd-plate-frame:not(.hd-crop-portrait-story):not(.hd-crop-square-pdf) > .hd-plate-img,
+  body.is-native-portrait #bsReaderView .hd-book-leaf.left-leaf.is-fullbleed-art-leaf > .hd-plate-frame:not(.hd-crop-portrait-story):not(.hd-crop-square-pdf) > .hd-plate-img,
+  #bsReaderView #bsActivePlateFrameEl:not(.hd-classic-emblem-plate):not(.hd-crop-portrait-story):not(.hd-crop-square-pdf) > .hd-plate-img,
+  body.is-native-portrait #bsReaderView #bsActivePlateFrameEl:not(.hd-classic-emblem-plate):not(.hd-crop-portrait-story):not(.hd-crop-square-pdf) > .hd-plate-img,
+  #bsReaderView #bsKidFreeArtCanvas.hd-plate-img,
+  body.is-native-portrait #bsReaderView #bsKidFreeArtCanvas.hd-plate-img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    display: block !important;
+  }
+
+  /* Full-bleed support for legacy scanned /images/storybooks/ PDF plates while keeping top-text crop */
+  #bsReaderView .hd-plate-frame.hd-crop-portrait-story,
+  body.is-native-portrait #bsReaderView .hd-plate-frame.hd-crop-portrait-story {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  #bsReaderView .hd-plate-frame.hd-crop-portrait-story > .hd-plate-img,
+  body.is-native-portrait #bsReaderView .hd-plate-frame.hd-crop-portrait-story > .hd-plate-img {
+    position: absolute !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    height: 182% !important;
+    object-fit: cover !important;
+    object-position: center bottom !important;
+  }
+  #bsReaderView .hd-plate-frame.hd-crop-square-pdf,
+  body.is-native-portrait #bsReaderView .hd-plate-frame.hd-crop-square-pdf {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    aspect-ratio: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* Keep left-edge previous arrow subtly translucent over full-bleed art */
+  #bsReaderView .hd-book-edge-arrow.prev-edge {
+    background: rgba(255, 251, 241, 0.66) !important;
+    backdrop-filter: blur(5px) !important;
+    -webkit-backdrop-filter: blur(5px) !important;
+  }
+</style>
+
+
   <script id="kdParentControlsV111Hub">
   (function () {
     "use strict";

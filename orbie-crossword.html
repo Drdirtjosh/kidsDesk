@@ -1762,8 +1762,8 @@
       return false;
     }
 
-    function stopCwParentWalkSpeech() {
-      if (!cwWalk.parentSpeaking) return;
+    function stopCwParentWalkSpeech(forceStop) {
+      if (!cwWalk.parentSpeaking && !forceStop) return;
       cwWalk.parentSpeaking = false;
       try {
         if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === 'function') {
@@ -1774,12 +1774,15 @@
 
     function speakCwWalkCue(line, opts = {}) {
       if (!state.soundOn || isCwWalkBlocked()) return Promise.resolve();
+      // NEVER let a walkthrough cue cancel or talk over active tile/word speech!
+      if (state.isBusy || state.selected.length > 0 || tileSpeechQueue.length > 0 || tileQueuePumpPromise || cwCompanionTalking) {
+        return Promise.resolve();
+      }
       if (opts.displayBadge) {
         showLiveSpokenFeedback(String(opts.displayBadge).toUpperCase());
       }
       if (canCwSpeakViaParent()) {
         try {
-          if (opts.interrupt !== false) clearTileSpeechQueue(true);
           cwWalk.parentSpeaking = true;
           setCompanionTalking(true);
           return new Promise(resolve => {
@@ -2299,7 +2302,7 @@
     }
 
     function stopCurrentOrbieSpeech() {
-      if (typeof stopCwParentWalkSpeech === 'function') stopCwParentWalkSpeech();
+      if (typeof stopCwParentWalkSpeech === 'function') stopCwParentWalkSpeech(true);
       clearTimeout(safetyEndTimer);
       safetyEndTimer = 0;
       if (activeBufferSource) {
@@ -2836,7 +2839,20 @@
         const startTs = performance.now();
         const clipObj = await withTimeout(getDecodedTokenClip(tokenVal), 600, null);
         if (mySeq !== activeSpeechSeq) return;
-        const played = await playClipObject(clipObj, mySeq, vol);
+        let played = await playClipObject(clipObj, mySeq, vol);
+        if (!played && mySeq === activeSpeechSeq && canCwSpeakViaParent()) {
+          try {
+            const spokenTok = tokenToSpokenText(tokenVal);
+            await new Promise(resolve => {
+              let done = false;
+              const fin = () => { if (done) return; done = true; setCompanionTalking(false); resolve(); };
+              setCompanionTalking(true);
+              setTimeout(fin, 1100);
+              window.parent.kidsDesk.speakText(spokenTok, { forceSound: true, onEnd: fin, onCancel: fin });
+            });
+            played = true;
+          } catch (_pe) {}
+        }
         if (!played && mySeq === activeSpeechSeq) {
           playMusicalVoiceFallback(String(tokenVal));
         }
@@ -2998,7 +3014,19 @@
         const startTs = performance.now();
         const clipObj = await withTimeout(getDecodedPhraseClip(normalizedPrompt, true), maxWaitMs - 250, null);
         if (mySeq !== activeSpeechSeq) return;
-        const played = await playClipObject(clipObj, mySeq, vol);
+        let played = await playClipObject(clipObj, mySeq, vol);
+        if (!played && mySeq === activeSpeechSeq && canCwSpeakViaParent()) {
+          try {
+            await new Promise(resolve => {
+              let done = false;
+              const fin = () => { if (done) return; done = true; setCompanionTalking(false); resolve(); };
+              setCompanionTalking(true);
+              setTimeout(fin, Math.min(3400, Math.max(850, normalizedPrompt.length * 78 + 400)));
+              window.parent.kidsDesk.speakText(normalizedPrompt, { forceSound: true, onEnd: fin, onCancel: fin });
+            });
+            played = true;
+          } catch (_pe) {}
+        }
         if (!played && mySeq === activeSpeechSeq) {
           playMusicalVoiceFallback(normalizedPrompt);
         }

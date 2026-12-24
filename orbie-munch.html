@@ -1617,6 +1617,9 @@ document.title = "Orbie Chomp";
   })();
 
   function initAudio() {
+    if (navigator.audioSession) {
+      try { navigator.audioSession.type = "playback"; } catch (_asErr) {}
+    }
     if (!audioCtx) {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (AC) {
@@ -1688,11 +1691,11 @@ document.title = "Orbie Chomp";
   }
 
   ["touchstart", "touchend", "pointerup", "click"].forEach(function (evtName) {
-    document.addEventListener(evtName, function (e) {
+    window.addEventListener(evtName, function (e) {
       if (!audioCtx || audioCtx.state !== "running" || !htmlAudioUnlocked) {
         unlockAudioAndSpeechOnce(e);
       }
-    }, { passive: true });
+    }, { capture: true, passive: true });
   });
 
   function setCompanionTalking(talking) {
@@ -1724,7 +1727,7 @@ document.title = "Orbie Chomp";
         try { URL.revokeObjectURL(oldUrl); } catch (_e) {}
       }, 1500);
     }
-    if (typeof stopMunchParentWalkSpeech === "function") stopMunchParentWalkSpeech();
+    if (typeof stopMunchParentWalkSpeech === "function") stopMunchParentWalkSpeech(true);
     setCompanionTalking(false);
     if (activeOnDone) {
       var fn = activeOnDone;
@@ -2194,6 +2197,46 @@ document.title = "Orbie Chomp";
     return false;
   }
 
+  function speakGameTextViaParentFallback(rawSpokenText, mySeq) {
+    var cleanSpoken = String(rawSpokenText || "").trim();
+    if (!cleanSpoken || soundMuted || !canSpeakMunchViaParent()) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      var settled = false;
+      var estMs = clamp(Math.round(cleanSpoken.length * 74) + 380, 380, 3600);
+      var finish = function (ok) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(safetyEndTimer);
+        safetyEndTimer = 0;
+        if (mySeq === activeSpeechSeq) {
+          activeOnDone = null;
+          setCompanionTalking(false);
+        }
+        resolve(Boolean(ok));
+      };
+      try {
+        setCompanionTalking(true);
+        activeOnDone = function () {
+          try {
+            if (window.parent && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === "function") {
+              window.parent.kidsDesk.stopSpeech();
+            }
+          } catch (_ps) {}
+          finish(true);
+        };
+        safetyEndTimer = setTimeout(function () { finish(true); }, estMs + 900);
+        window.parent.kidsDesk.speakText(cleanSpoken, {
+          forceSound: true,
+          onEnd: function () { finish(true); },
+          onCancel: function () { finish(true); }
+        });
+      } catch (_e) {
+        setCompanionTalking(false);
+        finish(false);
+      }
+    });
+  }
+
   function playMusicalVoiceFallback(phrase) {
     var vol = getActiveKidsDeskVolume();
     if (vol <= 0.005) return;
@@ -2232,8 +2275,8 @@ document.title = "Orbie Chomp";
     }
 
     initAudio();
-    var mySeq = ++activeSpeechSeq;
     if (interrupt) stopCurrentOrbieSpeech();
+    var mySeq = ++activeSpeechSeq;
 
     return withTimeout((async function () {
       var startTs = performance.now();
@@ -2241,18 +2284,22 @@ document.title = "Orbie Chomp";
       if (mySeq !== activeSpeechSeq) return;
       var played = await playClipObject(clipObj, mySeq, vol);
       if (!played && mySeq === activeSpeechSeq) {
-        playMusicalVoiceFallback(String(tokenVal));
+        var spokenTok = tokenToSpokenText(tokenVal);
+        var parentOk = await speakGameTextViaParentFallback(spokenTok, mySeq);
+        if (!parentOk && mySeq === activeSpeechSeq) {
+          playMusicalVoiceFallback(String(tokenVal));
+        }
       }
       var rem = Math.max(0, minHoldMs - (performance.now() - startTs));
       if (rem > 0) await new Promise(function (r) { setTimeout(r, rem); });
-    })(), 1050, null);
+    })(), 1450, null);
   }
 
   function speakPhrase(phrase, options) {
     options = options || {};
     var interrupt = options.interrupt !== undefined ? options.interrupt : true;
     var minHoldMs = options.minHoldMs !== undefined ? options.minHoldMs : 360;
-    var maxWaitMs = options.maxWaitMs !== undefined ? options.maxWaitMs : 2600;
+    var maxWaitMs = options.maxWaitMs !== undefined ? options.maxWaitMs : 2800;
 
     var vol = getActiveKidsDeskVolume();
     if (vol <= 0.005) {
@@ -2279,7 +2326,10 @@ document.title = "Orbie Chomp";
       if (mySeq !== activeSpeechSeq) return;
       var played = await playClipObject(clipObj, mySeq, vol);
       if (!played && mySeq === activeSpeechSeq) {
-        playMusicalVoiceFallback(normalizedPrompt);
+        var parentOk = await speakGameTextViaParentFallback(normalizedPrompt, mySeq);
+        if (!parentOk && mySeq === activeSpeechSeq) {
+          playMusicalVoiceFallback(normalizedPrompt);
+        }
       }
       var rem = Math.max(0, minHoldMs - (performance.now() - startTs));
       if (rem > 0) await new Promise(function (r) { setTimeout(r, rem); });
@@ -2887,6 +2937,8 @@ document.title = "Orbie Chomp";
     seq: 0,
     timer: 0,
     spokeStep1: false,
+    playerSteered: false,
+    parentSpeaking: false,
     cornerGlowUntil: 0
   };
 
@@ -2942,8 +2994,8 @@ document.title = "Orbie Chomp";
     return false;
   }
 
-  function stopMunchParentWalkSpeech() {
-    if (!walkState.parentSpeaking) return;
+  function stopMunchParentWalkSpeech(forceStop) {
+    if (!walkState.parentSpeaking && !forceStop) return;
     walkState.parentSpeaking = false;
     try {
       if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === "function") {
@@ -2954,6 +3006,10 @@ document.title = "Orbie Chomp";
 
   function speakMunchWalkCue(line, localOpts) {
     if (soundMuted || isMunchWalkBlocked()) return Promise.resolve();
+    // NEVER talk over an active target word, chomped letter, or win readout!
+    if (isOrbieTalkingNow || activeBufferSource || (activeAudioEl && !activeAudioEl.paused && !htmlAudioUnlockingPromise)) {
+      return Promise.resolve();
+    }
     if (canSpeakMunchViaParent()) {
       try {
         walkState.parentSpeaking = true;
@@ -3255,18 +3311,23 @@ document.title = "Orbie Chomp";
     state.phase = "intro";
     state.phaseTimer = 0.74;
     syncMunchWalkDomGlows();
+    // Cancel any leftover Step 1 walkthrough voice BEFORE speaking the target word!
+    if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+    stopMunchParentWalkSpeech(true);
     var targetPromise = speakTargetNow();
-    if (walkState.active && !walkState.done && walkState.step === 2 && !isMunchWalkBlocked()) {
+    if (walkState.active && !walkState.done && walkState.step === 2 && !walkState.playerSteered && !isMunchWalkBlocked()) {
       var mySeq = ++walkState.seq;
-      if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
       Promise.resolve(targetPromise).then(function () {
-        if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
+        if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.playerSteered || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
         walkState.timer = setTimeout(function () {
           walkState.timer = 0;
-          if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
-          if (!state.started || state.phase === "win" || countFilledSlots() > 0 || anyGhostReturning()) return;
-          speakMunchWalkCue("Roll my ball at the bottom—or swipe the maze—to chomp the blinking piece!", { interrupt: false, minHoldMs: 360 });
-        }, 180);
+          if (!walkState.active || walkState.done || walkState.step !== 2 || walkState.playerSteered || walkState.seq !== mySeq || isMunchWalkBlocked()) return;
+          if (!state.started || state.phase === "win" || countFilledSlots() > 0 || anyGhostReturning() || isOrbieTalkingNow) return;
+          var shortSteerHint = (state.mode === "numbers")
+            ? "Roll my ball to chomp the blinking number!"
+            : "Roll my ball to chomp the blinking letter!";
+          speakMunchWalkCue(shortSteerHint, { interrupt: false, minHoldMs: 320 });
+        }, 850);
       });
     }
   }
@@ -3534,6 +3595,11 @@ document.title = "Orbie Chomp";
   }
 
   function queueOrbieDir(dx, dy, isHoldTick) {
+    if (!isHoldTick) {
+      walkState.playerSteered = true;
+      if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+      if (walkState.parentSpeaking) stopMunchParentWalkSpeech(true);
+    }
     if (!state.started) {
       state.orbie.dx = dx;
       state.orbie.dy = dy;
@@ -4077,46 +4143,15 @@ document.title = "Orbie Chomp";
       spawnBurst(g.x, g.y, g.theme.core, 16);
       addPopup(g.x, g.y - 0.3, String(g.ch).toUpperCase() + "!", "#fef08a");
 
-      // Speak EVERY chomped letter/number right away — including the last one!
-      // playStitchedWinReadout automatically waits for lastSpeechEndAcTime before spelling the full word.
-      var glyphPlayP = speakSingleGlyph(g.ch);
+      // Cancel any walkthrough timer/speech BEFORE speaking the chomped letter/number!
+      if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
+      stopMunchParentWalkSpeech(true);
       if (walkState.active && !walkState.done && !isMunchWalkBlocked()) {
-        walkState.offTrack = 0;
-        var remUnfilled = 0;
-        for (var sw = 0; sw < state.slots.length; sw++) {
-          if (state.slots[sw].filled) continue;
-          var hasInc = false;
-          for (var gw = 0; gw < state.ghosts.length; gw++) {
-            if (state.ghosts[gw].mode === "returning" && state.ghosts[gw].slotIndex === sw) {
-              hasInc = true;
-              break;
-            }
-          }
-          if (!hasInc) remUnfilled++;
-        }
-        if (walkState.step <= 2 && remUnfilled >= 1) {
-          walkState.step = 3;
-          syncMunchWalkDomGlows();
-          var myStep3Seq = ++walkState.seq;
-          if (walkState.timer) { clearTimeout(walkState.timer); walkState.timer = 0; }
-          Promise.resolve(glyphPlayP).then(function () {
-            if (!walkState.active || walkState.done || walkState.step !== 3 || walkState.seq !== myStep3Seq || isMunchWalkBlocked()) return;
-            walkState.timer = setTimeout(function () {
-              walkState.timer = 0;
-              if (!walkState.active || walkState.done || walkState.step !== 3 || walkState.seq !== myStep3Seq || isMunchWalkBlocked()) return;
-              if (state.phase !== "play") return;
-              walkState.cornerGlowUntil = state.timeSec + 4.5;
-              completeMunchWalkthrough();
-              var nextCue = (state.mode === "numbers")
-                ? "Got it! Now chomp the next blinking piece—and grab a big corner ball if a chaser gets close!"
-                : "Got it! Now chomp the next blinking letter—and grab a big corner ball if a chaser gets close!";
-              speakMunchWalkCue(nextCue, { interrupt: false, minHoldMs: 360 });
-            }, 170);
-          });
-        } else if (walkState.step <= 2 && remUnfilled === 0) {
-          completeMunchWalkthrough();
-        }
+        walkState.cornerGlowUntil = state.timeSec + 4.5;
+        completeMunchWalkthrough();
       }
+      // Speak EVERY chomped letter/number right away — zero walkthrough chatter talking over letters!
+      speakSingleGlyph(g.ch);
     } else {
       // WRONG LETTER/NUMBER (or OUT OF ORDER in HARD / PRO mode!) -> ALL CAPTURED LETTERS ESCAPE!
       g.cooldown = 1.25;
@@ -4817,9 +4852,9 @@ document.title = "Orbie Chomp";
     try { canvas.focus({ preventScroll: true }); } catch (_e) {}
   }
 
-  function startGameNow() {
+  function startGameNow(triggerEvt) {
     if (state.started) return;
-    unlockAudio();
+    unlockAudio(triggerEvt || { type: "click" });
     focusStage();
     state.started = true;
     startOverlay.classList.add("hidden");
@@ -4829,16 +4864,24 @@ document.title = "Orbie Chomp";
       walkState.step = 2;
       walkState.offTrack = 0;
     }
+    stopMunchParentWalkSpeech(true);
     syncMunchWalkDomGlows();
     beginLevelIntroSequence();
   }
 
+  var bigPlayPtrFired = false;
   bigPlayBtn.addEventListener("pointerdown", function (ev) {
-    if (ev && ev.cancelable) ev.preventDefault();
-    startGameNow();
+    bigPlayPtrFired = false;
+    unlockAudio(ev);
   });
-  bigPlayBtn.addEventListener("click", function () {
-    startGameNow();
+  bigPlayBtn.addEventListener("pointerup", function (ev) {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    bigPlayPtrFired = true;
+    startGameNow(ev);
+  });
+  bigPlayBtn.addEventListener("click", function (ev) {
+    if (bigPlayPtrFired) { bigPlayPtrFired = false; return; }
+    startGameNow(ev);
   });
 
   var dirMap = {
