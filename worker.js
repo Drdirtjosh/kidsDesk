@@ -3003,9 +3003,149 @@ const ILLUSTRATION_STYLE_SPECS = {
   }
 };
 
+Object.assign(ILLUSTRATION_STYLE_SPECS, {
+  style_01: {
+    id: "style_01", label: "Classic Storybook", allowColoring: true, skipVectorOrbieRef: false,
+    anchorStyleClause: ILLUSTRATION_STYLE_SPECS.watercolor.anchorStyleClause,
+    directorCraftNote: ILLUSTRATION_STYLE_SPECS.watercolor.directorCraftNote,
+    pageStyleLock: ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock
+  },
+  style_02: {
+    id: "style_02", label: "Pastel Kawaii Sticker", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a minimalist flat pastel-blue kawaii vector circle with thick dark-brown rounded outline, tiny solid dark oval dot eyes, pink oval cheek blushes, and tiny smile",
+    anchorStyleClause: "100% minimalist flat Japanese pastel kawaii vector sticker character design: thick uniform dark-brown rounded outlines, flat candy-pastel color fills with ZERO shading gradients, 2-heads-tall rounded kawaii proportions, tiny solid dark-brown oval button eyes set wide apart, pink oval cheek blushes.",
+    directorCraftNote: "minimalist flat pastel kawaii vector sticker world with thick uniform dark-brown rounded outlines, flat candy-pastel fills, scalloped lollipop trees, and zero gradients",
+    pageStyleLock: "100% minimalist flat Japanese pastel kawaii vector sticker illustration: EVERY single object—sky, trees, props, sidekick, orb, and child—drawn purely in flat candy-pastel vector shapes with thick uniform dark-brown rounded outlines and ZERO shading gradients or realistic textures, tiny solid dark oval dot eyes, pink oval cheek blushes, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  style_03: {
+    id: "style_03", label: "3D CGI Feature Film", allowColoring: false, skipVectorOrbieRef: false,
+    anchorStyleClause: "Photorealistic 3D CGI animated feature-film character render with subsurface skin scattering, individual 3D groom-simulated hair strands, 3D fabric weave, and cinematic ray-traced studio lighting.",
+    directorCraftNote: "photorealistic 3D CGI animated feature-film scene with ray-traced global illumination, 3D hair strands, volumetric sunbeams, and shallow cinema lens bokeh",
+    pageStyleLock: "Photorealistic 3D CGI animated feature-film frame: ray-traced global illumination, subsurface skin scattering, individual 3D groom-simulated hair strands, tactile 3D fabric weave, rich 3D environmental depth and cinema lens bokeh, expressive 3D character faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  style_04: {
+    id: "style_04", label: "3D Blocky Game World", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a smooth 3D blocky-game sky-blue plastic sphere with a flat 2D black smiley decal",
+    anchorStyleClause: "Authentic 3D Blocky R6 smooth-plastic game avatar: cylindrical smooth rounded head, 3D blocky hair accessory, flat 2D face decal preserving exact eye color and smile, rectangular blocky torso, rectangular blocky arms and rectangular blocky legs (no claw hands).",
+    directorCraftNote: "100% in-engine 3D blocky voxel and smooth-plastic rectangular-part game world with geometric cube-canopy trees and blocky terrain",
+    pageStyleLock: "100% authentic in-engine 3D Blocky R6 game world screenshot (ZERO 2D painted elements): EVERY tree, rock, building, prop, sidekick, and avatar is built strictly out of smooth-plastic geometric 3D rectangular blocks and voxel parts, starring the classic blocky R6 avatar with cylindrical head, flat 2D face decal, and rectangular blocky torso and limbs, ZERO text, ZERO letters, ZERO UI HUD, ZERO watermarks."
+  },
+  style_05: {
+    id: "style_05", label: "3D Plastic Snap-Brick Set", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a translucent sky-blue plastic snap-brick dome sphere mounted on a clear plastic stand rod with a pad-printed happy face",
+    anchorStyleClause: "Macro studio photograph of a real physical glossy ABS plastic minifigure: cylindrical plastic head, molded plastic hairpiece matching the child's hair color and length, pad-printed eyes and smile, trapezoid printed plastic torso, classic C-grip plastic minifigure hands, and hinged plastic minifigure legs.",
+    directorCraftNote: "macro studio photograph of a 100% physical interlocking ABS plastic snap-brick set with visible round plastic studs on every tree, wall, water tile, and ground baseplate",
+    pageStyleLock: "Macro studio photograph of a 100% real physical interlocking glossy ABS plastic snap-brick set and minifigure diorama (ZERO non-brick painted surfaces): EVERY single millimeter of ground, water, trees, props, brick-built sidekick, and printed plastic minifigure with C-grip hands is constructed from real interlocking plastic bricks, plates, slopes, translucent 1x1 water studs, and visible round studs with shallow macro depth of field, ZERO text, ZERO logos, ZERO watermarks."
+  },
+  style_06: {
+    id: "style_06", label: "3D Polymer Claymation", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a hand-rolled matte sky-blue polymer clay ball with visible clay thumbprints, two tiny pressed bead eyes, and a sculpted clay smile",
+    anchorStyleClause: "Macro studio photograph of a hand-sculpted 3D stop-motion matte polymer claymation figure with thick rolled-clay hair, round glossy bead eyes pressed into soft clay, visible artisan clay fingerprints, and chunky sculpted clay clothing (zero 2D drawn lines).",
+    directorCraftNote: "macro studio photograph of a 100% hand-sculpted 3D stop-motion polymer claymation miniature set with visible clay fingerprints, rolled-clay coils, and tabletop studio lighting",
+    pageStyleLock: "Macro studio photograph of a 100% physical 3D stop-motion matte polymer claymation miniature set (ZERO 2D drawing or ink outlines): EVERY single object—ground, coiled-clay water, rolled-clay trees, props, plump clay sidekick, clay orb, and clay child—is hand-sculpted from thick matte modeling clay with visible artisan fingerprints and soft miniature studio lighting, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_07: {
+    id: "style_07", label: "Hand-Sewn Felt, Yarn & Buttons", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a round quilted sky-blue wool-felt ball with diagonal quilting stitches, two tiny black bead eyes, and dark-brown embroidery-thread smile",
+    anchorStyleClause: "Macro craft photograph of a hand-sewn stuffed wool-felt plush doll: chunky yarn strands for hair matching the child's hair color and length, two glossy 4-hole sewing buttons for eyes, pink felt circle cheeks, embroidered thread smile, and blanket-stitched felt clothing (zero painted surfaces).",
+    directorCraftNote: "macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, satin-ribbon, and sewing-button textile diorama with visible blanket stitches everywhere",
+    pageStyleLock: "Macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, quilted fabric, satin-ribbon, and sewing-button plush textile diorama (ZERO painted or drawn surfaces): EVERY sky band, cloud, tree, prop, stuffed felt sidekick, quilted felt orb, and yarn-haired button-eyed felt child is cut and sewn from real textured felt and fabric with visible embroidery stitching, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_08: {
+    id: "style_08", label: "3D Layered Paper Shadowbox", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a concentric layered sky-blue cut-cardstock paper circle with tiny cut-paper eyes and smile casting a crisp paper drop shadow",
+    anchorStyleClause: "3D multi-layered matte colored construction-paper cutout collage figure crafted purely from overlapping razor-cut cardstock paper shapes with distinct 3D drop shadows between paper layers (zero painted brushstrokes).",
+    directorCraftNote: "overhead studio photograph of a multi-layered 3D cut-cardstock paper shadowbox lightbox diorama with crisp paper edges and deep drop shadows between every paper plane",
+    pageStyleLock: "Overhead studio photograph of a 100% 3D multi-layered matte colored construction-paper cutout shadowbox diorama (ZERO painted gradients or drawn ink lines): EVERY tree, wave, prop, geometric cut-paper sidekick, paper orb, and cut-paper child is built solely from stacked razor-cut overlapping cardstock paper layers casting real 3D drop shadows, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_09: {
+    id: "style_09", label: "Folded Geometric Origami", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a crisp faceted polyhedral folded blue origami paper sphere",
+    anchorStyleClause: "Studio macro photograph of an angular 100% folded origami paper sculpture figure built entirely from crisp geometric paper folds, sharp creases, and patterned washi paper clothing (zero smooth curved organic surfaces).",
+    directorCraftNote: "studio macro photograph of a 100% folded geometric origami paper diorama with accordion-pleated paper water, angular folded paper trees, and sharp paper creases everywhere",
+    pageStyleLock: "Studio macro photograph of a 100% folded geometric origami paper sculpture diorama (ZERO smooth organic or painted surfaces): EVERY single object—pleated paper terrain, angular folded origami trees, props, folded origami sidekick, polyhedral origami orb, and angular creased origami child—is constructed purely from crisp folded paper facets and creases, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_10: {
+    id: "style_10", label: "Wax Crayon Sketchbook", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a cheerful hand-scribbled sky-blue wax-crayon circle with blue crayon eyes and a happy crayon smile",
+    anchorStyleClause: "Authentic charming child's hand-drawn crumbly wax-crayon character drawing on textured white sketchbook paper with visible waxy strokes and natural white paper gaps.",
+    directorCraftNote: "charming child's hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper with visible waxy strokes and white paper gaps",
+    pageStyleLock: "100% authentic hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper: EVERY tree, sky cloud, prop, sidekick, orb, and child is drawn entirely with thick, energetic, textured wax-crayon strokes leaving natural white paper tooth gaps and waxy pigment build-up, ZERO smooth digital gradients, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_11: {
+    id: "style_11", label: "16-Bit Retro Pixel Art", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a chunky low-resolution 16-bit sky-blue pixel-art orb sprite with pixel eyes and smile",
+    anchorStyleClause: "Authentic chunky low-resolution 16-bit SNES retro RPG pixel-art character sprite on a plain backdrop with a strictly visible crisp square pixel grid and retro pixel dithering (zero anti-aliased smooth lines).",
+    directorCraftNote: "authentic chunky low-resolution 16-bit SNES retro RPG pixel-art game screen with visible square pixel blocks and classic checkerboard pixel dithering across 100% of the canvas",
+    pageStyleLock: "100% authentic chunky low-resolution 16-bit SNES retro video game pixel art (strictly visible crisp square pixel grid across 100% of the entire image with ZERO smooth brushstrokes or vector curves): tiled pixel-art environment, pixel-art props, 16-bit pixel sidekick sprite, pixel blue orb sprite, and 16-bit pixel hero sprite with classic pixel dithering, ZERO text, ZERO HUD numbers, ZERO watermarks."
+  },
+  style_12: {
+    id: "style_12", label: "Theatrical Japanese Anime", allowColoring: true, skipVectorOrbieRef: false,
+    anchorStyleClause: ILLUSTRATION_STYLE_SPECS.anime_storybook.anchorStyleClause,
+    directorCraftNote: "high-budget modern Japanese theatrical anime feature-film frame with luminous cyan-and-golden sunbeams, sparkling bokeh, vivid painted foliage, and crisp two-tone cel character shading",
+    pageStyleLock: "High-budget modern Japanese theatrical anime feature-film key visual: crisp fine Japanese anime cel lineart, large glossy multi-highlight anime eyes, two-tone cel character shading over lush luminous anime painted backgrounds with sunbeams and bokeh, modest everyday kid attire, clean five-fingered hands, ZERO text, ZERO kanji, ZERO speech bubbles, ZERO watermarks."
+  },
+  style_13: {
+    id: "style_13", label: "B&W Ink Manga", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a crisp black-and-white inked manga floating sphere with halftone screentone shading, radial ink glow ticks, and happy inked smile",
+    anchorStyleClause: ILLUSTRATION_STYLE_SPECS.manga_bw.anchorStyleClause,
+    directorCraftNote: ILLUSTRATION_STYLE_SPECS.manga_bw.directorCraftNote,
+    pageStyleLock: ILLUSTRATION_STYLE_SPECS.manga_bw.pageStyleLock
+  },
+  style_14: {
+    id: "style_14", label: "1930s Vintage Rubber-Hose Toon", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a vintage 1930s sepia-ink rubber-hose floating ball with classic black pie-slice eyes and a bouncy vintage cartoon grin",
+    anchorStyleClause: "Authentic 1932 vintage sepia-and-cream Fleischer / Steamboat Willie rubber-hose cartoon character cel: black ink on warm sepia-cream wash, classic black pie-slice eyes, curved rubber-hose noodle limbs, white 4-finger cartoon gloves, and oversized vintage cartoon shoes.",
+    directorCraftNote: "1932 vintage sepia-and-cream monochrome rubber-hose animation cel on aged film stock with pie-cut eyes, swaying vintage cartoon scenery, and subtle film grain",
+    pageStyleLock: "100% authentic 1932 vintage sepia-and-cream Fleischer rubber-hose animation cel on aged film stock with subtle film grain and vignette (strictly warm sepia, cream, and black ink monochrome—ZERO modern full color): bouncy rubber-hose limbs, classic black pie-slice eyes, white cartoon gloves, pie-eyed rubber-hose sidekick and orb, swaying 1930s ink-and-wash background, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_15: {
+    id: "style_15", label: "Pop-Art Halftone Comic", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a bold pop-art comic-inked glowing blue sphere ringed with oversized cyan-and-yellow Ben-Day halftone dots and dynamic ink rays",
+    anchorStyleClause: "Explosive Silver-Age / Spider-Verse pop-art comic book character illustration with heavy pitch-black comic ink shadows, bold expressive ink linework, and oversized CMYK Ben-Day halftone dot shading.",
+    directorCraftNote: "explosive pop-art comic book illustration with oversized CMYK Ben-Day halftone dots, heavy pitch-black ink shadows, and punchy cyan/magenta/yellow pop-art energy",
+    pageStyleLock: "100% bold Silver-Age / Spider-Verse pop-art comic book illustration: heavy pitch-black comic ink shadows and crosshatching, oversized visible CMYK Ben-Day halftone dot patterns across sky and surfaces, electric pop-art cyan, hot magenta, and acid yellow palette, dynamic comic-book perspective, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  style_16: {
+    id: "style_16", label: "Salvador Dalí Surrealist Oil", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a surrealist 1950s Salvador Dalí sapphire-blue sphere softly melting and draping like a limp pocket watch over a levitating twig while disintegrating around its halo into suspended non-touching blue atomic spheres, keeping two friendly dark pearl eyes and a gentle smile",
+    anchorStyleClause: "Authentic 1950 Salvador Dalí oil painting on canvas (The Madonna of Port Lligat style): clean, smooth classical Spanish Renaissance oil-glazed child portrait face with weightlessly floating hair tendrils, wearing their outfit with a clean rectangular architectural sky-window cutout passing through the torso and a small half-open wooden Dalí drawer below it.",
+    directorCraftNote: "authentic 1950 Salvador Dalí surrealist oil painting opening onto a vast luminous Catalan Port Lligat bay and craggy cliffs with razor-sharp elongated shadows, forked wooden Dalí crutches, limp melting props, and intra-atomic levitating stones",
+    pageStyleLock: "Authentic 1950 Salvador Dalí surrealist oil-on-canvas painting (Spanish Renaissance trompe-l'oeil oil glazes, razor-sharp elongated late-afternoon shadows, vast luminous ochre-and-cerulean Catalan Port Lligat horizon): keep the child's face clean, warm, and recognizable in smooth classical oil paint with weightlessly floating hair filaments and a rectangular architectural horizon-window cutout + small wooden Dalí drawer in their torso, accompanied by slender stilt-limbed/surreal sidekick, melting corpuscular sapphire orb on a floating twig, forked wooden Dalí crutches, and softly melting/levitating environmental forms, ZERO text, ZERO signatures, ZERO watermarks."
+  },
+  style_17: {
+    id: "style_17", label: "Van Gogh Swirling Impasto Oil", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a radiant sky-blue smiling sphere painted entirely in concentric swirling impasto oil-paint dashes like a glowing Starry Night star",
+    anchorStyleClause: "Authentic 1889 Vincent van Gogh post-impressionist heavy impasto oil portrait painted entirely in thick, raised, directional bristle and palette-knife strokes of cobalt, ochre, chrome yellow, emerald, and rose on coarse canvas (zero smooth cartoon lines).",
+    directorCraftNote: "authentic 1889 Vincent van Gogh Starry Night heavy impasto oil painting built 100% from thick, rhythmic, swirling ribbons of oil paint across sky, trees, water, and figures",
+    pageStyleLock: "100% authentic 1889 Vincent van Gogh Starry Night heavy post-impressionist impasto oil painting on coarse canvas (ZERO smooth digital lines—every square millimeter built from thick, raised, sculptural palette-knife and bristle brushstrokes): turbulent swirling cobalt-and-gold sky vortexes, flame-like swirling trees, churning oil-stroke terrain, and thick directional impasto oil strokes forming the child, sidekick, and glowing swirling blue orb, ZERO text, ZERO signatures, ZERO watermarks."
+  },
+  style_18: {
+    id: "style_18", label: "Cathedral Stained-Glass Window", allowColoring: true, skipVectorOrbieRef: true,
+    orbieClause: "a radiant concentric sapphire-and-aqua stained-glass medallion sphere with leaded black outlines and smiling glass segments",
+    anchorStyleClause: "Radiant backlit cathedral stained-glass character figure composed 100% of geometric translucent colored glass shards joined by bold dark-charcoal metal lead came outlines.",
+    directorCraftNote: "radiant backlit Gothic cathedral stained-glass window composed 100% of thousands of jewel-toned translucent colored glass shards soldered with thick black metal lead came lines",
+    pageStyleLock: "100% radiant backlit Gothic cathedral stained-glass window (ZERO non-glass painted surfaces): EVERY single form—sky rays, trees, ground, props, faceted stained-glass sidekick, sapphire-glass orb, and stained-glass child—is built entirely from geometric translucent jewel-toned marbled glass shards soldered together with thick black metal lead came outlines with sunlight blazing from behind, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_19: {
+    id: "style_19", label: "Ancient Roman Stone Mosaic", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a round concentric cobalt-and-turquoise glass-tesserae mosaic medallion sphere with tiled eyes and smile set in mortar",
+    anchorStyleClause: "Ancient Roman / Byzantine architectural mosaic figure crafted 100% from distinct chunky square hand-cut natural stone and glazed ceramic tesserae tiles set in visible cream-gray mortar grout joints.",
+    directorCraftNote: "ancient Roman architectural wall mosaic crafted 100% from chunky irregular square hand-cut stone and smalti ceramic tesserae tiles set in wide mortar joints along flowing opus vermiculatum curves",
+    pageStyleLock: "100% authentic Ancient Roman / Byzantine architectural wall mosaic (ZERO smooth un-tiled paint anywhere): EVERY single square inch—concentric rings of sky tiles, curving rows of stone tree and ground tiles, props, tiled sidekick, tiled blue orb, and tiled child—is built strictly from distinct chunky hand-cut stone and ceramic tesserae tiles separated by clear mortar grout seams, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_20: {
+    id: "style_20", label: "Midnight Bioluminescent Neon", allowColoring: false, skipVectorOrbieRef: true,
+    orbieClause: "a dazzling neon-cyan glowing plasma-wisp smiling orb casting electric cyan and magenta rim-light",
+    anchorStyleClause: "Enchanted midnight bioluminescent neon fantasy character portrait lit dramatically by vivid glowing electric-cyan, neon-magenta, and warm amber rim-lighting against a dark backdrop.",
+    directorCraftNote: "enchanted midnight indigo fantasy world illuminated entirely by vivid glowing electric-cyan, neon-magenta, and ultraviolet bioluminescent flora, runes, and rim-lighting",
+    pageStyleLock: "Enchanted midnight bioluminescent neon fantasy illustration: set under a deep starry indigo-violet night sky illuminated entirely by glowing electric-cyan vines, neon-magenta and ultraviolet bioluminescent flora, glowing turquoise water/runes, radiant neon-lit sidekick, glowing neon-cyan plasma smiling orb, and dramatic colorful neon rim-lighting across the child's hair, face, and outfit, clean five-fingered hands, ZERO text, ZERO letters, ZERO watermarks."
+  }
+});
+
 function resolveIllustrationStyleSpec(rawStyle) {
-  const key = String(rawStyle || "watercolor").trim().toLowerCase();
-  return ILLUSTRATION_STYLE_SPECS[key] || ILLUSTRATION_STYLE_SPECS.watercolor;
+  const key = String(rawStyle || "style_01").trim().toLowerCase();
+  return ILLUSTRATION_STYLE_SPECS[key] || ILLUSTRATION_STYLE_SPECS.style_01 || ILLUSTRATION_STYLE_SPECS.watercolor;
 }
 
 const HEIRLOOM_STORYBOOK_STYLE_LOCK = ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock;
@@ -3230,8 +3370,8 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         ? "4. READING LEVEL — READY READERS (Ages 7-9): Write 32-48 clear, engaging, kid-friendly words per page (or 1 lively 4-line rhyming stanza if rhyming).\n"
         : "4. READING LEVEL — YOUNG READERS (Ages 5-7): Keep every page crisp and kid-friendly (18-28 simple everyday words per page — 2-3 short sentences, or ONE compact 4-line rhyming stanza of 4-6 words per line if rhyming — so pages never feel crowded on a phone!).\n");
   const styleSpec = resolveIllustrationStyleSpec(artStyle);
-  const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color");
-  const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo");
+  const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color" || styleSpec.id === "style_13");
+  const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo" || styleSpec.id === "style_12");
   const useRhyming = !isComic && !isAnimeStyle && ((styleSpec.id === "storybook") || (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || ""))));
 
   const cleanCustomPrompt = String(customStoryPrompt || "").trim();
@@ -3453,12 +3593,12 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     } else if (styleSpec.id === "anime_storybook") {
       arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki - Introduction): Gentle sensory arrival in the world; Page 2 (Sho - Bond): Deepening friendship and noticing small wonders with ${storyProp || "their gear"}; Page 3 (Ma - Quiet Breathing Page): One calm, atmospheric sensory pause (rain tapping leaves, wind across grass, lantern glow, a quiet moment before discovery—keep Page 3 to 25–42 peaceful sensory words); Page 4 (Ten - Unexpected Discovery/Perspective Shift): A wondrous surprise or realization (relying on contrast and curiosity rather than an angry bad guy); Page 5 (Ketsu - Harmony): Warm reconciliation and comfort.\n`;
       storyStyleCraftRule = `2. NATURAL ENGLISH ANIME STORYBOOK PROSE: Write warm, evocative English prose (2 short paragraphs per page separated by \\n\\n; STRICTLY NO rhyming couplets and STRICTLY ZERO gratuitous/broken Japanese romaji like 'kawaii' or 'senpai').\n`;
-    } else if (styleSpec.id === "anime_cel") {
+    } else if (styleSpec.id === "anime_cel" || styleSpec.id === "style_12") {
       arcRule = `1. AUTHENTIC 5-SCENE ANIME EPISODE ARC: Page 1: Cinematic episode opening & goal; Page 2: Energetic exploration using ${storyProp || "their gear"}; Page 3: Brief atmospheric Ma hush/suspense beat right before the turning point; Page 4: Dynamic teamwork breakthrough (Ten twist); Page 5: Earned victory & warm closing horizon beat hinting at future adventures.\n`;
       storyStyleCraftRule = `2. CRISP ANIME EPISODE PROSE: Write 2 vivid, energetic prose paragraphs per page (50–75 words per page, natural English dialogue, STRICTLY NO rhyming and ZERO broken romaji).\n`;
-    } else if (styleSpec.id === "anime_kodomo") {
+    } else if (styleSpec.id === "anime_kodomo" || styleSpec.id === "style_02") {
       storyStyleCraftRule = `2. EARLY-READER KODOMO MODE (AGES 3–7): Write 2 short, cheerful, crystal-clear paragraphs per page (30–48 simple read-aloud words per page, gentle repetition, playful English sound words, STRICTLY NO rhyming couplets and ZERO romaji).\n`;
-    } else if (styleSpec.id === "colored_pencil") {
+    } else if (styleSpec.id === "colored_pencil" || styleSpec.id === "style_07" || styleSpec.id === "style_10") {
       storyStyleCraftRule = `2. COZY SENSORY PROSE MODE: Write 2 gentle, tactile, sensory picture-book paragraphs per page separated by \\n\\n (approx 50–75 words per page, STRICTLY NO rhyming).\n`;
     } else {
       storyStyleCraftRule = `2. PICTURE-BOOK STORY PROSE MODE (STRICTLY NO RHYMING): Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \\n\\n (approx 55–85 words per page, natural expressive sentences and dialogue — strictly DO NOT write rhyming couplets or poems!).\n`;
@@ -3553,7 +3693,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     `MANDATORY ART-DIRECTION RULES:\n` +
     `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, colors, and features of "${storyCompanion}" so they look 100% identical in every scene where they appear.` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
     `2. WORLD PALETTE LOCK: Create ONE 20–35 word 'worldVisualPalette' locking the architectural/botanical look and color harmony of "${storySetting}".\n` +
-    `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, and NEVER use the phrase 'character sheet').\n` +
+    `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, move to a DIFFERENT sub-location and background vantage point on every single page so no two spreads ever look repeated, and NEVER use the phrase 'character sheet').\n` +
     `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
     (isComic ? `5. COMIC HEADROOM & MOUTH ANCHOR: Keep characters in the lower 72% of each 1:1 square frame so the top 25% has clean open sky/ceiling headroom for vector speech bubbles, and output mouthAnchor {"x": 0.25..0.75, "y": 0.52..0.78} for the speaking character.\n` : "") +
     `Return JSON: { "companionVisualBlueprint": "...", "worldVisualPalette": "...", "scenes": [ { "cameraAngle": "...", "heroActionPose": "...", "companionPresent": boolean, "companionActionPose": "...", "expression": "...", "sceneStaging": "...", "settingLighting": "...", "orbiePresent": boolean${isComic ? ', "mouthAnchor": {"x": 0.38, "y": 0.64}' : ""} } ] }`;
@@ -3568,8 +3708,29 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const companionVisualBlueprint = hasCompanion
     ? String((dirJson && dirJson.companionVisualBlueprint) || `Consistent friendly storybook companion (${storyCompanion}) with identical colors and features on every page`).trim()
     : "";
-  const worldVisualPalette = String((dirJson && dirJson.worldVisualPalette) || `Rich painterly storybook world of ${storySetting} with warm cohesive colors`).trim();
-  const dirScenes = (dirJson && Array.isArray(dirJson.scenes)) ? dirJson.scenes : [];
+  const worldVisualPalette = String((dirJson && dirJson.worldVisualPalette) || `Cohesive ${styleSpec.directorCraftNote} world of ${storySetting}`).trim();
+  const FALLBACK_CAMERAS = [
+    "Wide establishing elevated long shot showing the broader landscape",
+    "Dynamic low-angle medium action shot looking up at the characters",
+    "Intimate over-the-shoulder close-up discovery framing",
+    "Lively diagonal eye-level side-tracking teamwork shot",
+    "Warm panoramic celebration vista from a brand-new vantage point"
+  ];
+  const FALLBACK_POSES = [
+    "arriving along a winding path and pointing ahead excitedly",
+    "crouching low to inspect a glowing clue up close",
+    "reaching out carefully with both hands in active teamwork",
+    "leaping forward in a dynamic breakthrough motion",
+    "cheering joyfully together in a triumphant celebration pose"
+  ];
+  const rawDirScenes = (dirJson && Array.isArray(dirJson.scenes)) ? dirJson.scenes : [];
+  const dirScenes = Array.from({ length: Math.max(rawDirScenes.length, isComic ? panelCount : pages.length) }, (_, si) => {
+    const baseSc = rawDirScenes[si] || {};
+    return Object.assign({}, baseSc, {
+      cameraAngle: baseSc.cameraAngle || FALLBACK_CAMERAS[si % FALLBACK_CAMERAS.length],
+      heroActionPose: baseSc.heroActionPose || FALLBACK_POSES[si % FALLBACK_POSES.length]
+    });
+  });
 
   const sceneCards = isComic
     ? rawPanels.map((pan, i) => Object.assign({}, dirScenes[i] || {}, {
@@ -3633,16 +3794,19 @@ function buildRichPageIllustrationPrompt(opts) {
     companionClause = ` Non-human Pet/Creature Sidekick in scene (keep 100% consistent, strictly NO extra human children): ${companionVisualBlueprint}${sc.companionActionPose ? `, ${sc.companionActionPose}` : ""}.`;
   }
 
-  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : "smooth sky-blue helper orb";
+  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : "sky-blue helper orb";
   const orbieShapeLock = sc.orbiePresent !== false
-    ? ` Floating nearby is ${orbName} (${orbieRefLabel}): a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`
+    ? (styleSpec.orbieClause
+        ? ` Floating nearby is ${orbName}: ${styleSpec.orbieClause} — strictly NO planetary/Saturn rings.`
+        : ` Floating nearby is ${orbName} (${orbieRefLabel}): a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`)
     : "";
 
   const storyBeatExcerpt = String(pageText || sc.storyBeat || sc.dialogue || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const distinctPageLead = `UNIQUE SCENE & CAMERA LOCK (Spread ${(opts.pageIdx || 0) + 1} — DO NOT REPEAT ANY PRIOR PAGE BACKGROUND OR POSE${opts.prevSceneSummary ? `; strictly different setting spot & framing from previous spread [${opts.prevSceneSummary}]` : ""}): Camera Shot: ${sc.cameraAngle || "dynamic storybook framing"}. ${heroName}'s Active Pose & Expression: ${sc.heroActionPose || "actively exploring"} (${sc.expression || "expressive wonder"}). Distinct Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}. `;
 
   if (isComic) {
     return (
-      `${styleSpec.pageStyleLock} ` +
+      distinctPageLead + `${styleSpec.pageStyleLock} ` +
       `1:1 square comic panel illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
       longHairReminder +
       companionClause +
@@ -3657,6 +3821,7 @@ function buildRichPageIllustrationPrompt(opts) {
   }
 
   return (
+    distinctPageLead +
     `${styleSpec.pageStyleLock} ` +
     `Full-bleed 3:4 vertical hardcover storybook page illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
     longHairReminder +
@@ -3680,11 +3845,14 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   } = stateObj;
 
   const sc = sceneCards[idx] || {};
+  const styleSpecForWave = resolveIllustrationStyleSpec(artStyle);
+  const prevSc = idx > 0 ? (sceneCards[idx - 1] || {}) : null;
+  const prevSceneSummary = prevSc ? `${prevSc.cameraAngle || ""} / ${prevSc.heroActionPose || ""} / ${String(prevSc.sceneStaging || "").slice(0, 70)}`.trim() : "";
   const heroRef = await loadR2ImageAsBase64Ref(env, heroAnchorUrl);
   const siblingRef = (customSibling && customSibling.siblingAnchorUrl && sc.companionPresent !== false)
     ? await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl)
     : null;
-  const orbieRef = (sc.orbiePresent !== false && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
+  const orbieRef = (!styleSpecForWave.skipVectorOrbieRef && sc.orbiePresent !== false && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
 
   const refs = [];
   let heroRefIdx = 0;
@@ -3709,7 +3877,9 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
     customSibling,
     heroRefIdx,
     siblingRefIdx,
-    orbieRefIdx
+    orbieRefIdx,
+    pageIdx: idx,
+    prevSceneSummary
   });
 
   let colorImg = await callGeminiMultimodalImage(env, scenePrompt, refs, aspectRatio);
@@ -3760,7 +3930,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   const colorUrl = await storeImageInR2OrDataUrl(env, r2ColorPath, colorImg);
 
   let lineArtUrl = "";
-  if (includeColoring && colorImg) {
+  if (includeColoring && styleSpecForWave.allowColoring !== false && colorImg) {
     const lineImg = await callGeminiMultimodalImage(
       env,
       "Convert this exact children's book illustration 1-to-1 into a pure heirloom coloring-book plate: closed-contour solid #000000 black ink outlines on a pure #FFFFFF white background. Preserve exact character poses, hair length, facial features, companion details, Orbie's smooth ringless sphere, and background layout 1-to-1 with ZERO gray shading, ZERO halftones, ZERO solid black fills, ZERO mirroring, and ZERO text.",
@@ -4445,7 +4615,8 @@ async function handlePaidBookJob(request, env, ctx) {
   const heroGrade = String(body.heroGrade || "3").slice(0, 4);
   const tierVal = String(body.tier || body.paidTier || "");
   const fmtVal = String(body.formatKind || body.bookFormat || "storybook");
-  const includeColoring = Boolean(body.includeColoringTrace || tierVal === "tier2_699");
+  const rawStyleEarly = resolveIllustrationStyleSpec(body.artStyle);
+  const includeColoring = Boolean((body.includeColoringTrace || tierVal === "tier2_699") && rawStyleEarly.allowColoring !== false);
   const isComic = fmtVal.startsWith("comic");
   const panelCount = fmtVal === "comic6" ? 6 : 8;
   const anthSrc = body.anthologySource || null;
@@ -8204,8 +8375,9 @@ async function handleRedrawSinglePage(request, env) {
   }
 
   const spec = bk.pageArtSpecs[pageIndex];
+  const redrawStyleSpec = resolveIllustrationStyleSpec(bk.artStyle);
   const heroRef = await loadR2ImageAsBase64Ref(env, bk.heroAnchorUrl || "");
-  const orbieRef = await ensureIsolatedOrbieAnchorRef(env);
+  const orbieRef = redrawStyleSpec.skipVectorOrbieRef ? null : (await ensureIsolatedOrbieAnchorRef(env));
   const refs = [heroRef, orbieRef].filter(Boolean);
   const pageText = (Array.isArray(bk.pages) && bk.pages[pageIndex]) ? String(bk.pages[pageIndex]).slice(0, 240) : "";
   const dna = bk.characterDNA || {};
@@ -8217,7 +8389,7 @@ async function handleRedrawSinglePage(request, env) {
     (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
 
   const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
-  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with crisp facial expression and natural hands.", refs, redrawAspect);
+  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium.", refs, redrawAspect);
   if (!colorImg) return jsonResponse({ ok: false, error: "Could not redraw page right now." }, 503);
   if (redrawJti) {
     await kv.put(`kd_sp_completed:${redrawJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
@@ -8229,7 +8401,7 @@ async function handleRedrawSinglePage(request, env) {
   spec.colorUrl = colorUrl;
   spec.paidImageUrl = colorUrl;
 
-  if (bk.paidTier === "tier2_699" || bk.hasColoringEdition || spec.lineArtUrl) {
+  if ((bk.paidTier === "tier2_699" || bk.hasColoringEdition || spec.lineArtUrl) && redrawStyleSpec.allowColoring !== false) {
     const lineImg = await callGeminiMultimodalImage(
       env,
       "Convert this exact storybook illustration 1-to-1 into a pure children's coloring book plate: closed-contour solid #000000 black ink outlines on a pure #FFFFFF white background with ZERO gray shading, ZERO halftones, ZERO mirroring, and ZERO text.",
@@ -10620,7 +10792,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v143-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v144-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
