@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "154";
+        var TARGET_VER = "155";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -24543,6 +24543,16 @@ body.is-native-portrait #bookMakerModal .kd-bm-builder-single:has(.kd-bm-walkthr
   user-select: text !important;
   touch-action: manipulation !important;
 }
+body.is-native-portrait #orbiesMathModal .om-quick-ask-bar {
+  left: 8px;
+  right: auto;
+  transform: none;
+  width: min(53vw, 240px);
+  padding: 4px 6px 4px 10px;
+}
+body.is-native-portrait #orbiesMathModal .om-quick-ask-input {
+  font-size: 13px;
+}
 .om-quick-ask-bar {
   position: absolute;
   top: 10px;
@@ -26477,7 +26487,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v154-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v155-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -26942,7 +26952,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <canvas id="fdLineCanvas" width="1088" height="608"></canvas>
         </div>
 
-        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay hidden" role="button" tabindex="0" aria-label="Brass Magnifying Glass — Drag across drawing to inspect, tap to zoom in">
+        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay hidden" role="region" aria-label="Movable Brass Magnifying Glass — Drag rim or handle to place anywhere, draw right inside glass">
           <div class="fd-brass-lens-shell">
             <canvas id="fdBrassLensCanvas" width="280" height="280" aria-hidden="true"></canvas>
             <svg class="fd-brass-frame-svg" viewBox="0 0 220 220" aria-hidden="true">
@@ -26986,7 +26996,8 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <path d="M 42 58 A 56 56 0 0 1 112 36" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="4.2" stroke-linecap="round"/>
               <path d="M 36 74 A 56 56 0 0 1 39 65" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
-            <span class="fd-brass-tap-pill">Tap to Zoom</span>
+            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Put Away Magnifying Glass" aria-label="Put Away Magnifying Glass">&times;</button>
+            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill">Drag rim or handle to move</span>
           </div>
         </div>
 
@@ -36639,7 +36650,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=154", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=155", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -40020,7 +40031,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v154-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v155-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -40159,7 +40170,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v154-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v155-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -44260,281 +44271,89 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return st && Array.isArray(st.pts) && st.pts.length >= 2;
     });
     if (mouthStrokes.length) {
-      const resamplePolyline = function (pts, targetCount) {
-        if (!pts || pts.length < 2) return pts || [];
-        const cum = [0];
-        for (let i = 1; i < pts.length; i++) {
-          cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-        }
-        const total = cum[cum.length - 1];
-        if (total < 1e-3) return pts.slice();
-        const out = [];
-        let seg = 0;
-        for (let k = 0; k < targetCount; k++) {
-          const d = (k / (targetCount - 1)) * total;
-          while (seg < cum.length - 2 && cum[seg + 1] < d) seg++;
-          const span = Math.max(1e-5, cum[seg + 1] - cum[seg]);
-          const t = Art.clamp((d - cum[seg]) / span, 0, 1);
-          out.push([
-            Art.lerp(pts[seg][0], pts[seg + 1][0], t),
-            Art.lerp(pts[seg][1], pts[seg + 1][1], t)
-          ]);
-        }
-        return out;
-      };
+      // At rest or while drawing in Draw-Your-Orbie (#orbFaceModal), preserve the child's exact drawn mouth 100%!
+      if (freezeMotion || jaw <= 0.028) {
+        paintStrokeList(ctx, mouthStrokes, strokeOverride);
+      } else {
+        // Clean, strictly convex syllable-shaped talking lips (zero self-intersecting polyline bowties on hooked/smirk mouths!)
+        const primary = mouthStrokes[0];
+        const mb = computeStrokesBounds(mouthStrokes, { minX: -22, maxX: 22, minY: 16, maxY: 36, cx: 0, cy: 25 });
+        const vRound = Number(puppet.visemeRound || 0);
+        const vowelScaleX = Art.clamp(
+          1.0 - vRound * 0.18 * Math.min(1, jaw * 1.45) - Math.max(0, jaw - 0.64) * 0.09,
+          0.72,
+          1.14
+        );
+        const baseHalfW = Art.clamp((mb.maxX - mb.minX) * 0.46, 11.5, 24.5);
+        const hw = baseHalfW * vowelScaleX;
+        const openH = 1.8 + jaw * 18.8;
+        const topArch = Art.lerp(2.8, -1.5 * Math.max(0, vRound), Math.min(1, jaw * 1.35));
+        const mCx = Art.clamp(mb.cx, -14, 14);
+        const mCy = Art.clamp(mb.cy - jaw * 2.2, 15, 42);
+        const cornerY = mCy - 0.8;
 
-      // Draws quadratic-smoothed lip stroke + soft corner dimples so even wild wavy/zigzag mouths look buttery-smooth and organic!
-      const strokeOrganicLip = function (pts, col, lw, closeIt) {
-        if (!pts || pts.length < 2) return;
+        const traceCleanMouthPath = function () {
+          ctx.beginPath();
+          ctx.moveTo(mCx - hw, cornerY);
+          ctx.quadraticCurveTo(mCx, cornerY + topArch - jaw * 2.1, mCx + hw, cornerY);
+          ctx.bezierCurveTo(
+            mCx + hw * 0.86,
+            cornerY + openH,
+            mCx - hw * 0.86,
+            cornerY + openH,
+            mCx - hw,
+            cornerY
+          );
+          ctx.closePath();
+        };
+
+        if (!lineArtOnly) {
+          ctx.save();
+          traceCleanMouthPath();
+          const cavG = ctx.createLinearGradient(0, cornerY - 2, 0, cornerY + openH);
+          cavG.addColorStop(0, "#1d070d");
+          cavG.addColorStop(0.6, "#34101a");
+          cavG.addColorStop(1, "#471724");
+          ctx.fillStyle = cavG;
+          ctx.fill();
+          ctx.clip();
+
+          // Warm coral tongue nestled cleanly at the bottom of the lower lip bowl
+          if (jaw > 0.16) {
+            const tRx = hw * 0.56;
+            const tRy = Math.max(2.4, openH * 0.44);
+            const tCy = cornerY + openH * 0.96;
+            const tg = ctx.createLinearGradient(0, tCy - tRy, 0, cornerY + openH + 2);
+            tg.addColorStop(0, "#f58594");
+            tg.addColorStop(1, "#cf4c5f");
+            ctx.fillStyle = tg;
+            ctx.beginPath();
+            ctx.ellipse(mCx, tCy, tRx, tRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Clean horizontal upper teeth gleam on open vowels
+          if (jaw > 0.24) {
+            const toothH = Math.min(4.0, openH * 0.24);
+            ctx.fillStyle = "#fffdf9";
+            ctx.beginPath();
+            ctx.moveTo(mCx - hw * 0.78, cornerY - 2.5);
+            ctx.lineTo(mCx + hw * 0.78, cornerY - 2.5);
+            ctx.quadraticCurveTo(mCx, cornerY + topArch + toothH - jaw * 1.5, mCx - hw * 0.78, cornerY - 2.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
         ctx.save();
-        ctx.strokeStyle = strokeOverride || col || "#142419";
-        ctx.lineWidth = Math.min(lw || 6.6, 8.0);
+        traceCleanMouthPath();
+        ctx.strokeStyle = strokeOverride || primary.color || "#142419";
+        ctx.lineWidth = Art.clamp((primary.size || 5.4) * 0.82, 2.8, 5.4);
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        if (pts.length === 2 || closeIt) {
-          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-          if (closeIt) ctx.closePath();
-        } else {
-          for (let i = 1; i < pts.length - 1; i++) {
-            const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
-            const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
-            ctx.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
-          }
-          ctx.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
-        }
         ctx.stroke();
         ctx.restore();
-      };
-
-      // Fills inside mouth cavity, contour-hugging upper teeth band, and warm double-lobed tongue strictly clipped inside `polyPts`!
-      const fillOrganicMouthInterior = function (polyPts, upperRefPts, minX, maxX, minY, maxY, openAmt) {
-        if (lineArtOnly || !polyPts || polyPts.length < 6 || openAmt < 0.035) return;
-        const mH = Math.max(1, maxY - minY);
-        if (mH < 2.0) return;
-        const mCx = (minX + maxX) * 0.5;
-        const mW = Math.max(10, maxX - minX);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(-95, 10, 190, 130);
-        ctx.clip();
-
-        ctx.beginPath();
-        ctx.moveTo(polyPts[0][0], polyPts[0][1]);
-        for (let i = 1; i < polyPts.length; i++) {
-          ctx.lineTo(polyPts[i][0], polyPts[i][1]);
-        }
-        ctx.closePath();
-
-        // Deep warm mouth cavity gradient
-        const cavG = ctx.createLinearGradient(0, minY, 0, maxY);
-        cavG.addColorStop(0, "#1f080e");
-        cavG.addColorStop(0.55, "#36111b");
-        cavG.addColorStop(1, "#4a1825");
-        ctx.fillStyle = cavG;
-        ctx.fill();
-        ctx.clip();
-
-        // Contour-following gleaming white upper teeth ribbon hugging `upperRefPts` (never pokes weirdly into waves!)
-        if (mH > 4.0 && upperRefPts && upperRefPts.length >= 4) {
-          const toothDepth = Math.min(4.6, mH * 0.27);
-          ctx.fillStyle = "#fffdf9";
-          ctx.beginPath();
-          ctx.moveTo(upperRefPts[0][0], upperRefPts[0][1] - 2);
-          for (let i = 1; i < upperRefPts.length; i++) {
-            ctx.lineTo(upperRefPts[i][0], upperRefPts[i][1] - 2);
-          }
-          for (let i = upperRefPts.length - 1; i >= 0; i--) {
-            const u = i / Math.max(1, upperRefPts.length - 1);
-            const taper = Math.pow(Math.sin(Math.PI * u), 0.55);
-            ctx.lineTo(upperRefPts[i][0], upperRefPts[i][1] + toothDepth * taper);
-          }
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Plump, friendly double-lobed pink tongue nestled in the lower mouth bowl!
-        const tY = maxY - mH * 0.06;
-        const tRx = mW * 0.23;
-        const tRy = Math.max(2.6, mH * 0.44);
-        const tg = ctx.createLinearGradient(0, tY - tRy, 0, maxY + 2);
-        tg.addColorStop(0, "#f68796");
-        tg.addColorStop(1, "#cf4d60");
-        ctx.fillStyle = tg;
-        ctx.beginPath();
-        ctx.ellipse(mCx - tRx * 0.42, tY, tRx, tRy, -0.12, 0, Math.PI * 2);
-        ctx.ellipse(mCx + tRx * 0.42, tY, tRx, tRy, 0.12, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (mH > 6.0) {
-          ctx.strokeStyle = "rgba(130, 28, 46, 0.34)";
-          ctx.lineWidth = 1.3;
-          ctx.beginPath();
-          ctx.moveTo(mCx, tY - tRy * 0.55);
-          ctx.lineTo(mCx, maxY);
-          ctx.stroke();
-        }
-        ctx.restore();
-      };
-
-      // Phoneme-shaped vowel width modulation: narrows into rounded "oh/oo" when visemeRound > 0, widens into cheerful "ah/ee" when visemeRound < 0!
-      const vowelScaleX = freezeMotion
-        ? 1.0
-        : Art.clamp(1.0 - (puppet.visemeRound || 0) * 0.16 * Math.min(1, jaw * 1.5) - Math.max(0, jaw - 0.62) * 0.10, 0.74, 1.15);
-
-      const primary = mouthStrokes[0];
-      const pPts = primary.pts;
-      const firstPt = pPts[0];
-      const lastPt = pPts[pPts.length - 1];
-      const pb = computeStrokesBounds([primary], { minX: -24, maxX: 24, minY: 18, maxY: 34, cx: 0, cy: 26 });
-      const diagSpan = Math.max(12, Math.hypot(pb.maxX - pb.minX, pb.maxY - pb.minY));
-      const endDist = Math.hypot(lastPt[0] - firstPt[0], lastPt[1] - firstPt[1]);
-      const isClosedSingleLoop = Boolean(
-        mouthStrokes.length === 1 &&
-        (primary.fill || (pPts.length >= 6 && endDist <= Math.max(11, diagSpan * 0.26) && (pb.maxY - pb.minY) >= 5.5))
-      );
-
-      if (mouthStrokes.length === 1 && !isClosedSingleLoop) {
-        // MODE 1: SINGLE LINE / SMILE / WAVY ZIGZAG — Elastic lip relaxation stretches waves into a natural expressive open mouth!
-        const ordered = pPts[0][0] <= pPts[pPts.length - 1][0] ? pPts.slice() : pPts.slice().reverse();
-        const sampled = resamplePolyline(ordered, 31);
-
-        if (jaw <= 0.015) {
-          strokeOrganicLip(sampled, primary.color, primary.size, false);
-        } else {
-          const leftPt = sampled[0];
-          const rightPt = sampled[sampled.length - 1];
-          const midCx = (leftPt[0] + rightPt[0]) * 0.5;
-          const upperPts = [];
-          const lowerPts = [];
-          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-
-          // As jaw opens, relax high-frequency zigzags/waves smoothly toward the clean corner-to-corner baseline chord
-          // (upper lip relaxes 58% so teeth look clean; lower jaw relaxes 78% into a smooth rounded talking bowl!)
-          const relaxUpper = Art.clamp(jaw * 0.68, 0, 0.64);
-          const relaxLower = Art.clamp(jaw * 0.92, 0, 0.84);
-
-          for (let i = 0; i < sampled.length; i++) {
-            const u = i / (sampled.length - 1);
-            const env = Math.pow(Math.sin(Math.PI * u), 0.76);
-            const rawX = sampled[i][0];
-            const bx = midCx + (rawX - midCx) * vowelScaleX;
-            const rawY = Math.max(11, sampled[i][1]);
-
-            // Chord baseline between left corner and right corner (with a gentle natural smile dip)
-            const chordY = Art.lerp(Math.max(11, leftPt[1]), Math.max(11, rightPt[1]), u) + Math.sin(Math.PI * u) * 2.2;
-            const baseUpperY = Art.lerp(rawY, chordY, relaxUpper * env);
-            const baseLowerY = Art.lerp(rawY, chordY, relaxLower * env);
-
-            const uy = Math.max(11, baseUpperY - jaw * 4.2 * env);
-            const ly = Math.min(68, baseLowerY + jaw * 16.5 * env);
-
-            upperPts.push([bx, uy]);
-            lowerPts.push([bx, ly]);
-            if (bx < minX) minX = bx;
-            if (bx > maxX) maxX = bx;
-            if (uy < minY) minY = uy;
-            if (ly > maxY) maxY = ly;
-          }
-
-          const poly = upperPts.concat(lowerPts.slice().reverse());
-          fillOrganicMouthInterior(poly, upperPts, minX, maxX, minY, maxY, jaw);
-          strokeOrganicLip(lowerPts, primary.color, primary.size, false);
-          strokeOrganicLip(upperPts, primary.color, primary.size, false);
-        }
-
-      } else if (isClosedSingleLoop) {
-        // MODE 2: CLOSED LOOP MOUTH — Closes into a gentle seam at rest, opens your exact drawn loop with contour teeth & tongue!
-        const loopSampled = resamplePolyline(pPts.concat([pPts[0]]), 46);
-        const lb = computeStrokesBounds([{ pts: loopSampled }], { minX: -24, maxX: 24, minY: 16, maxY: 40, cx: 0, cy: 28 });
-        const spanX = Math.max(10, lb.maxX - lb.minX);
-        const midY = Art.clamp(lb.cy, 15, 52);
-        const openScale = freezeMotion ? 1.0 : (0.10 + jaw * 1.26);
-
-        const morphed = [];
-        const upperHalf = [];
-        let minY = Infinity, maxY = -Infinity, minX = Infinity, maxX = -Infinity;
-        for (let i = 0; i < loopSampled.length; i++) {
-          const px = lb.cx + (loopSampled[i][0] - lb.cx) * vowelScaleX;
-          const py = loopSampled[i][1];
-          const uX = Art.clamp((loopSampled[i][0] - lb.minX) / spanX, 0, 1);
-          const cornerPin = Math.pow(Math.sin(Math.PI * uX), 0.52);
-          const dy = py - midY;
-          const dirBoost = dy >= 0 ? 1.18 : 0.74;
-          const smileRestArch = Math.sin(Math.PI * uX) * 4.4 * (1 - Math.min(1, jaw * 2.1));
-          const ny = Art.clamp(midY - 2.2 + smileRestArch + dy * Art.lerp(0.22, openScale * dirBoost, cornerPin), 11, 68);
-          morphed.push([px, ny]);
-          if (dy <= 0) upperHalf.push([px, ny]);
-          if (px < minX) minX = px;
-          if (px > maxX) maxX = px;
-          if (ny < minY) minY = ny;
-          if (ny > maxY) maxY = ny;
-        }
-        upperHalf.sort(function (a, b) { return a[0] - b[0]; });
-
-        fillOrganicMouthInterior(morphed, upperHalf, minX, maxX, minY, maxY, freezeMotion ? 0 : jaw);
-        strokeOrganicLip(morphed, primary.color, primary.size, true);
-
-      } else {
-        // MODE 3: TWO OR MORE STROKES (Upper Lip + Lower Lip) — Welds corners cleanly, closes at rest, parts open with teeth & tongue!
-        const scored = mouthStrokes.map(function (st) {
-          let sumY = 0;
-          st.pts.forEach(function (p) { sumY += p[1]; });
-          return { st: st, meanY: sumY / Math.max(1, st.pts.length) };
-        }).sort(function (a, b) { return a.meanY - b.meanY; });
-
-        const topStroke = scored[0].st;
-        const botStroke = scored[scored.length - 1].st;
-        const extraStrokes = scored.slice(1, -1).map(function (x) { return x.st; });
-
-        const orientLR = function (pts) {
-          return pts[0][0] <= pts[pts.length - 1][0] ? pts.slice() : pts.slice().reverse();
-        };
-        const topSampled = resamplePolyline(orientLR(topStroke.pts), 29);
-        const botSampled = resamplePolyline(orientLR(botStroke.pts), 29);
-
-        const openT = freezeMotion ? 0.75 : jaw;
-        const midCx = ((topSampled[0][0] + topSampled[28][0] + botSampled[0][0] + botSampled[28][0]) * 0.25);
-        const upperOut = [];
-        const lowerOut = [];
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-
-        for (let i = 0; i < 29; i++) {
-          const u = i / 28;
-          const env = Math.pow(Math.sin(Math.PI * u), 0.74);
-          const tx = midCx + (topSampled[i][0] - midCx) * vowelScaleX;
-          const bx = midCx + (botSampled[i][0] - midCx) * vowelScaleX;
-          const ty = Math.max(11, topSampled[i][1]);
-          const by = Math.max(11, botSampled[i][1]);
-          const seamX = (tx + bx) * 0.5;
-          const seamY = (ty + by) * 0.5;
-          const naturalHalfGap = Math.max(0, (by - ty) * 0.5);
-
-          // Weld corners together (`env === 0` at i=0 and i=28) when animating so upper & lower lips form one seamless mouth!
-          const cornerWeld = freezeMotion ? 1 : Art.lerp(0, Math.min(1, openT * 2.2), Math.pow(Math.sin(Math.PI * u), 0.35));
-          const ux = Art.lerp(seamX, tx, cornerWeld);
-          const lx = Art.lerp(seamX, bx, cornerWeld);
-          const uy = freezeMotion ? ty : Math.max(11, seamY - (naturalHalfGap * Math.min(1, openT * 1.4) + openT * 3.6) * env);
-          const ly = freezeMotion ? by : Math.min(68, seamY + (naturalHalfGap * Math.min(1, openT * 1.4) + openT * 14.2) * env);
-
-          upperOut.push([ux, uy]);
-          lowerOut.push([lx, ly]);
-          minX = Math.min(minX, ux, lx);
-          maxX = Math.max(maxX, ux, lx);
-          minY = Math.min(minY, uy, ly);
-          maxY = Math.max(maxY, uy, ly);
-        }
-
-        const poly = upperOut.concat(lowerOut.slice().reverse());
-        fillOrganicMouthInterior(poly, upperOut, minX, maxX, minY, maxY, freezeMotion ? 0 : openT);
-
-        extraStrokes.forEach(function (est) {
-          strokeOrganicLip(est.pts, est.color, est.size, false);
-        });
-        strokeOrganicLip(lowerOut, botStroke.color, botStroke.size, false);
-        strokeOrganicLip(upperOut, topStroke.color, topStroke.size, false);
       }
     }
 
@@ -45839,8 +45658,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       micCtrl.expectOpenSpeech = o.expectOpenSpeech !== undefined ? Boolean(o.expectOpenSpeech) : true;
       micCtrl.fastAnswerMode = Boolean(o.fastAnswerMode);
       micCtrl.allowBargeIn = Boolean(o.allowBargeIn);
-      if (puppet.speaking) {
-        destroyCurrentRecognizer();
+      // Always tear down any prior ambient/continuous recognizer first so spawnFreshRecognizerTurn NEVER early-returns!
+      destroyCurrentRecognizer();
+      clearPendingIosSessionTimers();
+      if (puppet.speaking && !micCtrl.allowBargeIn) {
         emitMicStatus("waiting_speech", "\uD83D\uDD0A Speaking...");
       } else {
         // Synchronous 0ms start preserves iPhone Safari tap gesture!
@@ -47628,45 +47449,52 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const mb = computeStrokesBounds(mouthStrokes, { cx: 0, cy: 24, minX: -24, maxX: 24, minY: 14, maxY: 34 });
       ctx.save();
       ctx.translate(mx, gy * 0.25);
-      if (jaw > 0.035) {
-        // Natural syllable-shaped talking mouth: smoothly parts from the smile arc into a cheerful D-mouth or rounded "oh/oo" vowel!
+      if (jaw > 0.028) {
         const vRound = (f.visemeRound !== undefined) ? Number(f.visemeRound) : (puppet.visemeRound || 0);
-        const baseHalfW = Math.max(11, Math.min(25, (mb.maxX - mb.minX) * 0.44));
-        const widthMod = Art.clamp(1.0 - vRound * 0.22 * Math.min(1, jaw * 1.4) - Math.max(0, jaw - 0.65) * 0.08, 0.68, 1.16);
+        const baseHalfW = Math.max(11.5, Math.min(24.5, (mb.maxX - mb.minX) * 0.46));
+        const widthMod = Art.clamp(1.0 - vRound * 0.18 * Math.min(1, jaw * 1.45) - Math.max(0, jaw - 0.64) * 0.09, 0.72, 1.14);
         const hw = baseHalfW * widthMod;
-        const openH = (2.4 + jaw * 21.5);
-        const topArch = Art.lerp(4.2, -1.8 * Math.max(0, vRound), Math.min(1, jaw * 1.3));
-        const mCx = mb.cx;
-        const mCy = Math.max(15, mb.cy - 3);
+        const openH = (1.8 + jaw * 18.8);
+        const topArch = Art.lerp(2.8, -1.5 * Math.max(0, vRound), Math.min(1, jaw * 1.35));
+        const mCx = Art.clamp(mb.cx, -14, 14);
+        const mCy = Art.clamp(mb.cy - jaw * 2.2, 15, 42);
+        const cornerY = mCy - 0.8;
 
-        ctx.beginPath();
-        ctx.moveTo(mCx - hw, mCy - 1.2);
-        // Upper smiling lip curve
-        ctx.quadraticCurveTo(mCx, mCy + topArch - jaw * 2.6, mCx + hw, mCy - 1.2);
-        // Lower articulated jaw bowl
-        ctx.bezierCurveTo(mCx + hw * 0.86, mCy + openH, mCx - hw * 0.86, mCy + openH, mCx - hw, mCy - 1.2);
-        ctx.closePath();
-
-        ctx.fillStyle = "#190a10";
-        ctx.fill();
-
-        // Crisp contour-clipped upper teeth gleam on clear open syllables (zero pink tongues in Orbie's Math pure-ink style, or gentle teeth gleam!)
-        if (jaw > 0.22 && s >= 0.36) {
-          ctx.save();
-          ctx.clip();
-          ctx.fillStyle = "#fffdf8";
-          const toothH = Math.min(4.4, openH * 0.26);
+        const traceKdMouth = function () {
           ctx.beginPath();
-          ctx.moveTo(mCx - hw * 0.78, mCy - 3);
-          ctx.lineTo(mCx + hw * 0.78, mCy - 3);
-          ctx.quadraticCurveTo(mCx, mCy + topArch + toothH - jaw * 1.6, mCx - hw * 0.78, mCy - 3);
+          ctx.moveTo(mCx - hw, cornerY);
+          ctx.quadraticCurveTo(mCx, cornerY + topArch - jaw * 2.1, mCx + hw, cornerY);
+          ctx.bezierCurveTo(mCx + hw * 0.86, cornerY + openH, mCx - hw * 0.86, cornerY + openH, mCx - hw, cornerY);
+          ctx.closePath();
+        };
+
+        ctx.save();
+        traceKdMouth();
+        ctx.fillStyle = "#200910";
+        ctx.fill();
+        ctx.clip();
+
+        if (jaw > 0.16 && s >= 0.30) {
+          ctx.fillStyle = "#eb7586";
+          ctx.beginPath();
+          ctx.ellipse(mCx, cornerY + openH * 0.96, hw * 0.55, Math.max(2.2, openH * 0.42), 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (jaw > 0.24 && s >= 0.34) {
+          ctx.fillStyle = "#fffdf9";
+          const toothH = Math.min(4.0, openH * 0.24);
+          ctx.beginPath();
+          ctx.moveTo(mCx - hw * 0.78, cornerY - 2.5);
+          ctx.lineTo(mCx + hw * 0.78, cornerY - 2.5);
+          ctx.quadraticCurveTo(mCx, cornerY + topArch + toothH - jaw * 1.5, mCx - hw * 0.78, cornerY - 2.5);
           ctx.closePath();
           ctx.fill();
-          ctx.restore();
         }
+        ctx.restore();
 
-        ctx.strokeStyle = "#13231a";
-        ctx.lineWidth = Math.min(6.4, Math.max(3.6, (mouthStrokes[0].size || 6.2) * 0.86));
+        traceKdMouth();
+        ctx.strokeStyle = mouthStrokes[0].color || "#13231a";
+        ctx.lineWidth = Math.min(5.4, Math.max(2.8, (mouthStrokes[0].size || 5.4) * 0.82));
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.stroke();
@@ -49322,9 +49150,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function snapshotCpuPaintBackup(knownHasContent) {
     if (knownHasContent === false) {
       fdState.cpuPaintBackup = null;
+      if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
     fdState.cpuPaintBackup = stampSentinelAndGrabCpuBackup(paintCtx, paintCanvas);
+    if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
   }
 
   function syncKidUndoRedoButtonsUI() {
@@ -51479,7 +51309,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
   let magGesture = null;
 
-  paintCanvas.addEventListener("pointerdown", function (e) {
+  function beginBoardPaintAtPoint(pt, e, captureEl) {
     verifyAndRecoverFreeDrawCanvases();
     if (typeof closeUnifiedColorWheelTool === "function" && fdState.unifiedPickerOpen) {
       closeUnifiedColorWheelTool();
@@ -51488,37 +51318,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (orientChooserEl && !orientChooserEl.classList.contains("hidden")) {
       orientChooserEl.classList.add("hidden");
     }
-    // Finish & clear any active Orbie sparkle trace if the child starts drawing right away,
-    // while keeping the Tool Jar and Paint Palette open until their 'X' button is explicitly hit!
     wipeOrbieSparkleTraceOverlay(true);
-    const pt = getElementCanvasPoint(e, paintCanvas);
-
-    // Brass Magnifying Glass Mode on Board:
-    // - Dragging moves the 3D Brass Magnifying Glass across the drawing and enlarges live inside its lens!
-    // - Tapping / clicking zooms into that exact spot and switches ready to color (with <- Back button visible)!
-    if (fdState.magMode) {
-      if (typeof moveBrassMagnifierToClient === "function") {
-        moveBrassMagnifierToClient(e.clientX, e.clientY, e.pointerType === "touch");
-      }
-      magGesture = {
-        pointerId: e.pointerId,
-        startClientX: e.clientX,
-        startClientY: e.clientY,
-        pt0: pt,
-        draggedGlass: false
-      };
-      try { paintCanvas.setPointerCapture(e.pointerId); } catch (_err) {}
-      return;
-    }
 
     if (fdState.tool === "eyedropper") {
       pickColorAtCanvasPoint(pt.x, pt.y);
+      if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
     markPageDirty();
     if (fdState.activeSticker) {
       pushUndoSnapshot();
       stampStickerAt(pt.x, pt.y, fdState.activeSticker);
+      if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
     if (fdState.activeShape) {
@@ -51526,63 +51337,58 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       fdState.drawing = true;
       fdState.shapeStartPt = pt;
       fdState.shapePreviewSnap = paintCtx.getImageData(0, 0, paintCanvas.width, paintCanvas.height);
-      try { paintCanvas.setPointerCapture(e.pointerId); } catch (_err) {}
+      if (captureEl && e && e.pointerId !== undefined) {
+        try { captureEl.setPointerCapture(e.pointerId); } catch (_err) {}
+      }
       drawVectorShapeOnto(paintCtx, fdState.activeShape, pt.x, pt.y, pt.x, pt.y, fdState.color, fdState.size * 0.42);
+      if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
     if (fdState.tool === "bucket") {
       bucketFillAt(pt.x, pt.y, fdState.color);
+      if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
     pushUndoSnapshot();
     fdState.drawing = true;
     fdState.lastX = pt.x;
     fdState.lastY = pt.y;
-    try { paintCanvas.setPointerCapture(e.pointerId); } catch (_err) {}
+    if (captureEl && e && e.pointerId !== undefined) {
+      try { captureEl.setPointerCapture(e.pointerId); } catch (_err) {}
+    }
     resetPaintTraceDotsForNewStroke();
     strokeSegment(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1);
     checkPaintTraceDotHapticsAlongSegment(pt.x, pt.y, pt.x + 0.1, pt.y + 0.1, Boolean(e && e.isTrusted));
-  });
+    if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
+  }
 
-  paintCanvas.addEventListener("pointermove", function (e) {
-    if (fdState.magMode && !magGesture && e.pointerType !== "touch") {
-      if (typeof moveBrassMagnifierToClient === "function") {
-        moveBrassMagnifierToClient(e.clientX, e.clientY, false);
-      }
-    }
-    if (magGesture) {
-      const movedPx = Math.hypot(e.clientX - magGesture.startClientX, e.clientY - magGesture.startClientY);
-      if (movedPx >= 11) {
-        magGesture.draggedGlass = true;
-      }
-      if (typeof moveBrassMagnifierToClient === "function") {
-        moveBrassMagnifierToClient(e.clientX, e.clientY, e.pointerType === "touch");
-      }
-      return;
-    }
+  function continueBoardPaintAtPoint(pt, e) {
     if (!fdState.drawing) return;
-    const pt = getElementCanvasPoint(e, paintCanvas);
     if (fdState.activeShape && fdState.shapeStartPt && fdState.shapePreviewSnap) {
       paintCtx.putImageData(fdState.shapePreviewSnap, 0, 0);
       drawVectorShapeOnto(paintCtx, fdState.activeShape, fdState.shapeStartPt.x, fdState.shapeStartPt.y, pt.x, pt.y, fdState.color, fdState.size * 0.42);
+      if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
     strokeSegment(fdState.lastX, fdState.lastY, pt.x, pt.y);
     checkPaintTraceDotHapticsAlongSegment(fdState.lastX, fdState.lastY, pt.x, pt.y, Boolean(e && e.isTrusted));
     fdState.lastX = pt.x;
     fdState.lastY = pt.y;
+    if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
+  }
+
+  paintCanvas.addEventListener("pointerdown", function (e) {
+    const pt = getElementCanvasPoint(e, paintCanvas);
+    beginBoardPaintAtPoint(pt, e, paintCanvas);
+  });
+
+  paintCanvas.addEventListener("pointermove", function (e) {
+    if (!fdState.drawing) return;
+    const pt = getElementCanvasPoint(e, paintCanvas);
+    continueBoardPaintAtPoint(pt, e);
   });
 
   function endStroke(e) {
-    if (magGesture) {
-      const wasClick = !magGesture.draggedGlass && (!e || e.type !== "pointercancel");
-      const clickPt = magGesture.pt0;
-      const evRef = e;
-      magGesture = null;
-      if (wasClick && fdState.magMode && typeof zoomFromBrassGlassClick === "function") {
-        zoomFromBrassGlassClick(clickPt.x, clickPt.y, evRef);
-      }
-    }
     const didDraw = Boolean(fdState.drawing);
     if (fdState.drawing && fdState.activeShape) {
       fdState.shapeStartPt = null;
@@ -51604,8 +51410,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     fdState.tool = toolName;
     fdState.activeSticker = null;
     fdState.activeShape = null;
-    if (fdState.magMode && typeof setMagnifierMode === "function") {
-      setMagnifierMode(false, true);
+    if (fdState.magMode && typeof refreshBrassMagnifierLens === "function") {
+      refreshBrassMagnifierLens();
     }
     Array.from(document.querySelectorAll("[data-fd-shape]")).forEach(function (b) { b.classList.remove("active"); });
     if (stickerHintEl) stickerHintEl.classList.add("hidden");
@@ -51622,8 +51428,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function setActiveColor(newHex) {
     fdState.color = newHex;
     fdState.activeSticker = null;
-    if (fdState.magMode && typeof setMagnifierMode === "function") {
-      setMagnifierMode(false, true);
+    if (fdState.magMode && typeof refreshBrassMagnifierLens === "function") {
+      refreshBrassMagnifierLens();
     }
     if (stickerHintEl) stickerHintEl.classList.add("hidden");
     if (stickerTrayEl) {
@@ -52893,8 +52699,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     by: 0,
     canvasX: PAGE_W * 0.5,
     canvasY: PAGE_H * 0.5,
+    srcSpanW: 120,
+    srcSpanH: 120,
     initialized: false,
-    lensMagnification: 2.15
+    hasCustomPlacement: false,
+    lensMagnification: 2.35
   };
 
   function verifyAndRecoverFreeDrawCanvases() {
@@ -53050,8 +52859,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     const baseW = Math.max(1, parseFloat(canvasStack.style.width) || canvasStack.offsetWidth || bw);
     const cssLensDiam = Math.max(96, fdBrassLensCanvas.offsetWidth || 124);
     const canvasPxPerBoardPx = bgCanvas.width / Math.max(1, baseW * fdZoom);
-    const srcSpanW = Math.max(36, (cssLensDiam * canvasPxPerBoardPx) / brassGlassState.lensMagnification);
+    const srcSpanW = Math.max(32, (cssLensDiam * canvasPxPerBoardPx) / brassGlassState.lensMagnification);
     const srcSpanH = srcSpanW;
+    brassGlassState.srcSpanW = srcSpanW;
+    brassGlassState.srcSpanH = srcSpanH;
     const sx = mapped.cx - srcSpanW * 0.5;
     const sy = mapped.cy - srcSpanH * 0.5;
 
@@ -53117,22 +52928,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       if (fdState.magMode) refreshBrassMagnifierLens();
     }
     if (fdMagZoomBadge) {
-      fdMagZoomBadge.textContent = pctText;
+      fdMagZoomBadge.textContent = zoomed ? pctText : "2.4x";
       fdMagZoomBadge.classList.toggle("hidden", !zoomed && !fdState.magMode);
     }
-    // Prominent <- Back button is ALWAYS visible whenever zoomed in OR while holding the Brass Magnifying Glass!
     if (fdZoomBackBtn) {
-      fdZoomBackBtn.classList.toggle("hidden", !zoomed && !fdState.magMode);
+      fdZoomBackBtn.classList.toggle("hidden", !zoomed);
     }
     if (fdZoomDrawModeBtn) {
-      fdZoomDrawModeBtn.classList.toggle("hidden", !fdState.magMode);
-      fdZoomDrawModeBtn.classList.toggle("active", Boolean(zoomed && !fdState.magMode));
+      fdZoomDrawModeBtn.classList.add("hidden");
     }
     if (fdZoomFullBtn) {
       fdZoomFullBtn.classList.toggle("hidden", fdZoomStack.length < 2);
     }
     if (canvasStack) {
-      canvasStack.classList.toggle("fd-mag-cursor", Boolean(fdState.magMode));
+      canvasStack.classList.remove("fd-mag-cursor");
     }
   }
 
@@ -53176,22 +52985,33 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 460);
   }
 
-  function setMagnifierMode(on, silentToast) {
+  function flashBrassDragHintPill() {
+    const hp = document.getElementById("fdBrassDragHintPill");
+    if (!hp) return;
+    hp.classList.remove("is-faded");
+    clearTimeout(fdState._brassPillTimer);
+    fdState._brassPillTimer = setTimeout(function () {
+      if (hp) hp.classList.add("is-faded");
+    }, 2400);
+  }
+
+  function setMagnifierMode(on, silentToast, preservePlacement) {
     fdState.magMode = Boolean(on);
     if (fdState.magMode) {
-      fdState.activeSticker = null;
-      fdState.activeShape = null;
-      const centerBoard = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
-      brassGlassState.bx = centerBoard.bx;
-      brassGlassState.by = centerBoard.by;
+      if (!preservePlacement && !brassGlassState.hasCustomPlacement) {
+        const centerBoard = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
+        brassGlassState.bx = centerBoard.bx;
+        brassGlassState.by = centerBoard.by;
+      }
       brassGlassState.initialized = true;
+      flashBrassDragHintPill();
       if (!silentToast && stickerHintEl) {
-        stickerHintEl.textContent = "\uD83D\uDD0D Slide the brass magnifying glass over your drawing to enlarge, then tap to zoom in!";
+        stickerHintEl.textContent = "\uD83D\uDD0D Drag the brass rim or handle to place your magnifying glass anywhere — and draw right inside!";
         stickerHintEl.classList.remove("hidden");
         clearTimeout(fdState._magHintTimer);
         fdState._magHintTimer = setTimeout(function () {
           if (stickerHintEl) stickerHintEl.classList.add("hidden");
-        }, 3200);
+        }, 2800);
       }
     } else if (!silentToast && stickerHintEl) {
       stickerHintEl.classList.add("hidden");
@@ -53262,71 +53082,169 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     desk.playSoftPaperRustle();
   }
 
-  // Interactive Drag-to-Inspect + Click-to-Zoom on the 3D Brass Magnifying Glass Overlay itself!
+  function mapBrassLensEventToCanvasPt(e) {
+    if (!fdBrassLensCanvas) return getElementCanvasPoint(e, paintCanvas);
+    refreshBrassMagnifierLens();
+    const p = (desk && typeof desk.pointerInElement === "function")
+      ? desk.pointerInElement(e, fdBrassLensCanvas)
+      : (function () {
+          const r = fdBrassLensCanvas.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+        })();
+    const lw = Math.max(1, p.w || fdBrassLensCanvas.offsetWidth || 124);
+    const lh = Math.max(1, p.h || fdBrassLensCanvas.offsetHeight || 124);
+    const u = (p.x / lw) - 0.5;
+    const v = (p.y / lh) - 0.5;
+    const normR = Math.hypot(u, v) * 2;
+    return {
+      x: Art.clamp(brassGlassState.canvasX + u * (brassGlassState.srcSpanW || 120), 0, paintCanvas.width),
+      y: Art.clamp(brassGlassState.canvasY + v * (brassGlassState.srcSpanH || 120), 0, paintCanvas.height),
+      normR: normR
+    };
+  }
+
+  const fdBrassCloseBtn = document.getElementById("fdBrassCloseBtn");
+  if (fdBrassCloseBtn) {
+    fdBrassCloseBtn.addEventListener("pointerdown", function (e) {
+      e.stopPropagation();
+    });
+    fdBrassCloseBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setMagnifierMode(false, true);
+      desk.playSoftPaperRustle();
+    });
+  }
+
+  // Movable, Placeable Brass Magnifying Glass Prop:
+  // - Grab the Brass Rim or Mahogany Handle (normR > 0.78) to drag & park it anywhere on the board!
+  // - Touch/draw inside the clear glass lens (normR <= 0.78) to paint at 2.35x optical magnification right through the glass!
   if (fdBrassOverlay) {
     let lensDrag = null;
+    let throughLensDrawing = false;
+
     fdBrassOverlay.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn")) return;
       e.preventDefault();
       e.stopPropagation();
       closeFdPopovers();
+
+      const lensSample = mapBrassLensEventToCanvasPt(e);
+      if (lensSample.normR <= 0.78) {
+        throughLensDrawing = true;
+        const hp = document.getElementById("fdBrassDragHintPill");
+        if (hp) hp.classList.add("is-faded");
+        beginBoardPaintAtPoint({ x: lensSample.x, y: lensSample.y }, e, fdBrassOverlay);
+        return;
+      }
+
+      throughLensDrawing = false;
       lensDrag = {
         pointerId: e.pointerId,
         startClientX: e.clientX,
         startClientY: e.clientY,
         origBx: brassGlassState.bx,
-        origBy: brassGlassState.by,
-        moved: false
+        origBy: brassGlassState.by
       };
       try { fdBrassOverlay.setPointerCapture(e.pointerId); } catch (_err) {}
     });
 
     fdBrassOverlay.addEventListener("pointermove", function (e) {
+      if (throughLensDrawing) {
+        e.preventDefault();
+        e.stopPropagation();
+        const lensSample = mapBrassLensEventToCanvasPt(e);
+        continueBoardPaintAtPoint({ x: lensSample.x, y: lensSample.y }, e);
+        return;
+      }
       if (!lensDrag) return;
       e.preventDefault();
       e.stopPropagation();
       const delta = (desk && typeof desk.pointerDeltaLogical === "function")
         ? desk.pointerDeltaLogical(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY)
         : { dx: e.clientX - lensDrag.startClientX, dy: e.clientY - lensDrag.startClientY };
-      if (!lensDrag.moved && Math.hypot(delta.dx, delta.dy) >= 10) {
-        lensDrag.moved = true;
-      }
-      if (lensDrag.moved) {
-        moveBrassMagnifierToBoardPoint(lensDrag.origBx + delta.dx, lensDrag.origBy + delta.dy);
-      }
+      brassGlassState.hasCustomPlacement = true;
+      moveBrassMagnifierToBoardPoint(lensDrag.origBx + delta.dx, lensDrag.origBy + delta.dy);
     });
 
     function finishBrassOverlayGesture(e) {
+      if (throughLensDrawing) {
+        throughLensDrawing = false;
+        endStroke(e);
+        return;
+      }
       if (!lensDrag) return;
       e.preventDefault();
       e.stopPropagation();
-      const wasTap = !lensDrag.moved && (!e || e.type !== "pointercancel");
+      brassGlassState.hasCustomPlacement = true;
       lensDrag = null;
-      if (wasTap && fdState.magMode) {
-        const mapped = boardPointToCanvasCoords(brassGlassState.bx, brassGlassState.by);
-        zoomStepTowardNormalized(mapped.nx, mapped.ny, null);
-        setMagnifierMode(false, true);
-      }
+      refreshBrassMagnifierLens();
     }
     fdBrassOverlay.addEventListener("pointerup", finishBrassOverlayGesture);
-    fdBrassOverlay.addEventListener("pointercancel", function () { lensDrag = null; });
-  }
-
-  // Hover tracking across the whole boardWrap for mouse / trackpad / Apple Pencil hover!
-  if (boardWrap) {
-    boardWrap.addEventListener("pointermove", function (e) {
-      if (!fdState.magMode || magGesture || e.pointerType === "touch") return;
-      if (e.target && e.target.closest && e.target.closest(".fd-mag-zoom-dock, .fd-sculpted-jar-prop, .fd-sculpted-palette-prop, .fd-sculpted-pencil-wrap")) {
-        return;
+    fdBrassOverlay.addEventListener("pointercancel", function (e) {
+      if (throughLensDrawing) {
+        throughLensDrawing = false;
+        endStroke(e);
       }
-      moveBrassMagnifierToClient(e.clientX, e.clientY, false);
+      lensDrag = null;
     });
   }
 
+  // Dock Magnifying Glass Button: tap to summon/put away, OR drag directly off the button onto the board to place it!
   if (fdMagGlassBtn) {
+    let dockDrag = null;
+    let suppressNextDockClick = false;
+
+    fdMagGlassBtn.addEventListener("pointerdown", function (e) {
+      closeFdPopovers();
+      dockDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        draggedOut: false
+      };
+      try { fdMagGlassBtn.setPointerCapture(e.pointerId); } catch (_err) {}
+    });
+
+    fdMagGlassBtn.addEventListener("pointermove", function (e) {
+      if (!dockDrag) return;
+      const dist = Math.hypot(e.clientX - dockDrag.startX, e.clientY - dockDrag.startY);
+      if (!dockDrag.draggedOut && dist >= 10) {
+        dockDrag.draggedOut = true;
+        suppressNextDockClick = true;
+        brassGlassState.hasCustomPlacement = true;
+        setMagnifierMode(true, true, true);
+      }
+      if (dockDrag.draggedOut) {
+        e.preventDefault();
+        brassGlassState.hasCustomPlacement = true;
+        moveBrassMagnifierToClient(e.clientX, e.clientY, e.pointerType === "touch");
+      }
+    });
+
+    function endDockMagDrag(e) {
+      if (!dockDrag) return;
+      if (dockDrag.draggedOut) {
+        e.preventDefault();
+        desk.playSoftPaperRustle();
+        setTimeout(function () { suppressNextDockClick = false; }, 120);
+      }
+      dockDrag = null;
+    }
+    fdMagGlassBtn.addEventListener("pointerup", endDockMagDrag);
+    fdMagGlassBtn.addEventListener("pointercancel", function () {
+      dockDrag = null;
+      suppressNextDockClick = false;
+    });
+
     fdMagGlassBtn.addEventListener("click", function (e) {
       e.stopPropagation();
+      if (suppressNextDockClick) {
+        suppressNextDockClick = false;
+        return;
+      }
       closeFdPopovers();
-      setMagnifierMode(!fdState.magMode, false);
+      setMagnifierMode(!fdState.magMode, false, brassGlassState.hasCustomPlacement);
       desk.playSoftPaperRustle();
     });
   }
@@ -54316,7 +54234,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function checkPaintTraceDotHapticsAlongSegment(x0, y0, x1, y1, isTrustedUserEvent) {
     if (!isTrustedUserEvent || window.__KD_TOUR_ACTIVE__) return;
     if (!Array.isArray(fdState.traceHapticDots) || !fdState.traceHapticDots.length) return;
-    if (fdState.tool === "eraser" || fdState.tool === "bucket" || fdState.tool === "eyedropper" || fdState.magMode) return;
+    if (fdState.tool === "eraser" || fdState.tool === "bucket" || fdState.tool === "eyedropper") return;
     const hitR = Math.max(19, (Number(fdState.size) || 16) * 0.52 + 11);
     const hitRSq = hitR * hitR;
     const vx = x1 - x0, vy = y1 - y0;
@@ -70531,12 +70449,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   });
 
   function getFilteredBooks(lastFilterSource) {
-    const shelfPick = levelSelect ? levelSelect.value : "all";
     const colPick = topicSelect ? topicSelect.value : "all";
     const q = searchInput ? String(searchInput.value || "").trim().toLowerCase() : "";
 
     return getCatalogBooks().filter(function (bk) {
-      if (lastFilterSource !== "collection" && shelfPick !== "all" && bk.shelf !== shelfPick) return false;
       if (lastFilterSource !== "shelf" && colPick !== "all") {
         if (colPick === "dr-dirt" && bk.category !== "dr-dirt") return false;
         if (colPick === "mybooks" && !bk.isCreatedByKid && !bk.isMasterAnthology) return false;
@@ -70591,11 +70507,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           const interMaster = (Anth && typeof Anth.getMasterAnthologyBooks === "function")
             ? Anth.getMasterAnthologyBooks().find(function (b) { return b.anthologyTrack === "interactive"; })
             : null;
-          if (interMaster) {
-            openBookInHdReader(interMaster);
-          } else {
-            zoomIntoSingleShelfBookcase("mybooks");
-          }
+          if (levelSelect) levelSelect.value = "mybooks";
+          zoomIntoSingleShelfBookcase("mybooks", interMaster ? interMaster.id : null);
         });
       }
     }
@@ -70713,8 +70626,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           sp.className = "classroom-book-spine classroom-faceout-tiedye";
           sp.title = "A Story for Everything";
           sp.style.height = "97%";
-          sp.style.width = "15.5%";
-          sp.innerHTML = '<span class="c-faceout-mini-plaque">A Story for Everything</span>';
+          sp.style.width = "18.8%";
+          sp.innerHTML = '<span class="c-faceout-mini-plaque">A Story<br>for<br>Everything</span>';
           rowEl.appendChild(sp);
           return;
         }
@@ -70744,16 +70657,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
     zoomedBookcaseScroller.innerHTML = "";
     const activeShelfFilter = levelSelect ? levelSelect.value : "all";
+    const activeFocusBookId = readerState.focusedShelfBookId || null;
 
     let renderedShelves = 0;
     SHELF_SECTIONS.forEach(function (sec) {
-      if (activeShelfFilter !== "all" && activeShelfFilter !== sec.id) return;
       const booksOnShelf = filtered.filter(function (b) { return b.shelf === sec.id; });
       if (!booksOnShelf.length) return;
       renderedShelves++;
 
       const bayEl = document.createElement("section");
-      bayEl.className = "wy-zoom-shelf-page";
+      const isFocusedShelf = Boolean(activeShelfFilter && activeShelfFilter !== "all" && sec.id === activeShelfFilter);
+      bayEl.className = "wy-zoom-shelf-page" + (isFocusedShelf ? " is-focused-category-shelf" : "");
       bayEl.setAttribute("data-shelf-id", sec.id);
 
       bayEl.innerHTML =
@@ -70802,15 +70716,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
               '<span class="wy-td-cover-title">A Story for Everything</span>' +
               '<span class="wy-td-cover-sub">160 Free Lessons</span>' +
             '</span>';
+          if (activeFocusBookId && bk.id === activeFocusBookId) {
+            btn.classList.add("is-category-spotlight-book");
+          }
           btn.addEventListener("click", function (e) {
             e.stopPropagation();
+            readerState.focusedShelfBookId = null;
             pullBookFromShelf(bk);
           });
           trackEl.appendChild(btn);
           return;
         }
 
-        btn.className = "wy-fulltitle-spine" +
+        btn.className = "wy-fulltitle-spine" + (activeFocusBookId && bk.id === activeFocusBookId ? " is-category-spotlight-book" : "") +
           ((bk.hasAuthenticWithYouArt || bk.isIllustratedEdition) ? " is-illustrated" : "") +
           (isPulled ? " pulled-gap" : "");
         btn.setAttribute("data-book-id", bk.id);
@@ -70936,15 +70854,52 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     readerView.classList.toggle("hidden", !inReader);
   }
 
-  function zoomIntoSingleShelfBookcase(targetShelfId) {
+  function scrollBookcaseToCategoryShelf(targetShelfId, focusBookId, useSmooth) {
+    if (!zoomedBookcaseScroller) return;
+    if (!targetShelfId || targetShelfId === "all") {
+      zoomedBookcaseScroller.scrollTo({ top: 0, behavior: useSmooth ? "smooth" : "auto" });
+      return;
+    }
+    const targetEl = zoomedBookcaseScroller.querySelector('[data-shelf-id="' + targetShelfId + '"]');
+    if (!targetEl) return;
+    const scrollerH = zoomedBookcaseScroller.clientHeight || 1;
+    const targetTop = targetEl.offsetTop;
+    const targetH = targetEl.offsetHeight || 190;
+    const maxScroll = Math.max(0, zoomedBookcaseScroller.scrollHeight - scrollerH);
+    const desiredTop = Math.max(0, Math.min(maxScroll, Math.round(targetTop - (scrollerH - targetH) * 0.42)));
+    zoomedBookcaseScroller.scrollTo({
+      top: desiredTop,
+      behavior: useSmooth ? "smooth" : "auto"
+    });
+    if (focusBookId) {
+      const bookEl = targetEl.querySelector('[data-book-id="' + focusBookId + '"]');
+      const track = targetEl.querySelector(".wy-mahogany-track");
+      if (bookEl && track) {
+        const bLeft = Math.max(0, Math.round(bookEl.offsetLeft - (track.clientWidth - bookEl.offsetWidth) * 0.45));
+        track.scrollTo({ left: bLeft, behavior: useSmooth ? "smooth" : "auto" });
+      }
+    }
+  }
+
+  function zoomIntoSingleShelfBookcase(targetShelfId, focusBookId) {
     readerState.step = "shelves";
     readerState.pulledBook = null;
+    readerState.focusedShelfBookId = focusBookId || null;
+    if (levelSelect) {
+      levelSelect.value = targetShelfId || "all";
+    }
     desk.playSoftPaperRustle();
     renderZoomedFullTitleShelves();
     syncLibraryStepUI();
-    if (targetShelfId && zoomedBookcaseScroller) {
-      const targetEl = zoomedBookcaseScroller.querySelector('[data-shelf-id="' + targetShelfId + '"]');
-      if (targetEl) targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (zoomedBookcaseScroller) {
+      zoomedBookcaseScroller.classList.remove("is-bookcase-zoom-enter");
+      void zoomedBookcaseScroller.offsetWidth;
+      zoomedBookcaseScroller.classList.add("is-bookcase-zoom-enter");
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () {
+          scrollBookcaseToCategoryShelf(targetShelfId, focusBookId, true);
+        });
+      });
     }
   }
 
@@ -75184,7 +75139,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (cabinetHitbox) {
     cabinetHitbox.addEventListener("click", function (e) {
       e.stopPropagation();
-      zoomIntoSingleShelfBookcase();
+      var pickedShelf = null;
+      if (shelfRowTop && shelfRowTop.contains(e.target)) pickedShelf = "dr-dirt";
+      else if (shelfRowMid && shelfRowMid.contains(e.target)) pickedShelf = "illustrated-kids";
+      else if (shelfRowBot && shelfRowBot.contains(e.target)) pickedShelf = "classics";
+      if (levelSelect) levelSelect.value = pickedShelf || "all";
+      zoomIntoSingleShelfBookcase(pickedShelf);
     });
   }
 
@@ -75215,10 +75175,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   if (levelSelect) {
     levelSelect.addEventListener("change", function () {
       if (topicSelect) topicSelect.value = "all";
+      readerState.focusedShelfBookId = null;
+      const chosen = levelSelect.value !== "all" ? levelSelect.value : null;
       if (readerState.step === "room") {
-        zoomIntoSingleShelfBookcase(levelSelect.value !== "all" ? levelSelect.value : null);
+        zoomIntoSingleShelfBookcase(chosen);
       } else {
         renderZoomedFullTitleShelves("shelf");
+        requestAnimationFrame(function () {
+          scrollBookcaseToCategoryShelf(chosen, null, true);
+        });
       }
     });
   }
@@ -93473,19 +93438,45 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var mb = computeCustomStrokesBounds(mouthStrokes, { cx: 0, cy: 24, minX: -24, maxX: 24, minY: 14, maxY: 34 });
       ctx.save();
       ctx.translate(gx * 0.38, gy * 0.25);
-      if (jaw > 0.035) {
-        var hw = Math.max(11, Math.min(25, (mb.maxX - mb.minX) * 0.44));
-        var openH = 2.4 + jaw * 21.5;
-        var mCx = mb.cx, mCy = Math.max(15, mb.cy - 3);
-        ctx.beginPath();
-        ctx.moveTo(mCx - hw, mCy - 1.2);
-        ctx.quadraticCurveTo(mCx, mCy + 3.2 - jaw * 2.4, mCx + hw, mCy - 1.2);
-        ctx.bezierCurveTo(mCx + hw * 0.86, mCy + openH, mCx - hw * 0.86, mCy + openH, mCx - hw, mCy - 1.2);
-        ctx.closePath();
-        ctx.fillStyle = "#190a10";
+      if (jaw > 0.028) {
+        var hw = Math.max(11.5, Math.min(24.5, (mb.maxX - mb.minX) * 0.46));
+        var openH = 1.8 + jaw * 18.8;
+        var mCx = clamp(mb.cx, -14, 14), mCy = clamp(mb.cy - jaw * 2.2, 15, 42);
+        var cornerY = mCy - 0.8;
+        var traceSm = function () {
+          ctx.beginPath();
+          ctx.moveTo(mCx - hw, cornerY);
+          ctx.quadraticCurveTo(mCx, cornerY + 2.8 - jaw * 2.1, mCx + hw, cornerY);
+          ctx.bezierCurveTo(mCx + hw * 0.86, cornerY + openH, mCx - hw * 0.86, cornerY + openH, mCx - hw, cornerY);
+          ctx.closePath();
+        };
+        ctx.save();
+        traceSm();
+        ctx.fillStyle = "#200910";
         ctx.fill();
-        ctx.strokeStyle = "#13231a";
-        ctx.lineWidth = 4.6;
+        ctx.clip();
+        if (jaw > 0.16 && s >= 0.30) {
+          ctx.fillStyle = "#eb7586";
+          ctx.beginPath();
+          ctx.ellipse(mCx, cornerY + openH * 0.96, hw * 0.55, Math.max(2.2, openH * 0.42), 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (jaw > 0.24 && s >= 0.34) {
+          ctx.fillStyle = "#fffdf9";
+          var toothH = Math.min(4.0, openH * 0.24);
+          ctx.beginPath();
+          ctx.moveTo(mCx - hw * 0.78, cornerY - 2.5);
+          ctx.lineTo(mCx + hw * 0.78, cornerY - 2.5);
+          ctx.quadraticCurveTo(mCx, cornerY + 2.8 + toothH - jaw * 1.5, mCx - hw * 0.78, cornerY - 2.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+        traceSm();
+        ctx.strokeStyle = mouthStrokes[0].color || "#13231a";
+        ctx.lineWidth = Math.min(5.4, Math.max(2.8, (mouthStrokes[0].size || 5.4) * 0.82));
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
         ctx.stroke();
       } else {
         paintCustomStrokeList(ctx, mouthStrokes);
@@ -93898,6 +93889,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       REAL_WORDS[word] = true;
       prev = word;
     }
+    delete REAL_WORDS["err"];
   })();
 
   function isRealWord(w) {
@@ -94093,15 +94085,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   }
 
   function canOrbieBuildWord(w, isLetterMode) {
-    if (!w || isUnsafeSpellBlend(w) || !isRealWord(w)) return false;
+    if (!w || isUnsafeSpellBlend(w)) return false;
     if (isLetterMode) {
       var ltrs = segmentWordToLetters(w);
-      if (!ltrs.length || ltrs.length > 8) return false;
+      if (ltrs.length < 2 || ltrs.length > 8) return false;
+      if (!isRealWord(w) && !/[aeiouy]/.test(w)) return false;
       for (var j = 0; j < ltrs.length; j++) {
         if (!UNIT_BY_ID[ltrs[j]]) return false;
       }
       return true;
     }
+    if (!isRealWord(w)) return false;
     var pts = segmentWordToUnits(w);
     if (!pts || !pts.length || pts.length > 7) return false;
     for (var i = 0; i < pts.length; i++) {
@@ -96686,14 +96680,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     // RENDERING (SUNLIT WATERCOLOR ROOM + 2-TIER SEUSS CAROUSEL + RAMP + MACHINE)
     // ========================================================================
     function drawBackgroundRoom(L) {
-      // Fill outer overscan bands cleanly on tall 19.5:9 / 20:9 phone screens
-      ctx.fillStyle = "#f5e7cb";
-      ctx.fillRect(-300, -400, L.logicalW + 600, 405);
-      ctx.fillStyle = "#4d2c12";
-      ctx.fillRect(-300, L.logicalH - 4, L.logicalW + 600, 405);
       var img = L.isPortrait ? bgPort : bgLand;
       var ready = L.isPortrait ? bgPortReady : bgLandReady;
-      if (ready) {
+      if (ready && img.naturalWidth > 16 && img.naturalHeight > 16) {
+        var nw = img.naturalWidth, nh = img.naturalHeight;
+        // Extend top painted ceiling & bottom wooden table edge seamlessly into any tall-screen overscan!
+        ctx.drawImage(img, 0, 0, nw, Math.max(4, Math.round(nh * 0.018)), -300, -420, L.logicalW + 600, 424);
+        ctx.drawImage(img, 0, nh - Math.max(4, Math.round(nh * 0.024)), nw, Math.max(4, Math.round(nh * 0.024)), -300, L.logicalH - 3, L.logicalW + 600, 424);
         ctx.drawImage(img, 0, 0, L.logicalW, L.logicalH);
       } else {
         var g = ctx.createLinearGradient(0, 0, 0, L.logicalH);
@@ -97742,10 +97735,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       var L = getLayout();
       var p = clientToLogical(ev, L);
 
-      // Tapping Teacher Orbie at her perch toggles the free Ask-Orbie microphone!
+      // Tapping Teacher Orbie OR her "🎤 Ask Orbie" pill badge toggles the free Ask-Orbie spelling microphone!
       if (!st.demo && st.teacherPos) {
-        var hitTeacher = Math.hypot(p.x - st.teacherPos.x, p.y - (st.teacherPos.y + 6)) <= (L.teacherHome.r + 20);
-        if (hitTeacher && cfg.onTeacherTap) {
+        var thR = L.teacherHome.r || 36;
+        var hitOrbCircle = Math.hypot(p.x - st.teacherPos.x, p.y - st.teacherPos.y) <= (thR + 20);
+        var hitAskPill = pointInRect(p, { x: st.teacherPos.x - 82, y: st.teacherPos.y + thR - 6, w: 164, h: 46 }, 8);
+        if ((hitOrbCircle || hitAskPill) && cfg.onTeacherTap) {
           sfx.unlock();
           if (voice.prepareForMicStart) voice.prepareForMicStart();
           else voice.unlock(true);
@@ -111117,8 +111112,9 @@ window.ORBIE_MATH_BGS = {
   // ==========================================================================
   // DYNAMIC ZERO-WASTE RESPONSIVE LAYOUT (SEPARATED ADDSUB & MULDIV ROOMS)
   // ==========================================================================
-  function computeStudioLayout(cw, ch, isMulDiv) {
+  function computeStudioLayout(cw, ch, isMulDiv, useTrayFreeBg) {
     var isPortrait = ch > cw * 1.02;
+    var trayFree = Boolean(isMulDiv || useTrayFreeBg);
 
     if (!isPortrait) {
       var logicalH = 720;
@@ -111140,23 +111136,20 @@ window.ORBIE_MATH_BGS = {
         slots.push({ num: i + 1, x: tx, y: 655, w: tileW, h: 52, cx: tx + tileW * 0.5, cy: 681 });
       }
 
+      var boxL1 = trayFree ? { x: 123, y: 42, w: 77, h: 47, cx: 161.5, cy: 65.5 } : { x: 120, y: 38, w: 88, h: 49, cx: 164, cy: 62.5 };
+      var boxL2 = trayFree ? { x: 211, y: 42, w: 77, h: 47, cx: 249.5, cy: 65.5 } : { x: 220, y: 38, w: 88, h: 49, cx: 264, cy: 62.5 };
       var modeSignLand = isMulDiv
-        ? {
-            mul: { x: 123, y: 42, w: 77, h: 47, cx: 161.5, cy: 65.5 },
-            div: { x: 211, y: 42, w: 77, h: 47, cx: 249.5, cy: 65.5 }
-          }
-        : {
-            add: { x: 120, y: 38, w: 88, h: 49, cx: 164, cy: 62.5 },
-            sub: { x: 220, y: 38, w: 88, h: 49, cx: 264, cy: 62.5 }
-          };
+        ? { mul: boxL1, div: boxL2 }
+        : { add: boxL1, sub: boxL2 };
 
       return {
         isPortrait: false,
         isMulDiv: !!isMulDiv,
-        hasTrays: !isMulDiv,
-        hasRedButton: !isMulDiv,
+        useTrayFreeBg: trayFree,
+        hasTrays: !trayFree,
+        hasRedButton: !trayFree,
         ninePatchLeftW: 572,
-        ninePatchRightSrcX: isMulDiv ? 884 : 752,
+        ninePatchRightSrcX: trayFree ? 884 : 752,
         cw: cw, ch: ch, logicalW: logicalW, logicalH: logicalH,
         scale: scale, ox: ox, oy: oy, dxR: dxR, dyB: 0,
         orbieR: 23,
@@ -111169,13 +111162,13 @@ window.ORBIE_MATH_BGS = {
         pump: { btnX: 448, btnY: 435, btnR: 28, stemBotY: 465, nozX: 556, nozY: 594 },
         desk: {
           minX: 604,
-          maxX: Math.max(isMulDiv ? 714 : 700, (isMulDiv ? 886 : 876) + dxR),
-          minY: isMulDiv ? 468 : 472,
-          maxY: isMulDiv ? 606 : 604
+          maxX: Math.max(trayFree ? 714 : 700, (trayFree ? 886 : 876) + dxR),
+          minY: trayFree ? 468 : 472,
+          maxY: trayFree ? 606 : 604
         },
         marquee: { cx: 1094 + dxR, cy: 170, w: 192, h: 76 },
-        redButton: isMulDiv ? null : { cx: 1079 + dxR, cy: 340, r: 22 },
-        trays: isMulDiv ? [] : [
+        redButton: trayFree ? null : { cx: 1079 + dxR, cy: 340, r: 22 },
+        trays: trayFree ? [] : [
           { cx: 904 + dxR, cy: 198, rx: 56, ry: 18, badgeCx: 875 + dxR, badgeCy: 231, badgeAngle: 0.16 },
           { cx: 850 + dxR, cy: 304, rx: 56, ry: 18, badgeCx: 820 + dxR, badgeCy: 336, badgeAngle: 0.16 },
           { cx: 896 + dxR, cy: 398, rx: 56, ry: 18, badgeCx: 866 + dxR, badgeCy: 430, badgeAngle: 0.16 }
@@ -111209,40 +111202,37 @@ window.ORBIE_MATH_BGS = {
       pSlots.push({ num: k + 1, x: px, y: pTileY, w: pTileW, h: 60, cx: px + pTileW * 0.5, cy: pTileY + 30 });
     }
 
+    var boxP1 = trayFree ? { x: 83,  y: 65, w: 105, h: 63, cx: 135.5, cy: 96.5 } : { x: 112, y: 80, w: 83, h: 52, cx: 153.5, cy: 106 };
+    var boxP2 = trayFree ? { x: 201, y: 65, w: 105, h: 63, cx: 253.5, cy: 96.5 } : { x: 207, y: 80, w: 83, h: 52, cx: 248.5, cy: 106 };
     var modeSignPort = isMulDiv
-      ? {
-          mul: { x: 83,  y: 65, w: 105, h: 63, cx: 135.5, cy: 96.5 },
-          div: { x: 201, y: 65, w: 105, h: 63, cx: 253.5, cy: 96.5 }
-        }
-      : {
-          add: { x: 112, y: 80, w: 83, h: 52, cx: 153.5, cy: 106 },
-          sub: { x: 207, y: 80, w: 83, h: 52, cx: 248.5, cy: 106 }
-        };
+      ? { mul: boxP1, div: boxP2 }
+      : { add: boxP1, sub: boxP2 };
 
     return {
       isPortrait: true,
       isMulDiv: !!isMulDiv,
-      hasTrays: !isMulDiv,
-      hasRedButton: !isMulDiv,
+      useTrayFreeBg: trayFree,
+      hasTrays: !trayFree,
+      hasRedButton: !trayFree,
       cw: cw, ch: ch, logicalW: pLogicalW, logicalH: pLogicalH,
       scale: pScale, ox: pOx, oy: pOy, dxR: 0, dyB: dyB,
       orbieR: 24,
       modeSign: modeSignPort,
-      funnel: { x: 201, y: isMulDiv ? 183 : 187, rx: 90, ry: 18 },
+      funnel: { x: 201, y: trayFree ? 183 : 187, rx: 90, ry: 18 },
       numBox: { x: 196, y: 416, w: 88, h: 78, cx: 241, cy: 455 },
       leverPivot: { x: 304, y: 432, len: 52 },
       cannon: { x: 388, y: 505 },
       gauges: [{ x: 132, y: 356, r: 17 }, { x: 193, y: 400, r: 11 }],
       pump: { btnX: 136, btnY: 890 + dyB, btnR: 28, stemBotY: 924 + dyB, nozX: 276, nozY: 1094 + dyB },
       desk: {
-        minX: isMulDiv ? 72 : 78,
-        maxX: isMulDiv ? 648 : 642,
-        minY: isMulDiv ? 668 : 672,
+        minX: trayFree ? 72 : 78,
+        maxX: trayFree ? 648 : 642,
+        minY: trayFree ? 668 : 672,
         maxY: Math.max(772, 836 + dyB)
       },
-      marquee: { cx: isMulDiv ? 572 : 574, cy: isMulDiv ? 205 : 202, w: 190, h: 78 },
-      redButton: isMulDiv ? null : { cx: 572, cy: 412, r: 24 },
-      trays: isMulDiv ? [] : [
+      marquee: { cx: trayFree ? 572 : 574, cy: trayFree ? 205 : 202, w: 190, h: 78 },
+      redButton: trayFree ? null : { cx: 572, cy: 412, r: 24 },
+      trays: trayFree ? [] : [
         { cx: 476, cy: 326, rx: 44, ry: 15, badgeCx: 443, badgeCy: 344, badgeAngle: 0.25 },
         { cx: 482, cy: 476, rx: 44, ry: 15, badgeCx: 451, badgeCy: 495, badgeAngle: 0.25 },
         { cx: 654, cy: 478, rx: 42, ry: 15, badgeCx: 690, badgeCy: 494, badgeAngle: -0.26 }
@@ -111282,11 +111272,23 @@ window.ORBIE_MATH_BGS = {
     var bgPortReady = false;
     bgPort.onload = function () { bgPortReady = true; };
 
+    var bgTrayFreeLand = new Image();
+    var bgTrayFreeLandReady = false;
+    bgTrayFreeLand.onload = function () { bgTrayFreeLandReady = true; };
+
+    var bgTrayFreePort = new Image();
+    var bgTrayFreePortReady = false;
+    bgTrayFreePort.onload = function () { bgTrayFreePortReady = true; };
+
     function ensureCatBgsLoaded() {
       if (catBgStarted) return;
       catBgStarted = true;
       bgLand.src = cfg.bgLandSrc || (isMulDiv ? global.ORBIE_MATH_BGS.muldivLand : global.ORBIE_MATH_BGS.addsubLand);
       bgPort.src = cfg.bgPortSrc || (isMulDiv ? global.ORBIE_MATH_BGS.muldivPort : global.ORBIE_MATH_BGS.addsubPort);
+      if (!isMulDiv && global.ORBIE_MATH_BGS) {
+        bgTrayFreeLand.src = global.ORBIE_MATH_BGS.muldivLand || "";
+        bgTrayFreePort.src = global.ORBIE_MATH_BGS.muldivPort || "";
+      }
     }
 
     var active = false;
@@ -111435,7 +111437,8 @@ window.ORBIE_MATH_BGS = {
       var dpr = canvas._logicalDpr || 1;
       var cw = Math.max(2, (canvas.width || 640) / dpr);
       var ch = Math.max(2, (canvas.height || 480) / dpr);
-      return computeStudioLayout(cw, ch, isMulDiv);
+      var useTrayFree = Boolean(isMulDiv || (st && st.opMode === "sub"));
+      return computeStudioLayout(cw, ch, isMulDiv, useTrayFree);
     }
 
     var st = {
@@ -111963,6 +111966,10 @@ window.ORBIE_MATH_BGS = {
       var L = getLayout();
 
       var modeNames = { add: "Addition", sub: "Subtraction", mul: "Multiply", div: "Divide" };
+      if (targetMode !== st.opMode && subEl) {
+        clearTimeout(subTimer);
+        subEl.classList.remove("visible");
+      }
       if (targetMode === st.opMode) {
         sfx.woodTileClick();
         say(modeNames[targetMode] + "!");
@@ -113134,9 +113141,14 @@ window.ORBIE_MATH_BGS = {
     // RENDERING OVER DEDICATED 2-PLAQUE WATERCOLOR ROOMS
     // ========================================================================
     function drawStudioRoom(ctx, L) {
+      var useTf = Boolean(!isMulDiv && L.useTrayFreeBg);
+      var actLand = (useTf && bgTrayFreeLandReady && bgTrayFreeLand.naturalWidth > 16) ? bgTrayFreeLand : bgLand;
+      var actLandReady = (useTf && bgTrayFreeLandReady && bgTrayFreeLand.naturalWidth > 16) ? true : bgLandReady;
+      var actPort = (useTf && bgTrayFreePortReady && bgTrayFreePort.naturalWidth > 16) ? bgTrayFreePort : bgPort;
+      var actPortReady = (useTf && bgTrayFreePortReady && bgTrayFreePort.naturalWidth > 16) ? true : bgPortReady;
       if (!L.isPortrait) {
-        if (bgLandReady && bgLand.naturalWidth > 16) {
-          var nw = bgLand.naturalWidth, nh = bgLand.naturalHeight;
+        if (actLandReady && actLand.naturalWidth > 16) {
+          var nw = actLand.naturalWidth, nh = actLand.naturalHeight;
           var kx = nw / 1280;
           var leftW = L.ninePatchLeftW, rightSrcX = L.ninePatchRightSrcX, rightW = 1280 - rightSrcX;
           var midDstW = Math.max(1, L.logicalW - leftW - rightW);
@@ -113147,17 +113159,17 @@ window.ORBIE_MATH_BGS = {
           var sRightW = Math.max(1, nw - sRightX);
 
           try {
-            ctx.drawImage(bgLand, 0, 0, sLeftW, nh, 0, 0, leftW + 0.6, 720);
-            ctx.drawImage(bgLand, sLeftW, 0, sMidW, nh, leftW, 0, midDstW + 1.2, 720);
-            ctx.drawImage(bgLand, sRightX, 0, sRightW, nh, L.logicalW - rightW, 0, rightW, 720);
+            ctx.drawImage(actLand, 0, 0, sLeftW, nh, 0, 0, leftW + 0.6, 720);
+            ctx.drawImage(actLand, sLeftW, 0, sMidW, nh, leftW, 0, midDstW + 1.2, 720);
+            ctx.drawImage(actLand, sRightX, 0, sRightW, nh, L.logicalW - rightW, 0, rightW, 720);
           } catch (_e) {}
         } else {
           ctx.fillStyle = "#f5ead2"; ctx.fillRect(0, 0, L.logicalW, 434);
           ctx.fillStyle = "#c99256"; ctx.fillRect(0, 434, L.logicalW, 286);
         }
       } else {
-        if (bgPortReady && bgPort.naturalWidth > 16) {
-          var pnw = bgPort.naturalWidth, pnh = bgPort.naturalHeight;
+        if (actPortReady && actPort.naturalWidth > 16) {
+          var pnw = actPort.naturalWidth, pnh = actPort.naturalHeight;
           var ky = pnh / 1280;
           var topH = 640, botSrcY = 852, botH = 1280 - botSrcY;
           var midDstH = Math.max(1, L.logicalH - topH - botH);
@@ -113168,9 +113180,9 @@ window.ORBIE_MATH_BGS = {
           var sBotH = Math.max(1, pnh - sBotY);
 
           try {
-            ctx.drawImage(bgPort, 0, 0, pnw, sTopH, 0, 0, 720, topH + 0.6);
-            ctx.drawImage(bgPort, 0, sTopH, pnw, sMidH, 0, topH, 720, midDstH + 1.2);
-            ctx.drawImage(bgPort, 0, sBotY, pnw, sBotH, 0, L.logicalH - botH, 720, botH);
+            ctx.drawImage(actPort, 0, 0, pnw, sTopH, 0, 0, 720, topH + 0.6);
+            ctx.drawImage(actPort, 0, sTopH, pnw, sMidH, 0, topH, 720, midDstH + 1.2);
+            ctx.drawImage(actPort, 0, sBotY, pnw, sBotH, 0, L.logicalH - botH, 720, botH);
           } catch (_e) {}
         } else {
           ctx.fillStyle = "#f5ead2"; ctx.fillRect(0, 0, 720, 565);
@@ -113967,6 +113979,7 @@ window.ORBIE_MATH_BGS = {
       reset: function (replayWalk) {
         resetStudio(replayWalk !== false);
       },
+      getOpMode: function () { return st.opMode; },
       cancelWalkthrough: cancelCatWalkthrough,
       _debugStageState: function (patchFn) {
         if (patchFn) patchFn(st, getLayout(), relayoutZoneTargets);
@@ -115065,6 +115078,8 @@ window.ORBIE_MATH_BGS = {
         }, 8000);
         global.KidsDeskMic.listenOnce({
           expectOpenSpeech: false,
+          fastAnswerMode: true,
+          allowBargeIn: true,
           hint: "English spelling or phonics word like shark, sight, tight, frog, train, cloud, car",
           isActiveGuard: function () {
             return Boolean(omState.open && omState.activeGameKey.indexOf("spell:") === 0 && soundsListening);
@@ -115726,7 +115741,7 @@ window.ORBIE_MATH_BGS = {
             list.push({ op: "add", prompt: "Mission: Load " + a + " and " + b + " on the trays and launch " + a + " + " + b + "!", speak: "New mission! Can you put " + a + " and " + b + " on the trays and launch " + a + " plus " + b + "?" });
           }
           if (a > b) {
-            list.push({ op: "sub", prompt: "Mission: Switch to Subtraction (\u2212) and solve " + a + " \u2212 " + b + "!", speak: "Subtraction mission! Switch to minus, drop " + a + " in the funnel, and take away " + b + "!" });
+            list.push({ op: "sub", prompt: "Mission: Put " + a + " in the funnel and take away " + b + " (" + a + " \u2212 " + b + ")!", speak: "Subtraction mission! Drop " + a + " in the funnel, pick " + b + ", and pull the lever!" });
           }
         }
       }
@@ -115736,7 +115751,7 @@ window.ORBIE_MATH_BGS = {
           var prod = g * per;
           if (prod <= 24) {
             list.push({ op: "mul", prompt: "Mission: Multiply " + g + " \u00d7 " + per + " in the Group Launcher!", speak: "Multiply mission! Can you launch " + g + " groups of " + per + " in the machine?" });
-            list.push({ op: "div", prompt: "Mission: Switch to Divide (\u00f7) and split " + prod + " into " + g + " equal groups!", speak: "Division mission! Switch to divide, drop " + prod + " Orbies in, and split them into " + g + " equal groups!" });
+            list.push({ op: "div", prompt: "Mission: Split " + prod + " into " + g + " equal groups (" + prod + " \u00f7 " + g + ")!", speak: "Division mission! Drop " + prod + " Orbies in the funnel, pick " + g + ", and pull the lever!" });
           }
         }
       }
@@ -115770,7 +115785,26 @@ window.ORBIE_MATH_BGS = {
     if (kind === "addsub" && catapultApp && catapultApp.cancelWalkthrough) catapultApp.cancelWalkthrough();
     if (kind === "muldiv" && muldivApp && muldivApp.cancelWalkthrough) muldivApp.cancelWalkthrough();
     if (kind === "fractions" && fractionApp && fractionApp.cancelWalkthrough) fractionApp.cancelWalkthrough();
-    var m = MACHINE_MISSION_BAGS[kind].shift();
+    var wantedOp = "";
+    if (kind === "addsub" && catapultApp && catapultApp.getOpMode) wantedOp = catapultApp.getOpMode();
+    else if (kind === "muldiv" && muldivApp && muldivApp.getOpMode) wantedOp = muldivApp.getOpMode();
+    var bag = MACHINE_MISSION_BAGS[kind];
+    var m = null;
+    if (wantedOp) {
+      var matchIdx = -1;
+      for (var mi = 0; mi < bag.length; mi++) {
+        if (bag[mi] && bag[mi].op === wantedOp) { matchIdx = mi; break; }
+      }
+      if (matchIdx === -1) {
+        MACHINE_MISSION_BAGS[kind] = buildMachineMissionsFor(kind);
+        bag = MACHINE_MISSION_BAGS[kind];
+        for (var mj = 0; mj < bag.length; mj++) {
+          if (bag[mj] && bag[mj].op === wantedOp) { matchIdx = mj; break; }
+        }
+      }
+      if (matchIdx !== -1) m = bag.splice(matchIdx, 1)[0];
+    }
+    if (!m) m = bag.shift();
     var subId = kind === "addsub" ? "omCatapultSubtitle" : (kind === "muldiv" ? "omMuldivSubtitle" : "omWorkshopSubtitle");
     var subEl = document.getElementById(subId);
     if (subEl && m) {
@@ -116099,6 +116133,16 @@ window.ORBIE_MATH_BGS = {
     open: openOrbiesMathStudio,
     openQuietly: openOrbiesMathQuietlyForTour,
     close: closeOrbiesMathToDesk,
+    isSpellingActive: function () {
+      return Boolean(omState.open && omState.phase === "game" && omState.activeGameKey.indexOf("spell:") === 0 && soundsApp);
+    },
+    spellSpokenWord: function (rawTextOrList) {
+      if (!omState.open || omState.phase !== "game" || omState.activeGameKey.indexOf("spell:") !== 0 || !soundsApp) return false;
+      ensureOrbiesWorkshopForKey(omState.activeGameKey);
+      stopSoundsMicIfRunning();
+      var list = Array.isArray(rawTextOrList) ? rawTextOrList : [String(rawTextOrList || "")];
+      return handleSoundsSpokenOrTypedWord(list);
+    },
     healAudioNow: function () {
       if (sharedMathSfx && sharedMathSfx.unlock) sharedMathSfx.unlock();
       if (sharedMathVoice && sharedMathVoice.unlock) sharedMathVoice.unlock();
@@ -116440,12 +116484,16 @@ window.ORBIE_MATH_BGS = {
 
   function yieldGlobalOrbieToStudioRoom() {
     clearSpotlightIdleTimer();
+    const wasHoldingMic = Boolean(helperState.listening || helperState.ambientMode);
     helperState.listening = false;
     helperState.ambientMode = false;
     helperState.processingCommand = false;
     helperState.sessionPushed = false;
     try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
     spotlightHud.classList.add("hidden");
+    if (wasHoldingMic && window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
+      try { window.KidsDeskMic.stop(); } catch (_ym) {}
+    }
   }
 
   function isTourOrSleepBlockingAmbient() {
@@ -116812,6 +116860,11 @@ window.ORBIE_MATH_BGS = {
       }
       // Unless the child explicitly asked to open another named studio ("open library", "open paint studio", "make a book", "open gamebox"), stay inside Orbie's Math!
       if (!/\b(open\s+library|bookshelf|read\s+a\s+book|make\s+a\s+book|book\s*maker|paint\s+studio|open\s+paint|gamebox|game\s*box|lesson\s+pack|homework\s+helper)\b/.test(low)) {
+        if (OM && typeof OM.isSpellingActive === "function" && OM.isSpellingActive() && typeof OM.spellSpokenWord === "function") {
+          hideGlobalHud(false);
+          OM.spellSpokenWord([s]);
+          return;
+        }
         const directMath = (window.KidsDeskOrbieBrain && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion(s)) || "";
         if (directMath) {
           speakAndDismissHud(directMath);
@@ -137459,7 +137512,7 @@ window.NintendoGames = {
         clockmachine: "orbie-clock.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=154";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=155";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -138115,7 +138168,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=154";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=155";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -140342,6 +140395,384 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     font-weight: 800 !important;
     cursor: pointer !important;
     box-shadow: 0 4px 10px rgba(21, 128, 61, 0.25) !important;
+  }
+</style>
+<style id="kdV155ShirtTieDyeAndMultiShelfBookcaseStyles">
+  /* === kidsDesk v155: Authentic Spiral Shirt Tie-Dye Book + Realistic Multi-Shelf Bookcase Zoom === */
+  :root {
+    --kd-shirt-tiedye-bg:
+      /* Fine white rubber-band crease pleats radiating from spiral center */
+      repeating-conic-gradient(
+        from 14deg at 48% 51%,
+        rgba(255, 255, 255, 0.42) 0deg 2.5deg,
+        rgba(255, 255, 255, 0.0) 2.5deg 16deg,
+        rgba(255, 255, 255, 0.28) 16deg 18deg,
+        rgba(255, 255, 255, 0.0) 18deg 30deg
+      ),
+      /* Concentric crinkled cotton dye-resist rings */
+      repeating-radial-gradient(
+        circle at 48% 51%,
+        rgba(255, 255, 255, 0.46) 0px 2px,
+        rgba(255, 255, 255, 0.0) 2px 13px,
+        rgba(255, 255, 255, 0.30) 13px 15px,
+        rgba(255, 255, 255, 0.0) 15px 27px
+      ),
+      /* Secondary offset crinkle swirl for twisted shirt folds */
+      radial-gradient(ellipse 68% 36% at 32% 28%, rgba(255, 255, 255, 0.34) 0%, transparent 62%),
+      radial-gradient(ellipse 64% 34% at 70% 74%, rgba(255, 255, 255, 0.30) 0%, transparent 60%),
+      radial-gradient(circle at 48% 51%, #ffffff 0%, rgba(255, 255, 255, 0.78) 6%, rgba(255, 230, 0, 0.55) 14%, transparent 28%),
+      /* Offset secondary rainbow swirl creating spiral twist */
+      conic-gradient(
+        from 206deg at 53% 48%,
+        rgba(255, 23, 112, 0.58) 0deg,
+        rgba(255, 122, 0, 0.55) 48deg,
+        rgba(255, 230, 0, 0.58) 98deg,
+        rgba(22, 217, 91, 0.55) 152deg,
+        rgba(0, 196, 255, 0.58) 210deg,
+        rgba(59, 91, 219, 0.55) 262deg,
+        rgba(156, 54, 181, 0.58) 314deg,
+        rgba(255, 23, 112, 0.58) 360deg
+      ),
+      /* Primary vivid reactive-dye T-shirt rainbow spiral */
+      conic-gradient(
+        from 18deg at 46% 53%,
+        #ff1770 0deg,
+        #ff4d00 32deg,
+        #ff9500 62deg,
+        #ffe600 96deg,
+        #8ce900 128deg,
+        #12d65e 162deg,
+        #00c4ff 202deg,
+        #2b50ed 246deg,
+        #8a2be2 288deg,
+        #e619a1 326deg,
+        #ff1770 360deg
+      );
+  }
+
+  /* 1. Zoomed shelf face-out tie-dye book */
+  #bookshelfModal .wy-faceout-tiedye-book,
+  body.is-native-portrait #bookshelfModal .wy-faceout-tiedye-book {
+    background: var(--kd-shirt-tiedye-bg) !important;
+    background-blend-mode: screen, overlay, screen, screen, normal, hard-light, normal !important;
+    border: 2px solid rgba(255, 252, 240, 0.9) !important;
+    width: clamp(98px, 24.5vw, 118px) !important;
+    min-width: 98px !important;
+    max-width: 120px !important;
+    height: calc(100% - 6px) !important;
+    max-height: calc(100% - 6px) !important;
+    min-height: 112px !important;
+    padding: 6px 6px 6px 11px !important;
+  }
+  #bookshelfModal .wy-faceout-tiedye-book .wy-td-cover-frame {
+    background: rgba(255, 253, 247, 0.90) !important;
+    border: 1.5px solid rgba(196, 141, 44, 0.85) !important;
+    box-shadow: 0 3px 10px rgba(24, 10, 38, 0.24) !important;
+    padding: 5px 5px !important;
+    gap: 2px !important;
+  }
+  #bookshelfModal .wy-faceout-tiedye-book .wy-td-cover-title {
+    font-size: clamp(11px, 2.8vw, 12.6px) !important;
+    line-height: 1.12 !important;
+    color: #1f1429 !important;
+  }
+  #bookshelfModal .wy-faceout-tiedye-book .wy-td-cover-sub {
+    font-size: 8.2px !important;
+  }
+
+  /* 2. Miniature classroom bookcase face-out tie-dye book (unclipped title + vivid spiral shirt dye) */
+  #bookshelfModal .classroom-book-spine.classroom-faceout-tiedye {
+    min-width: 31px !important;
+    max-width: 48px !important;
+    background:
+      repeating-radial-gradient(
+        circle at 48% 50%,
+        rgba(255, 255, 255, 0.45) 0px 1.3px,
+        rgba(255, 255, 255, 0.0) 1.3px 6.5px
+      ),
+      repeating-conic-gradient(
+        from 15deg at 48% 50%,
+        rgba(255, 255, 255, 0.36) 0deg 4deg,
+        rgba(255, 255, 255, 0.0) 4deg 22deg
+      ),
+      conic-gradient(
+        from 18deg at 48% 50%,
+        #ff1770 0deg,
+        #ff8800 54deg,
+        #ffe600 108deg,
+        #12d65e 164deg,
+        #00c4ff 220deg,
+        #3b5bdb 272deg,
+        #a61ef2 318deg,
+        #ff1770 360deg
+      ) !important;
+    border: 1.2px solid rgba(255, 252, 238, 0.92) !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+    padding: 1.5px !important;
+    overflow: hidden !important;
+  }
+  #bookshelfModal .classroom-faceout-tiedye .c-faceout-mini-plaque {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    background: rgba(255, 253, 246, 0.91) !important;
+    border: 0.8px solid rgba(196, 141, 44, 0.75) !important;
+    color: #1e1328 !important;
+    font-family: Georgia, serif !important;
+    font-size: 4.8px !important;
+    font-weight: 800 !important;
+    line-height: 1.04 !important;
+    letter-spacing: -0.01em !important;
+    text-align: center !important;
+    padding: 1.5px 1px !important;
+    border-radius: 2.5px !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+  }
+
+  /* 3. Pulled-out 3D tie-dye front cover */
+  #bsPulloutBook3D.is-tiedye-everything-book .wy-book-front-cover {
+    background: var(--kd-shirt-tiedye-bg) !important;
+    background-blend-mode: screen, overlay, screen, screen, normal, hard-light, normal !important;
+    border: 2px solid #fff8e2 !important;
+  }
+  #bsPulloutBook3D.is-tiedye-everything-book .wy-cover-gold-border {
+    background: rgba(255, 253, 247, 0.91) !important;
+    box-shadow: 0 6px 18px rgba(24, 10, 38, 0.25) !important;
+  }
+
+  /* 4. Realistic Multi-Shelf Wooden Bookcase Frame & Visible Neighboring Shelves */
+  @keyframes kdBookcaseZoomInSmooth {
+    0% {
+      transform: scale(0.92);
+      opacity: 0.72;
+    }
+    100% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+  #bsZoomedBookcaseScroller.is-bookcase-zoom-enter {
+    animation: kdBookcaseZoomInSmooth 0.28s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+  }
+  #bookshelfModal #bsZoomedBookcaseScroller {
+    background:
+      linear-gradient(90deg,
+        #4a2a14 0px,
+        #683e1f 7px,
+        #2a160a 11px,
+        #221208 calc(100% - 11px),
+        #683e1f calc(100% - 7px),
+        #4a2a14 100%) !important;
+    border-left: 4px solid #5c361a !important;
+    border-right: 4px solid #5c361a !important;
+    box-shadow: inset 0 8px 18px rgba(0, 0, 0, 0.55) !important;
+    gap: 7px !important;
+    padding: 8px 11px 22px !important;
+    scroll-snap-type: none !important;
+  }
+
+  /* Landscape & desktop multi-shelf sizing: ~2 shelves visible simultaneously in bookcase */
+  #bookshelfModal .wy-zoom-shelf-page,
+  body.short-landscape-vh #bookshelfModal .wy-zoom-shelf-page {
+    flex: 0 0 auto !important;
+    height: clamp(168px, 47dvh, 214px) !important;
+    min-height: 168px !important;
+    max-height: 214px !important;
+    padding: 6px 10px 8px !important;
+    border-radius: 8px !important;
+    border: 2px solid #6e4523 !important;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease !important;
+  }
+
+  /* Portrait multi-shelf sizing: ~2.7-3 shelves visible simultaneously in bookcase! */
+  body.is-native-portrait #bookshelfModal .wy-zoom-shelf-page {
+    height: clamp(184px, 28.5dvh, 224px) !important;
+    min-height: 184px !important;
+    max-height: 224px !important;
+    padding: 6px 9px 8px !important;
+  }
+
+  #bookshelfModal .wy-zoom-shelf-header.slim-shelf-hdr {
+    padding: 1px 4px 4px !important;
+  }
+  #bookshelfModal .wy-zoom-shelf-title {
+    font-size: clamp(13px, 2.8vw, 16px) !important;
+  }
+  #bookshelfModal .wy-zoom-shelf-plank-books,
+  body.is-native-portrait #bookshelfModal .wy-zoom-shelf-plank-books {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+  #bookshelfModal .wy-fulltitle-spine,
+  body.is-native-portrait #bookshelfModal .wy-fulltitle-spine {
+    height: calc(100% - 6px) !important;
+    min-height: 108px !important;
+    max-height: calc(100% - 6px) !important;
+  }
+
+  /* Spotlight on the zoomed category shelf while neighboring shelves remain clearly visible */
+  #bookshelfModal .wy-zoom-shelf-page.is-focused-category-shelf {
+    border-color: #f6c453 !important;
+    box-shadow:
+      0 0 0 2px rgba(246, 196, 83, 0.55),
+      0 10px 24px rgba(0, 0, 0, 0.58),
+      inset 0 0 22px rgba(255, 214, 118, 0.16) !important;
+  }
+  #bookshelfModal .wy-zoom-shelf-page.is-focused-category-shelf .wy-zoom-shelf-title {
+    color: #fff3c4 !important;
+    text-shadow: 0 0 10px rgba(246, 196, 83, 0.55), 0 2px 4px rgba(0, 0, 0, 0.75) !important;
+  }
+
+  /* Spotlight on a specifically targeted volume (e.g., 20 Interactive) */
+  #bookshelfModal .is-category-spotlight-book {
+    outline: 3px solid #fde047 !important;
+    outline-offset: 2px !important;
+    box-shadow: 0 0 18px 4px rgba(250, 204, 21, 0.72) !important;
+    transform: translateY(-5px) scale(1.03) !important;
+    z-index: 8 !important;
+  }
+</style>
+<style id="kdV155PaintMagnifierAndPortraitTopbarStyles">
+  /* === kidsDesk v155: Movable Placeable Paint Magnifying Glass + Zero-Overlap Portrait Paint Topbar === */
+  #fdBrassMagnifierOverlay {
+    touch-action: none !important;
+    cursor: grab !important;
+  }
+  #fdBrassMagnifierOverlay:active {
+    cursor: grabbing !important;
+  }
+  #fdBrassCloseBtn.fd-brass-close-x {
+    position: absolute !important;
+    top: 4px !important;
+    right: 36px !important;
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: #fffdf7 !important;
+    border: 2px solid #8c6230 !important;
+    color: #3b230c !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 3px 8px rgba(20, 10, 2, 0.30) !important;
+    z-index: 6 !important;
+    pointer-events: auto !important;
+  }
+  #fdBrassCloseBtn.fd-brass-close-x:active {
+    transform: scale(0.92) !important;
+  }
+  #fdBrassDragHintPill {
+    transition: opacity 0.35s ease !important;
+  }
+  #fdBrassDragHintPill.is-faded {
+    opacity: 0 !important;
+  }
+  @media (max-width: 520px) {
+    #fdBrassCloseBtn.fd-brass-close-x {
+      top: 2px !important;
+      right: 30px !important;
+      width: 25px !important;
+      height: 25px !important;
+      min-width: 25px !important;
+      min-height: 25px !important;
+    }
+  }
+
+  /* Portrait Paint Studio Topbar: Clean breathing room for all 10 controls from 360px/375px up with zero overlap */
+  body.is-native-portrait #freeDrawModal .studio-topbar {
+    padding: 4px 5px !important;
+    gap: 3px !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    flex-wrap: nowrap !important;
+  }
+  body.is-native-portrait #freeDrawModal .studio-topbar .topbar-cluster {
+    gap: 3px !important;
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    align-items: center !important;
+  }
+  body.is-native-portrait #freeDrawModal .studio-topbar .kd-port-hide-xs {
+    display: none !important;
+  }
+  body.is-native-portrait #freeDrawModal #closeFreeDrawBtn {
+    min-width: 31px !important;
+    width: 31px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    font-size: 15px !important;
+    border-radius: 999px !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdStudioMenuBtn,
+  body.is-native-portrait #freeDrawModal #fdInsertMenuBtn {
+    min-width: 34px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 5px !important;
+    font-size: 11.5px !important;
+    gap: 1px !important;
+    justify-content: center !important;
+  }
+  body.is-native-portrait #freeDrawModal .fd-kid-actions-group {
+    gap: 3px !important;
+    margin: 0 !important;
+  }
+  body.is-native-portrait #freeDrawModal .fd-kid-icon-btn {
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 10px !important;
+  }
+  body.is-native-portrait #freeDrawModal .fd-kid-icon-btn svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdOrbieHelperBtn {
+    width: 29px !important;
+    min-width: 29px !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    margin: 0 2px !important;
+    flex-shrink: 0 !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdOrbieHelperBtn canvas {
+    width: 29px !important;
+    height: 29px !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdSaveBtn,
+  body.is-native-portrait #freeDrawModal #fdFolderBtn {
+    width: 31px !important;
+    min-width: 31px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
+    border-radius: 10px !important;
+    justify-content: center !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdSaveBtn svg,
+  body.is-native-portrait #freeDrawModal #fdFolderBtn svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  body.is-native-portrait #freeDrawModal .studio-topbar .kd-inline-vol-btn {
+    width: 30px !important;
+    min-width: 30px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 !important;
   }
 </style>
   <script id="kdParentControlsV111Hub">
