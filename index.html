@@ -3539,6 +3539,37 @@ body.short-landscape-vh .gb-cabinet-viewport .dpad-cross .pad-btn {
   box-shadow: 0 0 26px rgba(255, 224, 122, 0.38);
 }
 
+.bs-library-globe-hitbox {
+  position: absolute;
+  left: 84.8%;
+  top: 39.8%;
+  width: 13.2%;
+  height: 31.0%;
+  z-index: 14;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.bs-library-globe-hitbox:hover,
+.bs-library-globe-hitbox:focus-visible {
+  border-color: rgba(255, 232, 152, 0.76);
+  background: radial-gradient(circle at 48% 44%, rgba(120, 224, 255, 0.20) 0%, rgba(255, 224, 122, 0.10) 58%, transparent 78%);
+  box-shadow: 0 0 22px rgba(255, 224, 122, 0.42);
+  outline: none;
+}
+
+.bs-library-globe-hitbox:active {
+  transform: scale(0.95);
+}
+
 
 .classroom-shelf-bay {
   position: absolute;
@@ -26487,7 +26518,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v156-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v158-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -27384,6 +27415,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
             <div id="bsShelfRow1" class="classroom-shelf-bay shelf-mid" aria-label="Middle Shelf"></div>
             <div id="bsShelfRow2" class="classroom-shelf-bay shelf-bot" aria-label="Lower Shelf"></div>
             <button id="bsCabinetHitbox" class="bs-cabinet-zoom-hitbox" type="button" aria-label="Zoom into Classroom Bookcase"></button>
+            <button id="bsLibraryGlobeHitbox" class="bs-library-globe-hitbox" type="button" aria-label="Explore the Classroom Globe"></button>
           </div>
           <div id="bsRoomStepHint" class="bs-step-whisper">Tap the classroom bookcase to zoom in to full-title shelves</div>
         </div>
@@ -34827,17 +34859,38 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function getDiscoveryPropUnderPoint(wx, wy) {
     syncDynamicNameTagMetrics();
     const order = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "digitalWatch", "gameBox", "hackySack"];
+    let bestId = null;
+    let bestDistPx = Infinity;
     for (let i = order.length - 1; i >= 0; i--) {
       const id = order[i];
       if (id === "gameBox" && !state.parent.showGameBox) continue;
       const rec = state.props[id];
+      if (!rec) continue;
       const pos = propToScreen(rec, metrics);
-      const isCubbyItem = Boolean(rec && rec.zone === "cubby");
-      const hitR = isCubbyItem ? Math.max(36, 66 * pos.scale) : Math.max(28, 58 * pos.scale);
-      if (Math.hypot(wx - pos.x, wy - pos.y) <= hitR) {
-        return id;
+      const isCubbyItem = Boolean(rec.zone === "cubby");
+      const dx = wx - pos.x;
+      const dy = wy - pos.y;
+      let hitRx, hitRy;
+      if (isCubbyItem) {
+        hitRx = Math.max(36, 66 * pos.scale);
+        hitRy = hitRx;
+      } else if (id === "digitalWatch") {
+        // Generous tall wristwatch + upper/lower strap discovery envelope so dropping the glass anywhere on the watch locks on 1st try!
+        hitRx = Math.max(40, 68 * pos.scale);
+        hitRy = Math.max(50, 86 * pos.scale);
+      } else {
+        hitRx = Math.max(30, 60 * pos.scale);
+        hitRy = hitRx;
+      }
+      if ((dx * dx) / (hitRx * hitRx) + (dy * dy) / (hitRy * hitRy) <= 1.0) {
+        const rawDist = Math.hypot(dx, dy);
+        if (rawDist < bestDistPx) {
+          bestDistPx = rawDist;
+          bestId = id;
+        }
       }
     }
+    if (bestId) return bestId;
     if (hitTestNameTag(wx, wy)) return "nameTag";
     if ((!state.parent || state.parent.showOrbieMunch !== false) && hitTestHiddenOrbieSecret(wx, wy)) return "hiddenOrbie";
     if (hitTestChalkboardCrossword(wx, wy)) return "chalkboardCrossword";
@@ -35158,10 +35211,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       speller:   { modalId: "orbieSpellerCalcModal", closeId: "closeOrbieSpellerCalcBtn" },
       orbiemunch:  { modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" },
       crossword:   { modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" },
-      clockmachine:{ modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" }
+      clockmachine:{ modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" },
+      mapcatapult: { modalId: "kdOrbieGameCartridgeModal", closeId: "closeKdOrbieGameCartridgeBtn" }
     };
     const isCartridgeKey = function (sk) {
-      return sk === "orbiemunch" || sk === "crossword" || sk === "clockmachine";
+      return sk === "orbiemunch" || sk === "crossword" || sk === "clockmachine" || sk === "mapcatapult";
     };
     Object.keys(map).forEach(function (k) {
       if (
@@ -36650,7 +36704,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("/sw.js?v=156", { scope: "/", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("/sw.js?v=158", { scope: "/", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -40031,7 +40085,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v156-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v158-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -40170,7 +40224,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v156-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v158-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -44186,48 +44240,192 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       return (headX <= tailX) ? pts.slice() : pts.slice().reverse();
     };
 
+    // Isolate decorative corner loops/fish-tails/hooks (`><`, `▷`, dimple curls) on a single continuous stroke
+    // so only the monotonous left-to-right lip body parts open while corner tails stay crisp, non-bloated ink!
+    const splitSingleStrokeLipAndTails = function (orderedPts) {
+      if (!orderedPts || orderedPts.length < 4) {
+        return { mainPts: orderedPts || [], leftTail: null, rightTail: null };
+      }
+      const b = computeStrokesBounds([{ pts: orderedPts }], { minX: -24, maxX: 24, minY: 16, maxY: 36, cx: 0, cy: 26 });
+      const totalSpanX = Math.max(8, b.maxX - b.minX);
+      const n = orderedPts.length;
+
+      let leftCut = 0;
+      let rightCut = n - 1;
+
+      // 1) Detect left-corner loop/fish-tail before the main rightward sweep (confined to left 42% of mouth width)
+      const leftZoneMaxX = b.minX + totalSpanX * 0.42;
+      for (let i = 0; i < Math.min(n - 3, Math.floor(n * 0.55)); i++) {
+        if (orderedPts[i][0] > leftZoneMaxX) break;
+        for (let j = i + 3; j < Math.min(n - 1, Math.floor(n * 0.65)); j++) {
+          if (orderedPts[j][0] > leftZoneMaxX) break;
+          let subMinX = orderedPts[i][0], subMaxX = orderedPts[i][0];
+          let subLen = 0;
+          for (let m = i + 1; m <= j; m++) {
+            if (orderedPts[m][0] < subMinX) subMinX = orderedPts[m][0];
+            if (orderedPts[m][0] > subMaxX) subMaxX = orderedPts[m][0];
+            subLen += Math.hypot(orderedPts[m][0] - orderedPts[m - 1][0], orderedPts[m][1] - orderedPts[m - 1][1]);
+          }
+          if (subLen >= 10 && Math.hypot(orderedPts[j][0] - orderedPts[i][0], orderedPts[j][1] - orderedPts[i][1]) <= 8.5) {
+            leftCut = j;
+          }
+        }
+      }
+      if (leftCut === 0) {
+        let minIdx = 0;
+        for (let i = 1; i <= Math.floor(n * 0.45); i++) {
+          if (orderedPts[i][0] > leftZoneMaxX) break;
+          if (orderedPts[i][0] < orderedPts[minIdx][0] - 0.5) minIdx = i;
+        }
+        if (minIdx >= 2 && (orderedPts[0][0] - orderedPts[minIdx][0]) >= 4.0) {
+          leftCut = minIdx;
+        }
+      }
+
+      // 2) Detect right-corner fish-tail/loop/backtrack (`><` / `▷`) in the right 45% of mouth width
+      const rightZoneMinX = b.minX + totalSpanX * 0.55;
+      let foundRightLoop = false;
+      for (let i = Math.max(leftCut + 2, Math.floor(n * 0.28)); i < n - 3; i++) {
+        if (orderedPts[i][0] < rightZoneMinX) continue;
+        for (let j = n - 1; j >= i + 3; j--) {
+          let allInRightZone = true;
+          let subLen = 0;
+          for (let m = i + 1; m <= j; m++) {
+            if (orderedPts[m][0] < b.minX + totalSpanX * 0.48) { allInRightZone = false; break; }
+            subLen += Math.hypot(orderedPts[m][0] - orderedPts[m - 1][0], orderedPts[m][1] - orderedPts[m - 1][1]);
+          }
+          if (allInRightZone && subLen >= 10 && Math.hypot(orderedPts[j][0] - orderedPts[i][0], orderedPts[j][1] - orderedPts[i][1]) <= 9.0) {
+            rightCut = i;
+            foundRightLoop = true;
+            break;
+          }
+        }
+        if (foundRightLoop) break;
+      }
+
+      if (!foundRightLoop) {
+        let maxIdx = leftCut;
+        for (let i = leftCut + 1; i < n; i++) {
+          if (orderedPts[i][0] >= orderedPts[maxIdx][0] - 0.25) maxIdx = i;
+        }
+        if (maxIdx > leftCut + 2 && maxIdx < n - 1 && (orderedPts[maxIdx][0] - orderedPts[n - 1][0]) >= 4.0) {
+          rightCut = maxIdx;
+        }
+      }
+
+      if (rightCut - leftCut < 2) {
+        return { mainPts: orderedPts, leftTail: null, rightTail: null };
+      }
+      return {
+        mainPts: orderedPts.slice(leftCut, rightCut + 1),
+        leftTail: leftCut > 0 ? orderedPts.slice(0, leftCut + 1) : null,
+        rightTail: rightCut < n - 1 ? orderedPts.slice(rightCut) : null
+      };
+    };
+
+    const transformRigidCornerTail = function (tailPts, origAnchor, newAnchor, midCx) {
+      if (!tailPts || tailPts.length < 2) return null;
+      const baseScaledAnchorX = midCx + (origAnchor[0] - midCx) * vowelScaleX;
+      const dx = newAnchor[0] - baseScaledAnchorX;
+      const dy = newAnchor[1] - origAnchor[1];
+      return tailPts.map(function (p) {
+        const sx = midCx + (p[0] - midCx) * vowelScaleX + dx;
+        const sy = Art.clamp(p[1] + dy, 9, 70);
+        return [sx, sy];
+      });
+    };
+
+    const renderSingleMainOpenLipWithTails = function (lipStroke, extraAccentStrokes) {
+      const ordered = orientStrokeLR(lipStroke.pts);
+      const parts = splitSingleStrokeLipAndTails(ordered);
+      const sampled = resamplePolyline(parts.mainPts, 29);
+      const leftOrig = sampled[0];
+      const rightOrig = sampled[sampled.length - 1];
+      const lipB = computeStrokesBounds([{ pts: sampled }], { minX: -22, maxX: 22, minY: 18, maxY: 34, cx: 0, cy: 26 });
+      const lipSpanX = Math.max(8, lipB.maxX - lipB.minX);
+      const midCx = lipB.cx;
+
+      const upperPts = [];
+      const lowerPts = [];
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+      const relaxUpper = Art.clamp(jawAmt * 0.68, 0, 0.64);
+      const relaxLower = Art.clamp(jawAmt * 0.92, 0, 0.84);
+
+      for (let i = 0; i < sampled.length; i++) {
+        const uArc = i / Math.max(1, sampled.length - 1);
+        const rawX = sampled[i][0];
+        const uX = Art.clamp((rawX - lipB.minX) / lipSpanX, 0, 1);
+        // Pin BOTH ends strictly to env=0 while parameterizing opening smoothly across horizontal lip span!
+        const uBlend = (i === 0) ? 0 : ((i === sampled.length - 1) ? 1 : (uX * 0.78 + uArc * 0.22));
+        const env = (i === 0 || i === sampled.length - 1) ? 0 : Math.pow(Math.sin(Math.PI * uBlend), 0.76);
+
+        const bx = midCx + (rawX - midCx) * vowelScaleX;
+        const rawY = Math.max(11, sampled[i][1]);
+
+        const chordY = Art.lerp(Math.max(11, leftOrig[1]), Math.max(11, rightOrig[1]), uBlend) + Math.sin(Math.PI * uBlend) * 2.0;
+        const baseUpperY = Art.lerp(rawY, chordY, relaxUpper * env);
+        const baseLowerY = Art.lerp(rawY, chordY, relaxLower * env);
+
+        const uy = Math.max(11, baseUpperY - jawAmt * 4.2 * env);
+        const ly = Math.min(68, Math.max(uy + jawAmt * 3.0 * env, baseLowerY + jawAmt * 16.0 * env));
+
+        upperPts.push([bx, uy]);
+        lowerPts.push([bx, ly]);
+        if (bx < minX) minX = bx;
+        if (bx > maxX) maxX = bx;
+        if (uy < minY) minY = uy;
+        if (ly > maxY) maxY = ly;
+      }
+
+      const poly = upperPts.concat(lowerPts.slice().reverse());
+      fillOrganicMouthInterior(poly, upperPts, minX, maxX, minY, maxY, jawAmt);
+      strokeOrganicLip(lowerPts, lipStroke.color, lipStroke.size, false);
+      strokeOrganicLip(upperPts, lipStroke.color, lipStroke.size, false);
+
+      // Draw crisp un-bloated single-stroke corner fish-tails / curls anchored rigidly to each lip corner!
+      if (parts.leftTail) {
+        const ltMoved = transformRigidCornerTail(parts.leftTail, leftOrig, upperPts[0], midCx);
+        strokeOrganicLip(ltMoved, lipStroke.color, lipStroke.size, false);
+      }
+      if (parts.rightTail) {
+        const rtMoved = transformRigidCornerTail(parts.rightTail, rightOrig, upperPts[upperPts.length - 1], midCx);
+        strokeOrganicLip(rtMoved, lipStroke.color, lipStroke.size, false);
+      }
+
+      // Draw any separate corner accent strokes (e.g. 2nd-stroke corner fish-tail `▷`, dimple bar, curl) rigidly anchored!
+      if (extraAccentStrokes && extraAccentStrokes.length) {
+        extraAccentStrokes.forEach(function (ast) {
+          const ab = computeStrokesBounds([ast], lipB);
+          let bestOrig = rightOrig;
+          let bestNew = upperPts[upperPts.length - 1];
+          let bestD = Infinity;
+          for (let k = 0; k < sampled.length; k++) {
+            const d = Math.hypot(sampled[k][0] - ab.cx, sampled[k][1] - ab.cy);
+            if (d < bestD) {
+              bestD = d;
+              bestOrig = sampled[k];
+              bestNew = [
+                (upperPts[k][0] + lowerPts[k][0]) * 0.5,
+                (upperPts[k][1] + lowerPts[k][1]) * 0.5
+              ];
+            }
+          }
+          const movedAccent = transformRigidCornerTail(ast.pts, bestOrig, bestNew, midCx);
+          if (ast.fill) {
+            paintStrokeList(ctx, [{ pts: movedAccent, color: ast.color, size: ast.size, fill: true }], strokeOverride);
+          } else {
+            strokeOrganicLip(movedAccent, ast.color, ast.size, false);
+          }
+        });
+      }
+    };
+
     if (valid.length === 1 && !isClosedSingleLoop) {
-      const ordered = orientStrokeLR(pPts);
       if (freezeMotion || jawAmt <= 0.015) {
         paintStrokeList(ctx, valid, strokeOverride);
       } else {
-        const sampled = resamplePolyline(ordered, 31);
-        const leftPt = sampled[0];
-        const rightPt = sampled[sampled.length - 1];
-        const midCx = pb.cx;
-        const upperPts = [];
-        const lowerPts = [];
-        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-
-        const relaxUpper = Art.clamp(jawAmt * 0.68, 0, 0.64);
-        const relaxLower = Art.clamp(jawAmt * 0.92, 0, 0.84);
-
-        for (let i = 0; i < sampled.length; i++) {
-          const u = i / (sampled.length - 1);
-          const env = Math.pow(Math.sin(Math.PI * u), 0.76);
-          const rawX = sampled[i][0];
-          const bx = midCx + (rawX - midCx) * vowelScaleX;
-          const rawY = Math.max(11, sampled[i][1]);
-
-          const chordY = Art.lerp(Math.max(11, leftPt[1]), Math.max(11, rightPt[1]), u) + Math.sin(Math.PI * u) * 2.2;
-          const baseUpperY = Art.lerp(rawY, chordY, relaxUpper * env);
-          const baseLowerY = Art.lerp(rawY, chordY, relaxLower * env);
-
-          const uy = Math.max(11, baseUpperY - jawAmt * 4.2 * env);
-          const ly = Math.min(68, Math.max(uy + jawAmt * 3.0 * env, baseLowerY + jawAmt * 16.5 * env));
-
-          upperPts.push([bx, uy]);
-          lowerPts.push([bx, ly]);
-          if (bx < minX) minX = bx;
-          if (bx > maxX) maxX = bx;
-          if (uy < minY) minY = uy;
-          if (ly > maxY) maxY = ly;
-        }
-
-        const poly = upperPts.concat(lowerPts.slice().reverse());
-        fillOrganicMouthInterior(poly, upperPts, minX, maxX, minY, maxY, jawAmt);
-        strokeOrganicLip(lowerPts, primary.color, primary.size, false);
-        strokeOrganicLip(upperPts, primary.color, primary.size, false);
+        renderSingleMainOpenLipWithTails(primary, null);
       }
     } else if (isClosedSingleLoop) {
       if (freezeMotion) {
@@ -44268,18 +44466,55 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
         paintStrokeList(ctx, valid, strokeOverride);
         return;
       }
-      const scored = valid.map(function (st) {
+      // Distinguish a true 2-lip mouth (two wide horizontally-overlapping strokes) from a main smile + corner accent/fish-tail!
+      const metas = valid.map(function (st, idx) {
+        const sb = computeStrokesBounds([st], { minX: -20, maxX: 20, minY: 18, maxY: 32, cx: 0, cy: 25 });
         let sumY = 0;
         st.pts.forEach(function (p) { sumY += p[1]; });
-        return { st: st, meanY: sumY / Math.max(1, st.pts.length) };
-      }).sort(function (a, b) { return a.meanY - b.meanY; });
+        const fPt = st.pts[0], lPt = st.pts[st.pts.length - 1];
+        const eDist = Math.hypot(lPt[0] - fPt[0], lPt[1] - fPt[1]);
+        return {
+          idx: idx,
+          st: st,
+          minX: sb.minX,
+          maxX: sb.maxX,
+          spanX: Math.max(0.5, sb.maxX - sb.minX),
+          spanY: Math.max(0.5, sb.maxY - sb.minY),
+          meanY: sumY / Math.max(1, st.pts.length),
+          endDist: eDist
+        };
+      });
 
-      const topStroke = scored[0].st;
-      const botStroke = scored[scored.length - 1].st;
-      const extraStrokes = scored.slice(1, -1).map(function (x) { return x.st; });
+      const byWidth = metas.slice().sort(function (a, b) { return b.spanX - a.spanX; });
+      const mainMeta = byWidth[0];
+      let partnerMeta = null;
+      for (let k = 1; k < byWidth.length; k++) {
+        const cand = byWidth[k];
+        const overlapX = Math.max(0, Math.min(mainMeta.maxX, cand.maxX) - Math.max(mainMeta.minX, cand.minX));
+        const isCornerClosedLoop = (cand.st.pts.length >= 4 && cand.endDist <= 9.0 && cand.spanX < mainMeta.spanX * 0.72);
+        if (!isCornerClosedLoop && cand.spanX >= Math.max(10, mainMeta.spanX * 0.60) && overlapX >= mainMeta.spanX * 0.52) {
+          partnerMeta = cand;
+          break;
+        }
+      }
 
-      const topSampled = resamplePolyline(orientStrokeLR(topStroke.pts), 29);
-      const botSampled = resamplePolyline(orientStrokeLR(botStroke.pts), 29);
+      if (!partnerMeta) {
+        // Main lip stroke + 1 or more corner accents (such as Wiley's right-corner fish-tail `▷` or cheek dimples)!
+        const accents = metas.filter(function (m) { return m.idx !== mainMeta.idx; }).map(function (m) { return m.st; });
+        renderSingleMainOpenLipWithTails(mainMeta.st, accents);
+        return;
+      }
+
+      const topStroke = (mainMeta.meanY <= partnerMeta.meanY) ? mainMeta.st : partnerMeta.st;
+      const botStroke = (mainMeta.meanY <= partnerMeta.meanY) ? partnerMeta.st : mainMeta.st;
+      const extraStrokes = metas
+        .filter(function (m) { return m.idx !== mainMeta.idx && m.idx !== partnerMeta.idx; })
+        .map(function (x) { return x.st; });
+
+      const topParts = splitSingleStrokeLipAndTails(orientStrokeLR(topStroke.pts));
+      const botParts = splitSingleStrokeLipAndTails(orientStrokeLR(botStroke.pts));
+      const topSampled = resamplePolyline(topParts.mainPts, 29);
+      const botSampled = resamplePolyline(botParts.mainPts, 29);
 
       const openT = jawAmt;
       const midCx = ((topSampled[0][0] + topSampled[28][0] + botSampled[0][0] + botSampled[28][0]) * 0.25);
@@ -44289,7 +44524,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
 
       for (let i = 0; i < 29; i++) {
         const u = i / 28;
-        const env = Math.pow(Math.sin(Math.PI * u), 0.74);
+        const env = (i === 0 || i === 28) ? 0 : Math.pow(Math.sin(Math.PI * u), 0.74);
         const tx = midCx + (topSampled[i][0] - midCx) * vowelScaleX;
         const bx = midCx + (botSampled[i][0] - midCx) * vowelScaleX;
         const ty = Math.max(11, topSampled[i][1]);
@@ -44315,11 +44550,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       const poly = upperOut.concat(lowerOut.slice().reverse());
       fillOrganicMouthInterior(poly, upperOut, minX, maxX, minY, maxY, openT);
 
-      extraStrokes.forEach(function (est) {
-        strokeOrganicLip(est.pts, est.color, est.size, false);
-      });
       strokeOrganicLip(lowerOut, botStroke.color, botStroke.size, false);
       strokeOrganicLip(upperOut, topStroke.color, topStroke.size, false);
+
+      if (topParts.rightTail) {
+        strokeOrganicLip(transformRigidCornerTail(topParts.rightTail, topSampled[28], upperOut[28], midCx), topStroke.color, topStroke.size, false);
+      }
+      if (botParts.rightTail) {
+        strokeOrganicLip(transformRigidCornerTail(botParts.rightTail, botSampled[28], lowerOut[28], midCx), botStroke.color, botStroke.size, false);
+      }
+      extraStrokes.forEach(function (est) {
+        const eb = computeStrokesBounds([est], { minX: minX, maxX: maxX, minY: minY, maxY: maxY, cx: midCx, cy: (minY + maxY) * 0.5 });
+        const anchorOrig = (eb.cx >= midCx) ? topSampled[28] : topSampled[0];
+        const anchorNew = (eb.cx >= midCx) ? upperOut[28] : upperOut[0];
+        strokeOrganicLip(transformRigidCornerTail(est.pts, anchorOrig, anchorNew, midCx), est.color, est.size, false);
+      });
     }
   }
 
@@ -45267,9 +45512,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       };
 
       try { mr.start(120); } catch (_tsErr) { mr.start(); }
+      const maxServerRecMs = (micCtrl.mode === "once") ? 5600 : 15500;
       localStopTimer = setTimeout(function () {
         try { if (mr.state === "recording") mr.stop(); } catch (_e) {}
-      }, 15500);
+      }, maxServerRecMs);
       micCtrl.mediaStopTimer = localStopTimer;
     }).catch(function () {
       teardownServerSttRecorder();
@@ -45864,6 +46110,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       micCtrl.thinkingHold = false;
       micCtrl.postSpeechSrRetries = 0;
       micCtrl.rapidFailCount = 0;
+      const hasLiveTracksNow = Boolean(
+        micCtrl.persistentStream &&
+        micCtrl.persistentStream.getAudioTracks().some(function (t) { return t.readyState === "live"; })
+      );
+      if (!hasLiveTracksNow && !micCtrl.useServerStt) {
+        micCtrl.srTimedOutInSession = false;
+      }
       micCtrl.mode = "once";
       micCtrl.onResultCb = o.onResult || null;
       micCtrl.onInterimCb = o.onInterim || null;
@@ -45904,10 +46157,33 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       }
       return false;
     },
+    stopTurnKeepGrant: function () {
+      micCtrl.mode = "idle";
+      micCtrl.pausedByButton = false;
+      micCtrl.quietServerCycles = 0;
+      micCtrl.thinkingHold = false;
+      micCtrl.keepInitialGreetingRec = false;
+      micCtrl.onResultCb = null;
+      micCtrl.onInterimCb = null;
+      micCtrl.onStatusCb = null;
+      micCtrl.turnGuardFn = null;
+      micCtrl.sttHint = "";
+      micCtrl.fastAnswerMode = false;
+      micCtrl.allowBargeIn = false;
+      micCtrl.sessionEpoch = (micCtrl.sessionEpoch || 0) + 1;
+      destroyCurrentRecognizer();
+      if (micCtrl.persistentStream) {
+        try { micCtrl.persistentStream.getAudioTracks().forEach(function (t) { t.enabled = false; }); } catch (_mt) {}
+      }
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = "playback"; } catch (_as2) {}
+      }
+      puppet.listening = false;
+    },
     stop: function () {
       micCtrl.mode = "idle";
       micCtrl.pausedByButton = false;
-    micCtrl.quietServerCycles = 0;
+      micCtrl.quietServerCycles = 0;
       micCtrl.thinkingHold = false;
       micCtrl.keepInitialGreetingRec = false;
       micCtrl.onResultCb = null;
@@ -53006,15 +53282,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   function getParkedBrassHomeBoardPoint() {
     const bw = Math.max(1, (boardWrap && boardWrap.clientWidth) || 360);
     const bh = Math.max(1, (boardWrap && boardWrap.clientHeight) || 360);
-    const portProps = Boolean(
-      document.body &&
-      document.body.classList.contains("is-native-portrait") &&
-      boardWrap &&
-      boardWrap.classList.contains("fd-props-open-portrait")
+    const isPort = Boolean(
+      (document.body && document.body.classList.contains("is-native-portrait")) ||
+      (window.innerHeight > window.innerWidth)
     );
+    const anyPropVisible = Boolean(
+      (boardWrap && boardWrap.classList.contains("fd-props-open-portrait")) ||
+      (holderEl && !holderEl.classList.contains("hidden")) ||
+      (paletteCardEl && !paletteCardEl.classList.contains("hidden"))
+    );
+    const portProps = Boolean(isPort && anyPropVisible);
     return {
-      bx: Math.round(bw * 0.5),
-      by: Math.round(portProps ? Math.max(76, bh - 186) : Math.max(58, bh - 46))
+      bx: Math.round(bw * 0.485),
+      by: Math.round(portProps ? Math.max(82, bh - 194) : Math.max(70, bh - 74))
     };
   }
 
@@ -54880,6 +55160,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       .trim()
       .slice(0, 75);
 
+    if (/^(?:what\s+should\s+we\s+draw|should\s+we\s+draw|what\s+to\s+draw|tell\s+me\s+what\s+to\s+draw)$/i.test(s.replace(/[^a-z0-9\s]/g, "").trim())) {
+      return false;
+    }
+
+    if (o.forceDrawIntent && (/^(?:something|anything|surprise|surprise\s+me|you\s+pick|you\s+choose|a\s+picture|picture)$/i.test(subjectClean) || (/^(?:draw|sketch|paint|color)$/i.test(s.replace(/[^a-z\s]/g, "").trim()) && subjectClean.length < 2))) {
+      const funPicks = ["trex", "racecar", "rocket", "unicorn", "castle", "dolphin", "butterfly", "monstertruck"];
+      const pickId = funPicks[Math.floor(Math.random() * funPicks.length)];
+      const pickObj = ORBIE_CATALOG_ITEMS.find(function (x) { return x.id === pickId; }) || ORBIE_CATALOG_ITEMS[0];
+      if (pickObj) {
+        if (fdState.tool === "eraser") setActiveTool("crayon");
+        desk.paintApi.drawShapeCenter(pickObj.id, wantDotted ? "#334155" : "#232323", {
+          useLineLayer: true,
+          dotted: wantDotted
+        });
+        const surpriseName = cleanSpokenOrbieDrawLabel(pickObj.label, pickObj.cat);
+        const sMsg = "Here is " + surpriseName + " for you to color in!";
+        setTimeout(verifyAndRecoverFreeDrawCanvases, 350);
+        setTimeout(verifyAndRecoverFreeDrawCanvases, 1400);
+        if (o.onSpokenReply) o.onSpokenReply(sMsg);
+        else if (o.speakFeedback && desk && desk.speakText) desk.speakText(sMsg, { forceSound: true });
+        return true;
+      }
+    }
+
     if (subjectClean.length < 2 || /\b(crayon|pencil|brush|eraser|bucket|background|undo|redo|clear)\b/i.test(subjectClean)) {
       return false;
     }
@@ -56321,6 +56625,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
     }
     if (isDirectRoomCommand && /\b(digital watch|wrist\s*watch|clock machine|orbie'?s clock)\b/.test(s)) {
       return { kind: "studio", target: "clockmachine", speak: "Let's spin the dials on Orbie's Clock Machine!" };
+    }
+    if (isDirectRoomCommand && /\b(map catapult|orbie'?s map|globe game|geography game)\b/.test(s)) {
+      return { kind: "studio", target: "mapcatapult", speak: "Let's launch places onto the spinning globe!" };
     }
     if (isDirectRoomCommand && /\b(lesson pack|lesson packs|homeschool pack|homeschool packs|free pack|free packs|analog clock|free clock)\b/.test(s)) {
       const hint = /\b(analog clock|free clock)\b/.test(s) ? "free-clock" : "";
@@ -70374,6 +70681,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
   const roomViewport = document.getElementById("bsRoomViewport");
   const roomSceneBox = document.getElementById("bsRoomSceneBox");
   const cabinetHitbox = document.getElementById("bsCabinetHitbox");
+  const libraryGlobeHitbox = document.getElementById("bsLibraryGlobeHitbox");
   const shelfRowTop = document.getElementById("bsShelfRow0");
   const shelfRowMid = document.getElementById("bsShelfRow1");
   const shelfRowBot = document.getElementById("bsShelfRow2");
@@ -75363,6 +75671,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"build64-pass1-natural-forward-in
       else if (shelfRowBot && shelfRowBot.contains(e.target)) pickedShelf = "classics";
       if (levelSelect) levelSelect.value = pickedShelf || "all";
       zoomIntoSingleShelfBookcase(pickedShelf);
+    });
+  }
+
+  if (libraryGlobeHitbox) {
+    libraryGlobeHitbox.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      stopReaderNarration();
+      if (window.KidsDeskOrbieGames && typeof window.KidsDeskOrbieGames.openMapCatapult === "function") {
+        window.KidsDeskOrbieGames.openMapCatapult({ from: "library" });
+      }
     });
   }
 
@@ -116648,6 +116967,7 @@ window.ORBIE_MATH_BGS = {
       return Boolean(el && !el.classList.contains("hidden"));
     };
     if (checkOpen("meetJoshCreatorModal")) return "meetjosh";
+    if (checkOpen("kdOrbieGameCartridgeModal")) return "orbiegame";
     if (checkOpen("orbFaceModal")) return "orbeditor";
     if (checkOpen("kdPacksStudioModal") || checkOpen("kdPacksModal")) return "packs";
     if (checkOpen("freeDrawModal")) return "freedraw";
@@ -116655,7 +116975,6 @@ window.ORBIE_MATH_BGS = {
     if (checkOpen("bookMakerModal")) return "bookmaker";
     if (checkOpen("gameBoxModal")) return "gamebox";
     if (checkOpen("orbiesMathModal")) return "orbiesmath";
-    if (checkOpen("kdOrbieGameCartridgeModal")) return "orbiegame";
     if (checkOpen("orbieSpellerCalcModal")) return "spellercalc";
     if (checkOpen("homeworkModal")) return "homework";
     return "desk";
@@ -116663,6 +116982,7 @@ window.ORBIE_MATH_BGS = {
 
   function closeAllStudiosBackToDesk() {
     if (window.kidsDesk && typeof window.kidsDesk.setStudioOrientationLock === 'function') window.kidsDesk.setStudioOrientationLock(null);
+    if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.clearAll === "function") window.KidsDeskNavOrigin.clearAll();
     helperState.navigatedRooms = true;
     if (window.KidsDeskPacks && window.KidsDeskPacks.isOpen && window.KidsDeskPacks.isOpen()) {
       window.KidsDeskPacks.close();
@@ -117120,13 +117440,21 @@ window.ORBIE_MATH_BGS = {
         (/^\s*(?:read|open)\s+[a-z0-9\s]{3,40}$/.test(low) && !/\b(paint|coloring|page)\b/.test(low))
       );
       if (!explicitRoomLeave) {
+        // Ignore any room echo of Orbie's own Paint prompt ("What should we draw?") and keep listening inside Paint!
+        const normEcho = low.replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+        if (/^(?:what should we draw|should we draw|what to draw|tell me what to draw|good question lets answer)/.test(normEcho)) {
+          helperState.processingCommand = false;
+          helperState.awaitingPaintDrawSubject = true;
+          armSpotlightFollowupIdleTimer(18000);
+          return;
+        }
         // Answer quick spoken math ("what is 7 times 8") right inside Paint without closing Paint!
         const directPaintMath = (window.KidsDeskOrbieBrain && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion(s)) || "";
         if (directPaintMath) {
           speakAndDismissHud(directPaintMath);
           return;
         }
-        // Only treat as an external curiosity question if it clearly begins with an interrogative ("why is...", "how tall is...", "what is a...") AND Orbie wasn't just asking "What should we draw?"
+        // Only treat as an inline question if it clearly begins with an interrogative AND Orbie wasn't asking "What should we draw?"
         const explicitNonDrawQuestion = !helperState.awaitingPaintDrawSubject &&
           /^(what\s+is|what's|whats|why\s+|how\s+(?:do|does|did|many|much|far|tall|old|big|come)|who\s+is|when\s+did|where\s+is|tell\s+me\s+(?:a\s+joke|about))\b/i.test(s) &&
           !/\b(draw|sketch|trace|color|paint)\b/i.test(s);
@@ -117143,6 +117471,16 @@ window.ORBIE_MATH_BGS = {
             return;
           }
         }
+        // NEVER kick the child out of Paint Studio into Homework Curiosity Gate!
+        if (explicitNonDrawQuestion && window.KidsDeskOrbieBrain && typeof window.KidsDeskOrbieBrain.answerKidOpenQuestion === "function") {
+          const prof = (desk.state && desk.state.profile) || {};
+          const inlineAns = await window.KidsDeskOrbieBrain.answerKidOpenQuestion(s, prof, { skipServerBrain: false });
+          speakAndDismissHud(inlineAns || "Tell me what you'd like to draw next!");
+          return;
+        }
+        helperState.awaitingPaintDrawSubject = true;
+        speakAndDismissHud("Tell me something fun to draw, like a car, dinosaur, or rocket!");
+        return;
       }
     }
 
@@ -117736,7 +118074,7 @@ window.ORBIE_MATH_BGS = {
 
     // Arm CONTINUOUS multi-turn microphone SYNCHRONOUSLY inside tap gesture so Orbie keeps listening after Question 1, 2, 3...!
     window.KidsDeskMic.startTurnLoop({
-      keepInitialGreetingRec: true,
+      keepInitialGreetingRec: (room !== "freedraw"),
       hint: room === "freedraw"
         ? "Draw a dinosaur, trace letter A, red crayon, blue brush, fill background yellow, undo, clear, help"
         : "Paint, Library, Make a Book, Games, Homework, Calculator, Draw Orbie, Read to me, Next page",
@@ -117762,8 +118100,12 @@ window.ORBIE_MATH_BGS = {
           alts = sh.cleanAlts;
         }
         const top = String((alts && alts[0]) || "").trim();
-        const topClean = top.toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
-        if (!top || !topClean || /^(uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|thank you|thanks|bye|you)$/.test(topClean)) {
+        const topClean = top.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
+        if (!top || !topClean || /^(uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|thank you|thanks|bye|you|what should we draw|should we draw|what to draw)$/.test(topClean)) {
+          armSpotlightFollowupIdleTimer(18000);
+          return;
+        }
+        if (room === "freedraw" && helperState.paintPromptSpeaking) {
           armSpotlightFollowupIdleTimer(18000);
           return;
         }
@@ -117798,15 +118140,26 @@ window.ORBIE_MATH_BGS = {
 
     // In FreeDraw, speak "What should we draw?" aloud for non-readers while holding mic during TTS so zero echo enters the recognizer!
     if (room === "freedraw" && desk && typeof desk.speakText === "function") {
+      helperState.paintPromptSpeaking = true;
       if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
         window.KidsDeskMic.holdForThinking(true);
       }
+      let released = false;
       const releaseFdHold = function () {
-        if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
-          window.KidsDeskMic.holdForThinking(false);
-        }
-        armSpotlightFollowupIdleTimer(18000);
+        if (released) return;
+        released = true;
+        setTimeout(function () {
+          helperState.paintPromptSpeaking = false;
+          if (helperState.listening && window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
+            window.KidsDeskMic.holdForThinking(false);
+            if (typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+              window.KidsDeskMic.ensureTurnLoopAlive();
+            }
+          }
+          armSpotlightFollowupIdleTimer(18000);
+        }, 120);
       };
+      setTimeout(releaseFdHold, 2400);
       desk.speakText("What should we draw?", {
         forceSound: true,
         onEnd: releaseFdHold,
@@ -137625,6 +137978,13 @@ window.NintendoGames = {
     #kdOrbieGameCartridgeModal.is-clock-theme .kd-orbie-cartridge-frame {
       background: #ead7b7 !important;
     }
+    #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-map-theme:not(.hidden),
+    #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-map-theme:not(.hidden),
+    body.is-native-portrait #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-map-theme:not(.hidden),
+    body.is-native-portrait #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-map-theme:not(.hidden),
+    #kdOrbieGameCartridgeModal.is-map-theme .kd-orbie-cartridge-frame {
+      background: #0b0e22 !important;
+    }
     #kdOrbieGameCartridgeModal #closeKdOrbieGameCartridgeBtn.kd-cartridge-close-x {
       position: absolute !important;
       top: calc(max(0px, env(safe-area-inset-top, 0px), var(--kd-ios-top-safe, 0px)) + 4px) !important;
@@ -137683,8 +138043,9 @@ window.NintendoGames = {
       return "1";
     }
 
-    function openOrbieCartridgeGame(kind) {
-      var cleanKind = (kind === "orbiemunch" || kind === "clockmachine") ? kind : "crossword";
+    function openOrbieCartridgeGame(kind, opts) {
+      opts = opts || {};
+      var cleanKind = (kind === "orbiemunch" || kind === "clockmachine" || kind === "mapcatapult") ? kind : "crossword";
       if (cleanKind === "orbiemunch" && window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.showOrbieMunch === false) {
         return;
       }
@@ -137694,6 +138055,13 @@ window.NintendoGames = {
       var root = document.getElementById("appLandscapeRoot");
       if (!modal || !frame) return;
       if (root && modal.parentNode !== root) root.appendChild(modal);
+
+      var bsModal = document.getElementById("bookshelfModal");
+      var fromLibrary = Boolean((opts && opts.from === "library") || (bsModal && !bsModal.classList.contains("hidden")));
+      if (fromLibrary && window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
+        window.KidsDeskNavOrigin.pushBeforeOpen("kdOrbieGameCartridgeModal");
+        if (bsModal) bsModal.classList.add("hidden");
+      }
 
       try {
         if (!window.__KD_TOUR_ACTIVE__) {
@@ -137711,13 +138079,15 @@ window.NintendoGames = {
 
       modal.classList.toggle("is-crossword-theme", cleanKind === "crossword");
       modal.classList.toggle("is-clock-theme", cleanKind === "clockmachine");
-      modal.classList.toggle("has-inframe-exit", cleanKind === "crossword" || cleanKind === "clockmachine" || cleanKind === "orbiemunch");
-      modal.setAttribute(
-        "aria-label",
-        cleanKind === "orbiemunch"
-          ? "Orbie Munch Game"
-          : (cleanKind === "clockmachine" ? "Orbie's Clock Machine" : "Orbie Crossword & Word Search")
-      );
+      modal.classList.toggle("is-map-theme", cleanKind === "mapcatapult");
+      modal.classList.toggle("has-inframe-exit", cleanKind === "crossword" || cleanKind === "clockmachine" || cleanKind === "orbiemunch" || cleanKind === "mapcatapult");
+      var labelMap = {
+        orbiemunch: "Orbie Munch Game",
+        clockmachine: "Orbie's Clock Machine",
+        mapcatapult: "Orbie's Map Catapult",
+        crossword: "Orbie Crossword & Word Search"
+      };
+      modal.setAttribute("aria-label", labelMap[cleanKind] || "Orbie Learning Game");
       modal.style.removeProperty("display");
       modal.classList.remove("hidden");
 
@@ -137727,10 +138097,12 @@ window.NintendoGames = {
       var fileMap = {
         orbiemunch: "orbie-munch.html",
         crossword: "orbie-crossword.html",
-        clockmachine: "orbie-clock.html"
+        clockmachine: "orbie-clock.html",
+        mapcatapult: "orbie-map.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + "&v=156";
+      var fromParam = fromLibrary ? "&from=library" : "";
+      var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam + "&v=158";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
         frame.style.transition = "opacity 0.14s ease";
@@ -137789,9 +138161,16 @@ window.NintendoGames = {
         frame.src = "about:blank";
       }
       if (modal) {
-        modal.classList.remove("has-inframe-exit");
+        modal.classList.remove("has-inframe-exit", "is-map-theme", "is-clock-theme", "is-crossword-theme");
         modal.classList.add("hidden");
         modal.style.setProperty("display", "none", "important");
+      }
+      var restoredOrigin = false;
+      if (!window.__KD_TOUR_ACTIVE__ && window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.restoreAfterClose === "function") {
+        restoredOrigin = Boolean(window.KidsDeskNavOrigin.restoreAfterClose("kdOrbieGameCartridgeModal"));
+      }
+      if (restoredOrigin) {
+        try { window.dispatchEvent(new Event("resize")); } catch (_re) {}
       }
       var inTourNow = Boolean(window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning());
       if (!inTourNow && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
@@ -137842,6 +138221,7 @@ window.NintendoGames = {
       openMunch: function () { openOrbieCartridgeGame("orbiemunch"); },
       openCrossword: function () { openOrbieCartridgeGame("crossword"); },
       openClock: function () { openOrbieCartridgeGame("clockmachine"); },
+      openMapCatapult: function (opts) { openOrbieCartridgeGame("mapcatapult", opts); },
       close: closeOrbieCartridgeGame,
       isOpen: isOrbieCartridgeOpen
     };
@@ -137850,6 +138230,7 @@ window.NintendoGames = {
       window.kidsDesk.studios.orbiemunch = function () { openOrbieCartridgeGame("orbiemunch"); };
       window.kidsDesk.studios.crossword = function () { openOrbieCartridgeGame("crossword"); };
       window.kidsDesk.studios.clockmachine = function () { openOrbieCartridgeGame("clockmachine"); };
+      window.kidsDesk.studios.mapcatapult = function (opts) { openOrbieCartridgeGame("mapcatapult", opts); };
     }
   })();
   </script>
@@ -138386,7 +138767,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=156";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=158";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -138401,9 +138782,93 @@ window.NintendoGames = {
         activeIframeMicCancelFn = null;
         try { fn(); } catch (_cf) {}
       }
-      if (stopSharedMic && window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
-        try { window.KidsDeskMic.stop(); } catch (_ms) {}
+      if (stopSharedMic && window.KidsDeskMic) {
+        try {
+          if (typeof window.KidsDeskMic.stopTurnKeepGrant === "function") window.KidsDeskMic.stopTurnKeepGrant();
+          else if (typeof window.KidsDeskMic.stop === "function") window.KidsDeskMic.stop();
+        } catch (_ms) {}
       }
+    }
+
+    function startDirectIframeMicListenSession(opts) {
+      var o = opts || {};
+      var waitLimit = Number(o.timeoutMs) || 6000;
+      if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.yieldToStudioRoom === "function") {
+        try { window.KidsDeskGlobalOrbie.yieldToStudioRoom(); } catch (_gy) {}
+      }
+      if (window.kidsDesk && typeof window.kidsDesk.stopSpeech === "function") {
+        try { window.kidsDesk.stopSpeech(); } catch (_ss) {}
+      }
+      if (!window.KidsDeskMic || typeof window.KidsDeskMic.listenOnce !== "function" || !window.KidsDeskMic.isSupported()) {
+        if (typeof o.onBlocked === "function") o.onBlocked();
+        return false;
+      }
+      cancelActiveIframeMicSession(false);
+      var latestIframeAlts = [];
+      var settledIframeTurn = false;
+      var startedAtMs = performance.now();
+      var retriedQuickIdle = false;
+      var iframeWatchdog = setTimeout(function () {
+        if (settledIframeTurn) return;
+        settledIframeTurn = true;
+        activeIframeMicCancelFn = null;
+        try {
+          if (window.KidsDeskMic.stopTurnKeepGrant) window.KidsDeskMic.stopTurnKeepGrant();
+          else window.KidsDeskMic.stop();
+        } catch (_ks) {}
+        if (typeof o.onResult === "function") o.onResult(latestIframeAlts.slice());
+      }, waitLimit);
+      activeIframeMicCancelFn = function () {
+        settledIframeTurn = true;
+        clearTimeout(iframeWatchdog);
+      };
+      var launchListen = function () {
+        window.KidsDeskMic.listenOnce({
+          expectOpenSpeech: false,
+          fastAnswerMode: true,
+          hint: String(o.hint || "English spelling word or math equation like three plus four"),
+          onInterim: function (alts) {
+            var list = Array.isArray(alts) ? alts : (alts ? [String(alts)] : []);
+            if (list.length) {
+              latestIframeAlts = list;
+              if (typeof o.onInterim === "function") o.onInterim(String(list[0] || ""));
+            }
+            return false;
+          },
+          onResult: function (alts) {
+            if (settledIframeTurn) return;
+            settledIframeTurn = true;
+            activeIframeMicCancelFn = null;
+            clearTimeout(iframeWatchdog);
+            var list = Array.isArray(alts) ? alts : (alts ? [String(alts)] : []);
+            if (typeof o.onResult === "function") o.onResult(list);
+          },
+          onStatus: function (st) {
+            if (settledIframeTurn) return;
+            if (st === "blocked" || st === "unsupported") {
+              settledIframeTurn = true;
+              activeIframeMicCancelFn = null;
+              clearTimeout(iframeWatchdog);
+              if (typeof o.onBlocked === "function") o.onBlocked();
+            } else if (st === "idle" || st === "paused" || st === "muted") {
+              // Guard against iOS post-audio 25ms premature onend right after tap: retry once synchronously!
+              if (!retriedQuickIdle && !latestIframeAlts.length && (performance.now() - startedAtMs) < 350) {
+                retriedQuickIdle = true;
+                setTimeout(function () {
+                  if (!settledIframeTurn) launchListen();
+                }, 70);
+                return;
+              }
+              settledIframeTurn = true;
+              activeIframeMicCancelFn = null;
+              clearTimeout(iframeWatchdog);
+              if (typeof o.onResult === "function") o.onResult(latestIframeAlts.slice());
+            }
+          }
+        });
+      };
+      launchListen();
+      return true;
     }
 
     function closeSpellerOrCalc() {
@@ -138457,67 +138922,27 @@ window.NintendoGames = {
         if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.stopMics === "function") {
           try { window.KidsDeskOrbiesMath.stopMics(); } catch (_om) {}
         }
-        if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
-          try { window.KidsDeskMic.stop(); } catch (_km) {}
+        if (window.KidsDeskMic) {
+          try {
+            if (typeof window.KidsDeskMic.stopTurnKeepGrant === "function") window.KidsDeskMic.stopTurnKeepGrant();
+            else if (typeof window.KidsDeskMic.stop === "function") window.KidsDeskMic.stop();
+          } catch (_km) {}
         }
         return;
       }
       if (d.type === "kidsDesk:iframeListenOnce") {
         var reqTok = d.token;
-        var waitLimit = Number(d.timeoutMs) || 6500;
-        if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.yieldToStudioRoom === "function") {
-          try { window.KidsDeskGlobalOrbie.yieldToStudioRoom(); } catch (_gy) {}
-        }
-        if (window.kidsDesk && typeof window.kidsDesk.stopSpeech === "function") {
-          try { window.kidsDesk.stopSpeech(); } catch (_ss) {}
-        }
-        if (!window.KidsDeskMic || typeof window.KidsDeskMic.listenOnce !== "function" || !window.KidsDeskMic.isSupported()) {
-          postToFrame({ type: "kidsDesk:iframeMicBlocked", token: reqTok });
-          return;
-        }
-        cancelActiveIframeMicSession(false);
-        var latestIframeAlts = [];
-        var settledIframeTurn = false;
-        var iframeWatchdog = setTimeout(function () {
-          if (settledIframeTurn) return;
-          settledIframeTurn = true;
-          activeIframeMicCancelFn = null;
-          try { window.KidsDeskMic.stop(); } catch (_ks) {}
-          postToFrame({ type: "kidsDesk:iframeMicResult", token: reqTok, candidates: latestIframeAlts.slice() });
-        }, waitLimit);
-        activeIframeMicCancelFn = function () {
-          settledIframeTurn = true;
-          clearTimeout(iframeWatchdog);
-        };
-        window.KidsDeskMic.listenOnce({
-          expectOpenSpeech: false,
-          hint: String(d.hint || "English spelling word or math equation like three plus four"),
-          onInterim: function (alts) {
-            var list = Array.isArray(alts) ? alts : (alts ? [String(alts)] : []);
-            if (list.length) {
-              latestIframeAlts = list;
-              postToFrame({ type: "kidsDesk:iframeMicInterim", token: reqTok, interim: String(list[0] || "") });
-            }
-            return false;
+        startDirectIframeMicListenSession({
+          timeoutMs: Number(d.timeoutMs) || 6000,
+          hint: d.hint,
+          onInterim: function (interimTxt) {
+            postToFrame({ type: "kidsDesk:iframeMicInterim", token: reqTok, interim: interimTxt });
           },
-          onResult: function (alts) {
-            if (settledIframeTurn) return;
-            settledIframeTurn = true;
-            clearTimeout(iframeWatchdog);
-            var list = Array.isArray(alts) ? alts : (alts ? [String(alts)] : []);
+          onResult: function (list) {
             postToFrame({ type: "kidsDesk:iframeMicResult", token: reqTok, candidates: list });
           },
-          onStatus: function (st) {
-            if (settledIframeTurn) return;
-            if (st === "blocked" || st === "unsupported") {
-              settledIframeTurn = true;
-              clearTimeout(iframeWatchdog);
-              postToFrame({ type: "kidsDesk:iframeMicBlocked", token: reqTok });
-            } else if (st === "idle" || st === "paused" || st === "muted") {
-              settledIframeTurn = true;
-              clearTimeout(iframeWatchdog);
-              postToFrame({ type: "kidsDesk:iframeMicResult", token: reqTok, candidates: latestIframeAlts.slice() });
-            }
+          onBlocked: function () {
+            postToFrame({ type: "kidsDesk:iframeMicBlocked", token: reqTok });
           }
         });
         return;
@@ -138545,6 +138970,8 @@ window.NintendoGames = {
 
     window.KidsDeskSpellerCalc = {
       open: function (mode) { openSpellerOrCalc(mode || "calc", null); },
+      listenOnceSync: startDirectIframeMicListenSession,
+      cancelListenSync: function () { cancelActiveIframeMicSession(true); },
       openDemoQuietly: function (a, op, b) {
         openSpellerOrCalc("calc", { type: "kidsDesk:demoCalcEquation", a: a != null ? a : 3, op: op || "+", b: b != null ? b : 3 });
       },
@@ -141905,6 +142332,10 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       },
       peekOrigin: function (targetModalId) {
         return _navOriginsByModal[targetModalId] || null;
+      },
+      clearAll: function () {
+        _navOriginsByModal = {};
+        _lastPushedTargetModalId = "";
       },
       restoreAfterClose: function (closedModalId) {
         var wasSubtoolAuth = Boolean(window.__kdParentSubtoolAuthorized);

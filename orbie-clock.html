@@ -1420,7 +1420,7 @@
         if (clockWalkPrewarmed || isClockWalkBlocked()) return;
         clockWalkPrewarmed = true;
         var lines = [
-          "Tap me on my blue cushion so I can give you a time to make!",
+          "Tap me so I can give you a time to make!",
           "Drag the short red hand and the long blue hand to match!",
           "Now pull the big red ball lever down to check your time!",
           "Tap numbers on the keypad to put in any time you want!",
@@ -1451,7 +1451,7 @@
           clockWalk.mainTimer = 0;
           if (!clockWalk.mainActive || clockWalk.mainDone || clockWalk.mainStep !== 1 || clockWalk.mainSeq !== mySeq || st.quest || isClockWalkBlocked()) return;
           if (keypadBackdrop && !keypadBackdrop.classList.contains("hidden")) return;
-          sayOrbie("Tap me on my blue cushion so I can give you a time to make!");
+          sayOrbie("Tap me so I can give you a time to make!");
         }, 160);
       }
 

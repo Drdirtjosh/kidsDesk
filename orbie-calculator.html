@@ -4017,6 +4017,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
       await voice.speakLetter(ch);
       if (appState.enterRunToken !== myToken) { resetOrbieHopStage(); return; }
+      var holdAfterLetterMs = (i === charsToHop.length - 1) ? 130 : 45;
+      if (!(await waitTokenMs(holdAfterLetterMs, myToken))) { resetOrbieHopStage(); return; }
     }
 
     // Now bounce directly onto ENTER, press ENTER, light up the whole word, and say the word!
@@ -4446,7 +4448,15 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   function stopActiveMicHardware() {
     if (window.parent && window.parent !== window && Object.keys(pendingParentMicHandlers).length > 0) {
       pendingParentMicHandlers = {};
-      try { window.parent.postMessage({ type: "kidsDesk:iframeStopMic" }, "*"); } catch (_sm) {}
+      try {
+        if (window.parent.KidsDeskSpellerCalc && typeof window.parent.KidsDeskSpellerCalc.cancelListenSync === "function") {
+          window.parent.KidsDeskSpellerCalc.cancelListenSync();
+        } else {
+          window.parent.postMessage({ type: "kidsDesk:iframeStopMic" }, "*");
+        }
+      } catch (_sm) {
+        try { window.parent.postMessage({ type: "kidsDesk:iframeStopMic" }, "*"); } catch (_sm2) {}
+      }
     }
     clearTimeout(activeMicWatchdog);
     activeMicWatchdog = 0;
@@ -4858,18 +4868,71 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
   function listenOnceForSpeech(myToken, timeoutMs, onTranscript, onBlocked) {
     stopActiveMicHardware();
-    // When running inside kidsDesk, use the single shared parent mic (ZERO competing iframe SpeechRecognition or extra permission prompt!)
+    var limitMs = timeoutMs || 6000;
+    // 1) Synchronous Same-Origin Parent Mic Bridge: preserves iOS Safari user-activation gesture on every single tap!
     if (window.parent && window.parent !== window) {
+      try {
+        if (window.parent.KidsDeskSpellerCalc && typeof window.parent.KidsDeskSpellerCalc.listenOnceSync === "function") {
+          var syncSettled = false;
+          pendingParentMicHandlers[myToken] = { onTranscript: onTranscript, onBlocked: onBlocked };
+          activeMicWatchdog = setTimeout(function () {
+            if (syncSettled || appState.micSessionToken !== myToken) return;
+            syncSettled = true;
+            delete pendingParentMicHandlers[myToken];
+            stopActiveMicHardware();
+            onTranscript([]);
+          }, limitMs + 450);
+          window.parent.KidsDeskSpellerCalc.listenOnceSync({
+            timeoutMs: limitMs,
+            hint: STT_SPELLING_HINT,
+            onInterim: function (interimTxt) {
+              if (syncSettled || appState.micSessionToken !== myToken) return;
+              if (interimTxt && appState.micPhase === "listening_word") {
+                appState.micInterimWord = String(interimTxt);
+                syncMicOverlayUI();
+              }
+            },
+            onResult: function (cands) {
+              if (syncSettled || appState.micSessionToken !== myToken) return;
+              syncSettled = true;
+              delete pendingParentMicHandlers[myToken];
+              clearTimeout(activeMicWatchdog);
+              activeMicWatchdog = 0;
+              onTranscript(Array.isArray(cands) ? cands : []);
+            },
+            onBlocked: function () {
+              if (syncSettled || appState.micSessionToken !== myToken) return;
+              syncSettled = true;
+              delete pendingParentMicHandlers[myToken];
+              clearTimeout(activeMicWatchdog);
+              activeMicWatchdog = 0;
+              onBlocked();
+            }
+          });
+          return;
+        }
+      } catch (_syncParentErr) {
+        delete pendingParentMicHandlers[myToken];
+      }
+      // 2) Cross-origin postMessage fallback with local watchdog so micPhase can NEVER hang!
       pendingParentMicHandlers[myToken] = { onTranscript: onTranscript, onBlocked: onBlocked };
+      activeMicWatchdog = setTimeout(function () {
+        if (!pendingParentMicHandlers[myToken] || appState.micSessionToken !== myToken) return;
+        delete pendingParentMicHandlers[myToken];
+        stopActiveMicHardware();
+        onTranscript([]);
+      }, limitMs + 500);
       try {
         window.parent.postMessage({
           type: "kidsDesk:iframeListenOnce",
           token: myToken,
-          timeoutMs: timeoutMs || 6500,
+          timeoutMs: limitMs,
           hint: STT_SPELLING_HINT
         }, "*");
         return;
       } catch (_pmErr) {
+        clearTimeout(activeMicWatchdog);
+        activeMicWatchdog = 0;
         delete pendingParentMicHandlers[myToken];
       }
     }
@@ -6688,13 +6751,32 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   }
 
   calcRepeatBtn.addEventListener("click", handleCalcRepeat);
-  calcOrbieBtn.addEventListener("click", function () {
+
+  var lastCalcOrbTapMs = 0;
+  function triggerCalcOrbiePush() {
+    var now = Date.now();
+    if (now - lastCalcOrbTapMs < 320) return;
+    lastCalcOrbTapMs = now;
     sfx.unlock();
     voice.unlock(true);
     beginCalcPushToListenFlow();
+  }
+  calcOrbieBtn.addEventListener("pointerdown", function (ev) {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    ev.preventDefault();
+    triggerCalcOrbiePush();
+  });
+  calcOrbieBtn.addEventListener("click", function () {
+    triggerCalcOrbiePush();
   });
 
-  orbieMicBtn.addEventListener("click", function () {
+  var lastSpellerOrbTapMs = 0;
+  function triggerSpellerOrbiePush() {
+    var now = Date.now();
+    if (now - lastSpellerOrbTapMs < 320) return;
+    lastSpellerOrbTapMs = now;
+    sfx.unlock();
+    voice.unlock(false);
     stopParentWalkSpeechIfAny();
     if (spWalk.timer) { clearTimeout(spWalk.timer); spWalk.timer = 0; }
     if (appState.micPhase !== "idle") {
@@ -6706,6 +6788,14 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
       beginMicWordFlow();
     }
+  }
+  orbieMicBtn.addEventListener("pointerdown", function (ev) {
+    if (ev.button !== undefined && ev.button !== 0) return;
+    ev.preventDefault();
+    triggerSpellerOrbiePush();
+  });
+  orbieMicBtn.addEventListener("click", function () {
+    triggerSpellerOrbiePush();
   });
 
   var bottomControlsBarEl = document.getElementById("bottomControlsBar");
@@ -7051,6 +7141,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     } else if (d.type === "kidsDesk:activateCalcPanel") {
       panelPaused = false;
       quietEverythingInCalcStudio();
+      resetOrbieHopStage();
       kickCalcAnimLoop();
       if (d.voiceId) voice.setVoiceId(d.voiceId);
       if (typeof d.volume === "number" && isFinite(d.volume)) {
@@ -7058,6 +7149,15 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
       var nextMode = d.mode === "speller" ? "speller" : "calc";
       activeViewMode = nextMode;
+      if (nextMode === "speller" && !d.keepBoard) {
+        appState.chars = [];
+        appState.wholeWordGlow = false;
+        appState.spotlitIndex = -1;
+        appState.blendWaveUpToIndex = -1;
+        appState.clearOnNextType = false;
+        appState.micPhase = "idle";
+        renderSpellingBoard();
+      }
       if (d.lockSingleMode) {
         applyLockedSingleModeClass(nextMode);
       } else if (d.lockSingleMode === false) {
