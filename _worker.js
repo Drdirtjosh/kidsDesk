@@ -8113,22 +8113,144 @@ async function handleAdminSeedFreeVault(request, env) {
   return jsonResponse({ ok: true, entityId, savedUrls, poseItems });
 }
 
-async function handleR2MediaGet(request, env) {
+const CORE_ART_BIN_INDEX = {"core-art/dd-00.webp":[0,21688],"core-art/dd-01.webp":[21688,20918],"core-art/dd-02.webp":[42606,19128],"core-art/dd-03.webp":[61734,20168],"core-art/dd-04.webp":[81902,21982],"core-art/dd-05.webp":[103884,15108],"core-art/dd-06.webp":[118992,19266],"core-art/dd-07.webp":[138258,7006],"core-art/dd-08.webp":[145264,15952],"core-art/dd-09.webp":[161216,51592],"core-art/dd-10.webp":[212808,68884],"core-art/dd-11.webp":[281692,76194],"core-art/dd-12.webp":[357886,74982],"core-art/dd-13.webp":[432868,61932],"core-art/dd-14.webp":[494800,60896],"core-art/dd-15.webp":[555696,30878],"core-art/dd-16.webp":[586574,15284],"core-art/dd-17.webp":[601858,20602],"core-art/dd-18.webp":[622460,17600],"core-art/dd-19.webp":[640060,40962],"core-art/dd-20.webp":[681022,54304],"core-art/dd-21.webp":[735326,51426],"core-art/dd-22.webp":[786752,45308],"core-art/dd-23.webp":[832060,54004],"core-art/dd-24.webp":[886064,58438],"core-art/dd-25.webp":[944502,55034],"core-art/dd-26.webp":[999536,48934],"core-art/dd-27.webp":[1048470,57532],"core-art/dd-28.webp":[1106002,46534],"core-art/dd-29.webp":[1152536,44886],"core-art/dd-30.webp":[1197422,48444],"core-art/dd-31.webp":[1245866,46102],"core-art/dd-32.webp":[1291968,48950],"core-art/dd-33.webp":[1340918,46186],"core-art/dd-34.webp":[1387104,44912],"core-art/dd-35.webp":[1432016,38224],"core-art/dd-36.webp":[1470240,44418],"core-art/dd-37.webp":[1514658,44910],"core-art/dd-38.webp":[1559568,35300],"core-art/dd-39.webp":[1594868,56702],"core-art/dd-40.webp":[1651570,53856],"core-art/dd-41.webp":[1705426,39410],"core-art/dd-42.webp":[1744836,34976],"core-art/dd-43.webp":[1779812,65694],"core-art/dd-44.webp":[1845506,41672],"core-art/dd-45.webp":[1887178,48018],"core-art/dd-46.webp":[1935196,43624],"core-art/dd-47.webp":[1978820,36872],"core-art/dd-48.webp":[2015692,42162],"core-art/dd-49.webp":[2057854,56452],"core-art/dd-50.webp":[2114306,55830],"core-art/dd-51.webp":[2170136,42154],"core-art/dd-52.webp":[2212290,16804],"core-art/dd-53.webp":[2229094,29812],"core-art/dd-54.webp":[2258906,27188],"core-art/dd-55.webp":[2286094,28920],"core-art/dd-56.webp":[2315014,33182],"core-art/dd-57.webp":[2348196,42732],"core-art/fv-scene-bakery-s2_fountain_stepping_stones.webp":[2390928,80926],"core-art/fv-scene-bakery-s3_brick_oven_kitchen.webp":[2471854,67210],"core-art/fv-scene-bakery-s4_waterwheel_mill_bridge.webp":[2539064,75368],"core-art/fv-scene-bakery-s5_berry_trellis_pantry_door.webp":[2614432,98944],"core-art/fv-scene-bakery-s6_bunting_pastry_terrace.webp":[2713376,78158],"core-art/fv-scene-bakery-s7_village_green_gazebo.webp":[2791534,73490],"core-art/fv-scene-bakery-s8_twilight_cobble_lane_home.webp":[2865024,68322],"core-art/fv-scene-castle-s2_brass_gear_stepping_hall.webp":[2933346,72676],"core-art/fv-scene-castle-s3_spiral_library_stairs.webp":[3006022,69210],"core-art/fv-scene-castle-s4_astronomical_clock_door.webp":[3075232,65734],"core-art/fv-scene-castle-s5_stained_glass_cloister.webp":[3140966,62560],"core-art/fv-scene-castle-s6_rooftop_chime_belfry.webp":[3203526,62448],"core-art/fv-scene-castle-s7_sundial_sky_garden.webp":[3265974,73290],"core-art/fv-scene-castle-s8_twilight_stone_bridge_home.webp":[3339264,66784],"core-art/fv-scene-forest-s2_creek_stones.webp":[3406048,83930],"core-art/fv-scene-forest-s3_fairy_door_oak.webp":[3489978,85414],"core-art/fv-scene-forest-s4_twilight_glade.webp":[3575392,80570],"core-art/fv-scene-forest-s5_mushroom_ring.webp":[3655962,90152],"core-art/fv-scene-forest-s6_fallen_log_bridge.webp":[3746114,89944],"core-art/fv-scene-forest-s7_waterfall_grotto.webp":[3836058,91398],"core-art/fv-scene-forest-s8_sunset_gate_home.webp":[3927456,84108],"core-art/fv-scene-ocean-s2_coral_stepping_stones.webp":[4011564,54622],"core-art/fv-scene-ocean-s3_seaside_spyglass_pier.webp":[4066186,45602],"core-art/fv-scene-ocean-s4_seashell_grotto_door.webp":[4111788,57042],"core-art/fv-scene-ocean-s5_beached_sailboat_cabin.webp":[4168830,52180],"core-art/fv-scene-ocean-s6_floating_pontoon_bridge.webp":[4221010,56174],"core-art/fv-scene-ocean-s7_giant_clam_terrace.webp":[4277184,47032],"core-art/fv-scene-ocean-s8_sunset_lighthouse_home.webp":[4324216,57994],"core-art/fv-scene-skatepark-s2_cedar_balance_rollers.webp":[4382210,79138],"core-art/fv-scene-skatepark-s3_pine_creek_plank_bridge.webp":[4461348,92836],"core-art/fv-scene-skatepark-s4_redwood_stump_door.webp":[4554184,83564],"core-art/fv-scene-skatepark-s5_stone_tunnel_cabinet.webp":[4637748,86956],"core-art/fv-scene-skatepark-s6_mountain_overlook_deck.webp":[4724704,61364],"core-art/fv-scene-skatepark-s7_pine_bell_pavilion.webp":[4786068,82278],"core-art/fv-scene-skatepark-s8_sunset_pine_boardwalk_home.webp":[4868346,82916],"core-art/fv-scene-space-s2_crater_bounce_pads.webp":[4951262,53370],"core-art/fv-scene-space-s3_retro_rocket_pad.webp":[5004632,57210],"core-art/fv-scene-space-s4_planetarium_rotunda.webp":[5061842,65104],"core-art/fv-scene-space-s5_moon_garden_biodome.webp":[5126946,90246],"core-art/fv-scene-space-s6_moonstone_vault_tunnel.webp":[5217192,71224],"core-art/fv-scene-space-s7_starlight_pedestal_deck.webp":[5288416,73212],"core-art/fv-scene-space-s8_lantern_glass_walkway_home.webp":[5361628,73084],"core-art/fv-scene-treehouse-s2_rope_bridge.webp":[5434712,82374],"core-art/fv-scene-treehouse-s3_spiral_stairs.webp":[5517086,88522],"core-art/fv-scene-treehouse-s4_compass_hatch_deck.webp":[5605608,82890],"core-art/fv-scene-treehouse-s5_brook_stepping_boulders.webp":[5688498,87932],"core-art/fv-scene-treehouse-s6_hollow_banyan_library.webp":[5776430,74968],"core-art/fv-scene-treehouse-s7_canopy_chime_lookout.webp":[5851398,65234],"core-art/fv-scene-treehouse-s8_twilight_boardwalk_home.webp":[5916632,85486],"core-art/fv-scene-volcano-s2_basalt_stepping_stones.webp":[6002118,76270],"core-art/fv-scene-volcano-s3_bamboo_canyon_bridge.webp":[6078388,83776],"core-art/fv-scene-volcano-s4_carved_stone_alcove.webp":[6162164,83408],"core-art/fv-scene-volcano-s5_crystal_waterfall_grotto.webp":[6245572,80432],"core-art/fv-scene-volcano-s6_rainbow_mist_pools.webp":[6326004,59012],"core-art/fv-scene-volcano-s7_palm_ridge_overlook.webp":[6385016,75504],"core-art/fv-scene-volcano-s8_sunset_bay_trail_home.webp":[6460520,60482],"core-art/fv-world-bakery.webp":[6521002,63638],"core-art/fv-world-castle.webp":[6584640,65274],"core-art/fv-world-forest.webp":[6649914,74380],"core-art/fv-world-ocean.webp":[6724294,48574],"core-art/fv-world-skatepark.webp":[6772868,57402],"core-art/fv-world-space.webp":[6830270,49610],"core-art/fv-world-treehouse.webp":[6879880,79156],"core-art/fv-world-volcano.webp":[6959036,59014],"core-art/math-addsubLand.webp":[7018050,45568],"core-art/math-addsubPort.webp":[7063618,52022],"core-art/math-muldivLand.webp":[7115640,38570],"core-art/math-muldivPort.webp":[7154210,47904],"core-art/math-soundsLand.webp":[7202114,83256],"core-art/math-soundsPort.webp":[7285370,99992],"core-art/math-workshopLand.webp":[7385362,38278],"core-art/math-workshopPort.webp":[7423640,45862],"core-art/style-anime_cel.webp":[7469502,25804],"core-art/style-anime_kodomo.webp":[7495306,15800],"core-art/style-anime_storybook.webp":[7469502,25804],"core-art/style-clay_3d.webp":[7511106,19640],"core-art/style-colored_pencil.webp":[7530746,23022],"core-art/style-comic_ink.webp":[7553768,38862],"core-art/style-free_cutout.webp":[7592630,8416],"core-art/style-manga_bw.webp":[7601046,38712],"core-art/style-manga_color.webp":[7553768,38862],"core-art/style-storybook.webp":[7639758,24066],"core-art/style-style_01.webp":[7639758,24066],"core-art/style-style_02.webp":[7495306,15800],"core-art/style-style_03.webp":[7663824,23032],"core-art/style-style_04.webp":[7686856,12312],"core-art/style-style_05.webp":[7699168,25406],"core-art/style-style_06.webp":[7511106,19640],"core-art/style-style_07.webp":[7724574,23744],"core-art/style-style_08.webp":[7748318,16246],"core-art/style-style_09.webp":[7764564,21308],"core-art/style-style_10.webp":[7530746,23022],"core-art/style-style_12.webp":[7469502,25804],"core-art/style-style_13.webp":[7601046,38712],"core-art/style-style_14.webp":[7785872,24550],"core-art/style-style_15.webp":[7553768,38862],"core-art/style-style_16.webp":[7810422,22042],"core-art/style-style_17.webp":[7832464,35896],"core-art/style-style_18.webp":[7868360,38496],"core-art/style-style_19.webp":[7906856,38074],"core-art/style-style_20.webp":[7944930,20726],"core-art/style-watercolor.webp":[7639758,24066]};
+
+function inferR2MediaContentType(key, metaCt) {
+  if (metaCt) return metaCt;
+  const lk = String(key || "").toLowerCase();
+  if (lk.endsWith(".webp")) return "image/webp";
+  if (lk.endsWith(".jpg") || lk.endsWith(".jpeg")) return "image/jpeg";
+  if (lk.endsWith(".mp3")) return "audio/mpeg";
+  if (lk.endsWith(".wav")) return "audio/wav";
+  if (lk.endsWith(".svg")) return "image/svg+xml";
+  return "image/png";
+}
+
+async function loadCoreArtBinArrayBuffer(request, env) {
+  if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
+    try {
+      const assetUrl = new URL("/core-art.bin", request.url);
+      const aRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), { method: "GET" }));
+      if (aRes && aRes.ok) return await aRes.arrayBuffer();
+    } catch (_ae) {}
+  }
+  try {
+    const ghRes = await fetch("https://raw.githubusercontent.com/Drdirtjosh/kidsDesk/main/core-art.bin", {
+      cf: { cacheTtl: 86400, cacheEverything: true }
+    });
+    if (ghRes && ghRes.ok) return await ghRes.arrayBuffer();
+  } catch (_ge) {}
+  return null;
+}
+
+async function handleSeedCoreArtR2(request, env) {
   const r2 = getR2(env);
-  if (!r2) return new Response("R2 not bound", { status: 404, headers: corsHeaders() });
+  const allKeys = Object.keys(CORE_ART_BIN_INDEX);
+  if (!r2) {
+    return jsonResponse({ ok: true, r2Bound: false, seeded: 0, remaining: allKeys.length });
+  }
+  const missing = [];
+  for (let i = 0; i < allKeys.length; i++) {
+    const k = allKeys[i];
+    try {
+      const headHit = typeof r2.head === "function" ? await r2.head(k) : await r2.get(k);
+      if (!headHit) missing.push(k);
+    } catch (_he) {
+      missing.push(k);
+    }
+    if (missing.length >= 32) {
+      const restEstimate = Math.max(0, allKeys.length - (i + 1));
+      const fullBuf = await loadCoreArtBinArrayBuffer(request, env);
+      if (!fullBuf) return jsonResponse({ ok: false, r2Bound: true, error: "core-art.bin unavailable" }, 500);
+      let wrote = 0;
+      for (const mk of missing) {
+        const [off, len] = CORE_ART_BIN_INDEX[mk];
+        const slice = new Uint8Array(fullBuf, off, len);
+        await r2.put(mk, slice, { httpMetadata: { contentType: "image/webp" } });
+        wrote++;
+      }
+      return jsonResponse({ ok: true, r2Bound: true, seeded: wrote, remaining: restEstimate });
+    }
+  }
+  if (!missing.length) {
+    return jsonResponse({ ok: true, r2Bound: true, seeded: 0, remaining: 0 });
+  }
+  const fullBuf = await loadCoreArtBinArrayBuffer(request, env);
+  if (!fullBuf) return jsonResponse({ ok: false, r2Bound: true, error: "core-art.bin unavailable" }, 500);
+  let wrote = 0;
+  for (const mk of missing) {
+    const [off, len] = CORE_ART_BIN_INDEX[mk];
+    const slice = new Uint8Array(fullBuf, off, len);
+    await r2.put(mk, slice, { httpMetadata: { contentType: "image/webp" } });
+    wrote++;
+  }
+  return jsonResponse({ ok: true, r2Bound: true, seeded: wrote, remaining: 0 });
+}
+
+async function handleR2MediaGet(request, env, ctx) {
   const url = new URL(request.url);
-  const key = url.pathname.replace(/^\/api\/kids\/r2-media\//, "");
+  const rawKey = url.pathname.replace(/^\/api\/kids\/r2-media\//, "");
+  let key = rawKey;
+  try { key = decodeURIComponent(rawKey); } catch (_de) {}
   if (!key) return new Response("Missing key", { status: 400, headers: corsHeaders() });
-  const obj = await r2.get(key);
-  if (!obj || !obj.body) return new Response("Not Found", { status: 404, headers: corsHeaders() });
-  const ct = (obj.httpMetadata && obj.httpMetadata.contentType) || (key.endsWith(".jpg") ? "image/jpeg" : (key.endsWith(".mp3") ? "audio/mpeg" : "image/png"));
-  return new Response(obj.body, {
-    status: 200,
-    headers: corsHeaders({
-      "Content-Type": ct,
-      "Cache-Control": "public, max-age=31536000, immutable"
-    })
-  });
+
+  const edgeCache = (typeof caches !== "undefined" && caches && caches.default) ? caches.default : null;
+  const cacheReq = new Request(url.origin + "/api/kids/r2-media/" + key, { method: "GET" });
+  if (edgeCache) {
+    try {
+      const cachedRes = await edgeCache.match(cacheReq);
+      if (cachedRes) return cachedRes;
+    } catch (_ce) {}
+  }
+
+  const r2 = getR2(env);
+  if (r2) {
+    try {
+      const obj = await r2.get(key);
+      if (obj && obj.body) {
+        const ct = inferR2MediaContentType(key, obj.httpMetadata && obj.httpMetadata.contentType);
+        const res = new Response(obj.body, {
+          status: 200,
+          headers: corsHeaders({
+            "Content-Type": ct,
+            "Cache-Control": "public, max-age=31536000, immutable"
+          })
+        });
+        if (edgeCache && ctx && typeof ctx.waitUntil === "function") {
+          ctx.waitUntil(edgeCache.put(cacheReq, res.clone()).catch(() => {}));
+        }
+        return res;
+      }
+    } catch (_re) {}
+  }
+
+  // Self-healing R2 core-art slice fallback (serves in 0-downtime & populates R2 automatically!)
+  const binSpec = CORE_ART_BIN_INDEX[key];
+  if (binSpec) {
+    const [off, len] = binSpec;
+    const fullBuf = await loadCoreArtBinArrayBuffer(request, env);
+    if (fullBuf && off + len <= fullBuf.byteLength) {
+      const slice = new Uint8Array(fullBuf, off, len);
+      if (r2 && ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(
+          r2.put(key, slice, { httpMetadata: { contentType: "image/webp" } }).catch(() => {})
+        );
+      }
+      const res = new Response(slice, {
+        status: 200,
+        headers: corsHeaders({
+          "Content-Type": "image/webp",
+          "Cache-Control": "public, max-age=31536000, immutable"
+        })
+      });
+      if (edgeCache && ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(edgeCache.put(cacheReq, res.clone()).catch(() => {}));
+      }
+      return res;
+    }
+  }
+
+  return new Response("Not Found", { status: 404, headers: corsHeaders() });
 }
 
 
@@ -10915,8 +11037,11 @@ export default {
     }
 
     // R2 Media Delivery
-    if (url.pathname.startsWith("/api/kids/r2-media/") && request.method === "GET") {
-      return handleR2MediaGet(request, env);
+    if (url.pathname.startsWith("/api/kids/r2-media/") && (request.method === "GET" || request.method === "HEAD")) {
+      return handleR2MediaGet(request, env, ctx);
+    }
+    if (url.pathname === "/api/kids/seed-core-art-r2" && request.method === "POST") {
+      return handleSeedCoreArtR2(request, env);
     }
 
     // Checkpoint 2: Strict Closed-Catalog Orbie Finder
@@ -11063,7 +11188,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v160-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v165-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -11110,7 +11235,7 @@ export default {
       }
     }
     // Resilient Edge Fallback for flat 5-file uploads if /books/*, /packs/*, /catalog.json, or /icon-*.png is missing from ASSETS
-    if (/^\/(books\/[a-z0-9._-]+\.json|packs\/[a-z0-9._-]+\.json|book-art\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp)|catalog\.json|(?:parent-)?icon-(?:192|512)\.png|library-room-bg\.jpg|orbie-(?:calculator|munch|crossword|clock|map)\.html|meet-josh\.html)$/i.test(url.pathname)) {
+    if (/^\/(books\/[a-z0-9._-]+\.json|packs\/[a-z0-9._-]+\.json|book-art\/[a-z0-9._-]+\.(?:jpg|jpeg|png|webp)|catalog\.json|(?:parent-)?icon-(?:192|512)\.png|library-room-bg\.jpg|orbie-(?:calculator|munch|crossword|clock|map)\.html|meet-josh\.html|core-art\.bin)$/i.test(url.pathname)) {
       try {
         const ghUrl = "https://raw.githubusercontent.com/Drdirtjosh/kidsDesk/main" + url.pathname;
         const ghRes = await fetch(ghUrl, { cf: { cacheTtl: 86400, cacheEverything: true } });
