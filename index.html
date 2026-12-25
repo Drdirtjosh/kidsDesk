@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "166";
+        var TARGET_VER = "167";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -41465,12 +41465,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
 
   function forceIosSpeakerPlaybackSession() {
     const keepGestureRec = Boolean(
+      !window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ &&
       typeof micCtrl !== "undefined" &&
       (micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec) &&
       micCtrl.rec &&
       (performance.now() - (micCtrl.turnStartedAt || 0) < 4200)
     );
     if (keepGestureRec) return;
+    window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ = false;
     try {
       if (typeof micCtrl !== "undefined" && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)) {
         if (typeof destroyCurrentRecognizer === "function") destroyCurrentRecognizer();
@@ -41992,6 +41994,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
   ];
   const FREE_AURA_BACKUP_ENDPOINTS = IS_HTTP_ORIGIN ? [
     "/api/free-tts",
+    "/api/luna-tts",
     "https://kidsdesk.alongwithyou.app/api/free-tts",
     "https://alongwithyou.app/api/free-tts"
   ] : [
@@ -42283,7 +42286,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
               });
             };
             if (idx === 0) launch();
-            else staggerTimers.push(setTimeout(launch, idx * 500));
+            else staggerTimers.push(setTimeout(launch, idx * 320));
           });
         });
         staggerTimers.forEach(function (t) { clearTimeout(t); });
@@ -72156,7 +72159,432 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     }
   }
 
+
+  const KD_CHAR_OVERRIDE_LS_KEY = "kd_char_page_overrides_v1";
+  const KD_DR_DIRT_LOCKED_MAP = {
+    "bird-of-paradise": true, "nosy-rooster": true, "potato-and-tomato": true, "twisting-twin-stalks": true,
+    "holiday-pine-patch": true, "rainy-day-rust": true, "stubborn-seed": true, "sleepy-strawberries": true,
+    "standstill-squash": true, "drowning-taro-patch": true, "star-shaped-sickness": true, "brittle-bamboo": true,
+    "blue-acre-blight": true, "leaf-rolling-thrips": true, "living-soil-seed": true, "great-tiller-tussle": true,
+    "great-sprayer-showdown": true, "the-last-gardener": true
+  };
+
+  function isDrDirtLockedBook(bk) {
+    if (!bk) return false;
+    const bid = String(bk.id || "").trim().toLowerCase();
+    return Boolean(
+      KD_DR_DIRT_LOCKED_MAP[bid] ||
+      bk.category === "dr-dirt" ||
+      bk.shelf === "dr-dirt" ||
+      /^dr\.?\s*dirt$/i.test(String(bk.author || "").trim())
+    );
+  }
+
+  function isBookmakerFullEditableBook(bk) {
+    if (!bk || isDrDirtLockedBook(bk)) return false;
+    return Boolean(bk.isCreatedByKid || isCurrentBookFreeEditable(bk) || isPaidCustomEditableBook(bk) || bk.isParentUploaded);
+  }
+
+  function loadCharOverridesMap() {
+    try {
+      const raw = localStorage.getItem(KD_CHAR_OVERRIDE_LS_KEY);
+      return raw ? (JSON.parse(raw) || {}) : {};
+    } catch (_e) { return {}; }
+  }
+
+  function getSavedCharPageOverride(bookId, pageKey) {
+    if (!bookId) return "";
+    const map = loadCharOverridesMap();
+    return String(map[String(bookId).trim() + ":" + String(pageKey)] || "");
+  }
+
+  function setSavedCharPageOverride(bookId, pageKey, imageUrl) {
+    if (!bookId) return;
+    try {
+      const map = loadCharOverridesMap();
+      const k = String(bookId).trim() + ":" + String(pageKey);
+      if (imageUrl) map[k] = imageUrl;
+      else delete map[k];
+      localStorage.setItem(KD_CHAR_OVERRIDE_LS_KEY, JSON.stringify(map));
+    } catch (_e) {}
+  }
+
+  function buildFullPageCondensedCornerCapsuleHtml(bk, modeKind) {
+    // ONLY appears when the page is in Full-Page view ("full_image" or "full_words")!
+    // Never appears in 2-page spread view, and never shows Edit on Dr. Dirt!
+    if (readerState.viewMode !== "full_image" && readerState.viewMode !== "full_words") return "";
+    const isDD = isDrDirtLockedBook(bk);
+    const isBM = isBookmakerFullEditableBook(bk);
+    const allowEdit = !isDD && (modeKind === "image" ? true : (modeKind === "words" && isBM));
+    return (
+      '<div class="kd-fp-corner-capsule" role="group" aria-label="Full Page Controls">' +
+        '<button type="button" class="kd-fp-pill-btn" data-kd-fp-return-2page="1" title="Return to 2-Page Book View">2 Page</button>' +
+        (allowEdit
+          ? '<button type="button" class="kd-fp-pill-btn is-edit-btn" data-kd-fp-open-edit="' + escapeHtml(modeKind) + '" title="' + (isBM ? 'Edit Page' : 'Change Characters') + '">&#9998; Edit</button>'
+          : '') +
+      '</div>'
+    );
+  }
+
+  function splitWordsAcrossTwoBookPages(rawText, isPoem) {
+    const swapped = (window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
+      ? window.KidsDeskHDReader.swapHeroAndFriendTokens(rawText)
+      : String(rawText || "");
+    const clean = String(swapped || "").trim();
+    if (!clean) return { leftText: "", rightText: "", leftWords: 0 };
+    const countWords = function (s) {
+      const t = String(s || "").trim();
+      return t ? t.split(/\s+/).filter(Boolean).length : 0;
+    };
+    const paras = clean.split(/\n\s*\n+/).map(function (p) { return p.trim(); }).filter(Boolean);
+    if (paras.length >= 2) {
+      const midP = Math.ceil(paras.length / 2);
+      const lTxt = paras.slice(0, midP).join("\n\n");
+      const rTxt = paras.slice(midP).join("\n\n");
+      return { leftText: lTxt, rightText: rTxt, leftWords: countWords(lTxt) };
+    }
+    const lines = clean.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (lines.length >= 4) {
+      const midL = Math.ceil(lines.length / 2);
+      const lTxt2 = lines.slice(0, midL).join("\n");
+      const rTxt2 = lines.slice(midL).join("\n");
+      return { leftText: lTxt2, rightText: rTxt2, leftWords: countWords(lTxt2) };
+    }
+    const sents = clean.match(/[^.!?]+[.!?]+["'\u201D\u2019)]*\s*|[^.!?]+$/g) || [clean];
+    if (sents.length >= 2) {
+      let acc = "";
+      const halfLen = clean.length * 0.48;
+      let splitAt = 1;
+      for (let i = 0; i < sents.length - 1; i++) {
+        acc += sents[i];
+        splitAt = i + 1;
+        if (acc.length >= halfLen) break;
+      }
+      const lTxt3 = sents.slice(0, splitAt).join(" ").trim();
+      const rTxt3 = sents.slice(splitAt).join(" ").trim();
+      if (lTxt3 && rTxt3) {
+        return { leftText: lTxt3, rightText: rTxt3, leftWords: countWords(lTxt3) };
+      }
+    }
+    return { leftText: clean, rightText: "", leftWords: countWords(clean) };
+  }
+
+  function openCharacterOnlyImageEditorModal(bk, pIdx, isTitleSpread, baseOrigSrc) {
+    if (!bk || isDrDirtLockedBook(bk)) return;
+    const pageKey = isTitleSpread ? "cover" : String(Math.max(0, pIdx));
+    const curOverride = getSavedCharPageOverride(bk.id, pageKey);
+    const previewSrc = curOverride || baseOrigSrc || "";
+    const oldM = document.getElementById("kdCharOnlyEditModal");
+    if (oldM) oldM.remove();
+
+    const savedDnaRaw = (function () {
+      try {
+        return JSON.parse(localStorage.getItem("kd_saved_character_dna_v1") || localStorage.getItem("kd_last_character_dna_v42") || "null");
+      } catch (_e) { return null; }
+    })();
+    const heroProf = (desk && desk.state && desk.state.profile) || {};
+    const heroName = String((savedDnaRaw && savedDnaRaw.heroName) || heroProf.name || "My Hero").trim();
+    const myHeroPrompt = (savedDnaRaw && savedDnaRaw.anatomicalPrompt)
+      ? savedDnaRaw.anatomicalPrompt
+      : (heroName + ", cheerful kid adventurer wearing a " + (heroProf.shirtColor || "forest-green") + " shirt with " + (heroProf.hairStyle || "tousled") + " hair");
+
+    const PRESETS = [
+      { icon: "\u2B50", label: heroName + " (Me)", prompt: myHeroPrompt, isMe: true },
+      { icon: "\uD83D\uDC66", label: "Explorer Boy", prompt: "a cheerful 7-year-old explorer boy with curly brown hair, freckles, and a red vest" },
+      { icon: "\uD83D\uDC67", label: "Explorer Girl", prompt: "a cheerful 7-year-old explorer girl with long braided hair and bright yellow overalls" },
+      { icon: "\uD83E\uDDD2", label: "Kid w/ Glasses", prompt: "a curious smiling kid wearing round turquoise glasses and a cozy striped sweater" },
+      { icon: "\uD83D\uDC36", label: "Golden Puppy", prompt: "an adorable golden retriever puppy wearing a tiny red bandana" },
+      { icon: "\uD83D\uDC31", label: "Fluffy Kitten", prompt: "a playful orange tabby kitten with big bright green eyes" },
+      { icon: "\uD83D\uDC30", label: "Little Bunny", prompt: "a cute floppy-eared white storybook bunny wearing a little blue waistcoat" },
+      { icon: "\uD83E\uDD96", label: "Friendly Dino", prompt: "a friendly little green baby dinosaur with a big gentle smile" },
+      { icon: "\uD83E\uDD16", label: "Silly Robot", prompt: "a cute round retro toy robot with glowing friendly eyes" },
+      { icon: "\uD83D\uDC09", label: "Baby Dragon", prompt: "a tiny friendly purple baby dragon with golden wings" },
+      { icon: "\uD83E\uDD89", label: "Wise Owl", prompt: "a cozy feathered storybook owl wearing tiny spectacles" },
+      { icon: "\uD83D\uDC3B", label: "Cuddly Bear", prompt: "a warm friendly brown teddy-bear cub wearing astriped scarf" }
+    ];
+
+    const m = document.createElement("div");
+    m.id = "kdCharOnlyEditModal";
+    m.className = "modal-backdrop";
+    m.innerHTML =
+      '<div class="parchment-card narrow kd-char-only-modal-card">' +
+        '<div class="card-header">' +
+          '<h2>&#127912; Change Characters</h2>' +
+          '<button type="button" class="close-card-btn" id="kdCloseCharOnlyM">&times;</button>' +
+        '</div>' +
+        '<p class="kd-char-only-sub">Pick or describe who the character should be &mdash; the story &amp; background scene stay the same!</p>' +
+        (previewSrc
+          ? '<div class="kd-char-only-prev-wrap"><img id="kdCharOnlyPrevImg" src="' + escapeHtml(previewSrc) + '" alt="Current Page Illustration" /></div>'
+          : '') +
+        '<div class="kd-char-only-chips" id="kdCharOnlyChipsWrap">' +
+          PRESETS.map(function (pr, idx) {
+            return '<button type="button" class="kd-char-preset-chip' + (idx === 0 ? ' is-selected' : '') + '" data-char-idx="' + idx + '">' + pr.icon + ' <span>' + escapeHtml(pr.label) + '</span></button>';
+          }).join("") +
+        '</div>' +
+        '<div class="kd-char-custom-row">' +
+          '<input type="text" id="kdCharOnlyCustomInp" maxlength="180" placeholder="Or describe character (e.g. girl with braids &amp; purple glasses)..." />' +
+          '<button type="button" class="studio-action-pill" id="kdCharOnlyMicBtn" title="Speak Character">&#127908;</button>' +
+        '</div>' +
+        '<div id="kdCharOnlyStatusMsg" class="kd-char-only-status"></div>' +
+        '<div class="kd-char-only-actions">' +
+          (curOverride ? '<button type="button" class="secondary-wood-btn" id="kdResetCharOrigBtn">&#8634; Original Picture</button>' : '') +
+          '<button type="button" class="secondary-wood-btn" id="kdCancelCharOnlyBtn">Cancel</button>' +
+          '<button type="button" class="primary-forest-btn" id="kdApplyCharOnlyBtn">&#10024; Change Character</button>' +
+        '</div>' +
+      '</div>';
+
+    (document.getElementById("appLandscapeRoot") || document.body).appendChild(m);
+    let selectedIdx = 0;
+    const closeM = function () { m.remove(); };
+    document.getElementById("kdCloseCharOnlyM").addEventListener("click", closeM);
+    document.getElementById("kdCancelCharOnlyBtn").addEventListener("click", closeM);
+    m.addEventListener("click", function (ev) { if (ev.target === m) closeM(); });
+
+    const inpEl = document.getElementById("kdCharOnlyCustomInp");
+    const chipBtns = Array.from(m.querySelectorAll(".kd-char-preset-chip"));
+    chipBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        selectedIdx = Number(btn.getAttribute("data-char-idx") || 0);
+        chipBtns.forEach(function (b, bi) { b.classList.toggle("is-selected", bi === selectedIdx); });
+        if (inpEl) inpEl.value = "";
+      });
+    });
+    if (inpEl) {
+      inpEl.addEventListener("input", function () {
+        if (inpEl.value.trim()) chipBtns.forEach(function (b) { b.classList.remove("is-selected"); });
+      });
+    }
+
+    const micBtn = document.getElementById("kdCharOnlyMicBtn");
+    if (micBtn && window.KidsDeskMic && typeof window.KidsDeskMic.listenOnce === "function") {
+      micBtn.addEventListener("click", function () {
+        const startM = function () {
+          micBtn.classList.add("active");
+          window.KidsDeskMic.listenOnce({
+            expectOpenSpeech: true,
+            hint: "Character description like a friendly dinosaur or a girl with curly hair",
+            onResult: function (alts) {
+              micBtn.classList.remove("active");
+              const said = Array.isArray(alts) ? String(alts[0] || "").trim() : String(alts || "").trim();
+              if (said && inpEl) {
+                inpEl.value = said;
+                chipBtns.forEach(function (b) { b.classList.remove("is-selected"); });
+              }
+            },
+            onStatus: function (st) {
+              if (st === "idle" || st === "blocked" || st === "paused") micBtn.classList.remove("active");
+            }
+          });
+        };
+        if (desk && desk.requestAppMicPermissionOnce && desk.hasAppMicPermission && !desk.hasAppMicPermission()) {
+          desk.requestAppMicPermissionOnce(startM);
+        } else {
+          startM();
+        }
+      });
+    }
+
+    const resetBtn = document.getElementById("kdResetCharOrigBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", function () {
+        setSavedCharPageOverride(bk.id, pageKey, "");
+        closeM();
+        renderHdReaderSpread();
+        showBriefShelfToast("Restored original illustration!");
+      });
+    }
+
+    const applyBtn = document.getElementById("kdApplyCharOnlyBtn");
+    const statusEl = document.getElementById("kdCharOnlyStatusMsg");
+    applyBtn.addEventListener("click", function () {
+      const typed = inpEl ? inpEl.value.trim() : "";
+      const chosenPreset = PRESETS[selectedIdx] || PRESETS[0];
+      const finalCharPrompt = typed || chosenPreset.prompt;
+      if (!finalCharPrompt) return;
+      if (window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(finalCharPrompt)) {
+        statusEl.textContent = "Let's keep character descriptions friendly and kid-safe!";
+        statusEl.className = "kd-char-only-status is-err";
+        return;
+      }
+      applyBtn.disabled = true;
+      applyBtn.textContent = "Painting Character...";
+      statusEl.textContent = "Swapping character while keeping the story scene (~6-10s)...";
+      statusEl.className = "kd-char-only-status";
+
+      const tok = (window.KidsDeskAuth && window.KidsDeskAuth.getToken && window.KidsDeskAuth.getToken()) || "";
+      fetch("/api/kids/edit-page-characters", {
+        method: "POST",
+        headers: Object.assign({ "Content-Type": "application/json" }, tok ? { "Authorization": "Bearer " + tok } : {}),
+        body: JSON.stringify({
+          bookId: bk.id,
+          pageKey: pageKey,
+          sourceImageUrl: baseOrigSrc || previewSrc,
+          characterPrompt: finalCharPrompt,
+          heroAnchorUrl: (!typed && chosenPreset.isMe && savedDnaRaw && savedDnaRaw.heroAnchorUrl) ? savedDnaRaw.heroAnchorUrl : ""
+        })
+      })
+        .then(function (r) { return r.json().catch(function () { return null; }); })
+        .then(function (j) {
+          if (j && j.ok && j.imageUrl) {
+            setSavedCharPageOverride(bk.id, pageKey, j.imageUrl);
+            closeM();
+            renderHdReaderSpread();
+            showBriefShelfToast("Updated character in picture!");
+          } else {
+            applyBtn.disabled = false;
+            applyBtn.innerHTML = "&#10024; Change Character";
+            statusEl.textContent = (j && j.error) || "Could not swap character right now — try again!";
+            statusEl.className = "kd-char-only-status is-err";
+          }
+        })
+        .catch(function () {
+          applyBtn.disabled = false;
+          applyBtn.innerHTML = "&#10024; Change Character";
+          statusEl.textContent = "Network hiccup — please try again!";
+          statusEl.className = "kd-char-only-status is-err";
+        });
+    });
+  }
+
+  function openCondensedBookmakerEditSheet(bk, pIdx, fromSide) {
+    if (!bk || isDrDirtLockedBook(bk)) return;
+    if (fromSide === "words") {
+      // Direct jump into Words & Full-Page Editor for Paid & Free Bookmaker books!
+      if (isCurrentBookFreeEditable(bk)) {
+        launchFreeBookDirector("words");
+      } else {
+        openAnyBookEditorFromReader("words");
+      }
+      return;
+    }
+    // Image page on Paid or Free Bookmaker books: one clean condensed modal with ALL options!
+    const oldS = document.getElementById("kdCondensedBmEditModal");
+    if (oldS) oldS.remove();
+    const isFreeBm = isCurrentBookFreeEditable(bk);
+    const sp = (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[pIdx]) || null;
+    const isTier2 = Boolean(sp && (bk.paidTier === "tier2_699" || bk.hasColoringEdition || sp.lineArtUrl || sp.lineOverlayUrl));
+    const hasPainted = Boolean(sp && (sp.kidPaintedUrl || sp.drawnImageUrl));
+    const curView = (sp && sp.activeArtView) || "color";
+
+    const m = document.createElement("div");
+    m.id = "kdCondensedBmEditModal";
+    m.className = "modal-backdrop";
+    m.innerHTML =
+      '<div class="parchment-card narrow" style="max-width:410px;width:92vw;">' +
+        '<div class="card-header">' +
+          '<h2>&#9998; Edit Your Book Page</h2>' +
+          '<button type="button" class="close-card-btn" id="kdCloseCondBmBtn">&times;</button>' +
+        '</div>' +
+        '<div class="kd-cond-bm-actions-col">' +
+          '<button type="button" class="kd-cond-bm-row-btn" id="kdBmActChars">' +
+            '<span class="kd-cbm-ico">&#129490;</span>' +
+            '<span><strong>Change Characters &amp; Poses</strong><small>Swap or pose characters in this picture</small></span>' +
+          '</button>' +
+          '<button type="button" class="kd-cond-bm-row-btn" id="kdBmActScene">' +
+            '<span class="kd-cbm-ico">&#127966;&#65039;</span>' +
+            '<span><strong>Edit Full Page &amp; Scene</strong><small>' + (isFreeBm ? 'Change painted background, magic &amp; layout' : 'Redraw or change full page illustration') + '</small></span>' +
+          '</button>' +
+          (bk.isCreatedByKid
+            ? ('<button type="button" class="kd-cond-bm-row-btn" id="kdBmActColor">' +
+                 '<span class="kd-cbm-ico">&#127912;</span>' +
+                 '<span><strong>Color or Draw on Page</strong><small>Open crayons, brushes &amp; wooden palette</small></span>' +
+               '</button>')
+            : '') +
+          '<button type="button" class="kd-cond-bm-row-btn" id="kdBmActWords">' +
+            '<span class="kd-cbm-ico">&#9997;&#65039;</span>' +
+            '<span><strong>Edit Words, Title &amp; Pages</strong><small>Rewrite story words or add/move pages</small></span>' +
+          '</button>' +
+          (isTier2
+            ? ('<div class="kd-cond-bm-artview-row">' +
+                 '<span>Art Layer:</span>' +
+                 '<button type="button" class="kd-t2-pill' + (curView === "color" ? ' active' : '') + '" data-cbm-view="color">Color</button>' +
+                 '<button type="button" class="kd-t2-pill' + (curView === "line" ? ' active' : '') + '" data-cbm-view="line">Line Art</button>' +
+                 (hasPainted ? '<button type="button" class="kd-t2-pill' + (curView === "painted" ? ' active' : '') + '" data-cbm-view="painted">My Paint</button>' : '') +
+               '</div>')
+            : '') +
+        '</div>' +
+      '</div>';
+
+    (document.getElementById("appLandscapeRoot") || document.body).appendChild(m);
+    const closeM = function () { m.remove(); };
+    document.getElementById("kdCloseCondBmBtn").addEventListener("click", closeM);
+    m.addEventListener("click", function (ev) { if (ev.target === m) closeM(); });
+
+    document.getElementById("kdBmActChars").addEventListener("click", function () {
+      closeM();
+      if (isFreeBm) {
+        launchFreeBookDirector("actors");
+      } else {
+        const curPl = resolveAuthenticPlateForPage(bk, pIdx, Boolean(readerState.onTitleSpread));
+        openCharacterOnlyImageEditorModal(bk, pIdx, Boolean(readerState.onTitleSpread), (curPl && (curPl.baseOrigSrc || curPl.src)) || "");
+      }
+    });
+    document.getElementById("kdBmActScene").addEventListener("click", function () {
+      closeM();
+      if (isFreeBm) launchFreeBookDirector("scene");
+      else if (bk.paidTier === "tier1_499" || bk.paidTier === "tier2_699") openPaidPageRedrawModal(bk, pIdx);
+      else openAnyBookEditorFromReader("scene");
+    });
+    const colBtn = document.getElementById("kdBmActColor");
+    if (colBtn) {
+      colBtn.addEventListener("click", function () {
+        closeM();
+        launchColoringForSavedKidBookPage();
+      });
+    }
+    document.getElementById("kdBmActWords").addEventListener("click", function () {
+      closeM();
+      if (isFreeBm) launchFreeBookDirector("words");
+      else openAnyBookEditorFromReader("words");
+    });
+    Array.from(m.querySelectorAll("[data-cbm-view]")).forEach(function (vb) {
+      vb.addEventListener("click", function () {
+        if (!sp) return;
+        const v = vb.getAttribute("data-cbm-view") || "color";
+        sp.activeArtView = v;
+        syncActiveArtViewToCloud(bk, pIdx, v);
+        closeM();
+        renderHdReaderSpread();
+      });
+    });
+  }
+
+  function wireFullPageCornerCapsuleEvents(containerEl, bk, pIdx, isTitleSpread, plate) {
+    if (!containerEl) return;
+    Array.from(containerEl.querySelectorAll("[data-kd-fp-return-2page]")).forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        readerState.viewMode = "spread";
+        desk.playSoftPaperRustle();
+        renderHdReaderSpread();
+      });
+    });
+    Array.from(containerEl.querySelectorAll("[data-kd-fp-open-edit]")).forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const kind = btn.getAttribute("data-kd-fp-open-edit") || "image";
+        if (isBookmakerFullEditableBook(bk)) {
+          openCondensedBookmakerEditSheet(bk, pIdx, kind);
+        } else if (kind === "image" && !isDrDirtLockedBook(bk)) {
+          const origSrc = (plate && (plate.baseOrigSrc || plate.src)) || "";
+          openCharacterOnlyImageEditorModal(bk, pIdx, isTitleSpread, origSrc);
+        }
+      });
+    });
+  }
+
   function resolveAuthenticPlateForPage(bk, pIdx, isTitleSpread) {
+    const basePlate = _resolveBaseAuthenticPlateForPage(bk, pIdx, isTitleSpread);
+    if (bk && !isDrDirtLockedBook(bk) && basePlate && basePlate.kind === 'img') {
+      const ovUrl = getSavedCharPageOverride(bk.id, isTitleSpread ? 'cover' : Math.max(0, pIdx));
+      if (ovUrl) return { kind: 'img', src: ovUrl, baseOrigSrc: basePlate.src, spec: basePlate.spec };
+    }
+    return basePlate;
+  }
+
+  function _resolveBaseAuthenticPlateForPage(bk, pIdx, isTitleSpread) {
     if (!bk) return null;
 
     if (bk.isCreatedByKid || bk.isParentUploaded) {
@@ -73103,14 +73531,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
   }
 
   function renderLeftIllustrationLeafHtml(bk, plate, labelIdx, isTitleSpread) {
-    const frameCls = "hd-plate-frame";
-    const singleFlipOverlay = (readerState.viewMode === "single")
-      ? ('<div class="hd-leaf-corner-bar">' +
-           '<button type="button" id="bsFlipToWordsBtn" class="hd-leaf-mini-btn">Words &#8250;</button>' +
-           '<button type="button" data-bs-back-spread="1" class="hd-leaf-mini-btn">2-Page</button>' +
-         '</div>')
+    const frameCls = "hd-plate-frame" + (readerState.viewMode === "full_image" ? " is-fullpage-art-frame" : " is-tappable-2page-art");
+    const singleFlipOverlay = (readerState.viewMode === "full_image")
+      ? buildFullPageCondensedCornerCapsuleHtml(bk, "image")
       : '';
-    const cornerTab = !isTitleSpread ? buildTier2PageCornerTabHtml(bk, readerState.pageIndex) : "";
+    const cornerTab = "";
 
     // ZERO INTERIOR CLUTTER: No repeated book-title headers or footers on interior pages!
     if (plate && plate.kind === "loading_authentic_art") {
@@ -73249,6 +73674,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       });
     }
 
+    wireFullPageCornerCapsuleEvents(hdLeftLeaf, bk, pIdx, isTitleSpread, plate);
     if (!bk || !plate) return;
 
     if (plate.kind === "blank_kid_page") {
@@ -73340,11 +73766,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
           const fbNow = pImgEl.closest(".hd-plate-frame");
           if (fbNow) fbNow.classList.add("hd-landscape-plate");
         }
-        if (bk.isCreatedByKid) {
-          pImgEl.style.cursor = "pointer";
-          pImgEl.title = "Tap to Color or Edit Your Page!";
-          pImgEl.addEventListener("click", function () { launchColoringForSavedKidBookPage(); });
-        }
+        pImgEl.style.cursor = readerState.viewMode === "spread" ? "zoom-in" : "default";
+        pImgEl.addEventListener("click", function (ev) {
+          if (readerState.viewMode === "spread") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            readerState.viewMode = "full_image";
+            desk.playSoftPaperRustle();
+            renderHdReaderSpread();
+          }
+        });
       }
     } else if (plate.kind === "kid_free_canvas") {
       const editSceneLeafBtn = document.getElementById("bsEditFreeLeafSceneBtn");
@@ -73357,11 +73788,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       }
       const cEl = document.getElementById("bsKidFreeArtCanvas");
       if (cEl) {
-        if (bk.isCreatedByKid) {
-          cEl.style.cursor = "pointer";
-          cEl.title = "Tap to Color This Page!";
-          cEl.addEventListener("click", function () { launchColoringForSavedKidBookPage(); });
-        }
+        cEl.style.cursor = readerState.viewMode === "spread" ? "zoom-in" : "default";
+        cEl.addEventListener("click", function (ev) {
+          if (readerState.viewMode === "spread") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            readerState.viewMode = "full_image";
+            desk.playSoftPaperRustle();
+            renderHdReaderSpread();
+          }
+        });
         const sp = plate.spec || {};
         const hero = (desk && desk.state && desk.state.profile && desk.state.profile.name) || "Hero";
         if (window.KidsDeskBookAssetDB && typeof window.KidsDeskBookAssetDB.composeFreeBookScene === "function") {
@@ -73449,14 +73885,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
   //   Stage 2: Price Is Right 3D Vertical Big Wheel (Spin OR Scroll, Moral/Lesson Primary!)
   // =========================================================================
   const EVERYTHING_WHEEL_SECTIONS = [
-    { groupNum: 1,  short: "Healthy Habits",    icon: "\uD83E\uFAA5", color: "#0ea5e9", dark: "#0369a1", full: "Healthy Bodies & Daily Habits" },
+    { groupNum: 1,  short: "Healthy Habits",    icon: "\uD83C\uDF4E", color: "#0ea5e9", dark: "#0369a1", full: "Healthy Bodies & Daily Habits" },
     { groupNum: 2,  short: "Kindness",          icon: "\uD83D\uDC9B", color: "#f59e0b", dark: "#b45309", full: "Big Feelings, Kindness & Character" },
     { groupNum: 3,  short: "Friends & Family",  icon: "\uD83E\uDD1D", color: "#ec4899", dark: "#9d174d", full: "Friendship, Family & Community" },
     { groupNum: 4,  short: "Everyday Math",     icon: "\uD83D\uDD22", color: "#8b5cf6", dark: "#5b21b6", full: "Why We Use Math" },
     { groupNum: 5,  short: "How Things Work",   icon: "\u26A1",        color: "#10b981", dark: "#047857", full: "Everyday Science & How Things Work" },
     { groupNum: 6,  short: "Earth & Space",     icon: "\uD83C\uDF0D", color: "#2563eb", dark: "#1e40af", full: "Earth, Space & Human Biology" },
     { groupNum: 7,  short: "History",           icon: "\uD83C\uDFDB\uFE0F", color: "#d97706", dark: "#92400e", full: "Lessons from History" },
-    { groupNum: 8,  short: "Money & Work",      icon: "\uD83E\uDE99", color: "#16a34a", dark: "#166534", full: "Money, Work & How Society Runs" },
+    { groupNum: 8,  short: "Money & Work",      icon: "\uD83D\uDCB0", color: "#16a34a", dark: "#166534", full: "Money, Work & How Society Runs" },
     { groupNum: 9,  short: "Curious Minds",     icon: "\uD83D\uDCA1", color: "#f43f5e", dark: "#be123c", full: "Thinking Clearly, Learning & Creativity" },
     { groupNum: 10, short: "Growing Up",        icon: "\uD83C\uDF1F", color: "#7c3aed", dark: "#4c1d95", full: "Big-Picture Wisdom & Growing Up" },
     { groupNum: 11, short: "Life Skills",       icon: "\uD83C\uDF92", color: "#0d9488", dark: "#115e59", full: "Everyday Independence & Life Skills" },
@@ -73466,7 +73902,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     { groupNum: 15, short: "Calm Voices",       icon: "\uD83D\uDDE3\uFE0F", color: "#e11d48", dark: "#9f1239", full: "Clear Communication & Leadership" },
     { groupNum: 16, short: "Big Dreams",        icon: "\uD83C\uDF08", color: "#6366f1", dark: "#3730a3", full: "Equal Worth, Purpose & Big Dreams" },
     { groupNum: 17, short: "Home & Change",     icon: "\uD83C\uDFE1", color: "#0891b2", dark: "#155e75", full: "Family Changes, Home & Comfort" },
-    { groupNum: 18, short: "Brave Bodies",      icon: "\uD83E\uDE79", color: "#14b8a6", dark: "#0f766e", full: "Brave Bodies, Worries & Growing Pains" },
+    { groupNum: 18, short: "Brave Bodies",      icon: "\uD83D\uDCAA", color: "#14b8a6", dark: "#0f766e", full: "Brave Bodies, Worries & Growing Pains" },
     { groupNum: 19, short: "True Friends",      icon: "\uD83C\uDF3B", color: "#f97316", dark: "#9a3412", full: "Friendship, Fairness & Repairing Hurt" },
     { groupNum: 20, short: "Resilience",        icon: "\uD83E\uDDED", color: "#9333ea", dark: "#581c87", full: "School Grit, Screens & Inner Strength" }
   ];
@@ -73609,7 +74045,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       return hay.indexOf(q) !== -1;
     });
 
-    const groups = isInter ? (cat.interactiveGroups || []) : (cat.shelfGroups || []);
+    const rawGroups = isInter ? (cat.interactiveGroups || []) : (cat.shelfGroups || []);
+    const activeGrpNum = (!isInter && readerState.everythingWheel && readerState.everythingWheel.stage === "book_wheel")
+      ? Number(readerState.everythingWheel.selectedGroupNum || 0)
+      : 0;
+    const groups = activeGrpNum
+      ? rawGroups.slice().sort(function (a, b) {
+          return (Number(a.groupNum) === activeGrpNum ? -1 : (Number(b.groupNum) === activeGrpNum ? 1 : (a.groupNum - b.groupNum)));
+        })
+      : rawGroups;
     let dirHtml = '<div class="kd-clean-dir-list">';
     let totalShown = 0;
     let renderedGroups = 0;
@@ -73623,7 +74067,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
         });
       if (!items.length) return;
       totalShown += items.length;
-      const openByDefault = Boolean(q) || (isInter ? renderedGroups < 2 : renderedGroups === 0);
+      const openByDefault = true;
       renderedGroups += 1;
 
       dirHtml += '<details class="kd-anth-group-sec kd-anth-collapsible"' + (openByDefault ? ' open' : '') + '>' +
@@ -73730,14 +74174,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       if (readerState.activeBook !== bk || !hdRightLeaf) return;
       const linearStories = (cat.stories || []).filter(function (s) { return s.track === activeTrack; });
 
-      // Optional Search / Ask Orbie Drawer
+      // Unified Orbie Lesson Prompt + Open List View (zero duplicate buttons!)
+      const orbieTopBtnHtml = ws.searchOpen
+        ? '<button type="button" class="kd-wof-find-pill is-back-wheel" id="kdToggleSearchDrawerBtn">&larr; Back to Wheel</button>'
+        : ('<button type="button" class="kd-wof-orbie-trigger-btn" id="kdToggleSearchDrawerBtn" title="Tap ' + escapeHtml(orbName) + ' to pick or say a lesson">' +
+             '<span class="kd-mini-orbie-avatar" aria-hidden="true"><span></span></span>' +
+             '<span>' + escapeHtml(orbName) + '</span>' +
+           '</button>');
+
       const searchDrawerHtml = ws.searchOpen
         ? (
-          '<div class="kd-wof-search-drawer">' +
-            '<div class="kd-clean-anth-searchbar">' +
-              '<input type="search" id="bsAnthSearchInp" placeholder="Search a lesson or tell ' + escapeHtml(orbName) + ' what happened..." value="' + escapeHtml(readerState.anthologyFilterQuery || "") + '" />' +
-              '<button type="button" class="studio-action-pill" id="bsOrbieMicAskBtn" title="Speak to ' + escapeHtml(orbName) + '">&#127908;</button>' +
-              '<button type="button" class="studio-action-pill gold" id="bsOrbieFindGoBtn">' + (readerState.anthologyOrbieBusy ? "..." : ("Ask " + escapeHtml(orbName))) + '</button>' +
+          '<div class="kd-wof-search-drawer is-full-open-list">' +
+            '<div class="kd-orbie-lesson-ask-card" id="bsOrbieTapListenCard" role="button" tabindex="0" title="Tap to tell ' + escapeHtml(orbName) + ' a lesson">' +
+              '<span class="kd-mini-orbie-avatar is-lg' + (ws._orbieListeningNow ? ' is-listening' : '') + '" aria-hidden="true"><span></span></span>' +
+              '<div class="kd-orbie-lesson-ask-copy">' +
+                '<strong>' + (readerState.anthologyOrbieBusy
+                  ? (escapeHtml(orbName) + ' is picking the best lesson story...')
+                  : (ws._orbieListeningNow
+                      ? ('&#127908; Listening... tell ' + escapeHtml(orbName) + ' the lesson, or pick from the list below!')
+                      : ('&ldquo;Do you want a story for a particular lesson? Either tell me the lesson, or pick from the list!&rdquo;'))) + '</strong>' +
+                '<input type="search" id="bsAnthSearchInp" class="kd-orbie-quiet-filter" placeholder="Or type to filter lessons below..." value="' + escapeHtml(readerState.anthologyFilterQuery || "") + '" />' +
+              '</div>' +
             '</div>' +
             (rec && rec.story
               ? ('<div class="kd-clean-orbie-pick">' +
@@ -73746,9 +74203,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
                    '<button type="button" class="primary-forest-btn kd-orbie-open-rec-btn" id="bsOpenOrbieRecStoryBtn">&#128214; Read &ldquo;' + escapeHtml(rec.story.title) + '&rdquo; &rarr;</button>' +
                  '</div>')
               : '') +
-            ((readerState.anthologyFilterQuery || isInterWheel)
-              ? ('<div id="bsAnthListMount" class="kd-wof-search-results">' + buildAnthologyDirectoryHtml(cat, activeTrack, readerState.anthologyFilterQuery) + '</div>')
-              : '') +
+            '<div id="bsAnthListMount" class="kd-wof-search-results is-always-open">' +
+              buildAnthologyDirectoryHtml(cat, activeTrack, readerState.anthologyFilterQuery) +
+            '</div>' +
           '</div>'
         )
         : '';
@@ -73774,7 +74231,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
                 ? '<button type="button" class="kd-wof-back-pill" id="kdBackToSectionWheelBtn">&larr; Shelves</button>'
                 : '<button type="button" class="kd-wof-back-pill" id="kdBackToSectionWheelBtn">&larr; Section Wheel</button>') +
               '<div class="kd-pir-sec-badge">' + secMeta.icon + ' <span>' + escapeHtml(secMeta.full) + '</span></div>' +
-              '<button type="button" class="kd-wof-find-pill" id="kdToggleSearchDrawerBtn">' + (ws.searchOpen ? 'Close' : (isInterWheel ? '&#128203; All 20' : '&#128269; Find')) + '</button>' +
+              orbieTopBtnHtml +
             '</div>' +
             searchDrawerHtml +
             '<div class="kd-pir-hint-line">Spin the Big Wheel or drag up &amp; down to pick any lesson &mdash; all free!</div>' +
@@ -73801,7 +74258,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
             '<div class="kd-pir-controls-bar">' +
               '<button type="button" class="kd-pir-step-btn" id="kdPirStepUpBtn" title="Previous Book" aria-label="Scroll Up">&#9650;</button>' +
               '<button type="button" class="kd-pir-spin-btn" id="kdPirSpinBtn">&#127920; Spin Wheel!</button>' +
-              '<button type="button" class="kd-pir-hear-btn" id="kdPirHearLessonBtn" title="Hear Lesson Out Loud">&#128266; Lesson</button>' +
+              
               '<button type="button" class="kd-pir-read-btn" id="kdPirReadSelectedBtn">&#128214; Read Book &rarr;</button>' +
               '<button type="button" class="kd-pir-step-btn" id="kdPirStepDownBtn" title="Next Book" aria-label="Scroll Down">&#9660;</button>' +
             '</div>' +
@@ -74085,7 +74542,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
               '<strong>A Story for Everything</strong>' +
               '<span class="kd-wof-free-tag">All 200 Free</span>' +
             '</div>' +
-            '<button type="button" class="kd-wof-find-pill" id="kdToggleSearchDrawerBtn">' + (ws.searchOpen ? 'Close' : '&#128269; Find Lesson') + '</button>' +
+            orbieTopBtnHtml +
           '</div>' +
           searchDrawerHtml +
           '<div class="kd-wof-subhint">Spin the wheel &mdash; or tap any section door to open it and scroll its books!</div>' +
@@ -74532,13 +74989,110 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     });
 
     function wireSearchDrawerEvents(cat, activeMasterBk) {
+      const activeTrackHere = (activeMasterBk && activeMasterBk.anthologyTrack === "interactive") ? "interactive" : "linear";
+      const runOrbieFinder = function (qText) {
+        const cleanQ = String(qText || "").trim();
+        if (!cleanQ || readerState.anthologyOrbieBusy) return;
+        ws._orbieListeningNow = false;
+        readerState.anthologyOrbieBusy = true;
+        renderStoryForEverythingWheelExperience(activeMasterBk);
+        Anth.findStoryWithOrbieClosedCatalog(cleanQ, activeTrackHere).then(function (res) {
+          readerState.anthologyOrbieBusy = false;
+          if (res && res.story) {
+            readerState.anthologyOrbieRec = Object.assign({ track: activeTrackHere }, res);
+            if (desk && typeof desk.speakText === "function") {
+              window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ = true;
+              desk.speakText(res.reason, { forceSound: true });
+            }
+          }
+          if (readerState.activeBook === activeMasterBk) renderStoryForEverythingWheelExperience(activeMasterBk);
+        });
+      };
+
+      const startOrbieLessonMic = function () {
+        if (!ws.searchOpen || readerState.activeBook !== activeMasterBk) return;
+        if (!window.KidsDeskMic || typeof window.KidsDeskMic.listenOnce !== "function") return;
+        const goListen = function () {
+          if (!ws.searchOpen || readerState.activeBook !== activeMasterBk) return;
+          ws._orbieListeningNow = true;
+          renderStoryForEverythingWheelExperience(activeMasterBk);
+          window.KidsDeskMic.listenOnce({
+            expectOpenSpeech: true,
+            hint: "Story lesson like sharing, bedtime, honesty, patience, brushing teeth",
+            onResult: function (alts) {
+              ws._orbieListeningNow = false;
+              const said = Array.isArray(alts) ? String(alts[0] || "").trim() : String(alts || "").trim();
+              if (said) {
+                readerState.anthologyFilterQuery = said;
+                runOrbieFinder(said);
+              } else if (readerState.activeBook === activeMasterBk) {
+                renderStoryForEverythingWheelExperience(activeMasterBk);
+              }
+            },
+            onStatus: function (st) {
+              if (st === "idle" || st === "blocked" || st === "paused" || st === "muted") {
+                if (ws._orbieListeningNow) {
+                  ws._orbieListeningNow = false;
+                  if (readerState.activeBook === activeMasterBk) renderStoryForEverythingWheelExperience(activeMasterBk);
+                }
+              }
+            }
+          });
+        };
+        if (desk && desk.requestAppMicPermissionOnce && desk.hasAppMicPermission && !desk.hasAppMicPermission()) {
+          desk.requestAppMicPermissionOnce(goListen);
+        } else {
+          goListen();
+        }
+      };
+
+      const promptAndListenWithOrbie = function () {
+        if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+          window.KidsDeskOrb.unlockAudioNow();
+        }
+        window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ = true;
+        if (desk && typeof desk.speakText === "function") {
+          desk.speakText("Do you want a story for a particular lesson? Either tell me the lesson, or pick from the list!", {
+            forceSound: true,
+            onEnd: function () {
+              if (ws.searchOpen && readerState.activeBook === activeMasterBk) {
+                startOrbieLessonMic();
+              }
+            }
+          });
+        } else {
+          startOrbieLessonMic();
+        }
+      };
+
       const togBtn = document.getElementById("kdToggleSearchDrawerBtn");
       if (togBtn) {
         togBtn.addEventListener("click", function () {
           ws.searchOpen = !ws.searchOpen;
-          renderStoryForEverythingWheelExperience(activeMasterBk);
+          ws._orbieListeningNow = false;
+          if (!ws.searchOpen) {
+            stopReaderNarration();
+            if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
+              try { window.KidsDeskMic.stop(); } catch (_ms) {}
+            }
+            renderStoryForEverythingWheelExperience(activeMasterBk);
+          } else {
+            readerState.anthologyFilterQuery = "";
+            renderStoryForEverythingWheelExperience(activeMasterBk);
+            promptAndListenWithOrbie();
+          }
         });
       }
+
+      const askCard = document.getElementById("bsOrbieTapListenCard");
+      if (askCard) {
+        askCard.addEventListener("click", function (ev) {
+          if (ev.target && ev.target.tagName === "INPUT") return;
+          stopReaderNarration();
+          startOrbieLessonMic();
+        });
+      }
+
       const wireDirClicks = function () {
         const mEl = document.getElementById("bsAnthListMount");
         if (!mEl) return;
@@ -74546,6 +75100,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
         (cat.stories || []).forEach(function (s) { byId[s.id] = s; });
         Array.from(mEl.querySelectorAll("[data-anth-story-id]")).forEach(function (rowBtn) {
           rowBtn.addEventListener("click", function () {
+            ws._orbieListeningNow = false;
+            if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
+              try { window.KidsDeskMic.stop(); } catch (_ms2) {}
+            }
             const sid = rowBtn.getAttribute("data-anth-story-id");
             if (sid && byId[sid]) openAnthologyStoryEntry(byId[sid], activeMasterBk);
           });
@@ -74554,35 +75112,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       wireDirClicks();
 
       const sInp = document.getElementById("bsAnthSearchInp");
-      const runOrbieFinder = function (qText) {
-        const cleanQ = String(qText || "").trim();
-        if (!cleanQ || readerState.anthologyOrbieBusy) return;
-        readerState.anthologyOrbieBusy = true;
-        renderStoryForEverythingWheelExperience(activeMasterBk);
-        Anth.findStoryWithOrbieClosedCatalog(cleanQ, "linear").then(function (res) {
-          readerState.anthologyOrbieBusy = false;
-          if (res && res.story) {
-            readerState.anthologyOrbieRec = Object.assign({ track: "linear" }, res);
-            if (desk && typeof desk.speakText === "function") {
-              desk.speakText(res.reason, { forceSound: true });
-            }
-          }
-          if (readerState.activeBook === activeMasterBk) renderStoryForEverythingWheelExperience(activeMasterBk);
-        });
-      };
-
       if (sInp) {
         sInp.addEventListener("input", function () {
           readerState.anthologyFilterQuery = sInp.value;
-          let mEl = document.getElementById("bsAnthListMount");
-          if (!mEl && sInp.closest(".kd-wof-search-drawer")) {
-            mEl = document.createElement("div");
-            mEl.id = "bsAnthListMount";
-            mEl.className = "kd-wof-search-results";
-            sInp.closest(".kd-wof-search-drawer").appendChild(mEl);
-          }
+          const mEl = document.getElementById("bsAnthListMount");
           if (mEl) {
-            mEl.innerHTML = sInp.value.trim() ? buildAnthologyDirectoryHtml(cat, "linear", readerState.anthologyFilterQuery) : "";
+            mEl.innerHTML = buildAnthologyDirectoryHtml(cat, activeTrackHere, readerState.anthologyFilterQuery);
             wireDirClicks();
           }
         });
@@ -74590,38 +75125,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
           if (e.key === "Enter") { e.preventDefault(); runOrbieFinder(sInp.value); }
         });
       }
-      const findBtn = document.getElementById("bsOrbieFindGoBtn");
-      if (findBtn && sInp) findBtn.addEventListener("click", function () { runOrbieFinder(sInp.value); });
-      const micBtn = document.getElementById("bsOrbieMicAskBtn");
-      if (micBtn && window.KidsDeskMic && typeof window.KidsDeskMic.listenOnce === "function") {
-        micBtn.addEventListener("click", function () {
-          const startFinderMic = function () {
-            stopReaderNarration();
-            micBtn.classList.add("active");
-            window.KidsDeskMic.listenOnce({
-              expectOpenSpeech: true,
-              hint: "Story lesson like sharing, bedtime, honesty, patience, brushing teeth",
-              onResult: function (alts) {
-                micBtn.classList.remove("active");
-                const said = Array.isArray(alts) ? String(alts[0] || "").trim() : String(alts || "").trim();
-                if (said && sInp) {
-                  sInp.value = said;
-                  readerState.anthologyFilterQuery = said;
-                  runOrbieFinder(said);
-                }
-              },
-              onStatus: function (st) {
-                if (st === "idle" || st === "blocked" || st === "paused" || st === "muted") micBtn.classList.remove("active");
-              }
-            });
-          };
-          if (desk && desk.requestAppMicPermissionOnce && desk.hasAppMicPermission && !desk.hasAppMicPermission()) {
-            desk.requestAppMicPermissionOnce(startFinderMic);
-          } else {
-            startFinderMic();
-          }
-        });
-      }
+
       const openRecBtn = document.getElementById("bsOpenOrbieRecStoryBtn");
       if (openRecBtn && rec && rec.story) {
         openRecBtn.addEventListener("click", function () { openAnthologyStoryEntry(rec.story, activeMasterBk); });
@@ -75303,27 +75807,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     const isComicPlate = Boolean(plate && plate.kind === "comic");
 
     syncReaderToolbarExtras(bk);
-    const freeEditableNow = isCurrentBookFreeEditable(bk) && !(isComicPlate && readerState.comicFoldedClosed);
-    const anyEditableNow = isCurrentBookAnyEditable(bk) && !(isComicPlate && readerState.comicFoldedClosed);
-    if (editFreePageBtn) {
-      editFreePageBtn.classList.toggle("hidden", !anyEditableNow);
-      const editLbl = bk.isParentUploaded
-        ? "Edit Book"
-        : (isComicPlate ? "Edit Square" : (showingTitleSpread ? "Edit Book" : "Edit Page"));
-      editFreePageBtn.innerHTML = "&#9999;&#65039; <span class='bs-edit-lbl'>" + editLbl + "</span>";
-    }
-    if (addFreePageBtn) {
-      const comicPanLen = (isComicPlate && plate && plate.spec && Array.isArray(plate.spec.panels)) ? plate.spec.panels.length : 0;
-      const showAddFree = freeEditableNow && (!isComicPlate || comicPanLen < 8);
-      addFreePageBtn.classList.toggle("hidden", !showAddFree);
-      addFreePageBtn.innerHTML = isComicPlate
-        ? "&#10133;<span class='kd-port-hide-xs'> 8 Squares</span>"
-        : "&#10133;<span class='kd-port-hide-xs'> Add Page</span>";
-    }
-    if (colorKidPageBtn) {
-      colorKidPageBtn.classList.toggle("hidden", !bk.isCreatedByKid || (isComicPlate && readerState.comicFoldedClosed));
-      colorKidPageBtn.innerHTML = isComicPlate ? "&#127912;<span class='bs-color-lbl'> Color Box</span>" : "&#127912;<span class='bs-color-lbl'> Color</span>";
-    }
+    // Condensed Full-Page Edit Rule: keep top toolbar 100% free of scattered Edit/Add/Color pills on storybooks!
+    const showComicTopEdits = Boolean(isComicPlate && !readerState.comicFoldedClosed && isBookmakerFullEditableBook(bk));
+    if (editFreePageBtn) editFreePageBtn.classList.toggle("hidden", !showComicTopEdits);
+    if (addFreePageBtn) addFreePageBtn.classList.add("hidden");
+    if (colorKidPageBtn) colorKidPageBtn.classList.add("hidden");
     if (printKidBookBtn) {
       printKidBookBtn.classList.toggle("hidden", Boolean(isComicPlate && readerState.comicFoldedClosed));
     }
@@ -75504,11 +75992,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     // =====================================================================
     // CASE A: DEDICATED TITLE SPREAD (Left = Cover Art, Right = Title ONLY!)
     // =====================================================================
+    hdBookFrame.classList.remove("is-kd-full-image", "is-kd-full-words", "is-kd-twoleaf-words");
     if (showingTitleSpread) {
       const hasTitleArt = Boolean(plate && plate.kind !== "typography_only");
-      const showLeftT = hasTitleArt && (readerState.viewMode === "spread" || readerState.singleSide === "art");
-      const showRightT = !hasTitleArt || readerState.viewMode === "spread" || readerState.singleSide === "prose";
+      const inFullImgT = Boolean(hasTitleArt && readerState.viewMode === "full_image");
+      const inFullWdsT = Boolean(readerState.viewMode === "full_words" || !hasTitleArt);
+      const showLeftT = hasTitleArt && !inFullWdsT;
+      const showRightT = !inFullImgT;
       hdBookFrame.classList.toggle("single-page-mode", !showLeftT || !showRightT);
+      hdBookFrame.classList.toggle("is-kd-full-image", inFullImgT);
+      hdBookFrame.classList.toggle("is-kd-full-words", Boolean(readerState.viewMode === "full_words"));
       hdLeftLeaf.classList.toggle("hidden", !showLeftT);
       hdRightLeaf.classList.toggle("hidden", !showRightT);
 
@@ -75518,7 +76011,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       const cleanAuth = cleanAuthorDisplay(bk.author, bk);
       const authorLine = formatCoverOrTitleAuthorLine(bk);
       const ddShopTitle = getDrDirtPrintBookShopInfo(bk);
+      const titleCapsuleHtml = (readerState.viewMode === "full_words") ? buildFullPageCondensedCornerCapsuleHtml(bk, "words") : "";
       hdRightLeaf.innerHTML =
+        titleCapsuleHtml +
         '<div class="hd-dedicated-title-leaf">' +
           '<div class="hd-title-ornament-top">\u2726 \u2756 \u2726</div>' +
           '<h2 class="hd-dedicated-book-title">' + escapeHtml(bk.title) + '</h2>' +
@@ -75526,17 +76021,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
           (bk.desc ? '<p class="hd-dedicated-book-desc">' + escapeHtml(bk.desc) + '</p>' : '') +
           '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:8px;">' +
             '<button type="button" class="primary-forest-btn" id="bsTitleInlinePlayBtn" style="padding:6px 15px;font-size:0.84rem;">&#9654; Play Story</button>' +
-            (isCurrentBookAnyEditable(bk)
-              ? '<button type="button" class="studio-action-pill kd-prominent-edit-pill" id="bsTitleEditFreeBookBtn" style="padding:7px 14px;font-size:0.84rem;">&#9999;&#65039; Edit Book &amp; Pages</button>' +
-                (isCurrentBookFreeEditable(bk) ? '<button type="button" class="studio-action-pill" id="bsTitleAddFreePageBtn" style="padding:6px 13px;font-size:0.8rem;">&#10133; Add Page</button>' : '')
-              : '') +
             (ddShopTitle
               ? ('<a href="' + escapeHtml(ddShopTitle.url) + '" target="_blank" rel="noopener" class="studio-action-pill gold kd-drdirt-buy-link" style="text-decoration:none;padding:6px 13px;font-size:0.8rem;">&#128218; ' + escapeHtml(ddShopTitle.coverLabel) + ' &#8599;</a>')
               : '') +
           '</div>' +
-          '<div class="hd-title-turn-cue" style="margin-top:6px;">Or tap &#8250; on the page edge to read yourself</div>' +
+          '<div class="hd-title-turn-cue" style="margin-top:6px;">Tap picture or words for full page &bull; tap &#8250; to read</div>' +
         '</div>' +
         '<div class="hd-leaf-footer"><span>' + escapeHtml(cleanAuth.slice(0, 32)) + '</span><span>Title Page</span></div>';
+      wireFullPageCornerCapsuleEvents(hdRightLeaf, bk, 0, true, plate);
 
       const tPlayBtn = document.getElementById("bsTitleInlinePlayBtn");
       if (tPlayBtn) {
@@ -75564,98 +76056,131 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       }
 
       pageCounterEl.textContent = "Title";
-      syncNavAndEdgeButtons(true, false);
+      syncNavAndEdgeButtons(!(readerState.viewMode === "full_words" && hasTitleArt), false);
       return;
     }
 
     // =====================================================================
-    // CASE B: STORY SPREAD (Left = Illustration ONLY, Right = Pure Cream Rag-Paper Words ONLY!)
-    //         Master Plan 3.B: Zero inner-page button clutter & never hide illustrations!
+    // CASE B: UNIVERSAL STORY READER (2-Page Spread | Full-Book Picture | Words Across Both Pages)
     // =====================================================================
-    readerState.viewMode = "spread";
+    if (readerState.viewMode !== "spread" && readerState.viewMode !== "full_image" && readerState.viewMode !== "full_words") {
+      readerState.viewMode = "spread";
+    }
     readerState.wordZoomFocus = false;
     const hasWords = Boolean(rawText.trim());
     const hasRealVisualPlate = Boolean(plate && plate.kind !== "typography_only");
-    const wordFocusOnly = Boolean(!hasRealVisualPlate && hasWords);
-    const fullArtOnly = Boolean(!hasWords && hasRealVisualPlate);
-    syncViewModeUI();
-    let showLeft = !wordFocusOnly && hasRealVisualPlate;
-    let showRight = !fullArtOnly && (hasWords || !hasRealVisualPlate);
-    if (!showLeft && !showRight) showRight = true;
-    hdBookFrame.classList.toggle("single-page-mode", !showLeft || !showRight);
-
-    hdLeftLeaf.classList.toggle("hidden", !showLeft);
-    hdRightLeaf.classList.toggle("hidden", !showRight);
-
+    const isPortraitScreen = Boolean(document.body && document.body.classList.contains("is-native-portrait"));
     const storyDispNum = builtInTitle ? pIdx : (pIdx + 1);
     const storyDispTotal = builtInTitle ? Math.max(1, pages.length - 1) : pages.length;
-
-    hdLeftLeaf.innerHTML = renderLeftIllustrationLeafHtml(bk, plate, Math.max(0, storyDispNum - 1), false);
-    wireLeftLeafInteractions(bk, plate, pIdx, rawText, false);
-
     const HDR = window.KidsDeskHDReader;
     const twoLineStoryOn = Boolean(HDR && HDR.isTwoLineModeEnabled() && hasWords);
-    let twoLeavesActive = Boolean(showLeft && showRight);
 
-    // For unseeded Free 48-Cast stories: clean rag-paper page with ZERO fake green box and ZERO repeated book title/badge clutter!
-    if (!hasRealVisualPlate && plate && plate.unseededVaultSpec && readerState.viewMode === "spread" && !readerState.wordZoomFocus) {
-      hdBookFrame.classList.remove("single-page-mode");
-      hdLeftLeaf.classList.remove("hidden", "is-fullbleed-art-leaf");
-      twoLeavesActive = true;
-      hdLeftLeaf.innerHTML =
-        '<div class="kd-clean-unillustrated-card">' +
-          '<div class="kd-clean-ornament">\u2726 \u2756 \u2726</div>' +
-          (isCurrentBookAnyEditable(bk)
-            ? '<button type="button" class="studio-action-pill kd-prominent-edit-pill kd-put-me-in-btn" id="bsCardEditBookPageBtn">&#9999;&#65039; Edit Book &amp; Words</button>'
-            : '') +
-          (bk.isCreatedByKid
-            ? '<button type="button" class="studio-action-pill kd-put-me-in-btn" id="bsDrawFreeBookPageBtn" style="background:#fffaf0;border:1.5px solid #b68a3a;color:#2b1a08;">&#127912; Draw Page Picture</button>'
-            : '') +
-          (window.__KD_HIDE_PAID_STUFF__ ? "" : '<button type="button" class="studio-action-pill gold kd-put-me-in-btn" id="bsUpgradeFreeBookPaidBtn">&#10024; Illustrate With My Character</button>') +
-        '</div>';
-      const cardEditBtn = document.getElementById("bsCardEditBookPageBtn");
-      if (cardEditBtn) {
-        cardEditBtn.addEventListener("click", function () {
-          openAnyBookEditorFromReader("words");
+    // Effective mode resolution if a page happens to have no picture or no words
+    let effMode = readerState.viewMode;
+    if (effMode === "full_image" && !hasRealVisualPlate && hasWords) effMode = "full_words";
+    if (effMode === "full_words" && !hasWords && hasRealVisualPlate) effMode = "full_image";
+
+    if (effMode === "full_image") {
+      // FULL-BOOK ILLUSTRATION VIEW (continues reading uninterrupted; condensed corner pill only!)
+      hdBookFrame.classList.add("single-page-mode", "is-kd-full-image");
+      hdLeftLeaf.classList.remove("hidden");
+      hdRightLeaf.classList.add("hidden");
+      hdLeftLeaf.innerHTML = renderLeftIllustrationLeafHtml(bk, plate, Math.max(0, storyDispNum - 1), false);
+      wireLeftLeafInteractions(bk, plate, pIdx, rawText, false);
+    } else if (effMode === "full_words") {
+      // WORDS ACROSS BOTH PAGES (2-leaf spread on landscape/tablet; full tall book frame on portrait phone!)
+      const wordsCapsuleHtml = buildFullPageCondensedCornerCapsuleHtml(bk, "words");
+      hdLeftLeaf.classList.remove("is-fullbleed-art-leaf");
+      if (!isPortraitScreen && !twoLineStoryOn && hasWords) {
+        const splitRes = splitWordsAcrossTwoBookPages(rawText, isPoem);
+        if (splitRes.rightText) {
+          hdBookFrame.classList.remove("single-page-mode");
+          hdBookFrame.classList.add("is-kd-full-words", "is-kd-twoleaf-words");
+          hdLeftLeaf.classList.remove("hidden");
+          hdRightLeaf.classList.remove("hidden");
+          hdLeftLeaf.innerHTML =
+            '<div class="hd-prose-scroll prose-fit-roomy kd-twoleaf-prose-left">' +
+              formatProseWithWordSpans(splitRes.leftText, isPoem, readerState.activeWordIdx, 0) +
+            '</div>' +
+            '<div class="hd-leaf-footer kd-minimal-corner-num"><span>' + storyDispNum + 'a</span><span></span></div>';
+          hdRightLeaf.innerHTML =
+            wordsCapsuleHtml +
+            '<div class="hd-prose-scroll prose-fit-roomy kd-twoleaf-prose-right">' +
+              formatProseWithWordSpans(splitRes.rightText, isPoem, readerState.activeWordIdx, splitRes.leftWords) +
+            '</div>' +
+            '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + 'b</span></div>';
+        } else {
+          hdBookFrame.classList.add("single-page-mode", "is-kd-full-words");
+          hdLeftLeaf.classList.add("hidden");
+          hdRightLeaf.classList.remove("hidden");
+          hdRightLeaf.innerHTML =
+            wordsCapsuleHtml +
+            '<div class="hd-prose-scroll prose-fit-roomy">' +
+              formatProseWithWordSpans(rawText, isPoem, readerState.activeWordIdx, 0) +
+            '</div>' +
+            '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + '</span></div>';
+        }
+      } else {
+        hdBookFrame.classList.add("single-page-mode", "is-kd-full-words");
+        hdLeftLeaf.classList.add("hidden");
+        hdRightLeaf.classList.remove("hidden");
+        hdRightLeaf.innerHTML =
+          wordsCapsuleHtml +
+          (twoLineStoryOn
+            ? '<div id="bsTwoLineMountBox" class="kd-2line-mount"></div>'
+            : '<div class="hd-prose-scroll prose-fit-roomy">' +
+                formatProseWithWordSpans(rawText, isPoem, readerState.activeWordIdx, 0) +
+              '</div>') +
+          '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + '</span></div>';
+      }
+      wireFullPageCornerCapsuleEvents(hdRightLeaf, bk, pIdx, false, plate);
+      if (HDR && HDR.fitLeafProseSafely) {
+        requestAnimationFrame(function () {
+          if (!hdLeftLeaf.classList.contains("hidden")) HDR.fitLeafProseSafely(hdLeftLeaf);
+          HDR.fitLeafProseSafely(hdRightLeaf);
         });
       }
-      const drawFreeBtn = document.getElementById("bsDrawFreeBookPageBtn");
-      if (drawFreeBtn) {
-        drawFreeBtn.addEventListener("click", function () {
-          launchColoringForSavedKidBookPage();
-        });
+    } else {
+      // DEFAULT 2-PAGE VIEW (Left/Top = Illustration, Right/Bottom = Words, ZERO floating buttons!)
+      const wordFocusOnly = Boolean(!hasRealVisualPlate && hasWords);
+      const fullArtOnly = Boolean(!hasWords && hasRealVisualPlate);
+      let showLeft = !wordFocusOnly && hasRealVisualPlate;
+      let showRight = !fullArtOnly && (hasWords || !hasRealVisualPlate);
+      if (!showLeft && !showRight) showRight = true;
+      hdBookFrame.classList.toggle("single-page-mode", !showLeft || !showRight);
+      hdLeftLeaf.classList.toggle("hidden", !showLeft);
+      hdRightLeaf.classList.toggle("hidden", !showRight);
+
+      hdLeftLeaf.innerHTML = renderLeftIllustrationLeafHtml(bk, plate, Math.max(0, storyDispNum - 1), false);
+      wireLeftLeafInteractions(bk, plate, pIdx, rawText, false);
+
+      if (!hasRealVisualPlate && plate && plate.unseededVaultSpec) {
+        hdBookFrame.classList.remove("single-page-mode");
+        hdLeftLeaf.classList.remove("hidden", "is-fullbleed-art-leaf");
+        hdLeftLeaf.innerHTML =
+          '<div class="kd-clean-unillustrated-card">' +
+            '<div class="kd-clean-ornament">\u2726 \u2756 \u2726</div>' +
+          '</div>';
       }
-      const upgBtn = document.getElementById("bsUpgradeFreeBookPaidBtn");
-      if (upgBtn) {
-        upgBtn.addEventListener("click", function () {
-          if (desk && typeof desk.openPutMeInThisStory === "function") desk.openPutMeInThisStory(bk);
-        });
+      if (!hasRealVisualPlate && bk.isAnthologyStory) {
+        hdBookFrame.classList.add("single-page-mode");
+        hdLeftLeaf.classList.add("hidden");
+        hdRightLeaf.classList.remove("hidden");
       }
+
+      hdRightLeaf.innerHTML = hasWords
+        ? ((twoLineStoryOn
+             ? '<div id="bsTwoLineMountBox" class="kd-2line-mount"></div>'
+             : '<div class="hd-prose-scroll is-tappable-2page-words ' + getProseDensityClass(rawText, false) + '">' +
+                 formatProseWithWordSpans(rawText, isPoem, readerState.activeWordIdx) +
+               '</div>') +
+           '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + '</span></div>')
+        : ('<div class="hd-dedicated-title-leaf hd-wordless-art-note">' +
+             '<div class="hd-title-ornament-top">\u2726</div>' +
+             '<p class="hd-dedicated-book-desc">Full-Page Story Illustration</p>' +
+           '</div>' +
+           '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + '</span></div>');
     }
-    // For unillustrated Anthology stories, keep a clean, calm full-width single-page book layout (zero ad clutter!)
-    if (!hasRealVisualPlate && bk.isAnthologyStory) {
-      hdBookFrame.classList.add("single-page-mode");
-      hdLeftLeaf.classList.add("hidden");
-      hdRightLeaf.classList.remove("hidden");
-      twoLeavesActive = false;
-    }
-
-    // Master Plan Section 3.B: Pure cream rag-paper typography on the story page (all controls live in the top bar!)
-    const rightZoomControlsHtml = '';
-
-    hdRightLeaf.innerHTML = hasWords
-      ? (rightZoomControlsHtml +
-         (twoLineStoryOn
-           ? '<div id="bsTwoLineMountBox" class="kd-2line-mount"></div>'
-           : '<div class="hd-prose-scroll ' + getProseDensityClass(rawText, false) + '">' +
-               formatProseWithWordSpans(rawText, isPoem, readerState.activeWordIdx) +
-             '</div>') +
-         '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + '</span></div>')
-      : ('<div class="hd-dedicated-title-leaf hd-wordless-art-note">' +
-           '<div class="hd-title-ornament-top">\u2726</div>' +
-           '<p class="hd-dedicated-book-desc">Full-Page Story Illustration</p>' +
-         '</div>' +
-         '<div class="hd-leaf-footer kd-minimal-corner-num"><span></span><span>' + storyDispNum + '</span></div>');
 
     if (twoLineStoryOn && HDR) {
       const mBox = document.getElementById("bsTwoLineMountBox");
@@ -75736,8 +76261,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
 
     if (HDR && HDR.fitLeafProseSafely) requestAnimationFrame(function () { HDR.fitLeafProseSafely(hdRightLeaf); });
         pageCounterEl.textContent = storyDispNum + " / " + storyDispTotal;
-    const atLast = pIdx >= pages.length - 1;
-    syncNavAndEdgeButtons(false, atLast);
+    const stillHasFullWordsTurnOnThisPage = Boolean(readerState.viewMode === "full_image" && hasWords && hasRealVisualPlate);
+    const atLast = Boolean(pIdx >= pages.length - 1 && !stillHasFullWordsTurnOnThisPage);
+    const canStepPrev = Boolean(
+      readerState.hasVirtualTitleSpread ||
+      pIdx > 0 ||
+      (readerState.viewMode === "full_words" && hasRealVisualPlate)
+    );
+    syncNavAndEdgeButtons(!canStepPrev, atLast);
 
     if (readerState.activeWordIdx >= 0) {
       updateActiveWordHighlightInPlace(readerState.pageIndex);
@@ -75931,11 +76462,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     const builtInTitle = !bk.isInteractiveBook && hasBuiltInTitlePage(bk, pages);
     const showingTitleSpread = Boolean(!bk.isInteractiveBook && (readerState.onTitleSpread || (builtInTitle && readerState.pageIndex === 0)));
 
-    if (!bk.isInteractiveBook && readerState.viewMode === "single" && readerState.singleSide === "art" && !showingTitleSpread && Boolean((pages[readerState.pageIndex] || "").trim())) {
-      clearArtShowcaseTimer();
-      readerState.singleSide = "prose";
-      renderHdReaderSpread();
-    }
+    window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ = true;
 
     const curPlateForRead = !bk.isInteractiveBook ? resolveAuthenticPlateForPage(bk, readerState.pageIndex, showingTitleSpread) : null;
     if (curPlateForRead && curPlateForRead.kind === "comic" && curPlateForRead.spec && Array.isArray(curPlateForRead.spec.panels)) {
@@ -76026,7 +76553,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
           } else {
             return;
           }
-          if (readerState.viewMode === "single") readerState.singleSide = "prose";
+          /* preserve active spread / full_image / full_words viewMode across auto-read turns */
           renderHdReaderSpread();
           if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
           setTimeout(function () {
@@ -76122,42 +76649,118 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     hdBookFrame.classList.add(dir > 0 ? "page-turning-next" : "page-turning-prev");
   }
 
-  function stepReaderNavigation(dir) {
+  function pageHasIllustrationPlate(bk, idx, isTitle) {
+    const pl = resolveAuthenticPlateForPage(bk, idx, Boolean(isTitle));
+    return Boolean(pl && pl.kind !== "typography_only");
+  }
+
+  function stepReaderNavigation(dir, navOpts) {
     const bk = readerState.activeBook;
     if (!bk) return;
     const pages = getActiveBookPages(bk);
-
-    if (readerState.viewMode === "single" && readerState.artShowcaseRunning && dir > 0) {
-      clearArtShowcaseTimer();
-      desk.playSoftPaperRustle();
-      readerState.singleSide = "prose";
-      renderHdReaderSpread();
-      return;
-    }
+    const isAutoRead = Boolean(navOpts && navOpts.autoReadAdvance);
+    const inFullMode = (readerState.viewMode === "full_image" || readerState.viewMode === "full_words");
     clearArtShowcaseTimer();
 
+    // A) Dedicated Title Spread navigation
     if (readerState.onTitleSpread) {
+      const titleHasArt = pageHasIllustrationPlate(bk, 0, true);
       if (dir > 0) {
-        stopReaderNarration();
+        if (!isAutoRead && inFullMode && readerState.viewMode === "full_image" && titleHasArt) {
+          stopReaderNarration();
+          desk.playSoftPaperRustle();
+          animatePageFlip(1);
+          readerState.viewMode = "full_words";
+          renderHdReaderSpread();
+          return;
+        }
+        if (!isAutoRead) stopReaderNarration();
         desk.playSoftPaperRustle();
         animatePageFlip(1);
         readerState.onTitleSpread = false;
         readerState.pageIndex = 0;
-        if (readerState.viewMode === "single") startSinglePageArtShowcase();
-        else { readerState.singleSide = "prose"; renderHdReaderSpread(); }
+        if (!isAutoRead && inFullMode) {
+          readerState.viewMode = pageHasIllustrationPlate(bk, 0, false) ? "full_image" : "full_words";
+        }
+        renderHdReaderSpread();
         prefetchUpcomingReaderPages(bk, 0, false);
         if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
+      } else if (dir < 0 && !isAutoRead && readerState.viewMode === "full_words" && titleHasArt) {
+        stopReaderNarration();
+        desk.playSoftPaperRustle();
+        animatePageFlip(-1);
+        readerState.viewMode = "full_image";
+        renderHdReaderSpread();
       }
       return;
     }
 
+    // B) Full-Page Self-Read Mode: step 1 page at a time alternating Full Illustration <-> Full Words!
+    if (!isAutoRead && inFullMode) {
+      const curIdx = readerState.pageIndex;
+      const curHasArt = pageHasIllustrationPlate(bk, curIdx, false);
+      const curHasWords = Boolean(String(pages[curIdx] || "").trim());
+
+      if (dir > 0) {
+        if (readerState.viewMode === "full_image" && curHasWords && curHasArt) {
+          stopReaderNarration();
+          desk.playSoftPaperRustle();
+          animatePageFlip(1);
+          readerState.viewMode = "full_words";
+          renderHdReaderSpread();
+          return;
+        }
+        const nextIdxF = curIdx + 1;
+        if (nextIdxF >= pages.length) return;
+        stopReaderNarration();
+        desk.playSoftPaperRustle();
+        animatePageFlip(1);
+        readerState.pageIndex = nextIdxF;
+        readerState.viewMode = pageHasIllustrationPlate(bk, nextIdxF, false) ? "full_image" : "full_words";
+        renderHdReaderSpread();
+        prefetchUpcomingReaderPages(bk, nextIdxF, false);
+        if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
+        return;
+      } else if (dir < 0) {
+        if (readerState.viewMode === "full_words" && curHasArt) {
+          stopReaderNarration();
+          desk.playSoftPaperRustle();
+          animatePageFlip(-1);
+          readerState.viewMode = "full_image";
+          renderHdReaderSpread();
+          return;
+        }
+        if (curIdx === 0 && readerState.hasVirtualTitleSpread) {
+          stopReaderNarration();
+          desk.playSoftPaperRustle();
+          animatePageFlip(-1);
+          readerState.onTitleSpread = true;
+          readerState.viewMode = "full_words";
+          renderHdReaderSpread();
+          if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
+          return;
+        }
+        const prevIdxF = curIdx - 1;
+        if (prevIdxF < 0) return;
+        stopReaderNarration();
+        desk.playSoftPaperRustle();
+        animatePageFlip(-1);
+        readerState.pageIndex = prevIdxF;
+        const prevHasWords = Boolean(String(pages[prevIdxF] || "").trim());
+        readerState.viewMode = prevHasWords ? "full_words" : "full_image";
+        renderHdReaderSpread();
+        if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
+        return;
+      }
+    }
+
+    // C) Standard 2-Page Spread turn OR Auto-Read page turn (keeps user's chosen full_image / full_words / spread mode!)
     if (dir < 0 && readerState.pageIndex === 0 && readerState.hasVirtualTitleSpread) {
-      stopReaderNarration();
+      if (!isAutoRead) stopReaderNarration();
       desk.playSoftPaperRustle();
       animatePageFlip(-1);
       readerState.onTitleSpread = true;
-      if (readerState.viewMode === "single") startSinglePageArtShowcase();
-      else renderHdReaderSpread();
+      renderHdReaderSpread();
       if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
       return;
     }
@@ -76165,12 +76768,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     const nextIdx = readerState.pageIndex + dir;
     if (nextIdx < 0 || nextIdx >= pages.length) return;
 
-    stopReaderNarration();
+    if (!isAutoRead) stopReaderNarration();
     desk.playSoftPaperRustle();
     animatePageFlip(dir);
     readerState.pageIndex = nextIdx;
-    if (readerState.viewMode === "single") startSinglePageArtShowcase();
-    else renderHdReaderSpread();
+    renderHdReaderSpread();
     prefetchUpcomingReaderPages(bk, nextIdx, false);
     if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
   }
@@ -76293,7 +76895,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
       bk.coverImageUrl ||
       (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs.some(function (s) { return s && (s.colorUrl || s.paidImageUrl || s.drawnImageUrl || s.lineArtUrl || s.kid1Id); }))
     );
-    readerState.viewMode = bookHasIllustrations ? "spread" : (window.innerWidth < 620 ? "single" : "spread");
+    readerState.viewMode = "spread";
     readerState.singleSide = "art";
     readerState.activeWordIdx = -1;
     readerState.zoom = 1;
@@ -76533,6 +77135,110 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
     hdRightLeaf.addEventListener("pointerup", endLeafPinch);
     hdRightLeaf.addEventListener("pointercancel", endLeafPinch);
   }
+
+  // Click Words Leaf in 2-Page Spread -> Expand Words Across Both Pages while continuing to read!
+  if (hdRightLeaf) {
+    hdRightLeaf.addEventListener("click", function (ev) {
+      const bkNow = readerState.activeBook;
+      if (!bkNow || bkNow.isMasterAnthology || bkNow.isInteractiveBook || bkNow.isComicBook) return;
+      if (readerState.viewMode !== "spread") return;
+      if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, label, .kd-2l-word, .kd-2l-help-btn, .kd-fp-corner-capsule")) {
+        return;
+      }
+      readerState.viewMode = "full_words";
+      desk.playSoftPaperRustle();
+      renderHdReaderSpread();
+    });
+  }
+  if (hdLeftLeaf) {
+    hdLeftLeaf.addEventListener("click", function (ev) {
+      const bkNow = readerState.activeBook;
+      if (!bkNow || bkNow.isMasterAnthology || bkNow.isInteractiveBook || bkNow.isComicBook) return;
+      if (readerState.viewMode !== "spread") return;
+      if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, .kd-fp-corner-capsule")) {
+        return;
+      }
+      const plNow = resolveAuthenticPlateForPage(bkNow, readerState.onTitleSpread ? 0 : readerState.pageIndex, Boolean(readerState.onTitleSpread));
+      if (plNow && plNow.kind !== "typography_only") {
+        readerState.viewMode = "full_image";
+        desk.playSoftPaperRustle();
+        renderHdReaderSpread();
+      }
+    });
+  }
+
+  // Full-Page Self-Read Scroll / Swipe One Page at a Time (Illustration -> Words -> Next Illustration -> Next Words)
+  if (hdBookFrame) {
+    let lastFpWheelTs = 0;
+    hdBookFrame.addEventListener("wheel", function (ev) {
+      const bkNow = readerState.activeBook;
+      if (!bkNow || bkNow.isMasterAnthology || bkNow.isInteractiveBook || bkNow.isComicBook) return;
+      if (readerState.viewMode !== "full_image" && readerState.viewMode !== "full_words") return;
+      const scroller = ev.target && ev.target.closest ? ev.target.closest(".hd-prose-scroll") : null;
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 8) {
+        if (ev.deltaY > 0 && scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 6) return;
+        if (ev.deltaY < 0 && scroller.scrollTop > 6) return;
+      }
+      const absY = Math.abs(ev.deltaY || 0);
+      const absX = Math.abs(ev.deltaX || 0);
+      if (Math.max(absY, absX) < 26) return;
+      const now = Date.now();
+      if (now - lastFpWheelTs < 430) { ev.preventDefault(); return; }
+      lastFpWheelTs = now;
+      ev.preventDefault();
+      const dir = (absY >= absX ? ev.deltaY : ev.deltaX) > 0 ? 1 : -1;
+      if (dir > 0 && bsEdgeNextBtn && bsEdgeNextBtn.dataset.quizTrigger === "1" && window.KidsDeskComprehension) {
+        window.KidsDeskComprehension.startComprehensionQuiz();
+        return;
+      }
+      stepReaderNavigation(dir);
+    }, { passive: false });
+
+    let fpTouchStart = null;
+    hdBookFrame.addEventListener("touchstart", function (ev) {
+      if (!ev.touches || ev.touches.length !== 1) { fpTouchStart = null; return; }
+      const bkNow = readerState.activeBook;
+      if (!bkNow || bkNow.isMasterAnthology || bkNow.isInteractiveBook || bkNow.isComicBook) return;
+      if (readerState.viewMode !== "full_image" && readerState.viewMode !== "full_words") return;
+      const t = ev.touches[0];
+      const sc = ev.target && ev.target.closest ? ev.target.closest(".hd-prose-scroll") : null;
+      fpTouchStart = {
+        x: t.clientX,
+        y: t.clientY,
+        ts: Date.now(),
+        scroller: sc,
+        atTop: !sc || sc.scrollTop <= 6,
+        atBot: !sc || (sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 6)
+      };
+    }, { passive: true });
+
+    hdBookFrame.addEventListener("touchend", function (ev) {
+      if (!fpTouchStart || !ev.changedTouches || !ev.changedTouches.length) return;
+      const st = fpTouchStart;
+      fpTouchStart = null;
+      if (readerState.viewMode !== "full_image" && readerState.viewMode !== "full_words") return;
+      const t = ev.changedTouches[0];
+      const dx = t.clientX - st.x;
+      const dy = t.clientY - st.y;
+      const dt = Date.now() - st.ts;
+      if (dt > 900) return;
+      const absX = Math.abs(dx), absY = Math.abs(dy);
+      if (Math.max(absX, absY) < 42) return;
+      let dir = 0;
+      if (absX >= absY) {
+        dir = dx < 0 ? 1 : -1;
+      } else {
+        if (dy < 0 && st.atBot) dir = 1;
+        else if (dy > 0 && st.atTop) dir = -1;
+      }
+      if (!dir) return;
+      if (dir > 0 && bsEdgeNextBtn && bsEdgeNextBtn.dataset.quizTrigger === "1" && window.KidsDeskComprehension) {
+        window.KidsDeskComprehension.startComprehensionQuiz();
+        return;
+      }
+      stepReaderNavigation(dir);
+    }, { passive: true });
+  }
   if (narratorSelect) {
     narratorSelect.addEventListener("change", function () {
       if (readerState.readingNow) {
@@ -76725,10 +77431,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v161-all-200-clean-master-morals
         const pages = getActiveBookPages(readerState.activeBook);
         readerState.onTitleSpread = false;
         readerState.pageIndex = Art.clamp(Number(targetIdx) || 0, 0, Math.max(0, pages.length - 1));
-        if (readerState.viewMode === "single") readerState.singleSide = "prose";
+        /* preserve active spread / full_image / full_words viewMode across auto-read turns */
         renderHdReaderSpread();
       },
-      stepPage: function (dir) { stepReaderNavigation(dir); },
+      stepPage: function (dir) { stepReaderNavigation(dir, { autoReadAdvance: true }); },
       startNarration: function () {
         if (!readerState.readingNow) readCurrentPageOutLoud();
       },
@@ -143876,6 +144582,302 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   body.is-native-portrait #bsReaderView #bsActivePlateFrameEl.hd-landscape-plate > .hd-plate-img {
     object-fit: contain !important;
     background: #fdf8ec !important;
+  }
+</style>
+
+<style id="kdV167UniversalReaderAndOrbieListCss">
+  /* 1. Tappable 2-page cues (cursor only, zero visual clutter) */
+  #bsReaderView .hd-plate-frame.is-tappable-2page-art,
+  #bsReaderView .hd-prose-scroll.is-tappable-2page-words {
+    cursor: pointer;
+  }
+
+  /* 2. Full-Book Illustration Mode: fill entire open book uncropped on warm cream rag paper */
+  #bsReaderView #bsHdBookFrame.is-kd-full-image #bsHdLeftLeaf {
+    padding: 0 !important;
+    background: #fdf8ec !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #bsReaderView #bsHdBookFrame.is-kd-full-image #bsActivePlateFrameEl,
+  body.is-native-portrait #bsReaderView #bsHdBookFrame.is-kd-full-image #bsActivePlateFrameEl {
+    width: 100% !important;
+    height: 100% !important;
+    background: #fdf8ec !important;
+    position: relative !important;
+  }
+  #bsReaderView #bsHdBookFrame.is-kd-full-image #bsActivePlateFrameEl > .hd-plate-img,
+  body.is-native-portrait #bsReaderView #bsHdBookFrame.is-kd-full-image #bsActivePlateFrameEl > .hd-plate-img {
+    object-fit: contain !important;
+    background: #fdf8ec !important;
+  }
+
+  /* 3. Words Across Both Pages Mode */
+  #bsReaderView #bsHdBookFrame.is-kd-twoleaf-words #bsHdLeftLeaf,
+  #bsReaderView #bsHdBookFrame.is-kd-twoleaf-words #bsHdRightLeaf {
+    background: linear-gradient(180deg, #fffdf8 0%, #fbf3e2 100%) !important;
+    padding: 26px 34px 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    position: relative !important;
+  }
+  #bsReaderView #bsHdBookFrame.is-kd-full-words.single-page-mode #bsHdRightLeaf,
+  body.is-native-portrait #bsReaderView #bsHdBookFrame.is-kd-full-words #bsHdRightLeaf {
+    padding: 36px 24px 18px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    position: relative !important;
+  }
+
+  /* 4. Single Condensed Corner Capsule — ONLY rendered in Full-Page View */
+  .kd-fp-corner-capsule {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    z-index: 36;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(253, 248, 236, 0.92);
+    border: 1.5px solid rgba(154, 118, 64, 0.52);
+    box-shadow: 0 3px 12px rgba(24, 14, 4, 0.16);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
+  .kd-fp-pill-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #3a2611;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .kd-fp-pill-btn:hover { background: rgba(180, 138, 62, 0.16); }
+  .kd-fp-pill-btn.is-edit-btn {
+    background: #1b4d36;
+    color: #fff9eb;
+  }
+  .kd-fp-pill-btn.is-edit-btn:hover { background: #143b29; }
+
+  /* 5. Character-Only Editor & Condensed Bookmaker Sheet */
+  .kd-char-only-modal-card { max-width: 470px !important; width: 94vw !important; }
+  .kd-char-only-sub {
+    margin: 2px 0 8px;
+    font-size: 0.82rem;
+    color: #4b3620;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .kd-char-only-prev-wrap {
+    width: 108px;
+    height: 136px;
+    margin: 0 auto 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #cbb182;
+    background: #fdf8ec;
+    box-shadow: 0 4px 12px rgba(28, 16, 4, 0.14);
+  }
+  .kd-char-only-prev-wrap img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .kd-char-only-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 8px;
+    max-height: 176px;
+    overflow-y: auto;
+  }
+  .kd-char-preset-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    border: 1.5px solid #cbb389;
+    background: #fffdf7;
+    color: #2c1d0e;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+  .kd-char-preset-chip.is-selected {
+    border-color: #1b4d36;
+    background: #e6f4ec;
+    color: #113624;
+    box-shadow: 0 0 0 1px #1b4d36;
+  }
+  .kd-char-custom-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .kd-char-custom-row input {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1.5px solid #bfa57a;
+    background: #fffdf9;
+    font-size: 0.84rem;
+    color: #1f2937;
+  }
+  .kd-char-only-status {
+    min-height: 18px;
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: #1b4d36;
+    margin-bottom: 8px;
+  }
+  .kd-char-only-status.is-err { color: #b91c1c; }
+  .kd-char-only-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  .kd-cond-bm-actions-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .kd-cond-bm-row-btn {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid #c9b083;
+    background: #fffdf8;
+    color: #26180a;
+    text-align: left;
+    cursor: pointer;
+  }
+  .kd-cond-bm-row-btn:hover { background: #f8efd9; border-color: #1b4d36; }
+  .kd-cbm-ico { font-size: 1.35rem; flex: 0 0 28px; text-align: center; }
+  .kd-cond-bm-row-btn strong { display: block; font-size: 0.9rem; color: #163e2a; }
+  .kd-cond-bm-row-btn small { display: block; font-size: 0.76rem; color: #634a2e; margin-top: 1px; }
+  .kd-cond-bm-artview-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed #cbb389;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #4a3520;
+  }
+
+  /* 6. A Story for Everything — Single Orbie Trigger & Full Open Lesson List */
+  .kd-wof-orbie-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 5px 7px;
+    border-radius: 999px;
+    border: 1.5px solid #0284c7;
+    background: linear-gradient(180deg, #e0f2fe 0%, #bae6fd 100%);
+    color: #0c4a6e;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.22);
+  }
+  .kd-mini-orbie-avatar {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 30%, #ffffff 0%, #38bdf8 48%, #0369a1 100%);
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.65);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    position: relative;
+  }
+  .kd-mini-orbie-avatar > span {
+    width: 10px;
+    height: 5px;
+    border-bottom: 2px solid #082f49;
+    border-radius: 0 0 8px 8px;
+    margin-top: 3px;
+  }
+  .kd-mini-orbie-avatar.is-lg { width: 38px; height: 38px; }
+  .kd-mini-orbie-avatar.is-lg.is-listening {
+    box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.35), 0 0 16px rgba(14, 165, 233, 0.85);
+    animation: kdOrbiePulse 1.1s infinite ease-in-out;
+  }
+  @keyframes kdOrbiePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+  .kd-wof-shell:has(.kd-wof-search-drawer.is-full-open-list) .kd-pir-hint-line,
+  .kd-wof-shell:has(.kd-wof-search-drawer.is-full-open-list) .kd-pir-stage-wrap,
+  .kd-wof-shell:has(.kd-wof-search-drawer.is-full-open-list) .kd-pir-controls-bar,
+  .kd-wof-shell:has(.kd-wof-search-drawer.is-full-open-list) .kd-wof-subhint,
+  .kd-wof-shell:has(.kd-wof-search-drawer.is-full-open-list) .kd-wof-canvas-stage,
+  .kd-wof-shell:has(.kd-wof-search-drawer.is-full-open-list) .kd-wof-bottom-bar {
+    display: none !important;
+  }
+  .kd-wof-search-drawer.is-full-open-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .kd-orbie-lesson-ask-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 100%);
+    border: 1.5px solid #7dd3fc;
+    cursor: pointer;
+  }
+  .kd-orbie-lesson-ask-copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .kd-orbie-lesson-ask-copy strong {
+    font-size: 13px;
+    line-height: 1.32;
+    color: #0c4a6e;
+  }
+  .kd-orbie-quiet-filter {
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #93c5fd;
+    background: #ffffff;
+    font-size: 12.5px;
+    color: #0f172a;
+  }
+  .kd-wof-search-results.is-always-open {
+    flex: 1 1 auto !important;
+    max-height: none !important;
+    min-height: 220px;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
   }
 </style>
 </body>

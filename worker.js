@@ -1598,11 +1598,58 @@ async function handleRefundSpend(request, env) {
 async function extractWorkersAiAudioBuffer(aiRes) {
   if (!aiRes) return null;
   if (aiRes instanceof Response) return await aiRes.arrayBuffer();
-  if (aiRes instanceof ReadableStream) return await new Response(aiRes).arrayBuffer();
+  if (typeof ReadableStream !== "undefined" && aiRes instanceof ReadableStream) {
+    return await new Response(aiRes).arrayBuffer();
+  }
   if (aiRes instanceof ArrayBuffer) return aiRes;
   if (ArrayBuffer.isView(aiRes)) return aiRes.buffer.slice(aiRes.byteOffset, aiRes.byteOffset + aiRes.byteLength);
   if (aiRes.audio && typeof aiRes.audio === "string") {
     return base64ToUint8Array(aiRes.audio).buffer;
+  }
+  if (typeof aiRes.getReader === "function") {
+    return await new Response(aiRes).arrayBuffer();
+  }
+  return null;
+}
+
+async function synthesizeResilientLunaFallback(env, requestOriginUrl, text, speaker = "luna") {
+  if (env && env.AI && typeof env.AI.run === "function") {
+    const attempts = [
+      [FREE_AI_MODEL, { text, speaker, encoding: "mp3" }],
+      [FREE_AI_MODEL, { text, speaker }],
+      ["@cf/deepgram/aura-1", { text, speaker }]
+    ];
+    for (const [mdl, payload] of attempts) {
+      try {
+        const aiRes = await env.AI.run(mdl, payload);
+        const buf = await extractWorkersAiAudioBuffer(aiRes);
+        if (buf && buf.byteLength > 120) return buf;
+      } catch (_) {}
+    }
+  }
+  const originHost = (() => { try { return new URL(requestOriginUrl || "").hostname.toLowerCase(); } catch (_) { return ""; } })();
+  const freeUps = [
+    "https://alongwithyou.app/api/free-tts",
+    "https://can-help-studio.pages.dev/api/free-tts"
+  ].filter((u) => !originHost || !u.includes(originHost));
+  for (const up of freeUps) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 2600);
+    try {
+      const r = await fetch(up, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, speaker, voiceId: speaker }),
+        signal: ctrl.signal
+      });
+      clearTimeout(tid);
+      if (r.ok && (r.headers.get("content-type") || "").toLowerCase().includes("audio")) {
+        const ab = await r.arrayBuffer();
+        if (ab && ab.byteLength > 120) return ab;
+      }
+    } catch (_) {
+      clearTimeout(tid);
+    }
   }
   return null;
 }
@@ -1661,8 +1708,7 @@ async function handleFreeTTS(request, env, ctx) {
   }
 
   try {
-    const aiRes = await env.AI.run(FREE_AI_MODEL, { text, speaker, encoding: "mp3" });
-    const audioBuf = await extractWorkersAiAudioBuffer(aiRes);
+    const audioBuf = await synthesizeResilientLunaFallback(env, request.url, text, speaker);
     if (!audioBuf || audioBuf.byteLength < 100) {
       return jsonResponse({ error: "Empty Aura-2 audio payload.", fallback: true }, 502);
     }
@@ -1885,62 +1931,69 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
     }
   }
 
-  // Server-to-server upstream ElevenLabs cache-through proxy (prioritizing primary alongwithyou.app first with crisp 3.2s timeout!)
+  // Fast parallel upstream ElevenLabs race (2.1s max total wait so Workers AI fallback never exceeds client timeout!)
   if (!wgTripped) {
     const originHost = (() => { try { return new URL(requestOriginUrl || "").hostname.toLowerCase(); } catch (_) { return ""; } })();
     const upstreams = [
       "https://alongwithyou.app/api/tts",
       "https://can-help-studio.pages.dev/api/tts"
     ].filter((u) => !originHost || u.indexOf(originHost) === -1);
-    for (let ui = 0; ui < upstreams.length; ui++) {
-      const uCtrl = new AbortController();
-      const uTid = setTimeout(() => uCtrl.abort(), 3200);
-      try {
-        const uResp = await fetch(upstreams[ui], {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text,
-            voiceId: requestedVoice,
-            modelId: options.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
-            cachePhrase: true,
-            allowAuraFallback: false
-          }),
-          signal: uCtrl.signal
-        });
-        clearTimeout(uTid);
-        if (uResp.ok && (uResp.headers.get("content-type") || "").toLowerCase().includes("audio")) {
-          const audioBuf = await uResp.arrayBuffer();
-          if (audioBuf && audioBuf.byteLength > 120) {
-            if (r2) {
-              const puts = [r2.put(r2PackPhraseKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } })];
-              if (r2DictWordKey) puts.push(r2.put(r2DictWordKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } }));
-              const p = Promise.all(puts).catch(() => {});
-              if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
-            }
-            if (edgeCache && !options.skipEdge) {
-              const cacheResp = new Response(audioBuf.slice(0), {
-                status: 200,
-                headers: corsHeaders({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" })
-              });
-              const ep = edgeCache.put(cacheReq, cacheResp).catch(() => {});
-              if (ctx && ctx.waitUntil) ctx.waitUntil(ep);
-            }
-            return {
-              ok: true,
-              buf: audioBuf,
-              cacheState: "MISS-UPSTREAM-CACHED",
-              cached: false,
+    if (upstreams.length) {
+      const tryUp = async (upUrl) => {
+        const uCtrl = new AbortController();
+        const uTid = setTimeout(() => uCtrl.abort(), 2100);
+        try {
+          const uResp = await fetch(upUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text,
               voiceId: requestedVoice,
               modelId: options.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
-              dictWord,
-              hash
-            };
+              cachePhrase: true,
+              allowAuraFallback: false
+            }),
+            signal: uCtrl.signal
+          });
+          clearTimeout(uTid);
+          if (uResp.ok && (uResp.headers.get("content-type") || "").toLowerCase().includes("audio")) {
+            const ab = await uResp.arrayBuffer();
+            if (ab && ab.byteLength > 120) return ab;
           }
+        } catch (_) {
+          clearTimeout(uTid);
         }
-      } catch (_) {
-        clearTimeout(uTid);
-      }
+        throw new Error("miss");
+      };
+      try {
+        const audioBuf = await Promise.any(upstreams.map(tryUp));
+        if (audioBuf && audioBuf.byteLength > 120) {
+          if (r2) {
+            const puts = [r2.put(r2PackPhraseKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } })];
+            if (r2DictWordKey) puts.push(r2.put(r2DictWordKey, audioBuf, { httpMetadata: { contentType: "audio/mpeg" } }));
+            const p = Promise.all(puts).catch(() => {});
+            if (ctx && ctx.waitUntil) ctx.waitUntil(p); else await p;
+          }
+          if (edgeCache && !options.skipEdge) {
+            const cacheResp = new Response(audioBuf.slice(0), {
+              status: 200,
+              headers: corsHeaders({ "Content-Type": "audio/mpeg", "Cache-Control": "public, max-age=31536000, immutable" })
+            });
+            const ep = edgeCache.put(cacheReq, cacheResp).catch(() => {});
+            if (ctx && ctx.waitUntil) ctx.waitUntil(ep);
+          }
+          return {
+            ok: true,
+            buf: audioBuf,
+            cacheState: "MISS-UPSTREAM-CACHED",
+            cached: false,
+            voiceId: requestedVoice,
+            modelId: options.modelId || ELEVENLABS_ENGLISH_FLASH_MODEL,
+            dictWord,
+            hash
+          };
+        }
+      } catch (_) {}
     }
   }
 
@@ -1967,10 +2020,9 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
   if (!res.ok || !res.buf) {
     // Live-playback safety net: if ElevenLabs is temporarily rate-limited/unconfigured and caller didn't disable fallback,
     // synthesize crisp Workers AI Aura neural voice immediately with `no-store` so recipient phones NEVER go silent!
-    if (body.allowAuraFallback !== false && env && env.AI) {
+    if (body.allowAuraFallback !== false) {
       try {
-        const aiRes = await env.AI.run(FREE_AI_MODEL, { text, speaker: "luna", encoding: "mp3" });
-        const fallbackBuf = await extractWorkersAiAudioBuffer(aiRes);
+        const fallbackBuf = await synthesizeResilientLunaFallback(env, request.url, text, "luna");
         if (fallbackBuf && fallbackBuf.byteLength > 120) {
           return new Response(fallbackBuf, {
             status: 200,
@@ -8672,6 +8724,133 @@ Child asked: ${q}`, history: [] };
 // 10. SINGLE-PAGE REDRAW FIX, CLOUD MY-BOOKS SYNC, TRANSPARENT R2 UPLOAD,
 //     NATIVE AUTH & BUILD-61 COMPREHENSION / HOMESCHOOL AI ROUTES
 // ============================================================================
+
+const KD_LOCKED_DR_DIRT_BOOK_IDS = new Set([
+  "bird-of-paradise", "nosy-rooster", "potato-and-tomato", "twisting-twin-stalks",
+  "holiday-pine-patch", "rainy-day-rust", "stubborn-seed", "sleepy-strawberries",
+  "standstill-squash", "drowning-taro-patch", "star-shaped-sickness", "brittle-bamboo",
+  "blue-acre-blight", "leaf-rolling-thrips", "living-soil-seed", "great-tiller-tussle",
+  "great-sprayer-showdown", "the-last-gardener"
+]);
+
+async function loadAnyIllustrationSourceAsRef(request, env, srcUrl) {
+  const s = String(srcUrl || "").trim();
+  if (!s) return null;
+  if (s.startsWith("data:")) {
+    const m = s.match(/^data:([^;]+);base64,(.+)$/);
+    return m ? { mimeType: m[1], base64: m[2] } : null;
+  }
+  const r2Idx = s.indexOf("/api/kids/r2-media/");
+  if (r2Idx !== -1) {
+    let r2Key = s.slice(r2Idx + "/api/kids/r2-media/".length).split("?")[0];
+    try { r2Key = decodeURIComponent(r2Key); } catch (_) {}
+    const r2 = getR2(env);
+    if (r2 && r2Key) {
+      try {
+        const obj = await r2.get(r2Key);
+        if (obj && obj.body) {
+          const ab = await new Response(obj.body).arrayBuffer();
+          if (ab && ab.byteLength > 100) {
+            return {
+              mimeType: inferR2MediaContentType(r2Key, obj.httpMetadata && obj.httpMetadata.contentType),
+              base64: arrayBufferToBase64(ab)
+            };
+          }
+        }
+      } catch (_) {}
+    }
+    const binSpec = CORE_ART_BIN_INDEX[r2Key];
+    if (binSpec) {
+      const fullBuf = await loadCoreArtBinArrayBuffer(request, env);
+      if (fullBuf && binSpec[0] + binSpec[1] <= fullBuf.byteLength) {
+        const slice = fullBuf.slice(binSpec[0], binSpec[0] + binSpec[1]);
+        return { mimeType: "image/webp", base64: arrayBufferToBase64(slice) };
+      }
+    }
+  }
+  if (/^https?:\/\//i.test(s)) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 6500);
+    try {
+      const resp = await fetch(s, { signal: ctrl.signal });
+      clearTimeout(tid);
+      if (resp && resp.ok) {
+        const ab = await resp.arrayBuffer();
+        if (ab && ab.byteLength > 100) {
+          const ct = (resp.headers.get("content-type") || "image/jpeg").split(";")[0].trim();
+          return { mimeType: ct, base64: arrayBufferToBase64(ab) };
+        }
+      }
+    } catch (_) {
+      clearTimeout(tid);
+    }
+  }
+  return null;
+}
+
+async function handleEditPageCharactersOnly(request, env, ctx) {
+  const body = await request.json().catch(() => ({}));
+  const bookId = String(body.bookId || "").trim().toLowerCase();
+  const pageKey = String(body.pageKey || "0").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "0";
+  const charNote = String(body.characterPrompt || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const srcUrl = String(body.sourceImageUrl || "").trim();
+
+  if (!bookId || !charNote || !srcUrl) {
+    return jsonResponse({ ok: false, error: "Pick or describe a character first!" }, 400);
+  }
+  if (KD_LOCKED_DR_DIRT_BOOK_IDS.has(bookId) || bookId.startsWith("dr-dirt")) {
+    return jsonResponse({ ok: false, error: "Dr. Dirt illustrations are locked and cannot be edited." }, 403);
+  }
+  if (hasServerKidSafeViolation(charNote)) {
+    return jsonResponse({ ok: false, error: "Let's keep character ideas friendly and kid-safe!" }, 400);
+  }
+  if (!getGeminiKey(env)) {
+    return jsonResponse({ ok: false, error: "Our character illustrator is resting right now — try again in a moment." }, 503);
+  }
+  const cap = await checkAndIncrementRateCap(env, request, body, "char_only_page_edit", 45, "daily");
+  if (!cap.allowed) {
+    return jsonResponse({ ok: false, error: cap.reason || "Daily character edit limit reached — try again tomorrow!" }, 429);
+  }
+
+  const srcRef = await loadAnyIllustrationSourceAsRef(request, env, srcUrl);
+  if (!srcRef) {
+    return jsonResponse({ ok: false, error: "Could not read the original page illustration to swap characters." }, 404);
+  }
+  const heroRef = body.heroAnchorUrl ? (await loadR2ImageAsBase64Ref(env, String(body.heroAnchorUrl))) : null;
+  const refs = [srcRef, heroRef].filter(Boolean);
+
+  const editPrompt =
+    "CHARACTER-ONLY CHILDREN'S BOOK ILLUSTRATION EDIT: " +
+    "Image 1 is the exact master page illustration. Keep the EXACT same background environment, room or landscape, buildings, furniture, props, colors, lighting, camera framing, and artistic illustration style as Image 1. " +
+    "DO NOT change the setting, background, or story objects. " +
+    "ONLY change/replace the main character(s) in the picture to: " + scrubPromptSignageTriggers(charNote) + ". " +
+    (heroRef ? "Match the replacement character's face, hair, skin tone, and outfit faithfully to Image 2 while rendering in the exact art style of Image 1. " : "") +
+    "Keep the character in the same spot doing the exact same story action and expression. " +
+    "Render completely free of any text, words, letters, captions, or watermarks." + KD_NO_GIBBERISH_SIGNAGE_LOCK;
+
+  const img = await callGeminiMultimodalImage(env, editPrompt, refs, "3:4");
+  if (!img || !img.base64) {
+    return jsonResponse({ ok: false, error: "Illustrator couldn't swap the character right now — try again!" }, 503);
+  }
+
+  const r2 = getR2(env);
+  if (r2) {
+    try {
+      const ext = (img.mimeType || "").includes("webp") ? "webp" : ((img.mimeType || "").includes("jpeg") ? "jpg" : "png");
+      const safeBid = bookId.replace(/[^a-z0-9_-]/g, "").slice(0, 40) || "book";
+      const rand = Math.random().toString(36).slice(2, 8);
+      const r2Key = `anthology/custom-char/${safeBid}_${pageKey}_${Date.now()}_${rand}.${ext}`;
+      const bytes = base64ToUint8Array(img.base64);
+      await r2.put(r2Key, bytes, {
+        httpMetadata: { contentType: img.mimeType || "image/png", cacheControl: "public, max-age=31536000, immutable" }
+      });
+      return jsonResponse({ ok: true, imageUrl: `/api/kids/r2-media/${r2Key}` });
+    } catch (_) {}
+  }
+
+  return jsonResponse({ ok: true, imageUrl: `data:${img.mimeType || "image/png"};base64,${img.base64}` });
+}
+
 async function handleRedrawSinglePage(request, env) {
   const body = await request.json().catch(() => ({}));
   const bookId = String(body.bookId || "").trim();
@@ -11146,6 +11325,9 @@ export default {
     }
 
     // Single-Page Redraw Fix (1 free fix per paid book credit), Cloud My-Books Sync & Transparent R2 Cutout Upload
+    if (url.pathname === "/api/kids/edit-page-characters" && request.method === "POST") {
+      return handleEditPageCharactersOnly(request, env, ctx);
+    }
     if (url.pathname === "/api/kids/redraw-single-page" && request.method === "POST") {
       return handleRedrawSinglePage(request, env);
     }
@@ -11197,7 +11379,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v166-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v167-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
