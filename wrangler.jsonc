@@ -1,6 +1,4 @@
 {
-  // kidsDesk v51 Cloudflare Workers Configuration
-  // keep_vars: true preserves Dashboard API keys (GEMINI_API_KEY, ELEVENLABS_API_KEY, SQUARE_ACCESS_TOKEN) and bindings across GitHub deploys.
   "name": "thekidsdesk",
   "main": "./worker.js",
   "compatibility_date": "2026-12-15",
@@ -9,13 +7,15 @@
   "ai": {
     "binding": "AI"
   },
+  "r2_buckets": [
+    {
+      "binding": "KIDSDESK_R2",
+      "bucket_name": "can-help-audio"
+    }
+  ],
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": true
   }
-  // Optional: once created in Cloudflare Dashboard, uncomment and paste your real IDs below to lock bindings in code:
-  // ,"d1_databases": [{ "binding": "KIDSDESK_DB", "database_name": "kidsdesk-db", "database_id": "PASTE-YOUR-D1-UUID" }]
-  // ,"kv_namespaces": [{ "binding": "WITHYOU_KV", "id": "PASTE-YOUR-KV-NAMESPACE-ID" }]
-  // ,"r2_buckets": [{ "binding": "KIDSDESK_R2", "bucket_name": "kidsdesk-media" }]
 }
