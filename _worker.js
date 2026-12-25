@@ -2764,14 +2764,24 @@ async function handleFindCatalogStory(request, env) {
   const cap = await checkAndIncrementRateCap(env, request, body, "find_catalog_story", 20, "daily");
   if (!cap.allowed) return jsonResponse({ ok: false, error: cap.reason }, 429);
 
-  if (!env || !env.ASSETS) return jsonResponse({ ok: false, fallbackLocal: true }, 503);
-  const catUrl = new URL("/books/catalog-index.json", request.url);
-  const catRes = await env.ASSETS.fetch(new Request(catUrl.toString()));
-  if (!catRes.ok) return jsonResponse({ ok: false, fallbackLocal: true }, 503);
-  const catalog = await catRes.json();
-
   const track = body.track === "interactive" || body.track === "linear" ? body.track : "all";
-  const pool = (catalog.stories || []).filter(s => track === "all" || s.track === track);
+  let pool = [];
+  if (Array.isArray(body.catalogPool) && body.catalogPool.length >= 10 && body.catalogPool.length <= 300) {
+    pool = body.catalogPool
+      .filter(s => s && typeof s.id === "string" && typeof s.title === "string")
+      .map(s => ({
+        id: String(s.id).trim().slice(0, 48),
+        title: String(s.title).trim().slice(0, 140),
+        whyLesson: String(s.whyLesson || "").trim().slice(0, 120)
+      }));
+  } else {
+    if (!env || !env.ASSETS) return jsonResponse({ ok: false, fallbackLocal: true }, 503);
+    const catUrl = new URL("/books/catalog-index.json", request.url);
+    const catRes = await env.ASSETS.fetch(new Request(catUrl.toString()));
+    if (!catRes.ok) return jsonResponse({ ok: false, fallbackLocal: true }, 503);
+    const catalog = await catRes.json();
+    pool = (catalog.stories || []).filter(s => track === "all" || s.track === track);
+  }
   const allowedIds = new Set(pool.map(s => s.id));
 
   const compactCatalog = pool.map(s => `${s.id} | ${s.title} | ${s.whyLesson}`).join("\n");
@@ -3411,33 +3421,35 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   } = planOpts;
   const paidReadingLvl = (readingLevel === "young_learners" || readingLevel === "ready_readers") ? readingLevel : "young_readers";
   const paidReadingLevelDirective = paidReadingLvl === "young_learners"
-    ? "4. READING LEVEL — YOUNG LEARNERS (Ages 3-5): Keep every page VERY SHORT and easy (12-18 simple everyday words per page, 1-2 short sentences or 1 playful 2-line rhyming couplet if rhyming). Zero fancy adult vocabulary!\n"
+    ? "4. READING LEVEL & LENGTH — YOUNG LEARNERS (Ages 3-5): Keep every page VERY SHORT and easy (12-18 simple everyday words per page, 1-2 short sentences, or ONE playful 2-line rhyming couplet if rhyming; strictly under 140 characters per page). Zero fancy adult vocabulary!\n"
     : (paidReadingLvl === "ready_readers"
-        ? "4. READING LEVEL — READY READERS (Ages 7-9): Write 32-48 clear, engaging, kid-friendly words per page (or 1 lively 4-line rhyming stanza if rhyming).\n"
-        : "4. READING LEVEL — YOUNG READERS (Ages 5-7): Keep every page crisp and kid-friendly (18-28 simple everyday words per page — 2-3 short sentences, or ONE compact 4-line rhyming stanza of 4-6 words per line if rhyming — so pages never feel crowded on a phone!).\n");
+        ? "4. READING LEVEL & LENGTH — READY READERS (Ages 7-9): Write 32-46 clear, engaging, kid-friendly words per page (2 short paragraphs or ONE lively 4-line rhyming stanza if rhyming; strictly under 290 characters per page).\n"
+        : "4. READING LEVEL & LENGTH — YOUNG READERS (Ages 5-7): Keep every page crisp and natural to read aloud (18-30 simple everyday words per page — 2-3 short sentences, or ONE compact 4-line rhyming stanza of 4-6 words per line if rhyming; strictly under 220 characters per page so pages never split or crowd a phone!).\n");
   const styleSpec = resolveIllustrationStyleSpec(artStyle);
   const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color" || styleSpec.id === "style_13");
   const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo" || styleSpec.id === "style_12");
   const useRhyming = !isComic && !isAnimeStyle && ((styleSpec.id === "storybook") || (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || ""))));
 
   const cleanCustomPrompt = String(customStoryPrompt || "").trim();
-  const fullCreativeBrief = cleanCustomPrompt
+  // Keep art-medium labels (clay, felt, paper cutout, watercolor, etc.) OUT of the story-author brief so medium words never leak into prose!
+  const authorCreativeBrief = cleanCustomPrompt
     ? [
-        `PRIMARY USER STORY PROMPT (HONOR THIS EXACT PLOT, WORLD, ACTION & TONE 100%): ${cleanCustomPrompt}`,
-        `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel}`,
-        `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade}) — Visual Blueprint: ${String(dnaPrompt || "").slice(0, 360)}`,
-        `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
-        (customSibling && customSibling.name) ? `Second Custom Character Joining ${heroName}: ${storyCompanion}` : (storyCompanion && !/^just\s+/i.test(storyCompanion) ? `Sidekick Joining ${heroName}: ${storyCompanion}` : ""),
+        `PRIMARY USER STORY IDEA (HONOR THIS EXACT PLOT, WORLD, ACTION & TONE 100%): ${cleanCustomPrompt}`,
+        `Story Format: ${storyFormatLabel}`,
+        `Main Child Character: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
+        `Floating Friend: ${orbName} (playful, expressive floating sky-blue orb friend with real personality)`,
+        (customSibling && customSibling.name) ? `Second Child Character Joining ${heroName}: ${storyCompanion}` : (storyCompanion && !/^just\s+/i.test(storyCompanion) ? `Sidekick Joining ${heroName}: ${storyCompanion}` : `Characters in Story: Only ${heroName} and ${orbName} (plus any local character they meet naturally)`),
+        storyProp ? `Item Carried by ${heroName}: ${storyProp}` : "",
         fullStoryIdea ? `Supporting Context: ${fullStoryIdea}` : ""
       ].filter(Boolean).join("\n")
     : [
-        `Book Style & Format: ${styleSpec.label} — ${storyFormatLabel} (${storyVibe})`,
-        `Hero: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
-        `Floating Companion Orb: ${orbName} (smooth glowing floating helper sphere)`,
-        `Where & Sky Atmosphere: ${storySetting}`,
+        `Story Format & Mood: ${storyFormatLabel} (${storyVibe})`,
+        `Main Child Character: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
+        `Floating Friend: ${orbName} (playful, expressive floating sky-blue orb friend with real personality)`,
+        `Setting & Sky Atmosphere: ${storySetting}`,
         `Who Joins ${heroName} & ${orbName}: ${storyCompanion}`,
-        storyProp ? `Signature Pocket Item / Gear Carried by ${heroName}: ${storyProp}` : "",
-        `Story Spark & Heart: ${storyAbout}`,
+        storyProp ? `Chosen Item / Gear Carried by ${heroName}: ${storyProp}` : "",
+        `Story Spark & Topic: ${storyAbout}`,
         fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
       ].filter(Boolean).join("\n");
 
@@ -3491,6 +3503,27 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     return "the " + low;
   }
 
+  function formatNaturalPlacePhrase(rawPlace) {
+    const cleaned = String(rawPlace || "the sunny shore").replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim() || "the sunny shore";
+    if (/^(?:the|a|an|my|our)\s+/i.test(cleaned)) {
+      return "the " + cleaned.replace(/^(?:the|a|an|my|our)\s+/i, "").toLowerCase();
+    }
+    // Keep true proper-named destinations capitalized (e.g. Knott's Berry Farm, Disneyland, Adventure Bay, Mars, Hawaii)
+    if (/['’]|berry\s+farm|land\b|world\b|park\b.*(?:national|state)|bay\b|island\b|mountain\b|city\b|mars\b|jupiter\b|saturn\b|hawai/i.test(cleaned) && !/\b(?:beach|treehouse|forest|jungle|carnival|lighthouse|castle|garden|meadow|aquarium|museum|campground|backyard|playground|library|kitchen|cave|reef|volcano)\b/i.test(cleaned)) {
+      return cleaned;
+    }
+    const commonSpotRe = /^(?:sunny\s+|bright\s+|secret\s+|magic\s+|magical\s+|enchanted\s+|cozy\s+|deep\s+|old\s+|crystal\s+|coral\s+|jungle\s+|forest\s+|ocean\s+|moon\s+|space\s+|rainbow\s+|snowy\s+|starry\s+)*(?:beach|shore|cove|treehouse|jungle|forest|woods|carnival|fair|lighthouse|castle|kingdom|garden|meadow|cave|waterfall|reef|ocean|sea|aquarium|zoo|museum|park|playground|camp|campground|cabin|farm|barn|kitchen|bakery|library|train|station|rocket|moon\s+base|space\s+station|volcano|ridge|trail|island|pond|lake|river)s?$/i;
+    if (commonSpotRe.test(cleaned)) {
+      return "the " + cleaned.toLowerCase();
+    }
+    return cleaned;
+  }
+
+  function formatTitlePlaceLabel(rawPlace) {
+    const cleaned = String(rawPlace || "Sunny Shore").replace(/\s*\([^)]*\)/g, "").replace(/^(?:the|a|an)\s+/i, "").replace(/\s+/g, " ").trim() || "Sunny Shore";
+    return cleaned.split(" ").map((w) => w ? (w.charAt(0).toUpperCase() + w.slice(1)) : "").join(" ");
+  }
+
   function resolveCompanionReference(rawComp, sibObj) {
     if (sibObj && String(sibObj.name || "").trim()) {
       const sNm = String(sibObj.name).trim();
@@ -3536,7 +3569,6 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         dialogueVocative: candidateName
       };
     }
-    // Check if the whole string is a single custom proper name (not a generic species)
     if (!/[()]/.test(s) && !/^(?:the|a|an)\s+/i.test(s) && !isGenericSpeciesOnlyLabel(s) && s.split(/\s+/).length <= 2) {
       return {
         hasCompanion: true,
@@ -3567,15 +3599,29 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const compRef = resolveCompanionReference(storyCompanion, customSibling);
   const cleanFriendShort = compRef.storyMention;
   const companionAuthorRule = !compRef.hasCompanion
-    ? ""
+    ? `CAST RULE: Only ${heroName} and ${orbName} are traveling together (plus any local character or creature they naturally meet in the story) — NEVER duplicate ${orbName}'s name twice in the same clause! `
     : (compRef.hasProperName
         ? `Introduce their companion naturally (${compRef.introMention}) and refer to them by their given name "${compRef.properName}" (never include parenthetical form labels in story text or dialogue). `
         : `CRITICAL SIDEKICK NAMING RULE: Their sidekick (${compRef.storyMention}) has NO given proper name — ALWAYS refer to them in lowercase with "the" (e.g., "${compRef.storyMention}"), and NEVER write capitalized "${compRef.bareSpecies}" without "the" as if "${compRef.bareSpecies}" were their proper name! `);
-  let bookTitle = `${heroName}'s ${storySetting} Adventure`;
+
+  const titlePlaceLbl = formatTitlePlaceLabel(storySetting);
+  let bookTitle = `${heroName}'s ${titlePlaceLbl} Story`;
   let pages = [];
   let rawPanels = [];
 
-  // PASS 1: DEDICATED MASTER STORYBOOK / COMIC AUTHOR (Pure literary craft — zero technical camera clutter!)
+  function parseCleanAuthorPages(authorObj) {
+    const rawArr = (authorObj && (authorObj.pages || authorObj.storyPages || authorObj.spreads || authorObj.chapters)) || [];
+    if (!Array.isArray(rawArr)) return [];
+    return rawArr.map((p) => {
+      if (typeof p === "string") return p.trim();
+      if (!p || typeof p !== "object") return "";
+      if (Array.isArray(p.stanzas)) return p.stanzas.map((s) => String(s || "").trim()).filter(Boolean).join("\n\n");
+      if (Array.isArray(p.lines)) return p.lines.map((s) => String(s || "").trim()).filter(Boolean).join("\n");
+      return String(p.text || p.content || p.poem || p.verse || "").trim();
+    }).filter(Boolean).slice(0, 5);
+  }
+
+  // PASS 1: DEDICATED MASTER STORYBOOK / COMIC AUTHOR (Pure real-book storytelling — zero art-medium leaks or rigid Mad-Libs checklists!)
   if (anthSrc && Array.isArray(anthSrc.pages) && anthSrc.pages.length) {
     bookTitle = `${heroName} in ${anthSrc.title}`;
     pages = anthSrc.pages.slice(0, 6);
@@ -3602,23 +3648,24 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     };
     const mangaAuthorNote = isMangaStyle
       ? `AUTHENTIC ALL-AGES JAPANESE MANGA PACING: Structure the ${panelCount} panels using classic 4-beat Kishotenketsu flow (Ki setup -> Sho bond -> 1 quiet atmospheric Ma reaction panel starting with "... " -> Ten surprising discovery/twist without forced scary villains -> Ketsu warm payoff). Write natural English dialogue (STRICTLY ZERO cringey/broken romaji like 'kawaii desu' or 'senpai'). Set optional 'manpu' emotion icon to "none" on most panels and use "sparkle" (wonder), "sweat" (awkward uh-oh), or "idea" (aha!) on at most 2 panels total. `
-      : `Build a lively Sunday-comic story arc across all ${panelCount} panels (vivid arrival -> curious discovery or funny complication -> clever teamwork action -> joyful earned payoff). Set 'manpu' to "none". `;
-    const comicAuthorJson = await callGeminiJson(
-      env,
-      `You are a master children's ${isMangaStyle ? "manga" : "comic book"} writer crafting an original, warm, kid-safe ${panelCount}-panel adventure for ${heroName} (age ${heroAge}). ` +
+      : `Choose a fresh, funny Sunday-comic plot that actually makes physical sense (a hilarious mix-up, a chase, a backfiring trick, a curious mystery, or helping an animal) where each panel directly causes the next panel! Set 'manpu' to "none". `;
+    const comicSysPrompt =
+      `You are a beloved children's ${isMangaStyle ? "manga" : "comic book"} author writing an original, clever ${panelCount}-panel story for ${heroName} (age ${heroAge}). ` +
       companionAuthorRule +
-      (storyProp ? `Weave ${heroName}'s signature item (${storyProp}) naturally into the action! ` : "") +
-      `Honor EVERY detail of the child's setting, sky mood, companions, gear, and story spark below! ` +
+      (storyProp ? `Make ${heroName}'s item (${storyProp}) actually DO something important and physically logical in the plot (cause a funny snag or cleverly solve it — never pull it out and ignore it)! ` : "") +
+      `Give ${orbName} real personality, humor, and voice (do NOT just use ${orbName} as a flashlight!). ` +
+      `NEVER mention art supplies like clay, felt, paper cutouts, watercolor, or crayon in the dialogue or story! ` +
       mangaAuthorNote +
-      `Write natural, punchy, expressive spoken dialogue (8–18 words per panel, never dry labels, and NEVER include 'Speaker:' prefixes inside dialogue). ` +
+      `Write natural, punchy spoken dialogue (8–18 words per panel, NEVER include 'Speaker:' prefixes). ` +
       `Assign speakerRole strictly from "hero" | "friend" | "orbie". ` +
-      `Return JSON: { "title": "Exciting Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence visual action description", "manpu": "none" } ] }`,
-      [{ text: fullCreativeBrief }],
-      0.62,
-      comicSchema
-    );
-    bookTitle = String((comicAuthorJson && (comicAuthorJson.title || comicAuthorJson.bookTitle)) || `${heroName} & the ${storySetting} Adventure`).trim();
-    const candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
+      `Return JSON: { "title": "Specific Memorable Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence physical action description", "manpu": "none" } ] }`;
+    let comicAuthorJson = await callGeminiJson(env, comicSysPrompt, [{ text: authorCreativeBrief }], 0.68, comicSchema);
+    let candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
+    if (!Array.isArray(candPanels) || candPanels.length < panelCount) {
+      comicAuthorJson = await callGeminiJson(env, comicSysPrompt, [{ text: authorCreativeBrief }], 0.72, comicSchema, { timeoutMs: 16000 });
+      candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
+    }
+    bookTitle = String((comicAuthorJson && (comicAuthorJson.title || comicAuthorJson.bookTitle)) || `${heroName} & the ${titlePlaceLbl} Mix-Up`).trim();
     rawPanels = Array.isArray(candPanels) ? candPanels.slice(0, panelCount) : [];
   } else {
     const storySchema = {
@@ -3632,93 +3679,114 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       },
       required: ["title", "pages"]
     };
-    let arcRule = `1. Write exactly 5 rich illustrated story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n`;
+    let arcRule =
+      `1. PICK A REAL, DISTINCT CHILDREN'S BOOK PLOT (NO COOKIE-CUTTER FORMULA!): Write exactly 5 pages, choosing the ONE classic storybook plot shape that best fits the child's idea instead of using a generic template:\n` +
+      `   - Funny Mix-Up or Silly Mistake (a playful misunderstanding or goofy slip creates trouble that takes a clever realization to untangle)\n` +
+      `   - Trail-of-Clues Mystery (spotting something odd and following concrete clues where each clue logically leads to the real surprise)\n` +
+      `   - Helping a Stuck or Shy Creature (meeting an animal or local character with a specific relatable problem and figuring out a gentle way to help)\n` +
+      `   - Lost-and-Found Chase (one specific object gets lost or carried off early, and EVERY remaining page stays focused on getting THAT exact object back)\n` +
+      `   - Friendly Contest, Game, or Dare (trying an imaginative trick or challenge where patience or a funny twist wins)\n` +
+      `   - Making or Fixing Something Real (the first try fails for an obvious physical reason, and noticing one real detail makes the second try work)\n` +
+      `   - Quiet Wonder & Secret Discovery (wandering into an overlooked corner and uncovering a surprising hidden world or moment)\n`;
     let storyStyleCraftRule = "";
     if (useRhyming) {
-      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter, separated by \\n\\n). Place character names (${heroName}, ${orbName}${compRef.hasProperName ? ", " + compRef.properName : ""}) strictly inside the MIDDLE of lines rather than forcing awkward end-rhymes!\n`;
+      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Follow the word/stanza length in Rule 4 using bouncy, natural AABB or ABCB picture-book rhyme and meter. Keep character names (${heroName}, ${orbName}${compRef.hasProperName ? ", " + compRef.properName : ""}) inside the middle of lines rather than forcing awkward slant end-rhymes!\n`;
     } else if (styleSpec.id === "anime_storybook") {
-      arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki - Introduction): Gentle sensory arrival in the world; Page 2 (Sho - Bond): Deepening friendship and noticing small wonders with ${storyProp || "their gear"}; Page 3 (Ma - Quiet Breathing Page): One calm, atmospheric sensory pause (rain tapping leaves, wind across grass, lantern glow, a quiet moment before discovery—keep Page 3 to 25–42 peaceful sensory words); Page 4 (Ten - Unexpected Discovery/Perspective Shift): A wondrous surprise or realization (relying on contrast and curiosity rather than an angry bad guy); Page 5 (Ketsu - Harmony): Warm reconciliation and comfort.\n`;
-      storyStyleCraftRule = `2. NATURAL ENGLISH ANIME STORYBOOK PROSE: Write warm, evocative English prose (2 short paragraphs per page separated by \\n\\n; STRICTLY NO rhyming couplets and STRICTLY ZERO gratuitous/broken Japanese romaji like 'kawaii' or 'senpai').\n`;
+      arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki): Gentle arrival & specific curiosity; Page 2 (Sho): Exploring together and using ${storyProp || "what they brought"} in a real, connected moment; Page 3 (Ma): Calm sensory breathing moment right before discovery; Page 4 (Ten): Surprising realization or perspective shift that connects directly back to Pages 1-2; Page 5 (Ketsu): Warm, earned resolution.\n`;
+      storyStyleCraftRule = `2. NATURAL ENGLISH STORYBOOK PROSE: Write clear, warm English picture-book sentences matching Rule 4's word count (STRICTLY NO rhyming couplets and ZERO Japanese romaji like 'kawaii' or 'senpai').\n`;
     } else if (styleSpec.id === "anime_cel" || styleSpec.id === "style_12") {
-      arcRule = `1. AUTHENTIC 5-SCENE ANIME EPISODE ARC: Page 1: Cinematic episode opening & goal; Page 2: Energetic exploration using ${storyProp || "their gear"}; Page 3: Brief atmospheric Ma hush/suspense beat right before the turning point; Page 4: Dynamic teamwork breakthrough (Ten twist); Page 5: Earned victory & warm closing horizon beat hinting at future adventures.\n`;
-      storyStyleCraftRule = `2. CRISP ANIME EPISODE PROSE: Write 2 vivid, energetic prose paragraphs per page (50–75 words per page, natural English dialogue, STRICTLY NO rhyming and ZERO broken romaji).\n`;
-    } else if (styleSpec.id === "anime_kodomo" || styleSpec.id === "style_02") {
-      storyStyleCraftRule = `2. EARLY-READER KODOMO MODE (AGES 3–7): Write 2 short, cheerful, crystal-clear paragraphs per page (30–48 simple read-aloud words per page, gentle repetition, playful English sound words, STRICTLY NO rhyming couplets and ZERO romaji).\n`;
-    } else if (styleSpec.id === "colored_pencil" || styleSpec.id === "style_07" || styleSpec.id === "style_10") {
-      storyStyleCraftRule = `2. COZY SENSORY PROSE MODE: Write 2 gentle, tactile, sensory picture-book paragraphs per page separated by \\n\\n (approx 50–75 words per page, STRICTLY NO rhyming).\n`;
+      arcRule = `1. AUTHENTIC 5-SCENE ADVENTURE EPISODE (5 PAGES): Pick a concrete, logical episode goal where every page directly causes the next page — if a problem starts on Page 1-2, Pages 3-4 must solve THAT exact problem with real cause-and-effect, closing on Page 5 with a warm earned payoff.\n`;
+      storyStyleCraftRule = `2. CRISP STORYBOOK PROSE: Write vivid, natural English sentences and short dialogue matching Rule 4's word count (STRICTLY NO rhyming and ZERO broken romaji).\n`;
     } else {
-      storyStyleCraftRule = `2. PICTURE-BOOK STORY PROSE MODE (STRICTLY NO RHYMING): Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \\n\\n (approx 55–85 words per page, natural expressive sentences and dialogue — strictly DO NOT write rhyming couplets or poems!).\n`;
+      storyStyleCraftRule = `2. REAL PICTURE-BOOK VOICE (STRICTLY NO RHYMING): Write natural, expressive picture-book sentences with occasional short spoken dialogue, sounding like a real published children's book (strictly DO NOT write rhyming couplets or poems, and follow Rule 4's exact word count!).\n`;
     }
-    const storyAuthorJson = await callGeminiJson(
-      env,
-      `You are a beloved master children's author writing a 5-spread illustrated book in ${styleSpec.label} style for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
+
+    const propLogicRule = storyProp
+      ? `   - PROP MUST ACTUALLY MAKE SENSE: ${heroName} brought "${storyProp}". Do NOT have ${heroName} randomly pull "${storyProp}" out of a pocket and then ignore it! Either use "${storyProp}" in a physically believable way to cause a funny moment, attract/calm a creature, or solve the actual problem, OR weave it naturally into what they are doing.\n`
+      : "";
+
+    const storySysPrompt =
+      `You are a beloved, award-winning children's picture-book author writing a 5-page storybook for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
       companionAuthorRule +
-      (storyProp ? `Include ${heroName}'s signature pocket item (${storyProp}) meaningfully in the story! ` : "") +
-      `Honor 100% of the child's chosen setting, sky atmosphere, companions, gear, and story spark! ` +
-      `LITERARY CRAFT RULES:\n` +
+      `Honor the child's setting, sky mood, companions, item, and story spark while making the story read like a REAL published children's book that makes complete common sense!\n` +
+      `MANDATORY STORYTELLING & LOGIC RULES:\n` +
       arcRule +
       storyStyleCraftRule +
-      `3. Never lecture or sound preachy; weave heart naturally through action, wonder, and warmth. Never include plant/soil diagnostic lectures.\n` +
+      `3. STRICT CAUSE-AND-EFFECT & REAL-BOOK COMMON SENSE:\n` +
+      `   - EVERY PAGE MUST CAUSE THE NEXT ("Because of that..." / "But when..."): Never drop a plot thread! If a hat blows away on Page 2, Page 3 MUST deal with getting that hat back. Never suddenly mention "the lost animals" or a random bolt unless earlier pages clearly introduced them.\n` +
+      propLogicRule +
+      `   - GIVE ${orbName.toUpperCase()} REAL PERSONALITY (NO FLASHLIGHT CLICHE!): ${orbName} is a lively, expressive floating friend who jokes, notices little clues, bounces, hums, or suggests playful ideas. Do NOT just make ${orbName} shine like a flashlight/lantern unless the scene is genuinely pitch-dark!\n` +
+      `   - REAL LIVING WORLD (ZERO ART-SUPPLY WORDS): Characters are inside a real world — NEVER write words like "clay waves", "felt cliffs", "felt vines", "clay door", "paper theater", "paper cutouts", "crayon", or "watercolor" in the story text!\n` +
+      `   - Grammar check: Always use natural articles for places (write "at the beach" or "in the jungle treehouse", never raw labels like "Out at Beach" or "across Jungle Treehouse"). Never lecture or sound preachy.\n` +
       paidReadingLevelDirective +
-      `Return JSON: { "title": "Memorable Book Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
-      [{ text: fullCreativeBrief }],
-      0.62,
-      storySchema
-    );
-    bookTitle = String((storyAuthorJson && (storyAuthorJson.title || storyAuthorJson.bookTitle)) || `${heroName}'s ${storySetting} Surprise`).trim();
-    const rawArr = (storyAuthorJson && (storyAuthorJson.pages || storyAuthorJson.storyPages || storyAuthorJson.spreads || storyAuthorJson.chapters)) || [];
-    if (Array.isArray(rawArr)) {
-      pages = rawArr.map((p) => {
-        if (typeof p === "string") return p.trim();
-        if (!p || typeof p !== "object") return "";
-        if (Array.isArray(p.stanzas)) return p.stanzas.map((s) => String(s || "").trim()).filter(Boolean).join("\n\n");
-        if (Array.isArray(p.lines)) return p.lines.map((s) => String(s || "").trim()).filter(Boolean).join("\n");
-        return String(p.text || p.content || p.poem || p.verse || "").trim();
-      }).filter(Boolean).slice(0, 5);
+      `Return JSON: { "title": "Specific, Natural Picture-Book Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`;
+
+    let storyAuthorJson = await callGeminiJson(env, storySysPrompt, [{ text: authorCreativeBrief }], 0.68, storySchema);
+    pages = parseCleanAuthorPages(storyAuthorJson);
+    if (pages.length < 5) {
+      storyAuthorJson = await callGeminiJson(env, storySysPrompt, [{ text: authorCreativeBrief }], 0.72, storySchema, { timeoutMs: 16000 });
+      pages = parseCleanAuthorPages(storyAuthorJson);
     }
+    bookTitle = String((storyAuthorJson && (storyAuthorJson.title || storyAuthorJson.bookTitle)) || `${heroName} and the ${titlePlaceLbl} Mystery`).trim();
   }
 
-  // Zero-failure bespoke Story/Comic Author fallback if Gemini text API hits a transient 429/503 burst!
-  if (!isComic && !pages.length) {
-    const pal = cleanFriendShort || orbName;
-    const place = String(storySetting || "the sunny shore").replace(/\s*\([^)]*\)/g, "").trim() || "the sunny shore";
-    const plotLow = String(storyAbout || "a clever new invention")
-      .replace(/\s*[\u2014\u2013\-]+\s*tone:\s*[A-Za-z0-9,\s'\-]+$/i, "")
+  // Zero-failure bespoke Story/Comic Author fallback ONLY if both live AI attempts and Workers AI are completely unreachable!
+  if (!isComic && pages.length < 5) {
+    const hasPal = Boolean(compRef.hasCompanion && cleanFriendShort);
+    const placePhrase = formatNaturalPlacePhrase(storySetting);
+    const rawPropClean = String(storyProp || "").replace(/\s*\([^)]*\)/g, "").replace(/^(?:a|an|the|my|his|her|their)\s+/i, "").trim();
+    const propNoun = rawPropClean || "magnifying glass";
+    const plotLow = String(storyAbout || "a curious trail of footprints")
+      .replace(/\s*[\u2014\u2013\-]+\s*(?:tone|mood|style|vibe)\s*:.*$/i, "")
+      .replace(/\s*\([^)]*\)/g, "")
       .trim()
       .replace(/[.!?]+$/, "");
-    bookTitle = `${heroName} and the Great ${place} Surprise`;
-    pages = useRhyming ? [
-      `Out at ${place} where the bright morning shone,\nYoung ${heroName} had big plans they couldn't tackle alone.\nBeside them ${pal} carried gear in a stack,\nWhile ${orbName} floated cheering right over their back!\n\nThey laid out their sketches for ${plotLow.toLowerCase()},\nWith gizmos and widgets arranged on display.\nEvery bolt had a purpose, every wheel had a spin,\nAnd ${heroName} grinned wide as the fun could begin!`,
-      `Then whoosh came a rumble nobody had planned,\nA sudden commotion swept right cross the land!\nThe crowd looked around with a gasp and a shout,\nWondering how they would ever get out.\n\n"Hold steady!" called ${heroName}, taking aim with a smile,\nWhile ${pal} tightened gears in miraculous style.\nBright ${orbName} lit up like a lantern of blue,\n"Our wacky creation knows just what to do!"`,
-      `First ${heroName} flipped switches that wiggled and whirred,\nThe silliest clatter that anyone heard!\nSprings bounced like kangaroos, pulleys went ping,\nAs ${pal} held the lever and steadied the wing.\n\nAt first it rolled sideways and puffed out a bubble,\nWhich looked for a second like double the trouble!\nYet ${heroName} spotted why one little gear slipped,\nAnd anchored the latch right before the frame tipped.`,
-      `With one final click the contraption took flight,\nTurning chaos around into pure, cheering delight!\nThe silly design that had looked like a joke\nSaved everything smoothly in one clever stroke!\n\nHigh-fives echoed loudly as ${pal} gave a cheer,\nAnd ${orbName} spun loops in the warm, breezy air.\nEveryone gathered to marvel and see\nHow bold imagination had set the day free!`,
-      `As golden light settled all over ${place},\nA proud, happy grin shone on ${heroName}'s bright face.\nWith ${pal} right beside them and ${orbName} aglow,\nThey packed up their toolkit and got set to go.\n\nFor even the goofiest, wildest idea\nCan rescue the moment when teammates stay near.\nAnd ${heroName} headed homeward already inspired\nFor tomorrow's next project whenever required!`
-    ] : [
-      `Bright morning sunlight sparkled across ${place} as ${heroName} arrived with an armful of colorful plans for ${plotLow.toLowerCase()}. Right beside them, ${pal} helped carry the gear while ${orbName} floated overhead in a warm sky-blue glow.\n\nTogether they spread their sketches out and checked every detail with care. ${heroName} grinned excitedly—everything was ready for their big adventure to begin!`,
-      `Suddenly a surprising rumble echoed across ${place}! An unexpected challenge blocked the path ahead, and everyone nearby paused and wondered how to get past it.\n\n"Stay calm, team—we can solve this together!" ${heroName} called out cheerfully. ${pal} stepped right in to help while ${orbName} shone like a bright little lantern to light up the clue.`,
-      `At first, ${heroName}'s bold idea wobbled sideways in a funny twist, sending a harmless puff of sparkles into the air! For a moment it looked like things might tip right over.\n\nInstead of giving up, ${heroName} knelt down and spotted the exact latch that had slipped loose. With ${pal} holding the frame steady, they clicked the final piece cleanly into place.`,
-      `On the very next try, everything worked wonderfully! Their clever teamwork solved the problem in one smooth motion and opened the path across ${place} again.\n\nHappy cheers rang out as ${pal} celebrated and ${orbName} spun joyful loops through the warm breeze. Everyone gathered around to see how patience and imagination had saved the day.`,
-      `As golden afternoon light settled over ${place}, ${heroName} and ${pal} packed up their gear with proud, happy smiles.\n\nWith ${orbName} humming softly beside them on the walk home, ${heroName} was already dreaming up an even bigger adventure for tomorrow!`
-    ];
+
+    if (useRhyming) {
+      bookTitle = `${heroName} at ${titlePlaceLbl}`;
+      pages = [
+        `Down at ${placePhrase} in the warm morning light,\n${heroName} spotted a mystery tucked out of sight.\n${hasPal ? `Right beside them walked ${cleanFriendShort}, eager to see,` : `Curious ${orbName} bounced low by their knee,`}\nWhat kind of surprise this new puzzle could be!`,
+        `A trail of tiny tracks led right past a stone,\nToward a shy little critter sitting all alone.\n"Wait a second!" whispered ${heroName}, stopping to peek,\nAs ${orbName} hummed softly with a rosy-cheeked squeak.`,
+        `The critter's favorite treasure was stuck on a ledge,\nBalanced too high near the windy top edge.\nSo ${heroName} used the ${propNoun} with a careful little nudge,\nUntil that stuck treasure started to budge!`,
+        `${hasPal ? `With ${cleanFriendShort} steadying the spot right below,` : `With ${orbName} bobbing close to cheer every throw,`}\nDown tumbled the prize in one gentle loop-de-loop,\nCaught safe in the hands of their clever little group!`,
+        `The happy little critter did a wiggly dance,\nGiving ${heroName} and ${orbName} a grateful bright glance.\nWalking home from ${placePhrase} beneath the gold sky,\nThey waved their new buddy a cheerful goodbye!`
+      ];
+    } else if (/lost|hat|wind|chase|prize|find|rescue/i.test(plotLow + " " + propNoun)) {
+      bookTitle = `${heroName} and the Runaway Surprise`;
+      pages = [
+        `At ${placePhrase}, ${heroName}${hasPal ? ` and ${cleanFriendShort}` : ""} set out to enjoy ${plotLow.toLowerCase()}, with ${orbName} bobbing cheerfully beside them.`,
+        `Suddenly, a playful gust of wind swooped past and blew a shiny ribbon map right into a tangle of branches! "Follow that map!" ${orbName} chirped, zipping ahead to keep it in sight.`,
+        `The ribbon snagged just out of reach, and jumping couldn't quite hook it down. ${heroName} looked at the ${propNoun} they had brought along and smiled with a clever idea.`,
+        `Using the ${propNoun} gently${hasPal ? ` while ${cleanFriendShort} steadied the branch` : ` while ${orbName} cheered right by their shoulder`}, ${heroName} freed the ribbon map without a single tear.`,
+        `Unrolling the map revealed a cozy hidden lookout across ${placePhrase}. ${heroName}${hasPal ? `, ${cleanFriendShort},` : ""} and ${orbName} shared a big laugh over the best detour ever!`
+      ];
+    } else {
+      bookTitle = `${heroName}'s ${titlePlaceLbl} Discovery`;
+      pages = [
+        `${heroName}${hasPal ? ` and ${cleanFriendShort}` : ""} arrived at ${placePhrase} excited for ${plotLow.toLowerCase()}, while ${orbName} floated alongside humming a happy tune.`,
+        `Near a quiet corner, they noticed a trail of tiny footprints leading behind a mossy rock. "Somebody small went this way," ${heroName} whispered, peeking closer.`,
+        `A shy little creature was trying to tug a stuck wooden latch open, but it wouldn't budge. ${heroName} pulled out their ${propNoun} and tested a gentle, clever way to help.`,
+        `${hasPal ? `${cleanFriendShort} held the corner steady` : `${orbName} bobbed close with an encouraging chime`} as ${heroName} eased the latch free, opening a hidden shortcut for their new little friend!`,
+        `The grateful creature gave a happy bounce before scampering home. As warm afternoon light glowed across ${placePhrase}, ${heroName}${hasPal ? `, ${cleanFriendShort},` : ""} and ${orbName} grinned all the way back.`
+      ];
+    }
   }
   if (isComic && !rawPanels.length) {
-    const pal = cleanFriendShort || orbName;
+    const hasPal = Boolean(compRef.hasCompanion && cleanFriendShort);
+    const pal = hasPal ? cleanFriendShort : "our new friend";
     const vocPal = compRef.hasProperName ? compRef.properName : orbName;
-    const place = String(storySetting || "Adventure Bay").replace(/\s*\([^)]*\)/g, "").trim() || "Adventure Bay";
-    const plotLow = String(storyAbout || "our wild new invention")
-      .replace(/\s*[\u2014\u2013\-]+\s*tone:\s*[A-Za-z0-9,\s'\-]+$/i, "")
-      .trim()
-      .replace(/[.!?]+$/, "");
-    bookTitle = `${heroName}'s Big ${place} Adventure!`;
+    const placePhrase = formatNaturalPlacePhrase(storySetting);
+    const propNoun = String(storyProp || "gadget").replace(/\s*\([^)]*\)/g, "").replace(/^(?:a|an|the|my)\s+/i, "").trim() || "gadget";
+    bookTitle = `${heroName}'s ${titlePlaceLbl} Mix-Up!`;
     const baseComic = [
-      { speakerRole: "hero", dialogue: `Alright ${vocPal}, ${place} is the coolest testing spot ever for ${plotLow.toLowerCase()}!`, storyBeat: `${heroName}, ${pal}, and ${orbName} arrive at ${place} carrying colorful parts and tools.` },
-      { speakerRole: compRef.hasProperName ? "friend" : "orbie", dialogue: `Check out these spinning gears, ${heroName}—one press of this button and watch it go!`, storyBeat: `${pal} helps out excitedly while ${orbName} hovers nearby.` },
-      { speakerRole: "orbie", dialogue: `Uh-oh! Heads up team, a giant runaway wave of trouble is heading right this way!`, storyBeat: `A sudden surprise problem appears across ${place} as everyone gasps.` },
-      { speakerRole: "hero", dialogue: `Quick, help me aim the main launcher—our silly gizmo might actually stop it!`, storyBeat: `${heroName} and ${pal} work together aiming their colorful contraption.` },
-      { speakerRole: compRef.hasProperName ? "friend" : "hero", dialogue: `It's working! The spring-loaded catcher bounced everything right back into place!`, storyBeat: `The wacky invention activates in spectacular slapstick fashion and saves ${place}.` },
-      { speakerRole: "hero", dialogue: `Best team ever! Who knew our silliest idea would end up saving the whole day!`, storyBeat: `${heroName}, ${pal}, and ${orbName} celebrate together at ${place} under golden skies.` },
-      { speakerRole: "orbie", dialogue: `Everyone at ${place} is cheering—that deserves triple gold stars for teamwork!`, storyBeat: `Bystanders cheer while ${orbName} glows brightly above ${heroName} and ${pal}.` },
-      { speakerRole: "hero", dialogue: `Come on ${vocPal}, I already have an even funnier blueprint for tomorrow!`, storyBeat: `${heroName} and ${pal} celebrate happily with their trusty invention.` }
+      { speakerRole: "hero", dialogue: `Come on ${vocPal}, ${placePhrase} looks awesome today—and I brought my ${propNoun}!`, storyBeat: `${heroName}${hasPal ? `, ${cleanFriendShort},` : ""} and ${orbName} arrive happily at ${placePhrase}.` },
+      { speakerRole: "orbie", dialogue: `Whoa, look over there! Something tiny just zipped behind that sign with a shiny key!`, storyBeat: `${orbName} bounces excitedly and points toward a curious clue nearby.` },
+      { speakerRole: hasPal && compRef.hasProperName ? "friend" : "hero", dialogue: `Uh-oh, it dropped the key right into that narrow gap where hands can't reach!`, storyBeat: `${heroName}${hasPal ? ` and ${cleanFriendShort}` : ""} peer down at the stuck key.` },
+      { speakerRole: "hero", dialogue: `Wait—my ${propNoun} is the exact right shape to scoop it up gently!`, storyBeat: `${heroName} uses the ${propNoun} carefully while ${orbName} watches up close.` },
+      { speakerRole: "orbie", dialogue: `Got it! That was the smoothest rescue move all week, ${heroName}!`, storyBeat: `${heroName} lifts the shiny key cleanly out of the gap as ${orbName} spins happily.` },
+      { speakerRole: "hero", dialogue: `Look, the little key unlocks this secret miniature garden gate!`, storyBeat: `${heroName}${hasPal ? `, ${cleanFriendShort},` : ""} and ${orbName} open a charming hidden gate at ${placePhrase}.` },
+      { speakerRole: hasPal && compRef.hasProperName ? "friend" : "orbie", dialogue: `No wonder it was in such a hurry—this cozy hideout is amazing!`, storyBeat: `Everyone admires the sunny secret spot together at ${placePhrase}.` },
+      { speakerRole: "hero", dialogue: `Good thing I packed my ${propNoun}—what should we explore next, ${vocPal}?`, storyBeat: `${heroName}${hasPal ? `, ${cleanFriendShort},` : ""} and ${orbName} smile together under golden skies.` }
     ];
     rawPanels = baseComic.slice(0, panelCount);
   }
@@ -3732,7 +3800,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
 
   let effectiveCompanion = String(storyCompanion || "").trim();
   if (!(customSibling && customSibling.name) && (!effectiveCompanion || /^just\s+/i.test(effectiveCompanion))) {
-    const storyCreatureMatch = [storyAbout, customStoryPrompt, fullStoryIdea, unitsForDirector].join(" ").match(/\b(unicorn|pegasus|dragon|puppy|dog|kitten|cat|bunny|rabbit|fox|pony|robot|owl|dolphin|dinosaur|dino|turtle|panda|koala|otter)\b/i);
+    const storyCreatureMatch = [storyAbout, customStoryPrompt, fullStoryIdea].join(" ").match(/\b(unicorn|pegasus|dragon|puppy|dog|kitten|cat|bunny|rabbit|fox|pony|robot|owl|dolphin|dinosaur|dino|turtle|panda|koala|otter)\b/i);
     if (storyCreatureMatch && storyCreatureMatch[1]) {
       effectiveCompanion = "the " + storyCreatureMatch[1].toLowerCase();
     }
@@ -3749,6 +3817,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, move to a DIFFERENT sub-location and background vantage point on every single page so no two spreads ever look repeated, and NEVER use the phrase 'character sheet').\n` +
     `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
     (isComic ? `5. COMIC HEADROOM & MOUTH ANCHOR: Keep characters in the lower 72% of each 1:1 square frame so the top 25% has clean open sky/ceiling headroom for vector speech bubbles, and output mouthAnchor {"x": 0.25..0.75, "y": 0.52..0.78} for the speaking character.\n` : "") +
+    `6. STRICT WORDLESS SIGNAGE & PACKAGING LOCK (ZERO WRITTEN SIGNS): NEVER include written words, store names, aisle signs, banners, labels, or readable text in 'worldVisualPalette' or 'sceneStaging'. Any shop signs, hanging boards, storefronts, or food/cereal boxes MUST be described strictly as WORDLESS picture-icon plaques or blank colorful geometric packages (for example, "a hanging wooden plaque painted only with a simple apple icon and zero text" or "colorful origami boxes decorated only with geometric stripes and fruit symbols").\n` +
     `Return JSON: { "companionVisualBlueprint": "...", "worldVisualPalette": "...", "scenes": [ { "cameraAngle": "...", "heroActionPose": "...", "companionPresent": boolean, "companionActionPose": "...", "expression": "...", "sceneStaging": "...", "settingLighting": "...", "orbiePresent": boolean${isComic ? ', "mouthAnchor": {"x": 0.38, "y": 0.64}' : ""} } ] }`;
 
   const dirJson = await callGeminiJson(
@@ -3812,6 +3881,23 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       }));
 
   return { bookTitle, pages, sceneCards, companionVisualBlueprint, worldVisualPalette, writingStyle: useRhyming ? "rhyming" : "prose" };
+}
+
+const KD_NO_GIBBERISH_SIGNAGE_LOCK =
+  " CRITICAL NO-TEXT & WORDLESS-SIGNAGE LOCK: Paint ZERO text, ZERO written words, ZERO letters, ZERO numbers, ZERO brand names, and ZERO page numbers anywhere inside the illustration. Every store sign, hanging aisle board, storefront, window sign, banner, cereal or food box, crate, jar, label, book cover, and shirt MUST have strictly NO lettering or pseudo-words whatsoever — show ONLY blank wood/paper surfaces or pure wordless picture icons (such as a simple fruit, star, or leaf icon).";
+
+function scrubPromptSignageTriggers(rawText) {
+  let s = String(rawText || "");
+  if (!s) return s;
+  // 1a) Strip explicit quoted sign or package text phrases (e.g. sign saying "GROCERY STORE")
+  s = s.replace(/\b(?:(?:overhead|hanging|wooden|glowing|neon|rear|front)\s+)*(?:(?:grocery|store|shop|aisle|market|bakery)\s+)*(?:sign|signs|signage|signboard|banner|banners|placard|board|box|boxes|label|labels|window|windows)\s+(?:reading|saying|that\s+says|labeled|marked|printed\s+with|with\s+the\s+words?)\s*(?:"[^"\n]{1,70}"|“[^”\n]{1,70}”|'[^'\n]{1,70}')/gi, "wordless painted picture-icon plaque (zero letters)");
+  // 1b) Strip unquoted sign phrases (1-3 label words only, stopping before scene prepositions/conjunctions so surrounding scene details stay intact!)
+  s = s.replace(/\b(?:(?:overhead|hanging|wooden|glowing|neon|rear|front)\s+)*(?:(?:grocery|store|shop|aisle|market|bakery)\s+)*(?:sign|signs|signage|signboard|banner|banners|placard|board|box|boxes|label|labels|window|windows)\s+(?:reading|saying|that\s+says|labeled|marked|printed\s+with|with\s+the\s+words?)\s+(?:(?!\b(?:beside|near|under|over|above|below|behind|with|and|while|where|in|on|by|next|across|around|inside|outside|floating|glowing|shining|casting|showing)\b)[A-Za-z0-9'-]+(?:\s+(?!\b(?:beside|near|under|over|above|below|behind|with|and|while|where|in|on|by|next|across|around|inside|outside|floating|glowing|shining|casting|showing)\b)[A-Za-z0-9'-]+){0,2})/gi, "wordless painted picture-icon plaque (zero letters)");
+  // 2) Scrub bare signage nouns saved in older v159/v160 scene prompts (without touching figurative "signs of...")
+  s = s.replace(/\b(?:grocery|store|shop|aisle|market|bakery|wooden|hanging|overhead|neon|glowing)?\s*(?:aisle\s+boards?|signboards?|signage|placards?|banners?|signs|sign)(?!\s+of\b)\b/gi, " wordless picture-icon plaque");
+  // 3) Scrub cereal/grocery/food boxes that tempt image models into printing garbled brand words like "CERCEAL"
+  s = s.replace(/\b(cereal|cracker|oatmeal|grocery|food|snack)\s+box(es)?\b/gi, "blank colorful geometric box$2 decorated only with a simple fruit icon and zero letters");
+  return s.replace(/\s{2,}/g, " ").trim();
 }
 
 function buildRichPageIllustrationPrompt(opts) {
@@ -3881,12 +3967,12 @@ function buildRichPageIllustrationPrompt(opts) {
       longHairReminder +
       companionClause +
       orbieShapeLock +
-      ` World & Palette: ${worldVisualPalette}.` +
-      ` Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}.` +
+      ` World & Palette: ${scrubPromptSignageTriggers(worldVisualPalette)}.` +
+      ` Scene Staging: ${scrubPromptSignageTriggers(sc.sceneStaging || storyBeatExcerpt)}.` +
       ` Camera Angle: ${sc.cameraAngle || "dynamic medium storybook angle"}.` +
       ` ${heroName}'s Action Pose & Expression: ${sc.heroActionPose || "exploring actively"} with ${sc.expression || "bright expressive wonder"}.` +
       ` Lighting: ${sc.settingLighting || "warm golden storybook light"}.` +
-      ` CRITICAL COMIC PANEL FRAMING LOCK: Use a medium-wide anime/manga camera shot showing full faces, expressive eyes, hair, and upper-to-full bodies clearly centered in the middle-to-lower 80% of the 1:1 frame with generous sky/environment margin above the top of their hair (NEVER crop off foreheads or chins), and paint ZERO text, ZERO letters, and ZERO speech bubbles inside the artwork.`
+      ` CRITICAL COMIC PANEL FRAMING LOCK: Use a medium-wide anime/manga camera shot showing full faces, expressive eyes, hair, and upper-to-full bodies clearly centered in the middle-to-lower 80% of the 1:1 frame with generous sky/environment margin above the top of their hair (NEVER crop off foreheads or chins), and paint ZERO text, ZERO letters, and ZERO speech bubbles inside the artwork.` + KD_NO_GIBBERISH_SIGNAGE_LOCK
     );
   }
 
@@ -3897,13 +3983,13 @@ function buildRichPageIllustrationPrompt(opts) {
     longHairReminder +
     companionClause +
     orbieShapeLock +
-    ` World & Palette: ${worldVisualPalette}.` +
-    ` Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}.` +
+    ` World & Palette: ${scrubPromptSignageTriggers(worldVisualPalette)}.` +
+    ` Scene Staging: ${scrubPromptSignageTriggers(sc.sceneStaging || storyBeatExcerpt)}.` +
     ` Story Moment: "${storyBeatExcerpt}".` +
     ` Camera Angle: ${sc.cameraAngle || "warm wide picture-book composition"}.` +
     ` ${heroName}'s Action Pose & Expression: ${sc.heroActionPose || "interacting naturally with the scene"} with ${sc.expression || "warm expressive emotion"}.` +
     ` Lighting & Atmosphere: ${sc.settingLighting || "warm storybook light"}.` +
-    ` Paint ZERO text, ZERO letters, ZERO page numbers, and ZERO borders inside the illustration.`
+    KD_NO_GIBBERISH_SIGNAGE_LOCK
   );
 }
 
@@ -8515,7 +8601,7 @@ async function handleRedrawSinglePage(request, env) {
     (`${redrawStyleSpec.pageStyleLock} Full-bleed high-definition children's illustration matching the attached HeroAnchor character reference faithfully, with floating blue orb companion (${redrawStyleSpec.orbieClause || "smooth sky-blue smiling helper orb"}) clearly visible. Lively action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
 
   const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
-  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium and keeping Orbie and any story sidekick clearly visible.", refs, redrawAspect);
+  const colorImg = await callGeminiMultimodalImage(env, scrubPromptSignageTriggers(basePrompt) + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium and keeping Orbie and any story sidekick clearly visible." + KD_NO_GIBBERISH_SIGNAGE_LOCK, refs, redrawAspect);
   if (!colorImg) return jsonResponse({ ok: false, error: "Could not redraw page right now." }, 503);
   if (redrawJti) {
     await kv.put(`kd_sp_completed:${redrawJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
@@ -8526,6 +8612,7 @@ async function handleRedrawSinglePage(request, env) {
   const colorUrl = await storeImageInR2OrDataUrl(env, `books/${cleanRedrawFolder}/page_${pageIndex + 1}_color_${stamp}.png`, colorImg);
   spec.colorUrl = colorUrl;
   spec.paidImageUrl = colorUrl;
+  if (spec.scenePromptUsed) spec.scenePromptUsed = scrubPromptSignageTriggers(spec.scenePromptUsed);
 
   if ((bk.paidTier === "tier2_699" || bk.hasColoringEdition || spec.lineArtUrl) && redrawStyleSpec.allowColoring !== false) {
     const lineImg = await callGeminiMultimodalImage(
@@ -10351,7 +10438,7 @@ async function handleLegacyGenerateIllustration(request, env) {
   const cap = await checkAndIncrementRateCap(env, request, body, "legacy_illus", 10, "daily");
   if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
   const prompt = String(body.prompt || "").slice(0, 500);
-  const img = await callGeminiMultimodalImage(env, "Warm hand-inked watercolor children's picture-book illustration, zero text: " + prompt, []);
+  const img = await callGeminiMultimodalImage(env, "Warm hand-inked watercolor children's picture-book illustration: " + scrubPromptSignageTriggers(prompt) + KD_NO_GIBBERISH_SIGNAGE_LOCK, []);
   if (!img) return jsonResponse({ ok: false }, 503);
   return jsonResponse({ ok: true, imageUrl: `data:${img.mimeType};base64,${img.base64}` });
 }
@@ -10976,7 +11063,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v159-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v160-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
