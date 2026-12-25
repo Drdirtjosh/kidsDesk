@@ -8113,7 +8113,7 @@ async function handleAdminSeedFreeVault(request, env) {
   return jsonResponse({ ok: true, entityId, savedUrls, poseItems });
 }
 
-const CORE_ART_BIN_INDEX = {"core-art/dd-00.webp":[0,21688],"core-art/dd-01.webp":[21688,20918],"core-art/dd-02.webp":[42606,19128],"core-art/dd-03.webp":[61734,20168],"core-art/dd-04.webp":[81902,21982],"core-art/dd-05.webp":[103884,15108],"core-art/dd-06.webp":[118992,19266],"core-art/dd-07.webp":[138258,7006],"core-art/dd-08.webp":[145264,15952],"core-art/dd-09.webp":[161216,51592],"core-art/dd-10.webp":[212808,68884],"core-art/dd-11.webp":[281692,76194],"core-art/dd-12.webp":[357886,74982],"core-art/dd-13.webp":[432868,61932],"core-art/dd-14.webp":[494800,60896],"core-art/dd-15.webp":[555696,30878],"core-art/dd-16.webp":[586574,15284],"core-art/dd-17.webp":[601858,20602],"core-art/dd-18.webp":[622460,17600],"core-art/dd-19.webp":[640060,40962],"core-art/dd-20.webp":[681022,54304],"core-art/dd-21.webp":[735326,51426],"core-art/dd-22.webp":[786752,45308],"core-art/dd-23.webp":[832060,54004],"core-art/dd-24.webp":[886064,58438],"core-art/dd-25.webp":[944502,55034],"core-art/dd-26.webp":[999536,48934],"core-art/dd-27.webp":[1048470,57532],"core-art/dd-28.webp":[1106002,46534],"core-art/dd-29.webp":[1152536,44886],"core-art/dd-30.webp":[1197422,48444],"core-art/dd-31.webp":[1245866,46102],"core-art/dd-32.webp":[1291968,48950],"core-art/dd-33.webp":[1340918,46186],"core-art/dd-34.webp":[1387104,44912],"core-art/dd-35.webp":[1432016,38224],"core-art/dd-36.webp":[1470240,44418],"core-art/dd-37.webp":[1514658,44910],"core-art/dd-38.webp":[1559568,35300],"core-art/dd-39.webp":[1594868,56702],"core-art/dd-40.webp":[1651570,53856],"core-art/dd-41.webp":[1705426,39410],"core-art/dd-42.webp":[1744836,34976],"core-art/dd-43.webp":[1779812,65694],"core-art/dd-44.webp":[1845506,41672],"core-art/dd-45.webp":[1887178,48018],"core-art/dd-46.webp":[1935196,43624],"core-art/dd-47.webp":[1978820,36872],"core-art/dd-48.webp":[2015692,42162],"core-art/dd-49.webp":[2057854,56452],"core-art/dd-50.webp":[2114306,55830],"core-art/dd-51.webp":[2170136,42154],"core-art/dd-52.webp":[2212290,16804],"core-art/dd-53.webp":[2229094,29812],"core-art/dd-54.webp":[2258906,27188],"core-art/dd-55.webp":[2286094,28920],"core-art/dd-56.webp":[2315014,33182],"core-art/dd-57.webp":[2348196,42732],"core-art/fv-scene-bakery-s2_fountain_stepping_stones.webp":[2390928,80926],"core-art/fv-scene-bakery-s3_brick_oven_kitchen.webp":[2471854,67210],"core-art/fv-scene-bakery-s4_waterwheel_mill_bridge.webp":[2539064,75368],"core-art/fv-scene-bakery-s5_berry_trellis_pantry_door.webp":[2614432,98944],"core-art/fv-scene-bakery-s6_bunting_pastry_terrace.webp":[2713376,78158],"core-art/fv-scene-bakery-s7_village_green_gazebo.webp":[2791534,73490],"core-art/fv-scene-bakery-s8_twilight_cobble_lane_home.webp":[2865024,68322],"core-art/fv-scene-castle-s2_brass_gear_stepping_hall.webp":[2933346,72676],"core-art/fv-scene-castle-s3_spiral_library_stairs.webp":[3006022,69210],"core-art/fv-scene-castle-s4_astronomical_clock_door.webp":[3075232,65734],"core-art/fv-scene-castle-s5_stained_glass_cloister.webp":[3140966,62560],"core-art/fv-scene-castle-s6_rooftop_chime_belfry.webp":[3203526,62448],"core-art/fv-scene-castle-s7_sundial_sky_garden.webp":[3265974,73290],"core-art/fv-scene-castle-s8_twilight_stone_bridge_home.webp":[3339264,66784],"core-art/fv-scene-forest-s2_creek_stones.webp":[3406048,83930],"core-art/fv-scene-forest-s3_fairy_door_oak.webp":[3489978,85414],"core-art/fv-scene-forest-s4_twilight_glade.webp":[3575392,80570],"core-art/fv-scene-forest-s5_mushroom_ring.webp":[3655962,90152],"core-art/fv-scene-forest-s6_fallen_log_bridge.webp":[3746114,89944],"core-art/fv-scene-forest-s7_waterfall_grotto.webp":[3836058,91398],"core-art/fv-scene-forest-s8_sunset_gate_home.webp":[3927456,84108],"core-art/fv-scene-ocean-s2_coral_stepping_stones.webp":[4011564,54622],"core-art/fv-scene-ocean-s3_seaside_spyglass_pier.webp":[4066186,45602],"core-art/fv-scene-ocean-s4_seashell_grotto_door.webp":[4111788,57042],"core-art/fv-scene-ocean-s5_beached_sailboat_cabin.webp":[4168830,52180],"core-art/fv-scene-ocean-s6_floating_pontoon_bridge.webp":[4221010,56174],"core-art/fv-scene-ocean-s7_giant_clam_terrace.webp":[4277184,47032],"core-art/fv-scene-ocean-s8_sunset_lighthouse_home.webp":[4324216,57994],"core-art/fv-scene-skatepark-s2_cedar_balance_rollers.webp":[4382210,79138],"core-art/fv-scene-skatepark-s3_pine_creek_plank_bridge.webp":[4461348,92836],"core-art/fv-scene-skatepark-s4_redwood_stump_door.webp":[4554184,83564],"core-art/fv-scene-skatepark-s5_stone_tunnel_cabinet.webp":[4637748,86956],"core-art/fv-scene-skatepark-s6_mountain_overlook_deck.webp":[4724704,61364],"core-art/fv-scene-skatepark-s7_pine_bell_pavilion.webp":[4786068,82278],"core-art/fv-scene-skatepark-s8_sunset_pine_boardwalk_home.webp":[4868346,82916],"core-art/fv-scene-space-s2_crater_bounce_pads.webp":[4951262,53370],"core-art/fv-scene-space-s3_retro_rocket_pad.webp":[5004632,57210],"core-art/fv-scene-space-s4_planetarium_rotunda.webp":[5061842,65104],"core-art/fv-scene-space-s5_moon_garden_biodome.webp":[5126946,90246],"core-art/fv-scene-space-s6_moonstone_vault_tunnel.webp":[5217192,71224],"core-art/fv-scene-space-s7_starlight_pedestal_deck.webp":[5288416,73212],"core-art/fv-scene-space-s8_lantern_glass_walkway_home.webp":[5361628,73084],"core-art/fv-scene-treehouse-s2_rope_bridge.webp":[5434712,82374],"core-art/fv-scene-treehouse-s3_spiral_stairs.webp":[5517086,88522],"core-art/fv-scene-treehouse-s4_compass_hatch_deck.webp":[5605608,82890],"core-art/fv-scene-treehouse-s5_brook_stepping_boulders.webp":[5688498,87932],"core-art/fv-scene-treehouse-s6_hollow_banyan_library.webp":[5776430,74968],"core-art/fv-scene-treehouse-s7_canopy_chime_lookout.webp":[5851398,65234],"core-art/fv-scene-treehouse-s8_twilight_boardwalk_home.webp":[5916632,85486],"core-art/fv-scene-volcano-s2_basalt_stepping_stones.webp":[6002118,76270],"core-art/fv-scene-volcano-s3_bamboo_canyon_bridge.webp":[6078388,83776],"core-art/fv-scene-volcano-s4_carved_stone_alcove.webp":[6162164,83408],"core-art/fv-scene-volcano-s5_crystal_waterfall_grotto.webp":[6245572,80432],"core-art/fv-scene-volcano-s6_rainbow_mist_pools.webp":[6326004,59012],"core-art/fv-scene-volcano-s7_palm_ridge_overlook.webp":[6385016,75504],"core-art/fv-scene-volcano-s8_sunset_bay_trail_home.webp":[6460520,60482],"core-art/fv-world-bakery.webp":[6521002,63638],"core-art/fv-world-castle.webp":[6584640,65274],"core-art/fv-world-forest.webp":[6649914,74380],"core-art/fv-world-ocean.webp":[6724294,48574],"core-art/fv-world-skatepark.webp":[6772868,57402],"core-art/fv-world-space.webp":[6830270,49610],"core-art/fv-world-treehouse.webp":[6879880,79156],"core-art/fv-world-volcano.webp":[6959036,59014],"core-art/math-addsubLand.webp":[7018050,45568],"core-art/math-addsubPort.webp":[7063618,52022],"core-art/math-muldivLand.webp":[7115640,38570],"core-art/math-muldivPort.webp":[7154210,47904],"core-art/math-soundsLand.webp":[7202114,83256],"core-art/math-soundsPort.webp":[7285370,99992],"core-art/math-workshopLand.webp":[7385362,38278],"core-art/math-workshopPort.webp":[7423640,45862],"core-art/style-anime_cel.webp":[7469502,25804],"core-art/style-anime_kodomo.webp":[7495306,15800],"core-art/style-anime_storybook.webp":[7469502,25804],"core-art/style-clay_3d.webp":[7511106,19640],"core-art/style-colored_pencil.webp":[7530746,23022],"core-art/style-comic_ink.webp":[7553768,38862],"core-art/style-free_cutout.webp":[7592630,8416],"core-art/style-manga_bw.webp":[7601046,38712],"core-art/style-manga_color.webp":[7553768,38862],"core-art/style-storybook.webp":[7639758,24066],"core-art/style-style_01.webp":[7639758,24066],"core-art/style-style_02.webp":[7495306,15800],"core-art/style-style_03.webp":[7663824,23032],"core-art/style-style_04.webp":[7686856,12312],"core-art/style-style_05.webp":[7699168,25406],"core-art/style-style_06.webp":[7511106,19640],"core-art/style-style_07.webp":[7724574,23744],"core-art/style-style_08.webp":[7748318,16246],"core-art/style-style_09.webp":[7764564,21308],"core-art/style-style_10.webp":[7530746,23022],"core-art/style-style_12.webp":[7469502,25804],"core-art/style-style_13.webp":[7601046,38712],"core-art/style-style_14.webp":[7785872,24550],"core-art/style-style_15.webp":[7553768,38862],"core-art/style-style_16.webp":[7810422,22042],"core-art/style-style_17.webp":[7832464,35896],"core-art/style-style_18.webp":[7868360,38496],"core-art/style-style_19.webp":[7906856,38074],"core-art/style-style_20.webp":[7944930,20726],"core-art/style-watercolor.webp":[7639758,24066]};
+const CORE_ART_BIN_INDEX = {"core-art/dd-00.webp":[0,21688],"core-art/dd-01.webp":[21688,20918],"core-art/dd-02.webp":[42606,19128],"core-art/dd-03.webp":[61734,20168],"core-art/dd-04.webp":[81902,21982],"core-art/dd-05.webp":[103884,15108],"core-art/dd-06.webp":[118992,19266],"core-art/dd-07.webp":[138258,7006],"core-art/dd-08.webp":[145264,15952],"core-art/dd-09.webp":[161216,51592],"core-art/dd-10.webp":[212808,68884],"core-art/dd-11.webp":[281692,76194],"core-art/dd-12.webp":[357886,74982],"core-art/dd-13.webp":[432868,61932],"core-art/dd-14.webp":[494800,60896],"core-art/dd-15.webp":[555696,30878],"core-art/dd-16.webp":[586574,15284],"core-art/dd-17.webp":[601858,20602],"core-art/dd-18.webp":[622460,17600],"core-art/dd-19.webp":[640060,40962],"core-art/dd-20.webp":[681022,54304],"core-art/dd-21.webp":[735326,51426],"core-art/dd-22.webp":[786752,45308],"core-art/dd-23.webp":[832060,54004],"core-art/dd-24.webp":[886064,58438],"core-art/dd-25.webp":[944502,55034],"core-art/dd-26.webp":[999536,48934],"core-art/dd-27.webp":[1048470,57532],"core-art/dd-28.webp":[1106002,46534],"core-art/dd-29.webp":[1152536,44886],"core-art/dd-30.webp":[1197422,48444],"core-art/dd-31.webp":[1245866,46102],"core-art/dd-32.webp":[1291968,48950],"core-art/dd-33.webp":[1340918,46186],"core-art/dd-34.webp":[1387104,44912],"core-art/dd-35.webp":[1432016,38224],"core-art/dd-36.webp":[1470240,44418],"core-art/dd-37.webp":[1514658,44910],"core-art/dd-38.webp":[1559568,35300],"core-art/dd-39.webp":[1594868,56702],"core-art/dd-40.webp":[1651570,53856],"core-art/dd-41.webp":[1705426,39410],"core-art/dd-42.webp":[1744836,34976],"core-art/dd-43.webp":[1779812,65694],"core-art/dd-44.webp":[1845506,41672],"core-art/dd-45.webp":[1887178,48018],"core-art/dd-46.webp":[1935196,43624],"core-art/dd-47.webp":[1978820,36872],"core-art/dd-48.webp":[2015692,42162],"core-art/dd-49.webp":[2057854,56452],"core-art/dd-50.webp":[2114306,55830],"core-art/dd-51.webp":[2170136,42154],"core-art/dd-52.webp":[2212290,16804],"core-art/dd-53.webp":[2229094,29812],"core-art/dd-54.webp":[2258906,27188],"core-art/dd-55.webp":[2286094,28920],"core-art/dd-56.webp":[2315014,33182],"core-art/dd-57.webp":[2348196,42732],"core-art/fv-scene-bakery-s2_fountain_stepping_stones.webp":[2390928,80926],"core-art/fv-scene-bakery-s3_brick_oven_kitchen.webp":[2471854,67210],"core-art/fv-scene-bakery-s4_waterwheel_mill_bridge.webp":[2539064,75368],"core-art/fv-scene-bakery-s5_berry_trellis_pantry_door.webp":[2614432,98944],"core-art/fv-scene-bakery-s6_bunting_pastry_terrace.webp":[2713376,78158],"core-art/fv-scene-bakery-s7_village_green_gazebo.webp":[2791534,73490],"core-art/fv-scene-bakery-s8_twilight_cobble_lane_home.webp":[2865024,68322],"core-art/fv-scene-castle-s2_brass_gear_stepping_hall.webp":[2933346,72676],"core-art/fv-scene-castle-s3_spiral_library_stairs.webp":[3006022,69210],"core-art/fv-scene-castle-s4_astronomical_clock_door.webp":[3075232,65734],"core-art/fv-scene-castle-s5_stained_glass_cloister.webp":[3140966,62560],"core-art/fv-scene-castle-s6_rooftop_chime_belfry.webp":[3203526,62448],"core-art/fv-scene-castle-s7_sundial_sky_garden.webp":[3265974,73290],"core-art/fv-scene-castle-s8_twilight_stone_bridge_home.webp":[3339264,66784],"core-art/fv-scene-forest-s2_creek_stones.webp":[3406048,83930],"core-art/fv-scene-forest-s3_fairy_door_oak.webp":[3489978,85414],"core-art/fv-scene-forest-s4_twilight_glade.webp":[3575392,80570],"core-art/fv-scene-forest-s5_mushroom_ring.webp":[3655962,90152],"core-art/fv-scene-forest-s6_fallen_log_bridge.webp":[3746114,89944],"core-art/fv-scene-forest-s7_waterfall_grotto.webp":[3836058,91398],"core-art/fv-scene-forest-s8_sunset_gate_home.webp":[3927456,84108],"core-art/fv-scene-ocean-s2_coral_stepping_stones.webp":[4011564,54622],"core-art/fv-scene-ocean-s3_seaside_spyglass_pier.webp":[4066186,45602],"core-art/fv-scene-ocean-s4_seashell_grotto_door.webp":[4111788,57042],"core-art/fv-scene-ocean-s5_beached_sailboat_cabin.webp":[4168830,52180],"core-art/fv-scene-ocean-s6_floating_pontoon_bridge.webp":[4221010,56174],"core-art/fv-scene-ocean-s7_giant_clam_terrace.webp":[4277184,47032],"core-art/fv-scene-ocean-s8_sunset_lighthouse_home.webp":[4324216,57994],"core-art/fv-scene-skatepark-s2_cedar_balance_rollers.webp":[4382210,79138],"core-art/fv-scene-skatepark-s3_pine_creek_plank_bridge.webp":[4461348,92836],"core-art/fv-scene-skatepark-s4_redwood_stump_door.webp":[4554184,83564],"core-art/fv-scene-skatepark-s5_stone_tunnel_cabinet.webp":[4637748,86956],"core-art/fv-scene-skatepark-s6_mountain_overlook_deck.webp":[4724704,61364],"core-art/fv-scene-skatepark-s7_pine_bell_pavilion.webp":[4786068,82278],"core-art/fv-scene-skatepark-s8_sunset_pine_boardwalk_home.webp":[4868346,82916],"core-art/fv-scene-space-s2_crater_bounce_pads.webp":[4951262,53370],"core-art/fv-scene-space-s3_retro_rocket_pad.webp":[5004632,57210],"core-art/fv-scene-space-s4_planetarium_rotunda.webp":[5061842,65104],"core-art/fv-scene-space-s5_moon_garden_biodome.webp":[5126946,90246],"core-art/fv-scene-space-s6_moonstone_vault_tunnel.webp":[5217192,71224],"core-art/fv-scene-space-s7_starlight_pedestal_deck.webp":[5288416,73212],"core-art/fv-scene-space-s8_lantern_glass_walkway_home.webp":[5361628,73084],"core-art/fv-scene-treehouse-s2_rope_bridge.webp":[5434712,82374],"core-art/fv-scene-treehouse-s3_spiral_stairs.webp":[5517086,88522],"core-art/fv-scene-treehouse-s4_compass_hatch_deck.webp":[5605608,82890],"core-art/fv-scene-treehouse-s5_brook_stepping_boulders.webp":[5688498,87932],"core-art/fv-scene-treehouse-s6_hollow_banyan_library.webp":[5776430,74968],"core-art/fv-scene-treehouse-s7_canopy_chime_lookout.webp":[5851398,65234],"core-art/fv-scene-treehouse-s8_twilight_boardwalk_home.webp":[5916632,85486],"core-art/fv-scene-volcano-s2_basalt_stepping_stones.webp":[6002118,76270],"core-art/fv-scene-volcano-s3_bamboo_canyon_bridge.webp":[6078388,83776],"core-art/fv-scene-volcano-s4_carved_stone_alcove.webp":[6162164,83408],"core-art/fv-scene-volcano-s5_crystal_waterfall_grotto.webp":[6245572,80432],"core-art/fv-scene-volcano-s6_rainbow_mist_pools.webp":[6326004,59012],"core-art/fv-scene-volcano-s7_palm_ridge_overlook.webp":[6385016,75504],"core-art/fv-scene-volcano-s8_sunset_bay_trail_home.webp":[6460520,60482],"core-art/fv-world-bakery.webp":[6521002,63638],"core-art/fv-world-castle.webp":[6584640,65274],"core-art/fv-world-forest.webp":[6649914,74380],"core-art/fv-world-ocean.webp":[6724294,48574],"core-art/fv-world-skatepark.webp":[6772868,57402],"core-art/fv-world-space.webp":[6830270,49610],"core-art/fv-world-treehouse.webp":[6879880,79156],"core-art/fv-world-volcano.webp":[6959036,59014],"core-art/math-addsubLand.webp":[7018050,45568],"core-art/math-addsubPort.webp":[7063618,52022],"core-art/math-muldivLand.webp":[7115640,38570],"core-art/math-muldivPort.webp":[7154210,47904],"core-art/math-soundsLand.webp":[7202114,83256],"core-art/math-soundsPort.webp":[7285370,67778],"core-art/math-workshopLand.webp":[7353148,38278],"core-art/math-workshopPort.webp":[7391426,45862],"core-art/style-anime_cel.webp":[7437288,25804],"core-art/style-anime_kodomo.webp":[7463092,15800],"core-art/style-anime_storybook.webp":[7478892,25804],"core-art/style-clay_3d.webp":[7504696,19640],"core-art/style-colored_pencil.webp":[7524336,23022],"core-art/style-comic_ink.webp":[7547358,38862],"core-art/style-free_cutout.webp":[7586220,8416],"core-art/style-manga_bw.webp":[7594636,38712],"core-art/style-manga_color.webp":[7633348,38862],"core-art/style-storybook.webp":[7672210,24066],"core-art/style-style_01.webp":[7696276,24066],"core-art/style-style_02.webp":[7720342,15800],"core-art/style-style_03.webp":[7736142,23032],"core-art/style-style_04.webp":[7759174,12312],"core-art/style-style_05.webp":[7771486,25406],"core-art/style-style_06.webp":[7796892,19640],"core-art/style-style_07.webp":[7816532,23744],"core-art/style-style_08.webp":[7840276,16246],"core-art/style-style_09.webp":[7856522,21308],"core-art/style-style_10.webp":[7877830,23022],"core-art/style-style_12.webp":[7900852,25804],"core-art/style-style_13.webp":[7926656,38712],"core-art/style-style_14.webp":[7965368,24550],"core-art/style-style_15.webp":[7989918,38862],"core-art/style-style_16.webp":[8028780,22042],"core-art/style-style_17.webp":[8050822,35896],"core-art/style-style_18.webp":[8086718,38496],"core-art/style-style_19.webp":[8125214,38074],"core-art/style-style_20.webp":[8163288,20726],"core-art/style-watercolor.webp":[8184014,24066],"core-art/blue-acre-blight-01.webp":[8208080,133998],"core-art/blue-acre-blight-02.webp":[8342078,143402],"core-art/blue-acre-blight-cover.webp":[8485480,26362],"core-art/brittle-bamboo-01.webp":[8511842,114446],"core-art/brittle-bamboo-02.webp":[8626288,128206],"core-art/brittle-bamboo-03.webp":[8754494,126602],"core-art/brittle-bamboo-cover.webp":[8881096,24796],"core-art/drowning-taro-patch-01.webp":[8905892,122348],"core-art/drowning-taro-patch-02.webp":[9028240,115582],"core-art/drowning-taro-patch-03.webp":[9143822,132592],"core-art/drowning-taro-patch-cover.webp":[9276414,25418],"core-art/great-sprayer-showdown-01.webp":[9301832,134658],"core-art/great-sprayer-showdown-02.webp":[9436490,126854],"core-art/great-sprayer-showdown-03.webp":[9563344,119148],"core-art/great-sprayer-showdown-04.webp":[9682492,115944],"core-art/great-sprayer-showdown-05.webp":[9798436,138314],"core-art/great-sprayer-showdown-06.webp":[9936750,139698],"core-art/great-sprayer-showdown-07.webp":[10076448,132992],"core-art/great-sprayer-showdown-cover.webp":[10209440,25394],"core-art/great-tiller-tussle-01.webp":[10234834,111866],"core-art/great-tiller-tussle-02.webp":[10346700,106944],"core-art/great-tiller-tussle-03.webp":[10453644,87836],"core-art/great-tiller-tussle-04.webp":[10541480,95814],"core-art/great-tiller-tussle-05.webp":[10637294,124716],"core-art/great-tiller-tussle-06.webp":[10762010,111874],"core-art/great-tiller-tussle-07.webp":[10873884,110378],"core-art/great-tiller-tussle-cover.webp":[10984262,23920],"core-art/leaf-rolling-thrips-01.webp":[11008182,107192],"core-art/leaf-rolling-thrips-02.webp":[11115374,131868],"core-art/leaf-rolling-thrips-03.webp":[11247242,103376],"core-art/leaf-rolling-thrips-cover.webp":[11350618,23734],"core-art/living-soil-seed-01.webp":[11374352,130984],"core-art/living-soil-seed-02.webp":[11505336,109474],"core-art/living-soil-seed-03.webp":[11614810,127644],"core-art/living-soil-seed-cover.webp":[11742454,23578],"core-art/sleepy-strawberries-01.webp":[11766032,127996],"core-art/sleepy-strawberries-02.webp":[11894028,87134],"core-art/sleepy-strawberries-03.webp":[11981162,102736],"core-art/sleepy-strawberries-04.webp":[12083898,113012],"core-art/sleepy-strawberries-cover.webp":[12196910,25472],"core-art/standstill-squash-01.webp":[12222382,90624],"core-art/standstill-squash-02.webp":[12313006,106742],"core-art/standstill-squash-03.webp":[12419748,114340],"core-art/standstill-squash-04.webp":[12534088,116072],"core-art/standstill-squash-cover.webp":[12650160,24870],"core-art/star-shaped-sickness-01.webp":[12675030,136890],"core-art/star-shaped-sickness-02.webp":[12811920,104768],"core-art/star-shaped-sickness-03.webp":[12916688,130700],"core-art/star-shaped-sickness-cover.webp":[13047388,26302]};
 
 function inferR2MediaContentType(key, metaCt) {
   if (metaCt) return metaCt;
@@ -11043,6 +11043,15 @@ export default {
     if (url.pathname === "/api/kids/seed-core-art-r2" && request.method === "POST") {
       return handleSeedCoreArtR2(request, env);
     }
+    if (url.pathname === "/r2-uploader" && request.method === "GET") {
+      return handleR2BulkUploaderPage();
+    }
+    if (url.pathname === "/api/kids/admin/r2-library-status" && request.method === "GET") {
+      return handleAdminR2LibraryStatus(request, env);
+    }
+    if (url.pathname === "/api/kids/admin/r2-upload-item" && request.method === "POST") {
+      return handleAdminR2UploadItem(request, env, ctx);
+    }
 
     // Checkpoint 2: Strict Closed-Catalog Orbie Finder
     if (url.pathname === "/api/kids/find-catalog-story" && request.method === "POST") {
@@ -11188,7 +11197,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v165-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v166-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
@@ -12067,3 +12076,484 @@ async function handleClassicBookFull(request, env, ctx) {
  else await Promise.all(tasks);
  return resp;
 }
+
+
+function handleR2BulkUploaderPage() {
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>kidsDesk R2 Library Art Uploader</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; padding: 24px 16px 60px; background: #0f172a; color: #f8fafc; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 20px; margin-bottom: 18px; box-shadow: 0 10px 28px rgba(0,0,0,0.3); }
+  h1 { margin: 0 0 6px; font-size: 24px; color: #fde68a; }
+  h2 { margin: 0 0 10px; font-size: 17px; color: #93c5fd; }
+  p { margin: 6px 0 12px; color: #cbd5e1; line-height: 1.45; font-size: 14px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #334155; color: #e2e8f0; }
+  .badge.ok { background: #065f46; color: #a7f3d0; }
+  .badge.warn { background: #78350f; color: #fde68a; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  input[type="email"], input[type="password"], input[type="text"] {
+    background: #0f172a; border: 1px solid #475569; color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 14px; flex: 1; min-width: 180px;
+  }
+  button {
+    background: #2563eb; color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+  button.secondary { background: #475569; }
+  button.green { background: #059669; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .dropzone {
+    border: 2px dashed #60a5fa; border-radius: 14px; padding: 30px 18px; text-align: center;
+    background: rgba(37, 99, 235, 0.08); cursor: pointer; transition: 0.15s; margin-top: 10px;
+  }
+  .dropzone.drag { background: rgba(52, 211, 153, 0.16); border-color: #34d399; }
+  .bar-bg { width: 100%; height: 14px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 12px; border: 1px solid #334155; }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #34d399, #3b82f6); transition: width 0.15s; }
+  #logBox {
+    margin-top: 12px; background: #090d16; border: 1px solid #334155; border-radius: 10px; padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #a7f3d0;
+    max-height: 240px; overflow-y: auto; white-space: pre-wrap;
+  }
+  label.chk { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: #e2e8f0; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <h1>kidsDesk Cloudflare R2 Art Uploader</h1>
+      <a href="/" style="color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600;">&larr; Back to kidsDesk</a>
+    </div>
+    <p>Drop your <b>kidsdesk-all-199-anthology-r2-art.zip</b> (or any individual batch <code>.zip</code> / story images) below to unpack &amp; stream every WebP straight into your live Cloudflare R2 bucket.</p>
+    <div class="row">
+      <span id="authBadge" class="badge warn">Checking Creator Login...</span>
+      <span id="r2Badge" class="badge">Checking R2 Bucket...</span>
+    </div>
+    <div id="loginPanel" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid #334155;">
+      <h2>Sign In as Creator (joshtheworstdad@gmail.com)</h2>
+      <div class="row">
+        <input type="email" id="emIn" value="joshtheworstdad@gmail.com" placeholder="Creator Email"/>
+        <input type="password" id="pwIn" placeholder="Your kidsDesk / withYou Password"/>
+        <button id="loginBtn">Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. Upload Anthology Story Zips (or Single-Book Pages)</h2>
+    <div class="row" style="margin-bottom:8px;">
+      <label class="chk"><input type="checkbox" id="skipExistingChk" checked/> Skip pages already in R2 (fast resume)</label>
+      <input type="text" id="storyOverrideIn" placeholder="Optional single-book ID for loose images (e.g. story-04-02)" style="max-width:360px;"/>
+    </div>
+    <div id="dropZone" class="dropzone">
+      <div style="font-size:32px;margin-bottom:6px;">📦</div>
+      <div style="font-weight:700;font-size:16px;color:#f8fafc;">Tap to Choose or Drag &amp; Drop <code>.zip</code> or Image Files Here</div>
+      <div style="font-size:13px;color:#94a3b8;margin-top:4px;">Supports <code>kidsdesk-all-199-anthology-r2-art.zip</code>, the 14 batch zips, or 6 loose pages for <code>story-04-02</code></div>
+      <input type="file" id="fileIn" multiple accept=".zip,image/*" style="display:none;"/>
+    </div>
+    <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
+    <div id="progText" style="font-size:13px;color:#cbd5e1;margin-top:8px;">Waiting for files...</div>
+    <div id="logBox">Ready.</div>
+  </div>
+
+  <div class="card">
+    <h2>2. Dr. Dirt 17 Storybooks &amp; Core Desk Art</h2>
+    <p>All 17 Dr. Dirt illustrated storybooks (including the 10 newly illustrated Hero Edition books) are already baked into <code>v166</code> and work immediately! Tap below anytime to pre-seed all 209 core &amp; Dr. Dirt plates into R2 permanently.</p>
+    <button id="seedCoreBtn" class="green">Seed All 209 Core &amp; Dr. Dirt Plates into R2</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const AUTH_KEY = "withYou_kidsDesk_auth_v1";
+  const WY_KEY = "withyou_public_v14";
+  let bearerTok = "";
+  let userEmail = "";
+
+  function log(msg) {
+    const b = document.getElementById("logBox");
+    b.textContent += "\\n" + msg;
+    b.scrollTop = b.scrollHeight;
+  }
+
+  function loadStoredAuth() {
+    try {
+      const a = JSON.parse(localStorage.getItem(AUTH_KEY) || "null");
+      if (a && a.token) {
+        bearerTok = a.token;
+        userEmail = (a.user && a.user.email) || "";
+        return;
+      }
+    } catch (_) {}
+    try {
+      const w = JSON.parse(localStorage.getItem(WY_KEY) || "null");
+      if (w && w.authToken) {
+        bearerTok = w.authToken;
+        userEmail = (w.user && w.user.email) || "";
+      }
+    } catch (_) {}
+  }
+
+  function authHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    if (bearerTok) h["Authorization"] = "Bearer " + bearerTok;
+    if (userEmail) h["X-KidsDesk-Email"] = userEmail;
+    return h;
+  }
+
+  async function checkStatus() {
+    loadStoredAuth();
+    const authBadge = document.getElementById("authBadge");
+    const r2Badge = document.getElementById("r2Badge");
+    const loginPanel = document.getElementById("loginPanel");
+    try {
+      const r = await fetch("/api/kids/admin/r2-library-status", { headers: authHeaders() });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && j.ok) {
+        authBadge.className = "badge ok";
+        authBadge.textContent = "Signed in: " + (j.email || "Creator");
+        loginPanel.style.display = "none";
+        if (j.r2Bound) {
+          r2Badge.className = "badge ok";
+          r2Badge.textContent = "R2 Bucket Connected (" + j.anthologyCount + " anthology files currently in R2)";
+        } else {
+          r2Badge.className = "badge warn";
+          r2Badge.textContent = "R2 Not Bound Yet — Bind KIDSDESK_R2 in Cloudflare Worker Settings";
+        }
+      } else {
+        authBadge.className = "badge warn";
+        authBadge.textContent = "Creator Sign-In Needed";
+        loginPanel.style.display = "block";
+      }
+    } catch (e) {
+      authBadge.textContent = "Connection error";
+    }
+  }
+
+  document.getElementById("loginBtn").addEventListener("click", async () => {
+    const email = document.getElementById("emIn").value.trim();
+    const password = document.getElementById("pwIn").value;
+    if (!email || !password) return;
+    document.getElementById("loginBtn").disabled = true;
+    try {
+      const r = await fetch("/api/auth/signin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const j = await r.json().catch(() => null);
+      if (r.ok && j && j.token) {
+        bearerTok = j.token;
+        userEmail = (j.user && j.user.email) || email;
+        localStorage.setItem(AUTH_KEY, JSON.stringify({ token: bearerTok, user: j.user || { email: userEmail, isAdmin: true } }));
+        log("Signed in as " + userEmail);
+        await checkStatus();
+      } else {
+        alert((j && j.error) || "Sign-in failed. Check password.");
+      }
+    } finally {
+      document.getElementById("loginBtn").disabled = false;
+    }
+  });
+
+  // Low-memory Central Directory ZIP reader using native DecompressionStream('deflate-raw')
+  async function parseZipCentralDirectory(blob) {
+    const size = blob.size;
+    const tailLen = Math.min(size, 131072);
+    const tailBuf = await blob.slice(size - tailLen, size).arrayBuffer();
+    const tv = new DataView(tailBuf);
+    let eocdPos = -1;
+    for (let i = tailLen - 22; i >= 0; i--) {
+      if (tv.getUint32(i, true) === 0x06054b50) { eocdPos = i; break; }
+    }
+    if (eocdPos < 0) throw new Error("Invalid ZIP (EOCD not found)");
+    const cdSize = tv.getUint32(eocdPos + 12, true);
+    const cdOffset = tv.getUint32(eocdPos + 16, true);
+    const cdBuf = await blob.slice(cdOffset, cdOffset + cdSize).arrayBuffer();
+    const cv = new DataView(cdBuf);
+    const dec = new TextDecoder("utf-8");
+    const entries = [];
+    let p = 0;
+    while (p + 46 <= cdBuf.byteLength) {
+      if (cv.getUint32(p, true) !== 0x02014b50) break;
+      const method = cv.getUint16(p + 10, true);
+      const compSize = cv.getUint32(p + 20, true);
+      const uncompSize = cv.getUint32(p + 24, true);
+      const nameLen = cv.getUint16(p + 28, true);
+      const extraLen = cv.getUint16(p + 30, true);
+      const commentLen = cv.getUint16(p + 32, true);
+      const localHdrOff = cv.getUint32(p + 42, true);
+      const name = dec.decode(new Uint8Array(cdBuf, p + 46, nameLen));
+      if (!name.endsWith("/") && compSize > 0) {
+        entries.push({ name, method, compSize, uncompSize, localHdrOff });
+      }
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    return entries;
+  }
+
+  async function extractZipEntryBytes(blob, entry) {
+    const lhBuf = await blob.slice(entry.localHdrOff, entry.localHdrOff + 30).arrayBuffer();
+    const lv = new DataView(lhBuf);
+    if (lv.getUint32(0, true) !== 0x04034b50) throw new Error("Bad local header for " + entry.name);
+    const nLen = lv.getUint16(26, true);
+    const eLen = lv.getUint16(28, true);
+    const dataStart = entry.localHdrOff + 30 + nLen + eLen;
+    const compBlob = blob.slice(dataStart, dataStart + entry.compSize);
+    if (entry.method === 0) return { buf: await compBlob.arrayBuffer(), rawDeflate: false };
+    if (entry.method === 8) {
+      try {
+        const ds = new DecompressionStream("deflate-raw");
+        const stream = compBlob.stream().pipeThrough(ds);
+        return { buf: await new Response(stream).arrayBuffer(), rawDeflate: false };
+      } catch (_) {
+        return { buf: await compBlob.arrayBuffer(), rawDeflate: true };
+      }
+    }
+    throw new Error("Unsupported zip compression method " + entry.method);
+  }
+
+  async function convertImageFileToWebpBuffer(file) {
+    if (file.name.toLowerCase().endsWith(".webp")) return await file.arrayBuffer();
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement("canvas");
+    c.width = 864; c.height = 1152;
+    const ctx = c.getContext("2d");
+    ctx.drawImage(bmp, 0, 0, 864, 1152);
+    const b = await new Promise(res => c.toBlob(res, "image/webp", 0.85));
+    return await b.arrayBuffer();
+  }
+
+  async function uploadSingleKey(r2Key, payload, skipExisting) {
+    const isObj = payload && typeof payload === "object" && !(payload instanceof ArrayBuffer) && ("buf" in payload);
+    const arrayBuf = isObj ? payload.buf : payload;
+    const isRawDeflate = Boolean(isObj && payload.rawDeflate);
+    if (skipExisting && r2Key.endsWith(".webp")) {
+      try {
+        const hr = await fetch("/api/kids/r2-media/" + r2Key, { method: "HEAD", cache: "no-store" });
+        if (hr.ok) return "skipped";
+      } catch (_) {}
+    }
+    const ct = r2Key.endsWith(".json") ? "application/json" : (r2Key.endsWith(".png") ? "image/png" : (r2Key.endsWith(".jpg") || r2Key.endsWith(".jpeg") ? "image/jpeg" : "image/webp"));
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        const r = await fetch("/api/kids/admin/r2-upload-item", {
+          method: "POST",
+          headers: authHeaders(Object.assign({ "Content-Type": ct, "X-R2-Key": r2Key }, isRawDeflate ? { "X-R2-Encoding": "deflate-raw" } : {})),
+          body: arrayBuf
+        });
+        if (r.ok) return "uploaded";
+        const errJ = await r.json().catch(() => ({}));
+        if (r.status === 403) throw new Error(errJ.error || "Creator sign-in required");
+        if (attempt === 3) throw new Error(errJ.error || ("HTTP " + r.status));
+      } catch (e) {
+        if (attempt === 3 || String(e.message || "").includes("sign-in")) throw e;
+        await new Promise(rs => setTimeout(rs, 600 * attempt));
+      }
+    }
+  }
+
+  async function handleFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const skipExisting = document.getElementById("skipExistingChk").checked;
+    const storyOverride = document.getElementById("storyOverrideIn").value.trim().toLowerCase();
+    const progText = document.getElementById("progText");
+    const barFill = document.getElementById("barFill");
+
+    const tasks = [];
+    const looseImages = [];
+
+    for (const f of files) {
+      if (f.name.toLowerCase().endsWith(".zip")) {
+        log("Indexing " + f.name + " (" + (f.size / 1048576).toFixed(2) + " MB)...");
+        const entries = await parseZipCentralDirectory(f);
+        log("Found " + entries.length + " files in " + f.name);
+        let looseIdx = 1;
+        for (const ent of entries) {
+          let clean = ent.name.replace(/^\/+/, "");
+          if (clean.includes("__MACOSX") || clean.split("/").pop().startsWith(".")) continue;
+          if (clean.startsWith("anthology/") || clean.startsWith("core-art/") || clean.startsWith("book-art/")) {
+            tasks.push({ key: clean, getBytes: () => extractZipEntryBytes(f, ent) });
+          } else if (storyOverride && /^story-\d+-\d+$/.test(storyOverride) && /\.(webp|png|jpe?g)$/i.test(clean)) {
+            const pNum = looseIdx++;
+            tasks.push({
+              key: "anthology/" + storyOverride + "/page_" + pNum + ".webp",
+              getBytes: async () => {
+                const rawObj = await extractZipEntryBytes(f, ent);
+                if (clean.toLowerCase().endsWith(".webp")) return rawObj;
+                const tmpFile = new File([rawObj.buf], clean);
+                return await convertImageFileToWebpBuffer(tmpFile);
+              }
+            });
+          }
+        }
+      } else if (/\.(webp|png|jpe?g)$/i.test(f.name)) {
+        looseImages.push(f);
+      }
+    }
+
+    if (looseImages.length) {
+      if (!storyOverride || !/^story-\d+-\d+$/.test(storyOverride)) {
+        alert("For loose image files, type the Story ID first (for example: story-04-02 for The Case of the Missing Nothing).");
+        return;
+      }
+      looseImages.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      looseImages.forEach((imgFile, idx) => {
+        tasks.push({
+          key: "anthology/" + storyOverride + "/page_" + (idx + 1) + ".webp",
+          getBytes: () => convertImageFileToWebpBuffer(imgFile)
+        });
+      });
+    }
+
+    if (!tasks.length) {
+      log("No matching anthology/* or core-art/* files found in selection.");
+      return;
+    }
+
+    let done = 0, uploaded = 0, skipped = 0, failed = 0;
+    const total = tasks.length;
+    barFill.style.width = "0%";
+    progText.textContent = "Uploading 0 / " + total + "...";
+
+    let cursor = 0;
+    const CONCURRENCY = 8;
+    async function workerLoop() {
+      while (cursor < total) {
+        const idx = cursor++;
+        const t = tasks[idx];
+        try {
+          const buf = await t.getBytes();
+          const res = await uploadSingleKey(t.key, buf, skipExisting);
+          if (res === "skipped") skipped++; else uploaded++;
+        } catch (err) {
+          failed++;
+          log("ERROR on " + t.key + ": " + (err.message || err));
+          if (String(err.message || "").includes("sign-in")) { cursor = total; break; }
+        }
+        done++;
+        const pct = ((done / total) * 100).toFixed(1);
+        barFill.style.width = pct + "%";
+        progText.textContent = "Processed " + done + " / " + total + " (" + uploaded + " uploaded, " + skipped + " already in R2, " + failed + " failed)";
+      }
+    }
+
+    const t0 = Date.now();
+    await Promise.all(Array.from({ length: CONCURRENCY }, () => workerLoop()));
+    const secs = ((Date.now() - t0) / 1000).toFixed(1);
+    log("COMPLETE in " + secs + "s! Uploaded: " + uploaded + ", Skipped (already in R2): " + skipped + ", Failed: " + failed);
+    await checkStatus();
+  }
+
+  const dz = document.getElementById("dropZone");
+  const fi = document.getElementById("fileIn");
+  dz.addEventListener("click", () => fi.click());
+  fi.addEventListener("change", () => { if (fi.files.length) handleFiles(fi.files); fi.value = ""; });
+  dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("drag"));
+  dz.addEventListener("drop", e => {
+    e.preventDefault();
+    dz.classList.remove("drag");
+    if (e.dataTransfer && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+
+  document.getElementById("seedCoreBtn").addEventListener("click", async () => {
+    const btn = document.getElementById("seedCoreBtn");
+    btn.disabled = true;
+    try {
+      let round = 0, totalSeeded = 0;
+      while (round < 15) {
+        const r = await fetch("/api/kids/seed-core-art-r2", { method: "POST" });
+        const j = await r.json().catch(() => null);
+        if (!j || !j.ok) { log("Seed error: " + JSON.stringify(j)); break; }
+        if (!j.r2Bound) { log("R2 bucket is not bound yet on this Worker."); break; }
+        totalSeeded += (j.seeded || 0);
+        log("Core & Dr. Dirt seed batch " + (round + 1) + ": wrote " + j.seeded + " plates (" + j.remaining + " remaining)");
+        if (!j.remaining || j.remaining <= 0) break;
+        round++;
+      }
+      log("All Core & Dr. Dirt plates verified in R2! (Newly seeded this run: " + totalSeeded + ")");
+      await checkStatus();
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  checkStatus();
+})();
+</script>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
+  });
+}
+
+async function handleAdminR2LibraryStatus(request, env) {
+  const acc = await resolveVerifiedAccount(request, { adminPassword: request.headers.get("X-Admin-Password") || "" }, env);
+  if (!acc || (!acc.isRawAdmin && !isMasterCreatorEmail(acc.email))) {
+    return jsonResponse({ ok: false, error: "Creator login required" }, 403);
+  }
+  const r2 = getR2(env);
+  let anthologyCount = 0;
+  if (r2 && typeof r2.list === "function") {
+    try {
+      let cursor = undefined;
+      for (let page = 0; page < 5; page++) {
+        const listed = await r2.list({ prefix: "anthology/", limit: 1000, cursor });
+        anthologyCount += (listed && Array.isArray(listed.objects)) ? listed.objects.length : 0;
+        if (!listed || !listed.truncated || !listed.cursor) break;
+        cursor = listed.cursor;
+      }
+    } catch (_) {}
+  }
+  return jsonResponse({ ok: true, email: acc.email, r2Bound: Boolean(r2), anthologyCount });
+}
+
+async function handleAdminR2UploadItem(request, env, ctx) {
+  const acc = await resolveVerifiedAccount(request, { adminPassword: request.headers.get("X-Admin-Password") || "" }, env);
+  if (!acc || (!acc.isRawAdmin && !isMasterCreatorEmail(acc.email))) {
+    return jsonResponse({ ok: false, error: "Creator sign-in required (joshtheworstdad@gmail.com)" }, 403);
+  }
+  const r2 = getR2(env);
+  if (!r2) {
+    return jsonResponse({ ok: false, error: "KIDSDESK_R2 bucket is not bound in Cloudflare Worker settings yet." }, 500);
+  }
+  const rawKey = String(request.headers.get("X-R2-Key") || "").trim().replace(/^\/+/, "");
+  if (
+    !rawKey ||
+    rawKey.includes("..") ||
+    !/^(anthology|core-art|book-art|free-vault)\/[A-Za-z0-9._\/-]+$/.test(rawKey)
+  ) {
+    return jsonResponse({ ok: false, error: "Invalid R2 key: " + rawKey }, 400);
+  }
+  let buf = await request.arrayBuffer();
+  if (!buf || buf.byteLength < 8) {
+    return jsonResponse({ ok: false, error: "Empty file payload" }, 400);
+  }
+  if (String(request.headers.get("X-R2-Encoding") || "").toLowerCase() === "deflate-raw") {
+    const ds = new DecompressionStream("deflate-raw");
+    buf = await new Response(new Blob([buf]).stream().pipeThrough(ds)).arrayBuffer();
+  }
+  const ct = inferR2MediaContentType(rawKey, request.headers.get("Content-Type") || "");
+  await r2.put(rawKey, buf, {
+    httpMetadata: { contentType: ct, cacheControl: "public, max-age=31536000, immutable" }
+  });
+  const edgeCache = (typeof caches !== "undefined" && caches && caches.default) ? caches.default : null;
+  if (edgeCache) {
+    const reqUrl = new URL(request.url);
+    const cacheReq = new Request(reqUrl.origin + "/api/kids/r2-media/" + rawKey, { method: "GET" });
+    const delTask = edgeCache.delete(cacheReq).catch(() => {});
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(delTask);
+    else await delTask;
+  }
+  return jsonResponse({ ok: true, key: rawKey, bytes: buf.byteLength });
+}
+
