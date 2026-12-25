@@ -151,7 +151,7 @@ function corsHeaders(extra = {}) {
   return Object.assign({
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email, X-Creator-Pin"
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email, X-Creator-Pin, X-R2-Key, X-R2-Encoding, X-Admin-Password"
   }, extra);
 }
 
@@ -12129,7 +12129,7 @@ function handleR2BulkUploaderPage() {
       <h1>kidsDesk Cloudflare R2 Art Uploader</h1>
       <a href="/" style="color:#93c5fd;text-decoration:none;font-size:14px;font-weight:600;">&larr; Back to kidsDesk</a>
     </div>
-    <p>Drop your <b>kidsdesk-all-199-anthology-r2-art.zip</b> (or any individual batch <code>.zip</code> / story images) below to unpack &amp; stream every WebP straight into your live Cloudflare R2 bucket.</p>
+    <p>Drop your <b>kidsdesk-r2-all-books-complete.zip</b> (or any individual batch <code>.zip</code> / story images) below to unpack &amp; stream every WebP straight into your live Cloudflare R2 bucket.</p>
     <div class="row">
       <span id="authBadge" class="badge warn">Checking Creator Login...</span>
       <span id="r2Badge" class="badge">Checking R2 Bucket...</span>
@@ -12153,7 +12153,7 @@ function handleR2BulkUploaderPage() {
     <div id="dropZone" class="dropzone">
       <div style="font-size:32px;margin-bottom:6px;">📦</div>
       <div style="font-weight:700;font-size:16px;color:#f8fafc;">Tap to Choose or Drag &amp; Drop <code>.zip</code> or Image Files Here</div>
-      <div style="font-size:13px;color:#94a3b8;margin-top:4px;">Supports <code>kidsdesk-all-199-anthology-r2-art.zip</code>, the 14 batch zips, or 6 loose pages for <code>story-04-02</code></div>
+      <div style="font-size:13px;color:#94a3b8;margin-top:4px;">Supports <code>kidsdesk-r2-all-books-complete.zip</code>, the 14 batch zips, or 6 loose pages for <code>story-04-02</code></div>
       <input type="file" id="fileIn" multiple accept=".zip,image/*" style="display:none;"/>
     </div>
     <div class="bar-bg"><div id="barFill" class="bar-fill"></div></div>
@@ -12376,11 +12376,11 @@ function handleR2BulkUploaderPage() {
         log("Found " + entries.length + " files in " + f.name);
         let looseIdx = 1;
         for (const ent of entries) {
-          let clean = ent.name.replace(/^\/+/, "");
+          let clean = ent.name.replace(/^\\/+/, "");
           if (clean.includes("__MACOSX") || clean.split("/").pop().startsWith(".")) continue;
           if (clean.startsWith("anthology/") || clean.startsWith("core-art/") || clean.startsWith("book-art/")) {
             tasks.push({ key: clean, getBytes: () => extractZipEntryBytes(f, ent) });
-          } else if (storyOverride && /^story-\d+-\d+$/.test(storyOverride) && /\.(webp|png|jpe?g)$/i.test(clean)) {
+          } else if (storyOverride && /^story-\\d+-\\d+$/.test(storyOverride) && /\\.(webp|png|jpe?g)$/i.test(clean)) {
             const pNum = looseIdx++;
             tasks.push({
               key: "anthology/" + storyOverride + "/page_" + pNum + ".webp",
@@ -12393,13 +12393,13 @@ function handleR2BulkUploaderPage() {
             });
           }
         }
-      } else if (/\.(webp|png|jpe?g)$/i.test(f.name)) {
+      } else if (/\\.(webp|png|jpe?g)$/i.test(f.name)) {
         looseImages.push(f);
       }
     }
 
     if (looseImages.length) {
-      if (!storyOverride || !/^story-\d+-\d+$/.test(storyOverride)) {
+      if (!storyOverride || !/^story-\\d+-\\d+$/.test(storyOverride)) {
         alert("For loose image files, type the Story ID first (for example: story-04-02 for The Case of the Missing Nothing).");
         return;
       }
