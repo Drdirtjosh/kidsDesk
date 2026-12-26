@@ -3200,21 +3200,21 @@ Object.assign(ILLUSTRATION_STYLE_SPECS, {
     id: "style_sakuga_multi", displayNum: 6, sectionId: "sec_anime", label: "Full-Color Multi-Panel Sakuga Anime",
     allowColoring: true, nativeBwColorable: false, isMultiPanelSpread: true, skipVectorOrbieRef: false,
     writingMode: "multi_panel_anime",
-    authorVoicePrompt: "VOICE — ACTION ANIME EPISODE MULTI-PANEL BUBBLES & CAPTIONS (#6): Structure each of the 5 pages as a dynamic 3-panel anime page (Panel 1 narrator setup caption + lead speech bubble; Panel 2 close-up reaction cut-in exclamation; Panel 3 forward leap/action bubble). Natural high-energy English TV-anime dialogue (ZERO cringey romaji).",
+    authorVoicePrompt: "VOICE — AUTHENTIC JAPANESE ANIME STRIP COMPACT CORNER BALLOONS (#6): Write crisp, ultra-concise anime strip dialogue (3–8 words per balloon!) so corner balloons stay small and never crowd the art. Keep 'caption' blank on pages 2–4 (only a short 5–8 word setup caption on Page 1). Natural English anime dialogue (ZERO romaji).",
     anchorStyleClause: "Vibrant modern full-color theatrical sakuga anime character design: razor-crisp dark anime ink linework, dynamic multi-highlight jewel anime eyes, vivid two-tone + rim-light cel shading, expressive anime hair locks.",
-    directorCraftNote: "full-color diagonal multi-panel anime episode page divided by crisp white-and-black angled panel gutters into 3 dynamic panels including a dramatic close-up eye/reaction cut-in inset and painted anime backgrounds",
-    pageStyleLock: "Full-color Japanese anime multi-panel episode page (3:4 vertical page divided by crisp angled white-and-black diagonal comic gutters into 3 dynamic panels: a wide top action panel, a sharp diagonal reaction close-up cut-in inset of the hero's expressive anime eyes/face, and a dynamic lower action panel): vivid sakuga cel shading, luminous painted anime backgrounds, dramatic speed-lines and lighting, keeping top corners of panels clear for vector speech overlays and painting STRICTLY ZERO text, ZERO letters, ZERO speech bubbles, and ZERO sound-effect characters inside the artwork."
+    directorCraftNote: "authentic Japanese multi-panel anime strip page divided by crisp white manga gutters and thin black ink panel frames into 3-to-4 clean panels withcharacters framed in the lower two-thirds of each panel leaving open sky/wall upper corners",
+    pageStyleLock: "Authentic Japanese full-color anime comic strip page on pure white bristol margins (3:4 vertical manga strip divided by clean white gutters and crisp thin black ink panel borders into dynamic strip panels: top wide panel, middle reaction/action panel, lower forward-motion panel): vivid sakuga cel shading, luminous painted anime scenery, characters positioned in the lower 70% of each panel with open plain sky or plain background negative space in the upper corners (STRICTLY NEVER draw empty boxes, blank rectangles, speech bubbles, text, letters, or sound-effect characters inside the artwork)."
   },
   style_13: {
     id: "style_13", displayNum: 7, sectionId: "sec_anime", label: "Straight-Line B&W Multi-Panel Manga",
     allowColoring: false, nativeBwColorable: true, isMultiPanelSpread: true, skipVectorOrbieRef: true,
     writingMode: "multi_panel_manga",
-    authorVoicePrompt: "VOICE — AUTHENTIC KISHOTENKETSU MULTI-PANEL MANGA BUBBLES + QUIET BEAT (#7): Structure each of the 5 pages as a 3-panel manga page following Kishotenketsu flow, including a quiet '...' reaction cut-in beat before discovery/action. Natural English manga dialogue (ZERO romaji).",
+    authorVoicePrompt: "VOICE — AUTHENTIC KISHOTENKETSU MANGA STRIP COMPACT BALLOONS (#7): Write crisp, ultra-concise Japanese manga strip dialogue (3–8 words per balloon!) following Kishotenketsu pacing so corner balloons stay compact and leave the manga art wide open. Keep 'caption' blank on pages 2–4 (only a short 5–8 word intro caption on Page 1). Natural English manga dialogue (ZERO romaji).",
     anchorBackdropClause: "PLAIN PURE WHITE MANGA BRISTOL PAPER (#FFFFFF)",
-    orbieClause: "a crisp black-ink G-pen manga floating sphere on white paper with clean radial ink speed-ticks and a cheerful inked face (zero muddy gray fill)",
+    orbieClause: "a crisp black-ink G-pen manga floating sphere on pure white paper with clean radial ink speed-ticks and a cheerful inked face (zero color, zero gray fill)",
     anchorStyleClause: "100% pure crisp straight-line black-and-white Japanese G-pen manga character art (#000000 India ink lines on pure #FFFFFF white paper, ZERO color, ZERO muddy gray halftone screentone fills so kids can color inside clean white spaces): razor-sharp tapered ink lines, expressive manga eyes, clean cross-hatched ink accents.",
-    directorCraftNote: "pure straight-line black-and-white multi-panel Japanese manga page divided by crisp angled black-and-white diagonal panel borders into 3 dynamic panels including a tight reaction cut-in inset, with open white spaces ready for coloring",
-    pageStyleLock: "100% crisp straight-line monochrome black-and-white Japanese manga multi-panel page (#000000 India ink on pure #FFFFFF white paper — ZERO color, ZERO muddy gray washes, ZERO heavy halftone dot mud so open areas remain clean white and colorable): 3:4 page divided by sharp diagonal black-ink panel gutters into 3 dynamic manga panels (wide establishing action panel, tight angled/circular reaction cut-in inset, and dynamic lower action panel) with crisp G-pen linework and speed lines, painting STRICTLY ZERO text, ZERO letters, ZERO kanji/kana, and ZERO speech bubbles inside the artwork."
+    directorCraftNote: "authentic Japanese straight-line black-and-white manga strip page divided by clean white gutters and thin black ink panel borders into 3-to-4 crisp panels with characters framed in the lower 70% of each panel and open white upper corners",
+    pageStyleLock: "Authentic Japanese straight-line monochrome black-and-white tankobon manga strip page (#000000 India ink on pure #FFFFFF white paper — ZERO color, ZERO muddy gray washes, ZERO heavy dark fills so open areas stay bright white and colorable): 3:4 manga strip divided by clean white gutters and crisp thin black ink panel borders into clean manga panels with characters framed in the lower 70% and open plain white sky/wall space in the upper corners (STRICTLY NEVER draw empty boxes, blank rectangles, speech bubbles, text, letters, or kanji/kana inside the artwork)."
   },
   style_12: {
     id: "style_12", displayNum: 8, sectionId: "sec_anime", label: "Clean-Line Hard-Cel Anime",
@@ -3262,11 +3262,23 @@ Object.assign(ILLUSTRATION_STYLE_SPECS, {
     id: "style_15", displayNum: 12, sectionId: "sec_cartoons", label: "Sunday Funnies",
     allowColoring: true, nativeBwColorable: false, isComic: true, skipVectorOrbieRef: true,
     writingMode: "comic_strip",
-    authorVoicePrompt: "VOICE — NEWSPAPER COMIC STRIP GAG & ADVENTURE BALLOONS (#12): Write snappy, funny Sunday-newspaper comic strip dialogue where Box 1 introduces the adventure buddies and each box escalates the gag and teamwork.",
-    orbieClause: "a bold pop-art comic-inked glowing blue sphere ringed with oversized cyan-and-yellow Ben-Day halftone dots and dynamic ink rays",
-    anchorStyleClause: "Explosive Silver-Age pop-art comic book character illustration with heavy pitch-black comic ink shadows, bold expressive ink linework, and oversized CMYK Ben-Day halftone dot shading.",
-    directorCraftNote: "explosive pop-art comic book illustration with oversized CMYK Ben-Day halftone dots, heavy pitch-black ink shadows, and punchy cyan/magenta/yellow pop-art energy",
-    pageStyleLock: "100% bold Silver-Age pop-art comic book illustration: heavy pitch-black comic ink shadows and crosshatching, oversized visible CMYK Ben-Day halftone dot patterns across sky and surfaces, electric pop-art cyan, hot magenta, and acid yellow palette, dynamic comic-book perspective, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+    authorVoicePrompt: "VOICE — CLASSIC 1950s–60s COLOR SUNDAY NEWSPAPER FUNNIES (#12): Write warm, lively, classic American Sunday-newspaper adventure & family-humor strip dialogue (like classic Dondi, Dennis the Menace, and Gasoline Alley Sunday pages) with brisk setup-to-payoff panel momentum and natural back-and-forth exchanges.",
+    anchorBackdropClause: "WARM AGED CREAM SUNDAY NEWSPRINT PAPER (#F4EAD5)",
+    orbieClause: "a classic brush-inked vintage newsprint sky-blue floating sphere with warm ink crosshatching and a cheerful expressive comic-strip face",
+    anchorStyleClause: "Authentic vintage 1950s–1960s American Sunday newspaper color comic-section character illustration on warm aged cream newsprint (#F4EAD5): expressive brush-and-nib black India ink outlines with classic feather crosshatching, flat 4-color vintage newspaper engraving inks (muted brick-red, warm ochre-yellow, dusty cadet-blue, plaid flannel tones, soft warm rose skin tint), subtle vintage newsprint paper grain.",
+    directorCraftNote: "authentic 1950s–1960s American Sunday newspaper color comic strip panel on warm aged newsprint with brush-and-nib black India ink crosshatching and flat 4-color vintage newsprint red, ochre, olive, and cadet-blue engraving inks",
+    pageStyleLock: "Authentic vintage 1950s–1960s American Sunday newspaper color comic strip panel on warm aged cream newsprint (#F4EAD5): classic brush-and-nib black India ink outlines and expressive ink crosshatching, flat 4-color vintage newspaper engraving palette (warm brick-red, golden ochre, dusty cadet-blue, muted sage-olive, plaid shirt details, and soft rose flesh tones — NOT neon modern pop-art), subtle aged newsprint grain, characters framed in the lower 72% with open sky/wall headroom above, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  style_peanuts_strip: {
+    id: "style_peanuts_strip", displayNum: 35, sectionId: "sec_cartoons", label: "Good Ol' Neighborhood Strip",
+    allowColoring: true, nativeBwColorable: false, isComic: true, isPeanutsStrip: true, skipVectorOrbieRef: true,
+    writingMode: "comic_peanuts",
+    authorVoicePrompt: "VOICE — 1960s DEADPAN KID-PHILOSOPHY & RUNNING-IRONY NEIGHBORHOOD STRIP (#35): Write pint-sized kids speaking with earnest, deadpan, slightly over-serious grown-up vocabulary about an everyday kid predicament ('Actually, on principle, I shouldn\'t even be here..', 'Always my motto...', 'Good grief..'), using conversational double-dot pauses ('..' and '...'), polite full-name direct address, a quietly ticking background countdown or detail across the middle panels, a stunned 2–5 word penultimate twist, and an affectionate melodramatic final sigh ('I can\'t stand it... I just can\'t stand it....')!",
+    anchorBackdropClause: "FLAT PASTEL BUTTERCUP-YELLOW VINTAGE 1960s NEWSPRINT WASH (#F6E79D) ON AGED CREAM NEWSPRINT",
+    orbieClause: "a minimalist wobbly dip-pen black-ink circle filled with a flat pastel robin's-egg blue newsprint wash and two tiny expressive ink dot eyes and simple curved smile",
+    anchorStyleClause: "Authentic 1960s mid-century minimalist American newspaper comic-strip pen-and-ink character art (flexible Esterbrook steel dip-nib on aged newsprint): slightly tremulous, organic variable-weight black India-ink linework, endearing round head (~1:2.5 head-to-body ratio) with simple expressive black dot eyes, tiny curved nose, expressive eyebrows, classic horizontal-striped or zig-zag sweater and simple shoes, colored with flat unshaded vintage 1960s Sunday-supplement pastel watercolor/newsprint washes.",
+    directorCraftNote: "minimalist 1960s flexible dip-pen black India-ink newspaper comic strip panel with simple round-headed comic characters beside a spare minimalist ink ground line, low brick wall, or wooden booth against a single flat unshaded vintage pastel newsprint sky wash (rotating buttercup yellow, dusty rose-pink, robin's-egg mint-teal, and soft periwinkle across panels)",
+    pageStyleLock: "Authentic 1960s mid-century minimalist American Sunday newspaper comic-strip panel on aged newsprint: slightly tremulous expressive flexible dip-pen black India-ink linework, endearing round-headed comic-strip proportions with simple dot eyes, tiny curved nose, and striped/zig-zag sweater, spare minimalist staging (a single ink horizon grass line, simple low brick wall, wooden stand, or sidewalk — STRICTLY ZERO busy/realistic background clutter), backed by ONE flat unshaded vintage 1960s Sunday-newsprint pastel color wash filling the sky (buttercup yellow #F6E79D, dusty rose-pink #E8B8C0, robin's-egg mint-teal #8FC5C1, or soft periwinkle #B7CCE2), characters positioned in the lower 66% leaving generous flat pastel sky headroom at the top, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
   },
 
   // ---------------- SECTION 4: SKETCHBOOK, CHALK, STICKERS & BLUEPRINTS (#13 - #18) ----------------
@@ -3519,7 +3531,10 @@ function resolveIllustrationStyleSpec(rawStyle) {
     manga_bw: "style_13",
     style_manga_straight: "style_13",
     manga_color: "style_sakuga_multi",
-    comic_ink: "style_15"
+    comic_ink: "style_15",
+    peanuts: "style_peanuts_strip",
+    peanuts_strip: "style_peanuts_strip",
+    neighborhood_strip: "style_peanuts_strip"
   };
   const resolved = aliasMap[key] || key;
   return ILLUSTRATION_STYLE_SPECS[resolved] || ILLUSTRATION_STYLE_SPECS.style_01 || ILLUSTRATION_STYLE_SPECS.watercolor;
@@ -4035,6 +4050,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     bookTitle = `${heroName} in ${anthSrc.title}`;
     pages = anthSrc.pages.slice(0, 6);
   } else if (isComic) {
+    const isPeanutsComic = Boolean(styleSpec.isPeanutsStrip || styleSpec.id === "style_peanuts_strip");
     const comicSchema = {
       type: "OBJECT",
       properties: {
@@ -4046,6 +4062,9 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
             properties: {
               speakerRole: { type: "STRING" },
               dialogue: { type: "STRING" },
+              replySpeakerRole: { type: "STRING" },
+              replyDialogue: { type: "STRING" },
+              isBigTwistText: { type: "BOOLEAN" },
               storyBeat: { type: "STRING" },
               manpu: { type: "STRING" }
             },
@@ -4055,19 +4074,25 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       },
       required: ["title", "panels"]
     };
-    const mangaAuthorNote = isMangaStyle
-      ? `AUTHENTIC ALL-AGES JAPANESE MANGA PACING: Structure the ${panelCount} panels using classic 4-beat Kishotenketsu flow (Ki setup -> Sho bond -> 1 quiet atmospheric Ma reaction panel starting with "... " -> Ten surprising discovery/twist without forced scary villains -> Ketsu warm payoff). Write natural English dialogue (STRICTLY ZERO cringey/broken romaji like 'kawaii desu' or 'senpai'). Set optional 'manpu' emotion icon to "none" on most panels and use "sparkle" (wonder), "sweat" (awkward uh-oh), or "idea" (aha!) on at most 2 panels total. `
-      : `Choose a fresh, funny Sunday-comic plot that actually makes physical sense (a hilarious mix-up, a chase, a backfiring trick, a curious mystery, or helping an animal) where each panel directly causes the next panel! Set 'manpu' to "none". `;
+    const mangaAuthorNote = isPeanutsComic
+      ? `AUTHENTIC 1960s DEADPAN KID-PHILOSOPHY SUNDAY STRIP CRAFT (HONOR EVERY BEAT!):
+         - VOICE & VOCABULARY: Write ${heroName} and ${orbName} as earnest pint-sized kids speaking with deadpan, slightly over-serious grown-up reasoning about an everyday kid dilemma ("Actually, I should not even be here.. I have reading to do...", "Always my motto..", "Boy, what a...", "On principle, ${heroName}, one has to wonder.."), using signature double-dot pauses (".." and "...") and earnest direct-name address!
+         - TWO-BALLOON CONVERSATIONAL TIMING & RUNNING COUNTDOWN: On 3 to ${Math.max(3, panelCount - 2)} middle panels, populate BOTH 'dialogue' (Left Balloon: chatty philosophical rationalizing or polite question, 7–15 words) AND 'replyDialogue' (Right Balloon from 'replySpeakerRole': a deadpan 2–7 word comeback OR a steadily ticking countdown/background observation!). Set 'replyDialogue' to "" on solo panels.
+         - PENULTIMATE DEADPAN TWIST & FINAL MELODRAMATIC SIGH: In Panel ${panelCount - 1}, deliver the ironic comic twist with a short 2–5 word stunned question/exclamation in 'dialogue' (e.g., "SOLD OUT?!" or "FIFTEEN HUNDRED?!") with 'isBigTwistText': true and a brief deadpan 'replyDialogue' ("Sorry, kid.. that's the way it goes..."). In Panel ${panelCount} (final panel), end on an affectionate, classic melodramatic kid reaction ("I can't stand it... I just can't stand it...." or "Good grief.. nobody understands the pressures of being this age...") with 'replyDialogue': "".
+         - NEVER mention any trademarked external character names (use ONLY ${heroName}, ${orbName}, and the story's own companion)! Set 'manpu' to "none". `
+      : (isMangaStyle
+          ? `AUTHENTIC ALL-AGES JAPANESE MANGA PACING: Structure the ${panelCount} panels using classic 4-beat Kishotenketsu flow. Write natural English dialogue (ZERO romaji). Set 'manpu' to "none" on most panels. `
+          : `CLASSIC 1950s–60s SUNDAY NEWSPAPER FUNNIES PACING: Choose a warm, clever, genuinely funny Sunday-newspaper comic strip plot (a humorous mix-up, backyard invention snag, park adventure, or helping an animal) where every panel directly causes the next! On 2–3 conversational panels you may optionally include a snappy 3–8 word comeback in 'replyDialogue' (from 'replySpeakerRole'), setting 'replyDialogue' to "" on solo panels. Set 'manpu' to "none". `);
     const comicSysPrompt =
-      `You are a beloved children's ${isMangaStyle ? "manga" : "comic book"} author writing an original, clever ${panelCount}-panel story for ${heroName} (age ${heroAge}). ` +
+      `You are a beloved children's ${isPeanutsComic ? "1960s mid-century philosophical Sunday newspaper comic strip" : (isMangaStyle ? "manga" : "Sunday newspaper comic strip")} author writing an original, clever ${panelCount}-panel strip for ${heroName} (age ${heroAge}). ` +
       companionAuthorRule +
-      (storyProp ? `Make ${heroName}'s item (${storyProp}) actually DO something important and physically logical in the plot (cause a funny snag or cleverly solve it — never pull it out and ignore it)! ` : "") +
-      `Give ${orbName} real personality, humor, and voice (do NOT just use ${orbName} as a flashlight!). ` +
-      `STRICTLY PROHIBITED — ZERO ART-STYLE OR MEDIUM WORDS: NEVER mention or hint at the illustration style, craft material, or art medium anywhere in the title, dialogue, or story beats (NEVER write words like origami, clay, claymation, felt, yarn, paper cutout, paper theater, watercolor, crayon, chalk, stained glass, mosaic, snap-brick, LEGO, blocky, pixel, halftone, screentone, impasto, oil paint, or blacklight — inside the story world, an apple is JUST an apple!). ` +
+      (storyProp ? `Make ${heroName}'s item (${storyProp}) play a funny, physically logical role in the strip! ` : "") +
+      `Give ${orbName} real wit, personality, and deadpan charm! ` +
+      `STRICTLY PROHIBITED — ZERO ART-STYLE OR MEDIUM WORDS: NEVER mention or hint at ${KD_ALL_34_MEDIUM_BAN_LIST} anywhere in the title, dialogue, or story beats! ` +
       mangaAuthorNote +
-      `Write natural, punchy spoken dialogue (8–18 words per panel, NEVER include 'Speaker:' prefixes). ` +
-      `Assign speakerRole strictly from "hero" | "friend" | "orbie". ` +
-      `Return JSON: { "title": "Specific Memorable Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence physical action description", "manpu": "none" } ] }`;
+      `Write natural spoken dialogue (6–16 words in 'dialogue', optional 2–8 words in 'replyDialogue', NEVER include 'Speaker:' prefixes). ` +
+      `Assign speakerRole and replySpeakerRole strictly from "hero" | "friend" | "orbie". ` +
+      `Return JSON matching schema.`;
     let comicAuthorJson = await callGeminiJson(env, comicSysPrompt, [{ text: authorCreativeBrief }], 0.68, comicSchema);
     let candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
     if (!Array.isArray(candPanels) || candPanels.length < panelCount) {
@@ -4108,7 +4133,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       (styleSpec.authorVoicePrompt ? (styleSpec.authorVoicePrompt + " ") : "") +
       (storyProp ? `Make ${heroName}'s item (${storyProp}) play a smart, physically logical role in solving the problem! ` : "") +
       `STRICTLY PROHIBITED — ZERO ART-STYLE OR MEDIUM WORDS: NEVER mention or hint at ${KD_ALL_34_MEDIUM_BAN_LIST} anywhere in the title, captions, or speech bubbles! ` +
-      `Each of the 5 pages has 3 diagonal panels: Panel 1 (top wide setup: short narrator 'caption' [6-12 words, required on Page 1 to introduce the full cast, optional "" on later pages] + 'panel1Bubble' [6-13 words]), Panel 2 (angled reaction close-up cut-in: 'cutInBubble' [short 2-7 word expressive reaction exclamation — do NOT start every page with '...' and NEVER include speaker names inside bubble text]), and Panel 3 (bottom dynamic forward move: 'panel3Bubble' [6-13 words]). ` +
+      `Each of the 5 pages is a clean Japanese anime/manga strip page with 3 panels and ULTRA-COMPACT corner speech balloons so the artwork stays wide open: Panel 1 (top setup: 'caption' [6-9 words on Page 1 ONLY to introduce the full cast; set 'caption' to "" on Pages 2, 3, and 4, and optional 4-7 words on Page 5!] + 'panel1Bubble' [3-8 crisp words]), Panel 2 (reaction/turn panel: 'cutInBubble' [2-5 punchy words — NEVER include speaker names]), and Panel 3 (bottom forward move: 'panel3Bubble' [3-8 crisp words]). ` +
       `Speakers must be "${heroName}", "${orbName}"${compRef.hasProperName ? `, or "${compRef.properName}"` : ""}. Keep every page connected with real cause-and-effect!`;
     let mpJson = await callGeminiJson(env, mpSysPrompt, [{ text: authorCreativeBrief }], 0.65, mpSchema);
     let mpArr = (mpJson && Array.isArray(mpJson.multiPanelPages)) ? mpJson.multiPanelPages : [];
@@ -4298,8 +4323,10 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   }
   if (Array.isArray(rawPanels) && rawPanels.length) {
     rawPanels = rawPanels.map((pan) => Object.assign({}, pan, {
-      dialogue: scrubProhibitedArtMediumFromStoryProse(pan.dialogue || ""),
-      storyBeat: scrubProhibitedArtMediumFromStoryProse(pan.storyBeat || "")
+      dialogue: kdScrubAll34ArtMediums(String(pan.dialogue || "").replace(/^[A-Za-z0-9 _'-]{1,18}:\s*/, "").trim()),
+      replyDialogue: kdScrubAll34ArtMediums(String(pan.replyDialogue || "").replace(/^[A-Za-z0-9 _'-]{1,18}:\s*/, "").trim()),
+      isBigTwistText: Boolean(pan.isBigTwistText),
+      storyBeat: kdScrubAll34ArtMediums(pan.storyBeat || "")
     }));
     rawPanels[0].storyBeat = kdEnsurePage1CompanionIntro(rawPanels[0].storyBeat || "", heroName, orbName, compRef, isBoyHeroFlag);
   }
@@ -4386,6 +4413,9 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         companionPresent: Boolean(hasCompanion),
         dialogue: pan.dialogue || "",
         speakerRole: pan.speakerRole || "hero",
+        replyDialogue: pan.replyDialogue || "",
+        replySpeakerRole: pan.replySpeakerRole || "",
+        isBigTwistText: Boolean(pan.isBigTwistText),
         storyBeat: pan.storyBeat || "",
         manpu: pan.manpu || "none",
         mouthAnchor: (dirScenes[i] && dirScenes[i].mouthAnchor) || { x: pan.speakerRole === "orbie" ? 0.50 : (pan.speakerRole === "friend" ? 0.66 : 0.36), y: pan.speakerRole === "orbie" ? 0.42 : 0.64 }
@@ -4496,8 +4526,18 @@ function buildRichPageIllustrationPrompt(opts) {
   const distinctPageLead = castLockLead + `UNIQUE SCENE & CAMERA LOCK (Spread ${(opts.pageIdx || 0) + 1} — DO NOT REPEAT ANY PRIOR PAGE BACKGROUND OR POSE${opts.prevSceneSummary ? `; strictly different setting spot & framing from previous spread [${opts.prevSceneSummary}]` : ""}): Camera Shot: ${sc.cameraAngle || "dynamic storybook framing"}. ${heroName}'s Active Pose & Expression: ${sc.heroActionPose || "actively exploring"} (${sc.expression || "expressive wonder"}). Distinct Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}. `;
 
   if (isComic) {
+    const PEANUTS_PANEL_PASTELS = [
+      "flat unshaded vintage 1960s Sunday-newsprint buttercup-yellow sky wash (#F6E79D)",
+      "flat unshaded vintage 1960s Sunday-newsprint dusty rose-pink sky wash (#E8B8C0)",
+      "flat unshaded vintage 1960s Sunday-newsprint robin's-egg mint-teal sky wash (#8FC5C1)",
+      "flat unshaded vintage 1960s Sunday-newsprint soft periwinkle-blue sky wash (#B7CCE2)",
+      "flat unshaded vintage 1960s Sunday-newsprint warm peach-apricot sky wash (#EBC1A8)"
+    ];
+    const peanutsWashClause = styleSpec.isPeanutsStrip
+      ? ` PANEL SKY WASH COLOR FOR THIS PANEL: Fill the plain minimalist sky background of this panel with a ${PEANUTS_PANEL_PASTELS[(opts.pageIdx || 0) % PEANUTS_PANEL_PASTELS.length]} on aged newsprint, with only a simple dip-pen ink ground line or low brick wall/stand and ZERO cluttered scenery! `
+      : "";
     return (
-      distinctPageLead + `${styleSpec.pageStyleLock} ` +
+      distinctPageLead + `${styleSpec.pageStyleLock} ` + peanutsWashClause +
       `1:1 square comic panel illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
       longHairReminder +
       companionClause +
@@ -4522,7 +4562,7 @@ function buildRichPageIllustrationPrompt(opts) {
   } else if (styleSpec.isMultiPanelSpread) {
     const mpSummary = (sc.multiPanelBubbles && sc.multiPanelBubbles.visualActionSummary) || storyBeatExcerpt;
     extraHardStyleLock =
-      ` MANDATORY DIAGONAL MULTI-PANEL PAGE LAYOUT: Divide this 3:4 page with crisp angled white-and-black diagonal panel gutters into 3 dynamic panels (Panel 1 wide top action beat with generous open sky/ceiling headroom along the top 18% of Panel 1; Panel 2 sharp angled close-up reaction cut-in inset of ${heroName} bordered by wide clean white diagonal gutters; Panel 3 dynamic lower forward move showing: ${scrubPromptSignageTriggers(isBwStyle ? kdScrubColorWordsForBwPrompt(mpSummary) : mpSummary)}), keeping panel corners uncluttered and painting STRICTLY ZERO text, ZERO letters, and ZERO speech bubbles inside the artwork!`;
+      ` MANDATORY ANIME/MANGA STRIP PANEL LAYOUT: Divide this 3:4 page with clean white gutters and crisp thin black ink panel borders into 3 dynamic manga-strip panels (Panel 1 top establishing beat with characters in the lower 70% and open plain sky/wall space in the upper corners; Panel 2 expressive reaction inset of ${heroName} with wide clean white gutters; Panel 3 lower forward move showing: ${scrubPromptSignageTriggers(isBwStyle ? kdScrubColorWordsForBwPrompt(mpSummary) : mpSummary)}), painting STRICTLY ZERO empty boxes, ZERO blank rectangles, ZERO speech bubbles, and ZERO text/letters inside the artwork!`;
   } else if (styleSpec.isStickerPage) {
     extraHardStyleLock =
       ` MANDATORY DIE-CUT STICKER SHEET GUARDRAIL: Keep the exterior background sheet 100% flat, solid, uniform pale-aqua (#D8F3FA) all the way to all 4 image corners, and enclose ${heroName}, ${orbName}, any sidekick, and 2–3 key scene landmarks as separate glossy stickers each ringed by a thick, closed, continuous #FFFFFF white die-cut vinyl border!`;
@@ -4663,6 +4703,9 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
       beatIdx: idx % 4,
       dialogue: sc.dialogue || "",
       speakerRole: sc.speakerRole || "hero",
+      replyDialogue: sc.replyDialogue || "",
+      replySpeakerRole: sc.replySpeakerRole || "",
+      isBigTwistText: Boolean(sc.isBigTwistText),
       manpu: sc.manpu || "none",
       mouthAnchor: sc.mouthAnchor || { x: 0.42, y: 0.64 },
       scenePromptUsed: scenePrompt,
@@ -4699,7 +4742,9 @@ function assembleFinishedPaidBookRecord(jobId, stateObj) {
     heroAnchorUrl, dna, pages, builtItems
   } = stateObj;
   const bookId = `kd-paid-${jobId}`;
-  const finalPages = isComic ? builtItems.map(p => (p && p.dialogue) || "") : pages;
+  const finalPages = isComic
+    ? builtItems.map(p => [p && p.dialogue, p && p.replyDialogue].filter(Boolean).join(" "))
+    : pages;
   const pageArtSpecs = isComic ? [{ kind: "comic", artStyle: resolveIllustrationStyleSpec(stateObj.artStyle).id, panels: builtItems }] : builtItems;
 
   return {
