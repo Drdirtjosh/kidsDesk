@@ -26970,6 +26970,308 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
     }
   </style>
 
+
+<style id="kd-v178-full-gallery-and-saved-prompts">
+  /* 1. Eliminate bottom blank cream space on Pick Illustration Style & all gallery/scroll views */
+  #bookMakerModal .kd-bm-choices-body {
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+  #bookMakerModal .kd-bm-builder-single.kd-bm-gallery-shell,
+  body.is-native-portrait #bookMakerModal .kd-bm-builder-single.kd-bm-gallery-shell,
+  body.short-landscape-vh #bookMakerModal .kd-bm-builder-single.kd-bm-gallery-shell,
+  body.tight-landscape-vh #bookMakerModal .kd-bm-builder-single.kd-bm-gallery-shell,
+  body.compact-landscape-vh #bookMakerModal .kd-bm-builder-single.kd-bm-gallery-shell {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 6px !important;
+  }
+  #bookMakerModal .kd-bm-style-gallery-scroll,
+  body.is-native-portrait #bookMakerModal .kd-bm-style-gallery-scroll,
+  body.short-landscape-vh #bookMakerModal .kd-bm-style-gallery-scroll,
+  body.tight-landscape-vh #bookMakerModal .kd-bm-style-gallery-scroll,
+  body.compact-landscape-vh #bookMakerModal .kd-bm-style-gallery-scroll,
+  body.ultra-short-landscape-vh #bookMakerModal .kd-bm-style-gallery-scroll {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding-bottom: 36px !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* 2. Floating Downward-Pointing Scroll Arrow Indicator */
+  .kd-bm-scroll-down-arrow {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 44px;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: rgba(23, 73, 44, 0.94);
+    color: #fffdf5;
+    border: 2px solid #e5b84b;
+    box-shadow: 0 4px 12px rgba(18, 12, 4, 0.34);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    animation: kdBmScrollCueBounce 1.45s ease-in-out infinite;
+  }
+  .kd-bm-scroll-down-arrow.has-footer-above {
+    bottom: 48px;
+  }
+  .kd-bm-scroll-down-arrow.is-hidden {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    animation: none !important;
+  }
+  .kd-bm-scroll-down-arrow svg {
+    width: 16px;
+    height: 16px;
+    stroke: #ffe58f;
+    stroke-width: 2.8;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+  @keyframes kdBmScrollCueBounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(4px); }
+  }
+
+  /* 3. Expanded Checkbox Walkthrough Grid — Fills Full Page Area Cleanly */
+  #bookMakerModal .kd-bm-walkthrough-scroll > .kd-bm-walkthrough-grid {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+    min-height: 100% !important;
+    align-content: stretch !important;
+    padding-bottom: 28px !important;
+    box-sizing: border-box !important;
+  }
+  #bookMakerModal .kd-bm-walkthrough-grid.cols-4-fill {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: clamp(6px, calc(var(--lvh, 1dvh) * 1.35), 9px) !important;
+  }
+  @media (max-width: 720px) {
+    body:not(.auto-landscape-rotated) #bookMakerModal .kd-bm-walkthrough-grid.cols-4-fill {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+  }
+  body.is-native-portrait #bookMakerModal .kd-bm-walkthrough-grid.cols-4-fill {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  #bookMakerModal .kd-bm-walkthrough-grid.cols-4-fill .kd-bm-trait-box {
+    min-height: clamp(38px, calc(var(--lvh, 1dvh) * 7.2), 54px);
+    padding: clamp(6px, calc(var(--lvh, 1dvh) * 1.4), 11px) 9px;
+    align-items: center;
+  }
+  body.is-native-portrait #bookMakerModal .kd-bm-walkthrough-grid.cols-4-fill .kd-bm-trait-box {
+    min-height: 46px !important;
+    padding: 8px 10px !important;
+    font-size: 0.81rem !important;
+  }
+  #bookMakerModal .kd-bm-trait-lbl {
+    white-space: normal !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    line-height: 1.18 !important;
+  }
+
+  /* 4. Saved Character Prompts Cards & Save Bar (Both Robot Photo Prompt & Checkbox Choices) */
+  .kd-bm-saved-prompts-panel {
+    margin-top: 6px;
+    background: linear-gradient(180deg, #fffdf7 0%, #f6ebd4 100%);
+    border: 2px solid #cfa86a;
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kd-bm-saved-prompts-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.8rem;
+    color: #2b1b0e;
+  }
+  .kd-bm-saved-prompts-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
+    gap: 7px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.is-native-portrait #bookMakerModal .kd-bm-saved-prompts-list {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+  .kd-bm-saved-prompt-card {
+    background: #ffffff;
+    border: 1.8px solid #d4bc91;
+    border-radius: 10px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    box-shadow: 0 2px 5px rgba(45, 28, 10, 0.06);
+  }
+  .kd-bm-saved-prompt-card.is-active-prompt {
+    border-color: #16a34a;
+    background: #f0fdf4;
+  }
+  .kd-bm-sp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .kd-bm-sp-title {
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #173f26;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kd-bm-sp-badge {
+    font-size: 0.67rem;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .kd-bm-sp-badge.is-photo {
+    background: #e0f2fe;
+    color: #075985;
+    border: 1px solid #7dd3fc;
+  }
+  .kd-bm-sp-badge.is-checkbox {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+  }
+  .kd-bm-sp-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .kd-bm-sp-chip {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #4a3520;
+    background: #faf3e3;
+    border: 1px solid #e2cfa8;
+    border-radius: 6px;
+    padding: 1px 6px;
+  }
+  .kd-bm-sp-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 1px;
+  }
+  .kd-bm-sp-use-btn {
+    flex: 1 1 auto;
+    padding: 5px 10px !important;
+    font-size: 0.76rem !important;
+    border-radius: 8px !important;
+  }
+  .kd-bm-sp-mini-btn {
+    padding: 4px 8px;
+    font-size: 0.71rem;
+    font-weight: 800;
+    border-radius: 8px;
+    border: 1.5px solid #cbb286;
+    background: #fffdf8;
+    color: #3b2612;
+    cursor: pointer;
+  }
+  .kd-bm-sp-mini-btn.is-del {
+    color: #991b1b;
+    border-color: #fca5a5;
+    background: #fef2f2;
+  }
+  .kd-bm-save-prompt-box {
+    background: linear-gradient(180deg, #fffdf8 0%, #f5ead2 100%);
+    border: 1.8px solid #cfa86a;
+    border-radius: 10px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .kd-bm-save-prompt-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .kd-bm-prompt-textarea {
+    width: 100%;
+    min-height: 68px;
+    max-height: 120px;
+    box-sizing: border-box;
+    border: 1.5px solid #bfa06d;
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: inherit;
+    font-size: 0.73rem;
+    line-height: 1.32;
+    color: #1f160d;
+    background: #ffffff;
+    resize: vertical;
+  }
+  .kd-bm-quick-saved-shortcut {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #f5ebd4;
+    border: 1.5px solid #cfa86a;
+    border-radius: 9px;
+    padding: 4px 9px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #2b1b0e;
+  }
+</style>
+
 </head>
 <body>
   <script>
@@ -80736,6 +81038,253 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return desk.state.savedHeroes;
   }
 
+  const SAVED_CHAR_PROMPTS_STORAGE_KEY = "kd_saved_paid_char_prompts_v1";
+
+  function extractReadablePromptChips(dna, method) {
+    if (!dna) return [];
+    if (Array.isArray(dna.selectedLabels) && dna.selectedLabels.length) {
+      return dna.selectedLabels.slice(0, 6);
+    }
+    const raw = String(dna.anatomicalPrompt || dna.promptBlock || "");
+    const chips = [];
+    const ageM = raw.match(/age[s]?\s*(\d+(?:[\u2013-]\d+)?)/i);
+    if (ageM) chips.push("Age " + ageM[1]);
+    if (/\bhazel\b/i.test(raw)) chips.push("Hazel Eyes");
+    else if (/sky-blue|sapphire|ocean-blue|ice.*blue|blue\s+iris|blue\s+eye/i.test(raw)) chips.push("Blue Eyes");
+    else if (/emerald|sage-green|green\s+iris|green\s+eye/i.test(raw)) chips.push("Green Eyes");
+    else if (/amber|honey.*iris/i.test(raw)) chips.push("Amber-Honey Eyes");
+    else if (/chocolate-brown|espresso.*iris|brown\s+iris|brown\s+eye/i.test(raw)) chips.push("Brown Eyes");
+    if (dna.hasLongHairLock || /past the shoulders|surfer-cut|mid-back|waist-length|twin.*braids/i.test(raw)) chips.push("Long Hair");
+    else if (/chin-length|bob/i.test(raw)) chips.push("Chin-Length Hair");
+    else if (/buzz|fade|short/i.test(raw)) chips.push("Short Hair");
+    if (/ringlet|corkscrew|coily|afro|curly|curls/i.test(raw)) chips.push("Curly / Coily");
+    else if (/beach waves|wavy|waves/i.test(raw)) chips.push("Wavy Hair");
+    if (/freckle/i.test(raw)) chips.push("Freckles");
+    if (/glasses|eyeglasses|spectacles/i.test(raw)) chips.push("Glasses");
+    if (/front-tooth gap|missing.*tooth|braces/i.test(raw)) chips.push("Signature Smile");
+    if (!chips.length) chips.push(method === "photo_robot" ? "Photo Feature Blueprint" : "Custom Trait Blueprint");
+    return chips.slice(0, 6);
+  }
+
+  function detectPromptBuildMethod(dna, explicitMethod) {
+    if (explicitMethod === "photo_robot" || explicitMethod === "checkbox_walkthrough") return explicitMethod;
+    const sm = String((dna && dna.sourceMethod) || "").toLowerCase();
+    if (sm.indexOf("photo") !== -1 || sm.indexOf("option_a") !== -1 || sm.indexOf("robot") !== -1) return "photo_robot";
+    if (dna && Array.isArray(dna.selectedOptionIds) && dna.selectedOptionIds.length > 0) return "checkbox_walkthrough";
+    return (bmState && bmState.paidMethod === "walkthrough") ? "checkbox_walkthrough" : "photo_robot";
+  }
+
+  function loadSavedCharacterPromptsList() {
+    let list = [];
+    try {
+      const raw = localStorage.getItem(SAVED_CHAR_PROMPTS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) list = parsed;
+      }
+    } catch (_e) {}
+    if (!list.length && desk && desk.state && Array.isArray(desk.state.savedCharacterPrompts)) {
+      list = desk.state.savedCharacterPrompts.slice();
+    }
+    // Migrate any existing savedHeroes so previously built photo/checkbox heroes appear immediately!
+    const legacyHeroes = ensureSavedHeroesMigrated();
+    let migrated = false;
+    legacyHeroes.forEach(function (vh) {
+      if (!vh || !vh.characterDNA || !(vh.characterDNA.anatomicalPrompt || vh.characterDNA.promptBlock)) return;
+      const pTxt = String(vh.characterDNA.anatomicalPrompt || vh.characterDNA.promptBlock || "").trim();
+      if (!pTxt) return;
+      const already = list.some(function (item) {
+        return item && (item.legacyVaultId === vh.id || (String(item.heroName || "").toLowerCase() === String(vh.name || "").toLowerCase() && String(item.anatomicalPrompt || "").trim() === pTxt));
+      });
+      if (!already) {
+        const mth = detectPromptBuildMethod(vh.characterDNA);
+        const safeAnchors = {};
+        if (vh.styleAnchors && typeof vh.styleAnchors === "object") {
+          Object.keys(vh.styleAnchors).forEach(function (k) {
+            const u = String(vh.styleAnchors[k] || "");
+            if (u && u.length < 18000) safeAnchors[k] = u;
+          });
+        }
+        list.push({
+          id: "cp_mig_" + String(vh.id || Date.now()),
+          legacyVaultId: vh.id,
+          label: vh.name + (mth === "photo_robot" ? " (Photo Robot Prompt)" : " (Checkbox Prompt)"),
+          heroName: vh.name,
+          role: vh.role || "hero",
+          buildMethod: mth,
+          selectedOptionIds: Array.isArray(vh.characterDNA.selectedOptionIds) ? vh.characterDNA.selectedOptionIds.slice() : [],
+          chips: extractReadablePromptChips(vh.characterDNA, mth),
+          anatomicalPrompt: pTxt,
+          characterDNA: Object.assign({}, vh.characterDNA, { anatomicalPrompt: pTxt }),
+          styleAnchors: safeAnchors,
+          updatedAt: Number(vh.updatedAt || Date.now())
+        });
+        migrated = true;
+      }
+    });
+    list = list.filter(function (x) { return x && x.id && x.anatomicalPrompt; });
+    list.sort(function (a, b) { return Number(b.updatedAt || 0) - Number(a.updatedAt || 0); });
+    if (migrated) persistSavedCharacterPromptsList(list);
+    return list;
+  }
+
+  function persistSavedCharacterPromptsList(list) {
+    const clean = (Array.isArray(list) ? list : []).slice(0, 30).map(function (item) {
+      const safeMap = {};
+      if (item.styleAnchors && typeof item.styleAnchors === "object") {
+        Object.keys(item.styleAnchors).forEach(function (k) {
+          const u = String(item.styleAnchors[k] || "");
+          // Never blow up 5MB localStorage with multi-megabyte data:image PNGs; keep R2/HTTP URLs & compact thumbs
+          if (u && (u.indexOf("data:") !== 0 || u.length < 18000)) safeMap[k] = u;
+        });
+      }
+      return Object.assign({}, item, { styleAnchors: safeMap });
+    });
+    try {
+      localStorage.setItem(SAVED_CHAR_PROMPTS_STORAGE_KEY, JSON.stringify(clean));
+    } catch (_e) {}
+    if (desk && desk.state) {
+      desk.state.savedCharacterPrompts = clean;
+      if (typeof desk.saveState === "function") {
+        try { desk.saveState(); } catch (_e2) {}
+      }
+    }
+    if (window.KidsDeskAuth && typeof window.KidsDeskAuth.pushProfilePatch === "function" && window.KidsDeskAuth.isSignedIn && window.KidsDeskAuth.isSignedIn()) {
+      try { window.KidsDeskAuth.pushProfilePatch({ savedCharacterPrompts: clean }); } catch (_e3) {}
+    }
+  }
+
+  function saveOrUpdateCharacterPromptPreset(opts) {
+    if (!opts || !opts.characterDNA) return null;
+    const list = loadSavedCharacterPromptsList();
+    const heroName = String(opts.heroName || opts.characterDNA.heroName || getActiveCharacterBuilderName() || "Leo").trim().slice(0, 24) || "Leo";
+    const mth = detectPromptBuildMethod(opts.characterDNA, opts.buildMethod);
+    const promptTxt = String(opts.anatomicalPrompt || opts.characterDNA.anatomicalPrompt || opts.characterDNA.promptBlock || "").trim();
+    if (!promptTxt) return null;
+    const defaultTitle = heroName + (mth === "photo_robot" ? " — Photo Robot Prompt" : " — Checkbox Choices");
+    const label = String(opts.label || defaultTitle).trim().slice(0, 44) || defaultTitle;
+    const role = opts.role || (bmState.buildingSiblingMode ? bmState.siblingDraftRole : "hero");
+    const optIds = Array.isArray(opts.selectedOptionIds)
+      ? opts.selectedOptionIds.slice()
+      : (Array.isArray(opts.characterDNA.selectedOptionIds) ? opts.characterDNA.selectedOptionIds.slice() : []);
+    const updatedDna = Object.assign({}, opts.characterDNA, {
+      heroName: heroName,
+      anatomicalPrompt: promptTxt,
+      sourceMethod: mth === "photo_robot" ? "option_a_ram_photo_blueprint" : "option_b_guided_walkthrough",
+      selectedOptionIds: mth === "checkbox_walkthrough" ? optIds : []
+    });
+    const chips = extractReadablePromptChips(updatedDna, mth);
+    const styleKey = normalizeArtStyleId(opts.artStyle || bmState.artStyle || "style_01");
+    const anchorUrl = String(opts.anchorUrl || "");
+
+    let target = null;
+    if (!opts.forceNew && opts.id) {
+      target = list.find(function (x) { return x.id === opts.id; }) || null;
+    }
+    if (!opts.forceNew && !target) {
+      target = list.find(function (x) {
+        return String(x.label || "").toLowerCase() === label.toLowerCase() && x.buildMethod === mth;
+      }) || null;
+    }
+
+    if (!target) {
+      const sMap = {};
+      if (anchorUrl && (anchorUrl.indexOf("data:") !== 0 || anchorUrl.length < 18000)) sMap[styleKey] = anchorUrl;
+      target = {
+        id: "cp_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        label: label,
+        heroName: heroName,
+        role: role,
+        buildMethod: mth,
+        selectedOptionIds: mth === "checkbox_walkthrough" ? optIds : [],
+        chips: chips,
+        anatomicalPrompt: promptTxt,
+        characterDNA: updatedDna,
+        styleAnchors: sMap,
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      list.unshift(target);
+    } else {
+      target.label = label;
+      target.heroName = heroName;
+      target.role = role;
+      target.buildMethod = mth;
+      target.selectedOptionIds = mth === "checkbox_walkthrough" ? optIds : [];
+      target.chips = chips;
+      target.anatomicalPrompt = promptTxt;
+      target.characterDNA = updatedDna;
+      target.styleAnchors = Object.assign({}, target.styleAnchors || {});
+      if (anchorUrl && (anchorUrl.indexOf("data:") !== 0 || anchorUrl.length < 18000)) {
+        target.styleAnchors[styleKey] = anchorUrl;
+      }
+      target.updatedAt = Date.now();
+    }
+
+    persistSavedCharacterPromptsList(list);
+    upsertSavedHeroInVault({
+      role: role,
+      name: heroName,
+      characterDNA: updatedDna,
+      anchorUrl: (anchorUrl && anchorUrl.indexOf("data:") !== 0) ? anchorUrl : "",
+      artStyle: styleKey
+    });
+    return target;
+  }
+
+  function deleteSavedCharacterPromptById(id) {
+    const list = loadSavedCharacterPromptsList().filter(function (x) { return x && x.id !== id; });
+    persistSavedCharacterPromptsList(list);
+    if (bmState.activeSavedCharPromptId === id) bmState.activeSavedCharPromptId = "";
+  }
+
+  function buildSavedCharacterPromptsTrayHtml(styleObj) {
+    const savedPrompts = loadSavedCharacterPromptsList();
+    if (!savedPrompts.length) return "";
+    return (
+      '<div class="kd-bm-saved-prompts-panel">' +
+        '<div class="kd-bm-saved-prompts-hdr">' +
+          '<span>&#128190; <strong>Saved Character Prompts (' + savedPrompts.length + ')</strong> &mdash; Reuse photo robot prompts or checkbox builds in 1 tap!</span>' +
+        '</div>' +
+        '<div class="kd-bm-saved-prompts-list">' +
+          savedPrompts.map(function (sp) {
+            const isPhoto = sp.buildMethod === "photo_robot";
+            const isCur = bmState.activeSavedCharPromptId === sp.id;
+            const normSt = normalizeArtStyleId((styleObj && styleObj.id) || bmState.artStyle || "style_01");
+            const hasCachedArt = Boolean(sp.styleAnchors && (sp.styleAnchors[normSt] || sp.styleAnchors[bmState.artStyle]));
+            const armDel = bmState._confirmDeletePromptId === sp.id;
+            return (
+              '<div class="kd-bm-saved-prompt-card' + (isCur ? ' is-active-prompt' : '') + '">' +
+                '<div class="kd-bm-sp-top">' +
+                  '<span class="kd-bm-sp-title" title="' + esc(sp.label) + '">' + esc(sp.label) + '</span>' +
+                  '<span class="kd-bm-sp-badge ' + (isPhoto ? 'is-photo' : 'is-checkbox') + '">' +
+                    (isPhoto ? '&#129302; Photo Robot' : '&#9745; Checkboxes') +
+                  '</span>' +
+                '</div>' +
+                '<div class="kd-bm-sp-chips">' +
+                  (Array.isArray(sp.chips) ? sp.chips.slice(0, 5) : []).map(function (ch) {
+                    return '<span class="kd-bm-sp-chip">' + esc(ch) + '</span>';
+                  }).join("") +
+                '</div>' +
+                '<div class="kd-bm-sp-actions">' +
+                  '<button type="button" class="primary-forest-btn kd-bm-sp-use-btn" data-bm-use-saved-prompt="' + esc(sp.id) + '">' +
+                    '&#10003; Use Prompt' + (hasCachedArt ? ' (Ready)' : (' in ' + esc(styleObj.shortLabel))) + ' &rarr;' +
+                  '</button>' +
+                  (!isPhoto && Array.isArray(sp.selectedOptionIds) && sp.selectedOptionIds.length
+                    ? '<button type="button" class="kd-bm-sp-mini-btn" data-bm-edit-saved-checkboxes="' + esc(sp.id) + '" title="Load into checkboxes to tweak">&#9998; Checkboxes</button>'
+                    : '<button type="button" class="kd-bm-sp-mini-btn" data-bm-view-saved-robot="' + esc(sp.id) + '" title="Load & view robot prompt">&#128065; Prompt</button>') +
+                  '<button type="button" class="kd-bm-sp-mini-btn is-del" data-bm-del-saved-prompt="' + esc(sp.id) + '" title="Delete saved prompt">' +
+                    (armDel ? 'Delete?' : '&#128465;') +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join("") +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   function getSavedHeroesList() {
     return ensureSavedHeroesMigrated().filter(function (h) {
       return h && h.id && h.name && h.characterDNA && (h.characterDNA.anatomicalPrompt || h.characterDNA.promptBlock);
@@ -80749,7 +81298,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const name = String(opts.name || opts.characterDNA.heroName || getHeroName()).trim().slice(0, 24) || "Leo";
     const id = String(opts.id || makeVaultHeroId(role, name));
     const styleKey = String(opts.artStyle || (bmState && bmState.artStyle) || "watercolor");
-    const anchorUrl = (opts.anchorUrl && opts.anchorUrl !== "__idb_hero_anchor__" && opts.anchorUrl !== "__idb_saved_hero__") ? String(opts.anchorUrl) : "";
+    const rawAncIn = (opts.anchorUrl && opts.anchorUrl !== "__idb_hero_anchor__" && opts.anchorUrl !== "__idb_saved_hero__") ? String(opts.anchorUrl) : "";
+    const anchorUrl = (rawAncIn.indexOf("data:") === 0 && rawAncIn.length > 24000) ? "" : rawAncIn;
 
     let entry = null;
     for (let i = 0; i < desk.state.savedHeroes.length; i++) {
@@ -82411,6 +82961,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (step === "paid_method") {
       const targetName = getActiveCharacterBuilderName();
       const styleObj = getSelectedArtStyleObj();
+      const savedPromptsTrayHtml = buildSavedCharacterPromptsTrayHtml(styleObj);
       if (bmState.buildingSiblingMode) {
         const rWord = bmState.siblingDraftRole === "sister" ? "Sister" : "Brother";
         const rIcon = bmState.siblingDraftRole === "sister" ? "&#128103;" : "&#128102;";
@@ -82421,27 +82972,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
                 '<img src="' + esc(styleObj.thumb) + '" alt="' + esc(styleObj.label) + '" class="kd-bm-locked-style-mini" />' +
                 '<div class="kd-bm-locked-style-copy">' +
                   '<strong>' + rIcon + ' Custom ' + esc(rWord) + ': ' + esc(targetName) + ' (' + esc(styleObj.shortLabel) + ')</strong>' +
-                  '<span>Matches ' + esc(hero) + '\'s book style &amp; saves to Family Vault!</span>' +
+                  '<span>Build from photo robot prompt, checkboxes, or reuse a saved character prompt below!</span>' +
                 '</div>' +
               '</div>' +
             '</div>' +
             '<div class="kd-bm-big-choices two-col">' +
               '<button type="button" class="kd-bm-check-card' + (bmState.paidMethod === "photo" ? " checked" : "") + '" data-bm-pick-method="photo">' +
                 '<span class="kd-bm-box">' + (bmState.paidMethod === "photo" ? "&#9745;" : "&#9744;") + '</span>' +
-                '<div class="kd-bm-card-copy"><strong>&#128247; Upload Photo of ' + esc(targetName) + '</strong><span>Match ' + esc(targetName) + '\'s features from 1–3 photos (never stored)</span></div>' +
+                '<div class="kd-bm-card-copy"><strong>&#128247; Drop a Photo (Robot Prompt)</strong><span>Builds ' + esc(targetName) + '\'s reusable robot prompt from 1–3 photos (photos never stored)</span></div>' +
               '</button>' +
               '<button type="button" class="kd-bm-check-card is-gold' + (bmState.paidMethod === "walkthrough" ? " checked" : "") + '" data-bm-pick-method="walkthrough">' +
                 '<span class="kd-bm-box">' + (bmState.paidMethod === "walkthrough" ? "&#9745;" : "&#9744;") + '</span>' +
-                '<div class="kd-bm-card-copy"><strong>&#9745; ' + esc(targetName) + '\'s Trait Checkboxes</strong><span>Step-by-step traits so ' + esc(targetName) + ' has their own unique look</span></div>' +
+                '<div class="kd-bm-card-copy"><strong>&#9745; ' + esc(targetName) + '\'s Trait Checkboxes</strong><span>Full-page trait checkboxes you can save &amp; reuse anytime</span></div>' +
               '</button>' +
             '</div>' +
+            savedPromptsTrayHtml +
           '</div>'
         );
       }
 
-      const vaultHeroes = getSavedHeroesList();
       return (
         '<div class="kd-bm-builder-single">' +
+          buildUpfrontHeroNameBarHtml() +
           '<div class="kd-bm-locked-style-banner">' +
             '<div class="kd-bm-locked-style-left">' +
               '<img src="' + esc(styleObj.thumb) + '" alt="' + esc(styleObj.label) + '" class="kd-bm-locked-style-mini" />' +
@@ -82455,35 +83007,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           '<div class="kd-bm-big-choices two-col">' +
             '<button type="button" class="kd-bm-check-card' + (bmState.paidMethod === "photo" ? " checked" : "") + '" data-bm-pick-method="photo">' +
               '<span class="kd-bm-box">' + (bmState.paidMethod === "photo" ? "&#9745;" : "&#9744;") + '</span>' +
-              '<div class="kd-bm-card-copy"><strong>&#128247; Upload a Photo</strong><span>Match ' + esc(hero) + '\'s features from 1–3 photos (never stored)</span></div>' +
+              '<div class="kd-bm-card-copy"><strong>&#128247; Drop a Photo (Robot Prompt)</strong><span>Builds ' + esc(hero) + '\'s reusable character prompt from 1–3 photos (photos never stored)</span></div>' +
             '</button>' +
             '<button type="button" class="kd-bm-check-card is-gold' + (bmState.paidMethod === "walkthrough" ? " checked" : "") + '" data-bm-pick-method="walkthrough">' +
               '<span class="kd-bm-box">' + (bmState.paidMethod === "walkthrough" ? "&#9745;" : "&#9744;") + '</span>' +
-              '<div class="kd-bm-card-copy"><strong>&#9745; Character Walkthrough</strong><span>Quick step-by-step checkboxes to build ' + esc(hero) + '\'s look</span></div>' +
+              '<div class="kd-bm-card-copy"><strong>&#9745; Character Walkthrough</strong><span>Expanded full-page trait checkboxes you can save &amp; reuse anytime</span></div>' +
             '</button>' +
           '</div>' +
-          (vaultHeroes.length > 0
-            ? '<div class="kd-bm-vault-strip">' +
-                '<span class="kd-bm-vault-lbl">&#10024; <strong>Saved Family Vault</strong> (Tap to paint or reuse in <strong>' + esc(styleObj.shortLabel) + '</strong> &bull; $0 extra):</span>' +
-                '<div class="kd-bm-vault-pills">' +
-                  vaultHeroes.slice(0, 6).map(function (vh) {
-                    const rTag = vh.role === "sister" ? "&#128103;" : (vh.role === "brother" ? "&#128102;" : "&#129464;");
-                    const hasStyleCached = Boolean(resolveVaultHeroAnchorForStyle(vh, bmState.artStyle));
-                    return (
-                      '<button type="button" class="studio-action-pill gold kd-bm-vault-hero-btn" data-bm-use-vault-hero="' + esc(vh.id) + '">' +
-                        rTag + ' Use <strong>' + esc(vh.name) + '</strong>' + (hasStyleCached ? ' &#10003;' : (' (Paint ' + esc(styleObj.shortLabel) + ')')) + ' &rarr;' +
-                      '</button>'
-                    );
-                  }).join("") +
-                '</div>' +
-              '</div>'
-            : '') +
+          savedPromptsTrayHtml +
         '</div>'
       );
     }
 
     // OPTION A: 1 to 3 RAM-ONLY PHOTOS (Photos stay visible on this screen until matched or user confirms Exit & Delete Photos!)
     if (step === "paid_photo") {
+      const savedCntPhoto = loadSavedCharacterPromptsList().length;
       const slots = [
         { idx: 0, title: "1. Smiling Close-Up", tip: "Eyes, freckles & smile" },
         { idx: 1, title: "2. Head & Shoulders", tip: "Full natural hair length" },
@@ -82492,7 +83030,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const loadedCount = bmState.ramPhotos.filter(Boolean).length;
       return (
         '<div class="kd-bm-builder-single">' +
-          '<div class="kd-bm-privacy-strip">&#128274; <strong>Private &amp; Never Saved:</strong> Photos stay on this screen in memory only and delete automatically when you continue or exit.</div>' +
+          (savedCntPhoto > 0
+            ? '<div class="kd-bm-quick-saved-shortcut"><span>&#128190; Already saved a character prompt?</span><button type="button" class="studio-action-pill gold" id="kdBmJumpSavedPromptsBtn">Use Saved Prompt (' + savedCntPhoto + ') &rarr;</button></div>'
+            : '') +
+          '<div class="kd-bm-privacy-strip">&#128274; <strong>Private &amp; Reusable Robot Prompt:</strong> Raw photos stay in memory only and wipe automatically—while the robot character prompt can be saved to reuse anytime!</div>' +
           '<div class="kd-bm-photo-slots-row">' +
             slots.map(function (sl) {
               const imgData = bmState.ramPhotos[sl.idx] || "";
@@ -82538,7 +83079,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const steps = getWalkthroughSteps();
       const idx = Math.max(0, Math.min(steps.length - 1, bmState.walkthroughIdx));
       const st = steps[idx] || { options: [], singleChoice: true };
-      const gridColsCls = st.options.length <= 2 ? "cols-2" : (st.options.length <= 4 ? "cols-4" : (st.options.length === 5 ? "cols-5" : (st.options.length <= 9 ? "cols-3" : "cols-5")));
+      const gridColsCls = st.options.length >= 10 ? "cols-4 cols-4-fill" : (st.options.length <= 2 ? "cols-2" : (st.options.length <= 4 ? "cols-4" : "cols-3"));
       const hasPickInStep = st.options.some(function (o) { return bmState.selectedTraitIds.indexOf(o.id) !== -1; });
       return (
         '<div class="kd-bm-builder-single">' +
@@ -82566,6 +83107,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
                 : (st.singleChoice ? "Tap one box to continue" : "Check all that apply, then tap Next")) +
             '</span>' +
             '<div style="display:flex;gap:7px;align-items:center;">' +
+              (idx === 0 && loadSavedCharacterPromptsList().length > 0
+                ? '<button type="button" class="studio-action-pill gold" id="kdBmJumpSavedPromptsBtn">&#128190; Saved Prompts (' + loadSavedCharacterPromptsList().length + ')</button>'
+                : '') +
+              (st.isFinalStep
+                ? '<button type="button" class="studio-action-pill gold" id="kdBmQuickSaveWalkPromptBtn">&#128190; ' + (bmState._walkQuickSaved ? 'Saved &#10003;' : 'Save Checkbox Prompt') + '</button>'
+                : '') +
               (bmState.editingTraitsForRepaint && !st.isFinalStep
                 ? '<button type="button" class="studio-action-pill gold" id="kdBmFinishTraitEditNowBtn">&#10003; Done &mdash; Repaint (' + CHAR_CHANGE_CREDIT_COST + ' Credits)</button>'
                 : '') +
@@ -82653,6 +83200,51 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           '</div>' +
           '<div class="kd-bm-preview-right-col">' +
             changeFeeBannerHtml +
+            (function () {
+              const curMethod = detectPromptBuildMethod(activeDna);
+              const isPhotoPrompt = (curMethod === "photo_robot");
+              const existingPreset = bmState.activeSavedCharPromptId
+                ? loadSavedCharacterPromptsList().find(function (x) { return x.id === bmState.activeSavedCharPromptId; })
+                : null;
+              const defaultSaveLbl = (existingPreset && existingPreset.label)
+                || bmState.activePromptDraftTitle
+                || (targetName + (isPhotoPrompt ? " — Photo Robot Prompt" : " — Checkbox Choices"));
+              const fullPromptStr = String(activeDna.anatomicalPrompt || activeDna.promptBlock || "").trim();
+              return (
+                '<div class="kd-bm-save-prompt-box">' +
+                  '<div class="kd-bm-save-prompt-row" style="justify-content:space-between;">' +
+                    '<span style="font-size:0.76rem;font-weight:900;color:#173f26;">&#128190; Save Character Prompt to Reuse Anytime</span>' +
+                    '<span class="kd-bm-sp-badge ' + (isPhotoPrompt ? 'is-photo' : 'is-checkbox') + '">' +
+                      (isPhotoPrompt ? '&#129302; Robot Photo Prompt' : '&#9745; Checkbox Prompt') +
+                    '</span>' +
+                  '</div>' +
+                  '<div class="kd-bm-save-prompt-row">' +
+                    '<input type="text" id="kdBmSavePromptLabelInp" class="kd-bm-clean-input" maxlength="44" value="' + esc(defaultSaveLbl) + '" placeholder="Name this saved character prompt..." style="flex:1 1 140px;min-width:120px;padding:4px 8px;font-size:0.76rem;font-weight:800;" />' +
+                    '<button type="button" class="studio-action-pill gold" id="kdBmSaveCharPromptBtn" style="padding:4px 9px;font-size:0.74rem;">' +
+                      (bmState.promptJustSavedToast ? '&#10003; Saved!' : (existingPreset ? '&#128190; Update Saved' : '&#128190; Save Prompt')) +
+                    '</button>' +
+                    (existingPreset
+                      ? '<button type="button" class="studio-action-pill" id="kdBmSaveAsNewCharPromptBtn" style="padding:4px 8px;font-size:0.72rem;" title="Save as a separate new preset">+ Save New</button>'
+                      : '') +
+                    '<button type="button" class="studio-action-pill" id="kdBmTogglePromptDrawerBtn" style="padding:4px 8px;font-size:0.72rem;">' +
+                      (bmState.showPromptEditorDrawer ? 'Hide Prompt' : '&#128065; Prompt') +
+                    '</button>' +
+                  '</div>' +
+                  (bmState.promptJustSavedToast
+                    ? '<div style="font-size:0.71rem;font-weight:800;color:#15803d;">&#10003; ' + esc(bmState.promptJustSavedToast) + '</div>'
+                    : '') +
+                  (bmState.showPromptEditorDrawer
+                    ? ('<div style="display:flex;flex-direction:column;gap:4px;margin-top:2px;">' +
+                         '<textarea id="kdBmRawCharPromptTextarea" class="kd-bm-prompt-textarea" maxlength="2600" placeholder="Character description prompt...">' + esc(fullPromptStr) + '</textarea>' +
+                         '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                           '<small style="font-size:0.68rem;color:#5b4326;font-weight:700;">Edit any detail &amp; tap Save Prompt to lock it in for reuse.</small>' +
+                           '<button type="button" class="studio-action-pill gold" id="kdBmApplyEditedRawPromptBtn" style="padding:3px 9px;font-size:0.72rem;">&#10003; Apply &amp; Save Text</button>' +
+                         '</div>' +
+                       '</div>')
+                    : '') +
+                '</div>'
+              );
+            })() +
             '<div class="kd-bm-adjust-inp-row">' +
               '<input type="text" id="kdBmCharAdjustInput" class="kd-bm-clean-input" maxlength="220" placeholder="Add or change details on ' + esc(targetName) + ' (e.g. glasses, red hoodie)..." value="' + esc(bmState.charAdjustText || "") + '" ' + (bmState.anchorBusy ? 'disabled' : '') + ' />' +
               '<button type="button" class="studio-action-pill" id="kdBmCharAdjustMicBtn" title="Say adjustment" ' + (bmState.anchorBusy ? 'disabled' : '') + '>&#127908;</button>' +
@@ -83397,7 +83989,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       return;
     }
 
-    const prevScrollEl = hdRightEl.querySelector(".kd-bm-walkthrough-scroll, .kd-bm-cast-grid");
+    const prevScrollEl = hdRightEl.querySelector(".kd-bm-style-gallery-scroll, .kd-bm-walkthrough-scroll, .kd-bm-cast-grid");
     const savedScrollTop = prevScrollEl ? prevScrollEl.scrollTop : 0;
     const curFadeSig = bmState.stepKey + ":" + bmState.walkthroughIdx + ":" + bmState.paidStoryQIdx;
     const shouldFadeStep = (bmState._lastStepFadeSig !== curFadeSig);
@@ -83422,11 +84014,67 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       '</div>';
 
     if (!shouldFadeStep && savedScrollTop > 0) {
-      const nextScrollEl = hdRightEl.querySelector(".kd-bm-walkthrough-scroll, .kd-bm-cast-grid");
+      const nextScrollEl = hdRightEl.querySelector(".kd-bm-style-gallery-scroll, .kd-bm-walkthrough-scroll, .kd-bm-cast-grid");
       if (nextScrollEl) nextScrollEl.scrollTop = savedScrollTop;
     }
     startOrbCanvasLoop();
     wireCurrentChoicesEvents();
+    mountBmScrollDownArrowCue();
+  }
+
+  function mountBmScrollDownArrowCue() {
+    if (!hdRightEl) return;
+    const bodyEl = hdRightEl.querySelector(".kd-bm-choices-body");
+    if (!bodyEl) return;
+    const oldCue = bodyEl.querySelector(".kd-bm-scroll-down-arrow");
+    if (oldCue) oldCue.remove();
+
+    const scrollTarget =
+      bodyEl.querySelector(".kd-bm-style-gallery-scroll") ||
+      bodyEl.querySelector(".kd-bm-walkthrough-scroll") ||
+      bodyEl.querySelector(".kd-bm-cast-grid") ||
+      bodyEl.querySelector(".kd-bm-saved-prompts-list") ||
+      bodyEl;
+
+    if (!scrollTarget) return;
+    const hasFooter = Boolean(bodyEl.querySelector(".kd-bm-step-footer"));
+
+    const arrowBtn = document.createElement("button");
+    arrowBtn.type = "button";
+    arrowBtn.id = "kdBmScrollDownArrowBtn";
+    arrowBtn.className = "kd-bm-scroll-down-arrow is-hidden" + (hasFooter ? " has-footer-above" : "");
+    arrowBtn.setAttribute("aria-label", "Scroll down for more options");
+    arrowBtn.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>' +
+      '<span>More</span>';
+    bodyEl.appendChild(arrowBtn);
+
+    const syncArrowVisibility = function () {
+      const remaining = scrollTarget.scrollHeight - scrollTarget.scrollTop - scrollTarget.clientHeight;
+      if (remaining > 16) {
+        arrowBtn.classList.remove("is-hidden");
+      } else {
+        arrowBtn.classList.add("is-hidden");
+      }
+    };
+
+    arrowBtn.onclick = function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const stepPx = Math.max(170, Math.round(scrollTarget.clientHeight * 0.72));
+      try {
+        scrollTarget.scrollBy({ top: stepPx, behavior: "smooth" });
+      } catch (_e) {
+        scrollTarget.scrollTop += stepPx;
+      }
+      setTimeout(syncArrowVisibility, 260);
+    };
+
+    scrollTarget.addEventListener("scroll", syncArrowVisibility, { passive: true });
+    requestAnimationFrame(function () {
+      syncArrowVisibility();
+      setTimeout(syncArrowVisibility, 160);
+    });
   }
 
   function confirmAndChargeCharacterChange(reasonLabel, onPaidConfirmed) {
@@ -83886,6 +84534,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           if (isReroll) bmState.anchorRerollsUsed += 1;
           bmState.charAdjustText = "";
           bmState.anchorIsLiveAi = true;
+          if (bmState.activeSavedCharPromptId && res.heroAnchorUrl && res.heroAnchorUrl.indexOf("data:") !== 0) {
+            const curList = loadSavedCharacterPromptsList();
+            const matchSp = curList.find(function (x) { return x.id === bmState.activeSavedCharPromptId; });
+            if (matchSp) {
+              matchSp.styleAnchors = Object.assign({}, matchSp.styleAnchors || {});
+              matchSp.styleAnchors[normalizeArtStyleId(bmState.artStyle)] = res.heroAnchorUrl;
+              matchSp.characterDNA = Object.assign({}, updatedDna);
+              matchSp.anatomicalPrompt = String(updatedDna.anatomicalPrompt || matchSp.anatomicalPrompt || "");
+              matchSp.updatedAt = Date.now();
+              persistSavedCharacterPromptsList(curList);
+            }
+          }
           bmState.anchorNotice = charged > 0
             ? ("Updated & Saved (-" + charged + " Credits)")
             : ("Saved to Family Vault (" + getSelectedArtStyleObj().shortLabel + ")");
@@ -84757,6 +85417,152 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       };
     });
 
+    // 1-Tap Saved Character Prompts (Both Photo Robot Prompts & Checkbox Choices!)
+    const jumpSavedBtn = document.getElementById("kdBmJumpSavedPromptsBtn");
+    if (jumpSavedBtn) {
+      jumpSavedBtn.onclick = function (ev) {
+        ev.preventDefault();
+        if (hasLoadedRamPhotos()) {
+          confirmLeaveAndDeletePhotos(function () { goToStep("paid_method", false, false); });
+        } else {
+          goToStep("paid_method", false, false);
+        }
+      };
+    }
+
+    const quickSaveWalkBtn = document.getElementById("kdBmQuickSaveWalkPromptBtn");
+    if (quickSaveWalkBtn) {
+      quickSaveWalkBtn.onclick = function (ev) {
+        ev.preventDefault();
+        const tNm = getActiveCharacterBuilderName();
+        if (DNA && typeof DNA.compileOptionBToCharacterDNA === "function") {
+          const compNow = DNA.compileOptionBToCharacterDNA(bmState.selectedTraitIds, tNm);
+          const svEntry = saveOrUpdateCharacterPromptPreset({
+            id: bmState.activeSavedCharPromptId || "",
+            heroName: tNm,
+            role: bmState.buildingSiblingMode ? bmState.siblingDraftRole : "hero",
+            buildMethod: "checkbox_walkthrough",
+            selectedOptionIds: bmState.selectedTraitIds.slice(),
+            characterDNA: compNow,
+            anatomicalPrompt: compNow.anatomicalPrompt,
+            artStyle: bmState.artStyle
+          });
+          if (svEntry) {
+            bmState.activeSavedCharPromptId = svEntry.id;
+            bmState.activePromptDraftTitle = svEntry.label;
+            bmState._walkQuickSaved = true;
+            renderOpenBookWizardStage();
+          }
+        }
+      };
+    }
+
+    const activateSavedPromptEntry = function (sp, openMode) {
+      if (!sp || !sp.characterDNA) return;
+      bmState._confirmDeletePromptId = "";
+      bmState.activeSavedCharPromptId = sp.id;
+      bmState.activePromptDraftTitle = sp.label;
+      bmState.promptJustSavedToast = "";
+      const isSib = Boolean(bmState.buildingSiblingMode);
+      const targetNm = isSib ? (sp.heroName || getActiveCharacterBuilderName()) : (sp.heroName || getHeroName());
+      const loadedDna = Object.assign({}, sp.characterDNA, {
+        heroName: targetNm,
+        anatomicalPrompt: sp.anatomicalPrompt || sp.characterDNA.anatomicalPrompt || ""
+      });
+      if (Array.isArray(sp.selectedOptionIds) && sp.selectedOptionIds.length) {
+        bmState.selectedTraitIds = (DNA && DNA.sanitizeTraitSelections)
+          ? DNA.sanitizeTraitSelections(sp.selectedOptionIds)
+          : sp.selectedOptionIds.slice();
+      }
+      bmState.paidMethod = (sp.buildMethod === "checkbox_walkthrough") ? "walkthrough" : "photo";
+      const normSt = normalizeArtStyleId(bmState.artStyle || "style_01");
+      const cachedAnc = (sp.styleAnchors && (sp.styleAnchors[normSt] || sp.styleAnchors[bmState.artStyle])) || "";
+
+      if (openMode === "checkboxes" && sp.buildMethod === "checkbox_walkthrough") {
+        if (!isSib && targetNm) bmState.bookHeroNameOverride = targetNm;
+        if (isSib && targetNm) bmState.siblingDraftName = targetNm;
+        bmState._editingSavedCheckboxPreset = true;
+        bmState.walkthroughIdx = 0;
+        goToStep("paid_walkthrough", true, false);
+        return;
+      }
+
+      bmState.showPromptEditorDrawer = (openMode === "view_prompt");
+      if (isSib) {
+        bmState.siblingDraftName = targetNm;
+        bmState.siblingDraftDNA = loadedDna;
+        bmState.siblingDraftAnchorUrl = cachedAnc;
+      } else {
+        bmState.bookHeroNameOverride = targetNm;
+        bmState.activeHeroDNA = loadedDna;
+        bmState.activeHeroAnchorUrl = cachedAnc;
+        if (desk && desk.state && desk.state.profile) {
+          desk.state.profile.characterDNA = loadedDna;
+          desk.state.profile.heroAnchorUrl = cachedAnc || "";
+          desk.state.profile.heroAnchorStyle = cachedAnc ? normSt : "";
+          try { desk.saveState(); } catch (_e) {}
+        }
+      }
+      bmState.charAdjustText = "";
+      const alreadyUsedInit = isSib ? Boolean(bmState.siblingInitialPortraitUsed) : Boolean(bmState.initialPortraitIncludedUsed);
+      if (cachedAnc) {
+        if (isSib) bmState.siblingInitialPortraitUsed = true;
+        else bmState.initialPortraitIncludedUsed = true;
+      }
+      goToStep("paid_preview", true, false);
+      if (!cachedAnc) {
+        if (alreadyUsedInit) {
+          confirmAndChargeCharacterChange(
+            "Painting saved character " + targetNm + " in " + getSelectedArtStyleObj().label + " style",
+            function (chargedCredits, changeSpendToken) {
+              requestLiveHeroAnchorPreview(true, "", 0, chargedCredits, changeSpendToken || "");
+            }
+          );
+        } else {
+          requestLiveHeroAnchorPreview(false, "", 0, 0);
+        }
+      }
+    };
+
+    Array.from(hdRightEl.querySelectorAll("[data-bm-use-saved-prompt]")).forEach(function (btn) {
+      btn.onclick = function () {
+        const pid = btn.getAttribute("data-bm-use-saved-prompt") || "";
+        const sp = loadSavedCharacterPromptsList().find(function (x) { return x.id === pid; });
+        activateSavedPromptEntry(sp, "use");
+      };
+    });
+
+    Array.from(hdRightEl.querySelectorAll("[data-bm-edit-saved-checkboxes]")).forEach(function (btn) {
+      btn.onclick = function () {
+        const pid = btn.getAttribute("data-bm-edit-saved-checkboxes") || "";
+        const sp = loadSavedCharacterPromptsList().find(function (x) { return x.id === pid; });
+        activateSavedPromptEntry(sp, "checkboxes");
+      };
+    });
+
+    Array.from(hdRightEl.querySelectorAll("[data-bm-view-saved-robot]")).forEach(function (btn) {
+      btn.onclick = function () {
+        const pid = btn.getAttribute("data-bm-view-saved-robot") || "";
+        const sp = loadSavedCharacterPromptsList().find(function (x) { return x.id === pid; });
+        activateSavedPromptEntry(sp, "view_prompt");
+      };
+    });
+
+    Array.from(hdRightEl.querySelectorAll("[data-bm-del-saved-prompt]")).forEach(function (btn) {
+      btn.onclick = function (ev) {
+        ev.stopPropagation();
+        const pid = btn.getAttribute("data-bm-del-saved-prompt") || "";
+        if (bmState._confirmDeletePromptId !== pid) {
+          bmState._confirmDeletePromptId = pid;
+          renderOpenBookWizardStage();
+          return;
+        }
+        bmState._confirmDeletePromptId = "";
+        deleteSavedCharacterPromptById(pid);
+        renderOpenBookWizardStage();
+      };
+    });
+
     // 1-Tap Saved Family Vault Hero Reuse ($0 extra as Main Hero!)
     Array.from(hdRightEl.querySelectorAll("[data-bm-use-vault-hero]")).forEach(function (vBtn) {
       vBtn.onclick = function () {
@@ -84945,8 +85751,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           .then(function (res) {
             bmState.photoBusy = false;
             if (res && res.ok && res.characterDNA) {
+              res.characterDNA.sourceMethod = "option_a_ram_photo_blueprint";
+              bmState.activeSavedCharPromptId = "";
+              bmState.activePromptDraftTitle = targetScanName + " — Photo Robot Prompt";
+              bmState.promptJustSavedToast = "";
               if (isSibScan) {
-                bmState.siblingDraftDNA = Object.assign({}, res.characterDNA, { heroName: targetScanName });
+                bmState.siblingDraftDNA = Object.assign({}, res.characterDNA, { heroName: targetScanName, sourceMethod: "option_a_ram_photo_blueprint" });
                 bmState.siblingDraftAnchorUrl = "";
                 upsertSavedHeroInVault({ role: bmState.siblingDraftRole, name: targetScanName, characterDNA: bmState.siblingDraftDNA, anchorUrl: "", artStyle: bmState.artStyle });
               } else {
@@ -84989,9 +85799,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     // Paid Option B: Guided Step-by-Step Character Walkthrough With Checkboxes!
     const finishWalkthroughAndPaint = function () {
       const targetWalkName = getActiveCharacterBuilderName();
+      const wasEditingSavedCheckboxPreset = Boolean(bmState._editingSavedCheckboxPreset);
+      bmState._editingSavedCheckboxPreset = false;
       const applyTraitsAndPaint = function (chargedCredits, changeSpendToken) {
         if (DNA && typeof DNA.compileOptionBToCharacterDNA === "function") {
           const compiled = DNA.compileOptionBToCharacterDNA(bmState.selectedTraitIds, targetWalkName);
+          if (!wasEditingSavedCheckboxPreset) bmState.activeSavedCharPromptId = "";
+          bmState.activePromptDraftTitle = targetWalkName + " — Checkbox Choices";
+          bmState.promptJustSavedToast = "";
+          bmState._walkQuickSaved = false;
           if (bmState.buildingSiblingMode) {
             bmState.siblingDraftDNA = compiled;
             bmState.siblingDraftAnchorUrl = "";
@@ -85222,6 +86038,89 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         bmState.walkthroughIdx = 0;
         goToStep("paid_walkthrough", true, false);
       });
+    }
+
+    const savePromptLblInp = document.getElementById("kdBmSavePromptLabelInp");
+    if (savePromptLblInp) {
+      savePromptLblInp.oninput = function () {
+        bmState.activePromptDraftTitle = savePromptLblInp.value;
+        bmState.promptJustSavedToast = "";
+      };
+    }
+
+    const togglePromptDrawerBtn = document.getElementById("kdBmTogglePromptDrawerBtn");
+    if (togglePromptDrawerBtn) {
+      togglePromptDrawerBtn.onclick = function () {
+        bmState.showPromptEditorDrawer = !bmState.showPromptEditorDrawer;
+        renderOpenBookWizardStage();
+      };
+    }
+
+    const performPreviewPromptSave = function (forceNewPreset) {
+      const profNow = (desk && desk.state && desk.state.profile) || {};
+      const isSibNow = Boolean(bmState.buildingSiblingMode);
+      const tName = getActiveCharacterBuilderName();
+      const curDna = isSibNow
+        ? (bmState.siblingDraftDNA || {})
+        : (bmState.activeHeroDNA || profNow.characterDNA || {});
+      const rawTa = document.getElementById("kdBmRawCharPromptTextarea");
+      const editedPrompt = rawTa ? String(rawTa.value || "").trim() : String(curDna.anatomicalPrompt || curDna.promptBlock || "").trim();
+      if (!editedPrompt) return;
+      if (window.KidSafeShield && typeof window.KidSafeShield.hasProfanity === "function" && window.KidSafeShield.hasProfanity(editedPrompt)) {
+        bmState.anchorErr = true;
+        bmState.anchorNotice = "Let's keep character prompt words kid-friendly!";
+        renderOpenBookWizardStage();
+        return;
+      }
+      const mth = detectPromptBuildMethod(curDna);
+      const nextDna = Object.assign({}, curDna, {
+        heroName: tName,
+        anatomicalPrompt: editedPrompt
+      });
+      if (isSibNow) {
+        bmState.siblingDraftDNA = nextDna;
+      } else {
+        bmState.activeHeroDNA = nextDna;
+        if (desk && desk.state && desk.state.profile) {
+          desk.state.profile.characterDNA = nextDna;
+        }
+      }
+      const customLbl = savePromptLblInp ? String(savePromptLblInp.value || "").trim() : String(bmState.activePromptDraftTitle || "").trim();
+      const ancNow = isSibNow
+        ? (bmState.siblingDraftAnchorUrl || "")
+        : (bmState.activeHeroAnchorUrl || getStyleSafeProfileHeroAnchor(profNow, bmState.artStyle) || "");
+      const savedEntry = saveOrUpdateCharacterPromptPreset({
+        id: forceNewPreset ? "" : (bmState.activeSavedCharPromptId || ""),
+        forceNew: Boolean(forceNewPreset),
+        label: customLbl,
+        heroName: tName,
+        role: isSibNow ? bmState.siblingDraftRole : "hero",
+        buildMethod: mth,
+        selectedOptionIds: mth === "checkbox_walkthrough" ? bmState.selectedTraitIds.slice() : [],
+        characterDNA: nextDna,
+        anatomicalPrompt: editedPrompt,
+        anchorUrl: ancNow,
+        artStyle: bmState.artStyle
+      });
+      if (savedEntry) {
+        bmState.activeSavedCharPromptId = savedEntry.id;
+        bmState.activePromptDraftTitle = savedEntry.label;
+        bmState.promptJustSavedToast = 'Saved "' + savedEntry.label + '" for reuse anytime!';
+        renderOpenBookWizardStage();
+      }
+    };
+
+    const saveCharPromptBtn = document.getElementById("kdBmSaveCharPromptBtn");
+    if (saveCharPromptBtn) {
+      bindInstantBmButton(saveCharPromptBtn, function () { performPreviewPromptSave(false); });
+    }
+    const saveAsNewCharPromptBtn = document.getElementById("kdBmSaveAsNewCharPromptBtn");
+    if (saveAsNewCharPromptBtn) {
+      bindInstantBmButton(saveAsNewCharPromptBtn, function () { performPreviewPromptSave(true); });
+    }
+    const applyRawPromptBtn = document.getElementById("kdBmApplyEditedRawPromptBtn");
+    if (applyRawPromptBtn) {
+      bindInstantBmButton(applyRawPromptBtn, function () { performPreviewPromptSave(false); });
     }
 
     const retryFreePaintBtn = document.getElementById("kdBmRetryFreePaintNowBtn");
@@ -87593,47 +88492,83 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       singleChoice: true,
       required: true,
       options: [
-        { id: "age_3_4", label: "Ages 3–4", slot: "ageRatio", clause: "young preschool child age 3–4 with adorable 5.0-heads-tall early-childhood proportions, rounded juvenile cranial contour relative to narrow shoulders (1:1.65 head-to-shoulder width), and 46% leg-to-height ratio" },
-        { id: "age_5_6", label: "Ages 5–6", slot: "ageRatio", clause: "kindergarten-age child age 5–6 standing 5.75 heads tall with balanced early-childhood proportions, 1:1.8 head-to-shoulder width ratio, and lively 49% leg-to-body ratio" },
+        { id: "age_2", label: "Age 2 (Toddler)", slot: "ageRatio", clause: "toddler child age 2 standing 4.6 heads tall with sweet chubby toddler cheeks, soft rounded limbs, and 44% leg-to-height ratio" },
+        { id: "age_3_4", label: "Ages 3–4 (Preschool)", slot: "ageRatio", clause: "young preschool child age 3–4 with adorable 5.0-heads-tall early-childhood proportions, rounded juvenile cranial contour relative to narrow shoulders (1:1.65 head-to-shoulder width), and 46% leg-to-height ratio" },
+        { id: "age_4_5", label: "Age 4–5 (Pre-K)", slot: "ageRatio", clause: "bright pre-kindergarten child age 4–5 standing 5.4 heads tall with playful early-childhood proportions and 47.5% leg-to-height ratio" },
+        { id: "age_5_6", label: "Ages 5–6 (Kindergarten)", slot: "ageRatio", clause: "kindergarten-age child age 5–6 standing 5.75 heads tall with balanced early-childhood proportions, 1:1.8 head-to-shoulder width ratio, and lively 49% leg-to-body ratio" },
+        { id: "age_6", label: "Age 6 (1st Grade)", slot: "ageRatio", clause: "first-grade child age 6 standing 6.0 heads tall with energetic young-reader childhood proportions and 50% leg-to-height ratio" },
+        { id: "age_7", label: "Age 7 (2nd Grade)", slot: "ageRatio", clause: "second-grade child age 7 standing 6.15 heads tall with lively elementary proportions and 50.5% leg-to-stature ratio" },
         { id: "age_7_8", label: "Ages 7–8", slot: "ageRatio", clause: "elementary-age child age 7–8 standing 6.25 heads tall with agile childhood proportions, 1:1.95 head-to-shoulder width ratio, and 51% leg-to-stature ratio" },
+        { id: "age_8", label: "Age 8 (3rd Grade)", slot: "ageRatio", clause: "third-grade child age 8 standing 6.4 heads tall with confident elementary stride proportions and 51.5% leg-to-height ratio" },
+        { id: "age_9", label: "Age 9 (4th Grade)", slot: "ageRatio", clause: "fourth-grade child age 9 standing 6.6 heads tall with growing upper-elementary limbs and 52.5% leg-to-height ratio" },
         { id: "age_9_10", label: "Ages 9–10", slot: "ageRatio", clause: "upper-elementary child age 9–10 standing 6.75 heads tall with longer limbs, 1:2.05 head-to-shoulder ratio, and 53% leg-to-height proportion" },
-        { id: "age_11_12", label: "Ages 11–12", slot: "ageRatio", clause: "pre-teen youth age 11–12 standing 7.0 heads tall with capable athletic stride proportions and 1:2.15 head-to-shoulder width ratio" }
+        { id: "age_10", label: "Age 10 (5th Grade)", slot: "ageRatio", clause: "fifth-grade youth age 10 standing 6.85 heads tall with balanced pre-teen explorer proportions and 53.5% leg-to-height ratio" },
+        { id: "age_11_12", label: "Ages 11–12", slot: "ageRatio", clause: "pre-teen youth age 11–12 standing 7.0 heads tall with capable athletic stride proportions and 1:2.15 head-to-shoulder width ratio" },
+        { id: "age_13", label: "Age 13 (Early Teen)", slot: "ageRatio", clause: "early-teen youth age 13 standing 7.15 heads tall with expressive youthful teen adventure proportions" },
+        { id: "age_14", label: "Age 14 (Teen)", slot: "ageRatio", clause: "teen adventurer age 14 standing 7.25 heads tall with balanced youthful teen frame and expressive storybook posture" }
       ]
     },
     {
       id: "presentation",
-      title: "Boy or Girl?",
-      spoken: "Is [HERO] a boy or a girl?",
+      title: "Boy or Girl & Everyday Vibe",
+      spoken: "Pick the character style and everyday energy that matches [HERO] best!",
       singleChoice: true,
       required: true,
       options: [
-        { id: "pres_boy", label: "Boy", sub: "Storybook boy hero", slot: "presentation", isBoy: true, clause: "boy character with expressive natural boyish posture and authentic childhood proportions" },
-        { id: "pres_girl", label: "Girl", sub: "Storybook girl hero", slot: "presentation", isBoy: false, clause: "girl character with expressive natural childhood grace and lively adventure energy" }
+        { id: "pres_boy", label: "Boy — Classic Kid", slot: "presentation", isBoy: true, clause: "boy character with expressive natural boyish posture and authentic childhood proportions" },
+        { id: "pres_girl", label: "Girl — Classic Kid", slot: "presentation", isBoy: false, clause: "girl character with expressive natural childhood grace and lively adventure energy" },
+        { id: "pres_boy_sporty", label: "Boy — Sporty & Active", slot: "presentation", isBoy: true, clause: "energetic sporty boy character with ready-to-sprint athletic posture and upbeat confidence" },
+        { id: "pres_girl_sporty", label: "Girl — Sporty & Active", slot: "presentation", isBoy: false, clause: "energetic sporty girl character with agile athletic posture and upbeat confidence" },
+        { id: "pres_boy_explorer", label: "Boy — Nature Explorer", slot: "presentation", isBoy: true, clause: "curious outdoor-explorer boy character with observant trail-ready posture" },
+        { id: "pres_girl_explorer", label: "Girl — Nature Explorer", slot: "presentation", isBoy: false, clause: "curious outdoor-explorer girl character with observant trail-ready posture" },
+        { id: "pres_boy_inventor", label: "Boy — Clever Builder", slot: "presentation", isBoy: true, clause: "inventive gadget-builder boy character with bright hands-on problem-solving posture" },
+        { id: "pres_girl_inventor", label: "Girl — Clever Builder", slot: "presentation", isBoy: false, clause: "inventive gadget-builder girl character with bright hands-on problem-solving posture" },
+        { id: "pres_boy_artist", label: "Boy — Creative Dreamer", slot: "presentation", isBoy: true, clause: "imaginative creative dreamer boy character with expressive thoughtful warmth" },
+        { id: "pres_girl_artist", label: "Girl — Creative Dreamer", slot: "presentation", isBoy: false, clause: "imaginative creative dreamer girl character with expressive thoughtful warmth" },
+        { id: "pres_boy_funny", label: "Boy — Playful Goofball", slot: "presentation", isBoy: true, clause: "playful fun-loving boy character with lively comedic bounce and cheerful expression" },
+        { id: "pres_girl_funny", label: "Girl — Playful Goofball", slot: "presentation", isBoy: false, clause: "playful fun-loving girl character with lively comedic bounce and cheerful expression" }
       ]
     },
     {
       id: "build",
-      title: "Body Build",
-      spoken: "Which build best matches [HERO]?",
+      title: "Body Build & Stature",
+      spoken: "Which build and height best matches [HERO]?",
       singleChoice: true,
       required: true,
       options: [
-        { id: "build_lean", label: "Slim & Agile", sub: "Quick, nimble frame", slot: "build", clause: "lean and agile childhood frame with nimble limbs, light sprinter shoulders, and expressive five-fingered hands" },
-        { id: "build_sturdy", label: "Athletic & Sturdy", sub: "Strong, active stance", slot: "build", clause: "sturdy athletic childhood build with capable shoulders, balanced core torso, and grounded active stance" },
-        { id: "build_soft", label: "Soft & Classic", sub: "Gentle childhood build", slot: "build", clause: "soft classic childhood build with gentle rounded limbs and warm approachable storybook silhouette" }
+        { id: "build_petite", label: "Petite & Small-Framed", slot: "build", clause: "petite delicate small-framed childhood stature with light nimble limbs and expressive five-fingered hands" },
+        { id: "build_lean", label: "Slim & Agile", slot: "build", clause: "lean and agile childhood frame with nimble limbs, light sprinter shoulders, and expressive five-fingered hands" },
+        { id: "build_sprinter", label: "Lean Runner Build", slot: "build", clause: "wiry quick runner childhood build with springy legs and lively posture" },
+        { id: "build_classic_avg", label: "Classic Average Build", slot: "build", clause: "balanced everyday average childhood build with natural proportional shoulders and limbs" },
+        { id: "build_soft", label: "Soft & Classic", slot: "build", clause: "soft classic childhood build with gentle rounded limbs and warm approachable storybook silhouette" },
+        { id: "build_toddler_soft", label: "Cuddly Rounded Build", slot: "build", clause: "cuddly rounded early-childhood build with soft forearms and wholesome storybook charm" },
+        { id: "build_sturdy", label: "Athletic & Sturdy", slot: "build", clause: "sturdy athletic childhood build with capable shoulders, balanced core torso, and grounded active stance" },
+        { id: "build_broad", label: "Strong & Broad-Shouldered", slot: "build", clause: "strong broad-shouldered youth build with solid grounded posture and confident stance" },
+        { id: "build_compact", label: "Compact & Energetic", slot: "build", clause: "compact powerhouse childhood frame slightly shorter than average with bouncy energetic posture" },
+        { id: "build_stocky", label: "Solid Outdoor Climber", slot: "build", clause: "solid stocky tree-climber childhood build with sturdy legs and balanced core" },
+        { id: "build_tall_lanky", label: "Tall & Lanky", slot: "build", clause: "tall lanky growing-spurt childhood frame with long arms and long stride legs" },
+        { id: "build_tall_athletic", label: "Tall & Athletic", slot: "build", clause: "tall athletic childhood stature with long balanced limbs and upright adventurer posture" }
       ]
     },
     {
       id: "face_shape",
-      title: "Face Shape",
+      title: "Face & Cheek Shape",
       spoken: "What shape is [HERO]'s face?",
       singleChoice: true,
       required: true,
       options: [
-        { id: "face_heart", label: "Heart-Shaped", sub: "Warm cheeks, gentle chin", slot: "faceShape", clause: "soft heart-oval facial contour tapering gently from warm cheekbones to a delicate rounded chin" },
-        { id: "face_cherub", label: "Round", sub: "Full curved cheeks", slot: "faceShape", clause: "round cherubic facial geometry with full curved cheeks and a soft short chin" },
-        { id: "face_square", label: "Soft Square", sub: "Defined jawline", slot: "faceShape", clause: "confident softly square-jawed youthful face shape with clean jawline corners" },
-        { id: "face_long", label: "Oval", sub: "Balanced oval face", slot: "faceShape", clause: "balanced oval facial structure with harmonious brow-to-chin symmetry" }
+        { id: "face_long", label: "Classic Oval", slot: "faceShape", clause: "balanced oval facial structure with harmonious brow-to-chin symmetry" },
+        { id: "face_cherub", label: "Round Cherub", slot: "faceShape", clause: "round cherubic facial geometry with full curved cheeks and a soft short chin" },
+        { id: "face_heart", label: "Heart-Shaped", slot: "faceShape", clause: "soft heart-oval facial contour tapering gently from warm cheekbones to a delicate rounded chin" },
+        { id: "face_square", label: "Soft Square Jaw", slot: "faceShape", clause: "confident softly square-jawed youthful face shape with clean jawline corners" },
+        { id: "face_full_cheeks", label: "Full Chubby Cheeks", slot: "faceShape", clause: "sweet full apple-cheeked childhood face contour with plush rounded lower cheeks" },
+        { id: "face_tall_oval", label: "Long & Slender Oval", slot: "faceShape", clause: "graceful slightly elongated oval face contour with clean gentle cheekbones" },
+        { id: "face_diamond", label: "Defined Cheekbones", slot: "faceShape", clause: "youthful diamond-oval face shape with expressive high apple cheekbones and tapered chin" },
+        { id: "face_petite", label: "Petite Delicate Face", slot: "faceShape", clause: "petite delicate storybook facial contour with small chin and soft temples" },
+        { id: "face_broad", label: "Broad Friendly Face", slot: "faceShape", clause: "broad open friendly childhood face shape with wide warm smile cheeks" },
+        { id: "face_pear", label: "Soft Rounded Jawline", slot: "faceShape", clause: "gentle pear-oval youthful face contour with soft full lower cheeks and rounded jaw" },
+        { id: "face_pixie", label: "Tapered Pixie Chin", slot: "faceShape", clause: "lively pixie-heart facial contour with wide expressive brow and tapered little chin" },
+        { id: "face_strong_chin", label: "Confident Defined Chin", slot: "faceShape", clause: "balanced youthful oval-square face with a clear confident rounded chin" }
       ]
     },
     {
@@ -87643,12 +88578,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       singleChoice: true,
       required: true,
       options: [
+        { id: "skin_alabaster", label: "Porcelain Alabaster", swatch: "#fbe7d8", slot: "skinTone", clause: "very fair porcelain-alabaster complexion with delicate cool-ivory undertones" },
         { id: "skin_porcelain", label: "Fair Ivory", swatch: "#f7dac6", slot: "skinTone", clause: "fair porcelain-ivory complexion with soft pearl-rose undertones" },
+        { id: "skin_rosy_fair", label: "Fair Cool Rose", swatch: "#f5ccb8", slot: "skinTone", clause: "fair cool-rosy complexion with natural pink-ivory warmth" },
         { id: "skin_peach", label: "Warm Peach", swatch: "#f2c6a2", slot: "skinTone", clause: "fair warm peach-ivory skin tone with sunny cream-apricot undertones" },
-        { id: "skin_olive", label: "Golden Olive", swatch: "#cfa078", slot: "skinTone", clause: "light golden-olive complexion with warm sunlit undertones" },
+        { id: "skin_apricot", label: "Creamy Apricot-Beige", swatch: "#ecc096", slot: "skinTone", clause: "light creamy apricot-beige complexion with soft golden glow" },
+        { id: "skin_sand", label: "Light Warm Sand", swatch: "#e2b287", slot: "skinTone", clause: "light-medium warm sandy beige complexion with balanced neutral-gold undertones" },
+        { id: "skin_olive", label: "Golden Olive", swatch: "#cfa078", slot: "skinTone", clause: "light golden-olive Mediterranean complexion with warm sunlit undertones" },
+        { id: "skin_med_olive", label: "Sun-Kissed Tan Olive", swatch: "#c59264", slot: "skinTone", clause: "medium sun-kissed olive-tan skin tone with warm bronze-olive luminosity" },
         { id: "skin_honey", label: "Warm Honey-Tan", swatch: "#c68b59", slot: "skinTone", clause: "medium warm honey-tan island skin tone with golden-amber luminosity" },
+        { id: "skin_golden_brown", label: "Golden Amber-Brown", swatch: "#ad7246", slot: "skinTone", clause: "medium-rich golden amber-brown complexion glowing with warm sunlit highlights" },
         { id: "skin_caramel", label: "Caramel-Bronze", swatch: "#8d5836", slot: "skinTone", clause: "rich caramel-bronze complexion with warm cinnamon-gold highlights across cheekbones" },
-        { id: "skin_espresso", label: "Deep Mahogany", swatch: "#54311c", slot: "skinTone", clause: "deep espresso-mahogany complexion with rich velvet warmth and luminous golden-brown highlights" }
+        { id: "skin_cinnamon", label: "Warm Cinnamon-Brown", swatch: "#7a492b", slot: "skinTone", clause: "warm cinnamon-chestnut brown skin tone with soft coppery-gold highlights" },
+        { id: "skin_chestnut", label: "Deep Chestnut-Brown", swatch: "#653b22", slot: "skinTone", clause: "deep rich chestnut-brown complexion with smooth warm undertones" },
+        { id: "skin_espresso", label: "Deep Mahogany", swatch: "#4d2c19", slot: "skinTone", clause: "deep espresso-mahogany complexion with rich velvet warmth and luminous golden-brown highlights" }
       ]
     },
     {
@@ -87659,25 +88602,40 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       required: false,
       options: [
         { id: "chk_smooth", label: "Smooth Clear Cheeks", slot: "cheekClear", clearsGroup: true, clause: "smooth clear unfreckled skin texture with soft painterly storybook shading" },
-        { id: "chk_rosy", label: "Rosy Cheeks", slot: "cheekDetail", clause: "natural rosy coral-pink flush across the apples of both cheeks and tip of the nose" },
-        { id: "chk_nose_freck", label: "Nose Freckles", slot: "freckles", clause: "light dusting of warm cinnamon sun-freckles scattered across the nose bridge and upper cheeks" },
-        { id: "chk_full_freck", label: "Full Cheek Freckles", slot: "freckles", clause: "playful constellation of golden-brown freckles across both cheeks, nose bridge, and temples" },
-        { id: "chk_rdimple", label: "One Cheek Dimple", slot: "dimples", clause: "distinct single smile dimple tucked into the right cheek when grinning" },
-        { id: "chk_twindimple", label: "Twin Dimples", slot: "dimples", clause: "charming symmetrical twin cheek dimples framing both corners of the smile" },
-        { id: "chk_chindimple", label: "Chin Dimple", slot: "chinDetail", clause: "subtle soft cleft dimple centered on the chin" },
-        { id: "chk_beauty", label: "Beauty Mark", slot: "beautyMark", clause: "tiny natural beauty mark accent resting gently on the upper cheek" }
+        { id: "chk_rosy", label: "Rosy Pink Cheeks", slot: "cheekDetail", singleInSlot: true, clause: "natural rosy coral-pink flush across the apples of both cheeks and tip of the nose" },
+        { id: "chk_sunglow", label: "Sun-Blushed Nose & Cheeks", slot: "cheekDetail", singleInSlot: true, clause: "warm outdoor sun-kissed peach blush across the cheeks and nose bridge" },
+        { id: "chk_nose_freck", label: "Light Nose Freckles", slot: "freckles", singleInSlot: true, clause: "light dusting of warm cinnamon sun-freckles scattered across the nose bridge and upper cheeks" },
+        { id: "chk_full_freck", label: "Full Cheek Freckles", slot: "freckles", singleInSlot: true, clause: "playful constellation of golden-brown freckles across both cheeks, nose bridge, and temples" },
+        { id: "chk_all_freck", label: "Lots of Sun Freckles", slot: "freckles", singleInSlot: true, clause: "abundant joyful sprinkle of warm ginger-brown freckles across nose, cheeks, and forehead" },
+        { id: "chk_ldimple", label: "Left Cheek Dimple", slot: "dimples", singleInSlot: true, clause: "distinct single smile dimple tucked into the left cheek when grinning" },
+        { id: "chk_rdimple", label: "Right Cheek Dimple", slot: "dimples", singleInSlot: true, clause: "distinct single smile dimple tucked into the right cheek when grinning" },
+        { id: "chk_twindimple", label: "Twin Smile Dimples", slot: "dimples", singleInSlot: true, clause: "charming symmetrical twin cheek dimples framing both corners of the smile" },
+        { id: "chk_chindimple", label: "Soft Chin Dimple", slot: "chinDetail", singleInSlot: true, clause: "subtle soft cleft dimple centered on the chin" },
+        { id: "chk_beauty", label: "Cheek Beauty Mark", slot: "beautyMark", singleInSlot: true, clause: "tiny natural beauty mark accent resting gently on the upper cheek" },
+        { id: "chk_beauty_chin", label: "Tiny Lower-Cheek Mole", slot: "beautyMark", singleInSlot: true, clause: "tiny natural beauty mark near the lower cheek beside the smile" },
+        { id: "chk_nose_bandaid", label: "Cute Nose Band-Aid", slot: "faceBandage", singleInSlot: true, clause: "cute tiny beige explorer band-aid strip across the bridge of the nose" },
+        { id: "chk_cheek_bandaid", label: "Cheek Adventure Band-Aid", slot: "faceBandage", singleInSlot: true, clause: "playful tiny storybook band-aid resting on one cheek from outdoor adventures" }
       ]
     },
     {
       id: "eye_shape",
-      title: "Eye Shape",
+      title: "Eye Shape, Lashes & Brows",
       spoken: "Which eye shape fits [HERO] best?",
       singleChoice: true,
       required: true,
       options: [
-        { id: "eye_almond", label: "Almond Eyes", sub: "Expressive classic eyes", slot: "eyeShape", clause: "expressive almond-shaped eyes with natural upper eyelid crease and crisp dark lash line" },
-        { id: "eye_doe", label: "Wide Round Eyes", sub: "Big bright curious eyes", slot: "eyeShape", clause: "wide bright round doe eyes brimming with curiosity and crisp dual catchlights" },
-        { id: "eye_crinkle", label: "Smiling Crinkle Eyes", sub: "Warm upturned eyes", slot: "eyeShape", clause: "warm upturned crescent smile-crinkle eyes radiating joyful friendliness" }
+        { id: "eye_almond", label: "Classic Almond Eyes", slot: "eyeShape", clause: "expressive almond-shaped eyes with natural upper eyelid crease and crisp dark lash line" },
+        { id: "eye_doe", label: "Wide Round Doe Eyes", slot: "eyeShape", clause: "wide bright round doe eyes brimming with curiosity and crisp dual catchlights" },
+        { id: "eye_crinkle", label: "Smiling Crinkle Eyes", slot: "eyeShape", clause: "warm upturned crescent smile-crinkle eyes radiating joyful friendliness" },
+        { id: "eye_upturned", label: "Upturned Bright Eyes", slot: "eyeShape", clause: "lively upturned outer-corner almond eyes with bright alert expression" },
+        { id: "eye_lashes_round", label: "Big Eyes + Long Lashes", slot: "eyeShape", clause: "big expressive round-almond eyes framed by long feathery storybook eyelashes and bright catchlights" },
+        { id: "eye_lashes_almond", label: "Almond + Thick Lashes", slot: "eyeShape", clause: "warm almond eyes accented by defined sweeping upper eyelashes" },
+        { id: "eye_monolid", label: "Smooth Monolid Almond", slot: "eyeShape", clause: "clean smooth-lidded expressive East-Asian monolid almond eyes shining with warm catchlights" },
+        { id: "eye_hooded", label: "Soft Relaxed Hooded", slot: "eyeShape", clause: "gentle relaxed soft-creased eyes with calm observant warmth" },
+        { id: "eye_deepset", label: "Deep-Set Thoughtful Eyes", slot: "eyeShape", clause: "deep-set observant eyes beneath expressive defined eyebrows" },
+        { id: "eye_wideset", label: "Wide-Set Curious Eyes", slot: "eyeShape", clause: "youthful wide-set bright eyes giving an open wonder-filled expression" },
+        { id: "eye_bold_brows", label: "Bright Eyes + Bold Brows", slot: "eyeShape", clause: "bright expressive eyes paired with full well-defined expressive eyebrows" },
+        { id: "eye_soft_brows", label: "Gentle Eyes + Soft Brows", slot: "eyeShape", clause: "gentle kind eyes paired with soft delicately arched eyebrows" }
       ]
     },
     {
@@ -87687,11 +88645,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       singleChoice: true,
       required: true,
       options: [
-        { id: "iris_slate", label: "Slate-Blue", swatch: "#4b6b88", slot: "eyeColor", clause: "clear slate-blue irises encircled by pronounced dark navy-charcoal outer limbal rings and bright white catchlights" },
+        { id: "iris_true_hazel", label: "Hazel", swatch: "#8c6d3b", slot: "eyeColor", clause: "warm true hazel irises blending golden-amber inner rings around the pupil with light chestnut-brown and soft olive-hazel outer flecks" },
+        { id: "iris_gold_hazel", label: "Golden Hazel", swatch: "#a97d35", slot: "eyeColor", clause: "luminous golden-hazel irises with honey-gold starburst centers and warm olive-brown outer limbal rings" },
+        { id: "iris_hazel", label: "Hazel-Green", swatch: "#557d4c", slot: "eyeColor", clause: "luminous hazel-green irises flecked with warm golden-brown rings around the pupil" },
+        { id: "iris_emerald", label: "Emerald Green", swatch: "#248f59", slot: "eyeColor", clause: "vivid emerald-green irises with jewel-like depth and dark forest limbal rings" },
+        { id: "iris_sage", label: "Soft Sage-Green", swatch: "#6d926f", slot: "eyeColor", clause: "gentle seafoam sage-green irises with soft golden catchlights" },
         { id: "iris_sky", label: "Bright Sky-Blue", swatch: "#38bdf8", slot: "eyeColor", clause: "vivid sky-blue irises with crystalline radial spokes and soft sapphire limbal rings" },
-        { id: "iris_hazel", label: "Hazel-Green", swatch: "#4d7c4f", slot: "eyeColor", clause: "luminous emerald-hazel green irises flecked with warm golden rings around the pupil" },
-        { id: "iris_amber", label: "Warm Honey-Brown", swatch: "#a16207", slot: "eyeColor", clause: "warm amber-honey golden-brown irises glowing in natural light" },
-        { id: "iris_choc", label: "Deep Chocolate-Brown", swatch: "#3b2314", slot: "eyeColor", clause: "rich deep chocolate-brown irises with warm glossy catchlights" }
+        { id: "iris_ocean", label: "Deep Ocean-Blue", swatch: "#1d4ed8", slot: "eyeColor", clause: "deep ocean sapphire-blue irises with crisp dark navy outer rings and bright catchlights" },
+        { id: "iris_ice", label: "Ice Crystal-Blue", swatch: "#7dd3fc", slot: "eyeColor", clause: "pale icy glacier-blue irises accented by distinct dark slate outer limbal rings" },
+        { id: "iris_slate", label: "Slate Blue-Gray", swatch: "#4b6b88", slot: "eyeColor", clause: "clear slate blue-gray irises encircled by pronounced dark navy-charcoal outer limbal rings" },
+        { id: "iris_gray", label: "Silver Storm-Gray", swatch: "#64748b", slot: "eyeColor", clause: "cool silver storm-gray irises with subtle smoky charcoal outer rings" },
+        { id: "iris_aqua", label: "Blue-Green Teal", swatch: "#0d9488", slot: "eyeColor", clause: "tropical turquoise blue-green irises with shimmering sea-glass clarity" },
+        { id: "iris_amber_gold", label: "Warm Amber-Gold", swatch: "#c2780e", slot: "eyeColor", clause: "glowing golden-amber irises that catch warm sunlight like honey" },
+        { id: "iris_amber", label: "Honey Light-Brown", swatch: "#9a5b13", slot: "eyeColor", clause: "warm amber-honey light golden-brown irises glowing in natural light" },
+        { id: "iris_med_brown", label: "Classic Medium Brown", swatch: "#683b1e", slot: "eyeColor", clause: "warm classic medium chestnut-brown irises with friendly bright catchlights" },
+        { id: "iris_choc", label: "Deep Chocolate-Brown", swatch: "#3b2314", slot: "eyeColor", clause: "rich deep chocolate-brown irises with warm glossy catchlights" },
+        { id: "iris_espresso", label: "Dark Espresso-Brown", swatch: "#1d120c", slot: "eyeColor", clause: "velvety very dark espresso-brown irises gleaming with crisp white catchlights" }
       ]
     },
     {
@@ -87701,9 +88670,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       singleChoice: true,
       required: true,
       options: [
-        { id: "nose_button", label: "Small Button Nose", sub: "Soft upturned tip", slot: "nose", clause: "small low-bridge upturned button nose with soft rounded nostrils" },
-        { id: "nose_straight", label: "Classic Straight Nose", sub: "Clean balanced bridge", slot: "nose", clause: "clean straight-bridged classic juvenile nose with proportional tip" },
-        { id: "nose_broad", label: "Soft Rounded Nose", sub: "Gentle rounded tip", slot: "nose", clause: "soft broad rounded nose tip with gentle natural bridge" }
+        { id: "nose_button", label: "Small Button Nose", slot: "nose", clause: "small low-bridge upturned button nose with soft rounded nostrils" },
+        { id: "nose_upturned", label: "Cute Ski-Slope Nose", slot: "nose", clause: "gentle curved ski-slope juvenile nose with slightly upturned tip" },
+        { id: "nose_straight", label: "Classic Straight Nose", slot: "nose", clause: "clean straight-bridged classic juvenile nose with proportional tip" },
+        { id: "nose_broad", label: "Soft Rounded Nose", slot: "nose", clause: "soft broad rounded nose tip with gentle natural bridge" },
+        { id: "nose_petite", label: "Tiny Petite Nose", slot: "nose", clause: "delicate petite childhood nose with subtle soft bridge" },
+        { id: "nose_snub", label: "Playful Snub Nose", slot: "nose", clause: "short cheerful snub nose with lively storybook character" },
+        { id: "nose_narrow", label: "Slender Narrow Bridge", slot: "nose", clause: "slender narrow-bridged nose tapering neatly to a soft tip" },
+        { id: "nose_low_bridge", label: "Low Gentle Bridge", slot: "nose", clause: "smooth low-bridged childhood nose with soft rounded contour" },
+        { id: "nose_cherub", label: "Round Little Cherub Nose", slot: "nose", clause: "adorable round little cherub nose tip matching youthful cheeks" },
+        { id: "nose_wide_soft", label: "Broad Warm Nose", slot: "nose", clause: "warm broader natural childhood nose with soft curves" },
+        { id: "nose_defined", label: "Defined Classic Bridge", slot: "nose", clause: "clear defined straight bridge nose suited to an older kid adventurer" },
+        { id: "nose_pixie", label: "Pointed Little Pixie Tip", slot: "nose", clause: "dainty pointed pixie-tip nose full of expressive charm" }
       ]
     },
     {
@@ -87715,10 +88693,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       options: [
         { id: "sm_wide", label: "Big Joyful Grin", slot: "smile", clause: "wide joyful open-hearted storybook grin lifting both cheeks" },
         { id: "sm_gap", label: "Front-Tooth Gap", slot: "smile", dentalClause: "endearing authentic childhood dental signature featuring a prominent central front-tooth gap between the two upper central incisors flanked by smaller juvenile side teeth", clause: "bright cheerful grin showing a signature central front-tooth gap" },
-        { id: "sm_missing", label: "Missing Baby Tooth", slot: "smile", dentalClause: "classic childhood smile sporting a charming missing upper baby-tooth gap", clause: "playful big grin sporting a missing upper baby tooth" },
-        { id: "sm_laugh", label: "Big Laughing Smile", slot: "smile", clause: "infectious big open-mouthed toothy laugh full of adventure energy" },
-        { id: "sm_closed", label: "Warm Closed Smile", slot: "smile", clause: "warm confident closed-lip smile with upturned mouth corners" },
-        { id: "sm_smirk", label: "Playful Smirk", slot: "smile", clause: "playful clever adventurer half-grin ready to solve a mystery" }
+        { id: "sm_missing", label: "Missing Top Front Tooth", slot: "smile", dentalClause: "classic childhood smile sporting a charming missing upper front baby-tooth gap", clause: "playful big grin sporting a missing upper front baby tooth" },
+        { id: "sm_two_missing", label: "Two Missing Front Teeth", slot: "smile", dentalClause: "adorable kindergarten-grade smile missing both top central baby front teeth", clause: "hilarious joyful grin showing two missing upper front baby teeth" },
+        { id: "sm_side_missing", label: "Missing Side Baby Tooth", slot: "smile", dentalClause: "authentic childhood grin with one missing side baby tooth gap", clause: "cheerful open grin showing a missing side baby tooth" },
+        { id: "sm_laugh", label: "Big Belly-Laugh Smile", slot: "smile", clause: "infectious big open-mouthed toothy laugh full of adventure energy" },
+        { id: "sm_even_teeth", label: "Bright Even Teeth Smile", slot: "smile", dentalClause: "neat even white childhood teeth in a natural open smile", clause: "sunny beaming toothy smile with neat even teeth" },
+        { id: "sm_bunny", label: "Cute Grown-In Front Teeth", slot: "smile", dentalClause: "endearing slightly larger newly grown-in upper two front teeth", clause: "sweet childhood smile showing newly grown-in upper front teeth" },
+        { id: "sm_braces", label: "Smile With Braces", slot: "smile", dentalClause: "confident pre-teen toothy grin sporting neat thin silver orthodontic braces", clause: "proud cheerful grin showing neat childhood braces" },
+        { id: "sm_closed", label: "Warm Closed-Lip Smile", slot: "smile", clause: "warm confident closed-lip smile with upturned mouth corners" },
+        { id: "sm_shy", label: "Gentle Sweet Half-Smile", slot: "smile", clause: "gentle kind soft-spoken storybook smile" },
+        { id: "sm_smirk", label: "Playful Explorer Smirk", slot: "smile", clause: "playful clever adventurer half-grin ready to solve a mystery" }
       ]
     },
     {
@@ -87729,32 +88713,44 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       required: true,
       options: [
         { id: "hl_buzz", label: "Short Buzz Cut", slot: "hairLength", isLong: false, clause: "neat closely buzzed cropped haircut hugging the natural head contour cleanly above the ears" },
-        { id: "hl_taper", label: "Short & Neat", slot: "hairLength", isLong: false, clause: "tidy short tapered haircut clipped cleanly above the ears and collar with textured top crown" },
-        { id: "hl_bob", label: "Chin-Length Bob", slot: "hairLength", isLong: false, clause: "bouncy chin-length layered bob-shag framing the jawline and cheeks" },
+        { id: "hl_fade", label: "Short Fade / Crew Cut", slot: "hairLength", isLong: false, clause: "clean barbershop short fade haircut with neat tapered sides and slightly fuller top" },
+        { id: "hl_taper", label: "Short & Neat Side-Part", slot: "hairLength", isLong: false, clause: "tidy short tapered side-parted haircut clipped cleanly above the ears and collar" },
+        { id: "hl_spiky", label: "Short Spiky / Tousled", slot: "hairLength", isLong: false, clause: "energetic short spiky tousled kid haircut with playful cowlick tufts on top" },
+        { id: "hl_curly_crop", label: "Short Curly Top Crop", slot: "hairLength", isLong: false, clause: "short tapered sides topped with a bouncy textured crown of short curls above the ears" },
+        { id: "hl_ear_shag", label: "Ear-Length Mop / Shag", slot: "hairLength", isLong: false, clause: "relaxed ear-length tousled skater-mop shag brushing the tops of the ears" },
+        { id: "hl_bob", label: "Chin-Length Bob", slot: "hairLength", isLong: false, clause: "bouncy chin-length layered bob framing the jawline and cheeks" },
+        { id: "hl_bob_bangs", label: "Chin Bob With Bangs", slot: "hairLength", isLong: false, clause: "classic chin-length bob paired with neat straight forehead bangs" },
         { id: "hl_collar", label: "Shoulder-Length Surfer", slot: "hairLength", isLong: true, clause: "long collarbone-grazing surfer-cut hair draping past the neck onto the top of the shirt collar and upper chest — strictly NOT short, NOT ear-length, NOT cropped" },
         { id: "hl_chest", label: "Long Past Shoulders", slot: "hairLength", isLong: true, clause: "LONG flowing hair extending 2–3 inches past the shoulders down onto the upper chest well below the shirt collar — strictly NOT short, NOT chin-length, NOT ear-length, NOT cropped" },
-        { id: "hl_midback", label: "Mid-Back Long", slot: "hairLength", isLong: true, clause: "extra-long flowing mid-back length hair cascading 5–6 inches past the shoulders and well past the upper chest — strictly NOT short, NOT chin-length, NOT cropped" },
+        { id: "hl_midback", label: "Mid-Back Flowing Long", slot: "hairLength", isLong: true, clause: "extra-long flowing mid-back length hair cascading 5–6 inches past the shoulders and well past the upper chest — strictly NOT short, NOT chin-length, NOT cropped" },
+        { id: "hl_waist", label: "Waist-Length Extra Long", slot: "hairLength", isLong: true, clause: "dramatic waist-length storybook hair flowing all the way down the back and over the shoulders — strictly NOT short" },
         { id: "hl_pony", label: "High Ponytail or Puff", slot: "hairLength", isLong: false, clause: "energetic high crown ponytail or textured high puff secured neatly at the crown" },
-        { id: "hl_braids", label: "Twin Braids", slot: "hairLength", isLong: true, clause: "neat symmetrical twin woven braids draping forward over both shoulders onto the upper chest" },
-        { id: "hl_halfup", label: "Half-Up Top Knot", slot: "hairLength", isLong: true, clause: "playful half-up top-knot crown tie with remaining long waves falling past the shoulders onto the upper chest" }
+        { id: "hl_pigtails", label: "Twin Pigtails or Twin Puffs", slot: "hairLength", isLong: false, clause: "playful symmetrical twin side pigtails or twin textured puffs framing both sides of the head" },
+        { id: "hl_braids", label: "Twin Shoulder Braids", slot: "hairLength", isLong: true, clause: "neat symmetrical twin woven braids draping forward over both shoulders onto the upper chest" },
+        { id: "hl_halfup", label: "Half-Up Top Knot / Bun", slot: "hairLength", isLong: true, clause: "playful half-up top-knot crown tie with remaining long waves falling past the shoulders onto the upper chest" }
       ]
     },
     {
       id: "hair_texture",
-      title: "Hair Wave or Curl",
+      title: "Hair Wave, Curl or Bangs",
       spoken: "Is [HERO]'s hair straight, wavy, curly, or braided?",
       singleChoice: true,
       required: true,
       options: [
-        { id: "ht_1a", label: "Pin-Straight & Fine", slot: "hairTexture", clause: "silky pin-straight fine Type 1A hair strands with clean glossy sheen" },
+        { id: "ht_1a", label: "Pin-Straight & Silky", slot: "hairTexture", clause: "silky pin-straight fine Type 1A hair strands with clean glossy sheen" },
         { id: "ht_1c", label: "Thick & Straight", slot: "hairTexture", clause: "thick full-bodied straight Type 1C hair with feathered movement at the ends" },
+        { id: "ht_straight_bangs", label: "Straight + Forehead Bangs", slot: "hairTexture", clause: "smooth straight hair styled with soft brow-grazing forehead fringe bangs" },
+        { id: "ht_side_swoop", label: "Soft Side-Swept Fringe", slot: "hairTexture", clause: "natural smooth-wavy hair with a breezy side-swept fringe across the forehead" },
         { id: "ht_2ab", label: "Tousled Beach Waves", slot: "hairTexture", clause: "fine tousled salt-breeze Type 2A/2B beach waves with relaxed S-bends and natural volume" },
-        { id: "ht_2c", label: "Defined Waves", slot: "hairTexture", clause: "richly defined sculpted Type 2C S-waves cascading with full storybook texture" },
+        { id: "ht_2c", label: "Sculpted Deep Waves", slot: "hairTexture", clause: "richly defined sculpted Type 2C S-waves cascading with full storybook texture" },
+        { id: "ht_wavy_bangs", label: "Wavy + Wispy Curtain Bangs", slot: "hairTexture", clause: "soft tousled waves framed by parted wispy curtain bangs" },
         { id: "ht_3a", label: "Loose Springy Curls", slot: "hairTexture", clause: "loose springy ribbon-like Type 3A curls full of airy bounce" },
-        { id: "ht_3b", label: "Bouncy Ringlets", slot: "hairTexture", clause: "defined bouncy spiral Type 3B ringlets framing the face and shoulders" },
+        { id: "ht_3b", label: "Bouncy Spiral Ringlets", slot: "hairTexture", clause: "defined bouncy spiral Type 3B ringlets framing the face and shoulders" },
         { id: "ht_3c", label: "Tight Corkscrew Curls", slot: "hairTexture", clause: "voluminous high-definition tight corkscrew Type 3C coils" },
-        { id: "ht_4ab", label: "Coils or Afro", slot: "hairTexture", clause: "sculpted crown of dense springy Type 4A/4B textured coils and soft rounded afro halo" },
-        { id: "ht_locs", label: "Twists or Locs", slot: "hairTexture", clause: "neatly crafted strand twists and storybook locs with warm individual rope texture" }
+        { id: "ht_4ab", label: "Rounded Afro Coils", slot: "hairTexture", clause: "sculpted crown of dense springy Type 4A/4B textured coils and soft rounded afro halo" },
+        { id: "ht_4c", label: "Dense Coily Crown", slot: "hairTexture", clause: "richly textured dense Type 4C coily hair with crisp natural silhouette" },
+        { id: "ht_locs", label: "Neat Twists or Locs", slot: "hairTexture", clause: "neatly crafted strand twists and storybook locs with warm individual rope texture" },
+        { id: "ht_cornrows", label: "Braided Rows / Crown Braids", slot: "hairTexture", clause: "artfully woven neat scalp braids and crown braid patterns" }
       ]
     },
     {
@@ -87764,34 +88760,47 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       singleChoice: true,
       required: true,
       options: [
-        { id: "hc_plat", label: "Platinum Blonde", swatch: "#f3e6b3", lightBrow: true, slot: "hairColor", clause: "bright platinum ice-blonde hair with pearlescent cream highlights" },
-        { id: "hc_sunblonde", label: "Golden Sun-Blonde", swatch: "#e2b755", lightBrow: true, slot: "hairColor", clause: "sun-bleached golden-blonde hair featuring warm honey-gold roots transitioning into bright sunlit face-framing highlights" },
+        { id: "hc_plat", label: "Platinum Ice-Blonde", swatch: "#f3e6b3", lightBrow: true, slot: "hairColor", clause: "bright platinum ice-blonde hair with pearlescent cream highlights" },
+        { id: "hc_sunblonde", label: "Sunny Golden-Blonde", swatch: "#e2b755", lightBrow: true, slot: "hairColor", clause: "sun-bleached golden-blonde hair featuring warm honey-gold roots transitioning into bright sunlit face-framing highlights" },
+        { id: "hc_honey_blonde", label: "Warm Honey-Blonde", swatch: "#cfa046", lightBrow: true, slot: "hairColor", clause: "warm honey-blonde hair glowing with soft golden-wheat sheen" },
+        { id: "hc_dirty_blonde", label: "Dirty / Dishwater Blonde", swatch: "#b9965b", lightBrow: true, slot: "hairColor", clause: "natural sandy dirty-blonde hair blending muted ash-wheat tones with sunlit tips" },
         { id: "hc_straw", label: "Strawberry Blonde", swatch: "#d98a4e", lightBrow: true, slot: "hairColor", clause: "warm golden strawberry-blonde hair with soft apricot-copper shimmer" },
         { id: "hc_ginger", label: "Bright Copper-Red", swatch: "#c85625", slot: "hairColor", clause: "vibrant bright penny-copper ginger hair glowing with fiery marigold highlights" },
-        { id: "hc_auburn", label: "Auburn Chestnut", swatch: "#7c361c", slot: "hairColor", clause: "rich auburn chestnut-red hair with warm russet undertones" },
-        { id: "hc_sandy", label: "Light Sandy Brown", swatch: "#b5895a", slot: "hairColor", clause: "light sandy-brown hair streaked with natural sun-lightened wheat highlights" },
-        { id: "hc_caramel", label: "Warm Caramel Brown", swatch: "#734625", slot: "hairColor", clause: "medium warm caramel-brunette hair with golden-chestnut highlights" },
-        { id: "hc_choc", label: "Dark Chocolate Brown", swatch: "#362115", slot: "hairColor", clause: "deep espresso-chocolate brown hair with warm gloss sheen" },
-        { id: "hc_black", label: "Jet Black", swatch: "#17171c", slot: "hairColor", clause: "rich jet-black hair with crisp cool-ink luster highlights" }
+        { id: "hc_true_red", label: "Fiery Ginger-Red", swatch: "#b23a1d", slot: "hairColor", clause: "rich natural fiery redhead hair with bright copper-cinnamon ribbons" },
+        { id: "hc_auburn", label: "Auburn Chestnut-Red", swatch: "#7c361c", slot: "hairColor", clause: "rich auburn chestnut-red hair with warm russet undertones" },
+        { id: "hc_sandy", label: "Light Sandy-Brown", swatch: "#b5895a", slot: "hairColor", clause: "light sandy-brown hair streaked with natural sun-lightened wheat highlights" },
+        { id: "hc_golden_brown", label: "Sunlit Golden-Brown", swatch: "#8b5d33", slot: "hairColor", clause: "light-medium golden-brown hair catching warm amber highlights" },
+        { id: "hc_caramel", label: "Warm Caramel-Brown", swatch: "#734625", slot: "hairColor", clause: "medium warm caramel-brunette hair with golden-chestnut highlights" },
+        { id: "hc_med_brown", label: "Classic Chestnut-Brown", swatch: "#59351c", slot: "hairColor", clause: "classic medium chestnut-brown hair with natural satin shine" },
+        { id: "hc_choc", label: "Dark Chocolate-Brown", swatch: "#362115", slot: "hairColor", clause: "deep espresso-chocolate brown hair with warm gloss sheen" },
+        { id: "hc_espresso", label: "Very Dark Espresso", swatch: "#241610", slot: "hairColor", clause: "very dark roasted-espresso brown-black hair with subtle warm highlights" },
+        { id: "hc_black", label: "Rich Jet-Black", swatch: "#17171c", slot: "hairColor", clause: "rich jet-black hair with crisp cool-ink luster highlights" },
+        { id: "hc_raven", label: "Glossy Blue-Black", swatch: "#101624", slot: "hairColor", clause: "glossy raven blue-black hair with sleek midnight sheen" }
       ]
     },
     {
       id: "top_outfit",
-      title: "Favorite Top or Jacket",
-      spoken: "What top or jacket should [HERO] wear in the book?",
+      title: "Favorite Top, Jacket or Dress",
+      spoken: "What top, jacket, or dress should [HERO] wear in the book?",
       singleChoice: true,
       required: true,
       options: [
-        { id: "top_camp", label: "Star & Island Shirt", slot: "top", clause: "short-sleeve woven button-front camp shirt in deep navy-teal printed with tiny golden star constellations and subtle island botanical motifs" },
-        { id: "top_gtee", label: "Graphic Tee", slot: "top", clause: "comfortable crew-neck cotton graphic T-shirt with a clean geometric sun-and-wave emblem (zero text letters)" },
-        { id: "top_stripe", label: "Striped Surf Tee", slot: "top", clause: "classic horizontal coastal-striped surf T-shirt in forest-green, cream, and ochre" },
-        { id: "top_hoodie", label: "Cozy Hoodie", slot: "top", clause: "cozy pullover fleece hoodie with front kangaroo pocket and rolled cuffs" },
-        { id: "top_denim", label: "Denim Jacket", slot: "top", clause: "classic medium-wash denim jacket worn open over a crisp cream crew-neck tee" },
-        { id: "top_flannel", label: "Plaid Flannel", slot: "top", clause: "soft brushed plaid flannel overshirt worn with sleeves casually cuffed" },
-        { id: "top_sundress", label: "Sundress or Tunic", slot: "top", clause: "breezy storybook cotton sundress tunic in warm meadow colors allowing easy climbing and running" },
-        { id: "top_overalls", label: "Overalls", slot: "top", clause: "sturdy canvas overalls with brass buckles worn over a bright striped tee" },
-        { id: "top_jersey", label: "Team Jersey", slot: "top", clause: "breathable color-blocked athletic jersey with clean contrast piping (zero printed numbers or words)" },
-        { id: "top_vest", label: "Explorer Vest", slot: "top", clause: "multi-pocket khaki field-explorer vest worn over an adventure tee" }
+        { id: "top_camp", label: "Palm & Star Island Shirt", slot: "top", clause: "short-sleeve woven button-front island camp shirt in teal-green printed with subtle palm-tree and star motifs over a white tee" },
+        { id: "top_gtee", label: "Classic Graphic Tee", slot: "top", clause: "comfortable crew-neck cotton graphic T-shirt with a clean geometric sun-and-wave emblem (zero text letters)" },
+        { id: "top_stripe", label: "Striped Coastal Tee", slot: "top", clause: "classic horizontal coastal-striped surf T-shirt in forest-green, cream, and ochre" },
+        { id: "top_raglan", label: "Two-Tone Baseball Tee", slot: "top", clause: "casual three-quarter-sleeve raglan baseball tee with cream body and contrast navy sleeves (zero text)" },
+        { id: "top_hoodie", label: "Cozy Pullover Hoodie", slot: "top", clause: "cozy pullover fleece hoodie with front kangaroo pocket and rolled cuffs" },
+        { id: "top_red_hoodie", label: "Bright Red Zip Hoodie", slot: "top", clause: "bright cardinal-red zip-up hoodie worn open over a crisp striped cotton tee" },
+        { id: "top_denim", label: "Denim Jacket Over Tee", slot: "top", clause: "classic medium-wash denim jacket worn open over a crisp cream crew-neck tee" },
+        { id: "top_flannel", label: "Plaid Flannel Shirt", slot: "top", clause: "soft brushed plaid flannel overshirt worn with sleeves casually cuffed" },
+        { id: "top_overalls", label: "Canvas Overalls & Tee", slot: "top", clause: "sturdy denim-canvas overalls with brass buckles worn over a cheerful striped tee" },
+        { id: "top_vest", label: "Multi-Pocket Explorer Vest", slot: "top", clause: "multi-pocket khaki field-explorer vest worn over an adventure tee" },
+        { id: "top_puffer", label: "Quilted Puffer Vest", slot: "top", clause: "lightweight quilted adventure puffer vest over a cozy long-sleeve henley shirt" },
+        { id: "top_jersey", label: "Sporty Team Jersey", slot: "top", clause: "breathable color-blocked athletic jersey with clean contrast piping (zero printed numbers or words)" },
+        { id: "top_polo", label: "Neat Collared Polo", slot: "top", clause: "neat short-sleeve cotton pique polo shirt with crisp collar" },
+        { id: "top_cardigan", label: "Cozy Knit Sweater", slot: "top", clause: "warm textured cable-knit storybook sweater with ribbed cuffs" },
+        { id: "top_sundress", label: "Breezy Meadow Sundress", slot: "top", clause: "breezy storybook cotton sundress tunic in warm meadow colors allowing easy climbing and running" },
+        { id: "top_tiedye", label: "Pastel Tie-Dye Tee", slot: "top", clause: "cheerful pastel swirl tie-dye cotton T-shirt in soft sky, mint, and sunshine tones (zero text)" }
       ]
     },
     {
@@ -87803,16 +88812,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       isFinalStep: true,
       options: [
         { id: "bot_cargo", label: "Cargo Joggers", slot: "bottom", singleInSlot: true, clause: "comfortable dark charcoal-olive tapered cargo joggers with side pockets" },
-        { id: "bot_jeans", label: "Rolled Jeans", slot: "bottom", singleInSlot: true, clause: "durable indigo denim jeans with neat cuffed ankles" },
-        { id: "bot_shorts", label: "Adventure Shorts", slot: "bottom", singleInSlot: true, clause: "knee-length khaki coastal board shorts tailored for outdoor exploring" },
-        { id: "bot_leggings", label: "Leggings or Skort", slot: "bottom", singleInSlot: true, clause: "flexible navy athletic skort and leggings built for cartwheels and climbing" },
-        { id: "shoe_sneak", label: "Colorful Sneakers", slot: "footwear", singleInSlot: true, clause: "lace-up colorful trail sneakers with crisp white rubber soles" },
+        { id: "bot_jeans", label: "Rolled Blue Jeans", slot: "bottom", singleInSlot: true, clause: "durable indigo denim jeans with neat cuffed ankles" },
+        { id: "bot_shorts", label: "Khaki Adventure Shorts", slot: "bottom", singleInSlot: true, clause: "knee-length khaki coastal board shorts tailored for outdoor exploring" },
+        { id: "bot_denim_shorts", label: "Denim Shorts", slot: "bottom", singleInSlot: true, clause: "comfortable classic blue-denim summer shorts" },
+        { id: "bot_leggings", label: "Leggings or Athletic Skort", slot: "bottom", singleInSlot: true, clause: "flexible navy athletic skort and leggings built for cartwheels and climbing" },
+        { id: "bot_corduroy", label: "Warm Corduroy Pants", slot: "bottom", singleInSlot: true, clause: "cozy caramel-brown ribbed corduroy trousers" },
+        { id: "shoe_sneak", label: "Colorful Trail Sneakers", slot: "footwear", singleInSlot: true, clause: "lace-up colorful trail sneakers with crisp white rubber soles" },
         { id: "shoe_hitop", label: "Canvas High-Tops", slot: "footwear", singleInSlot: true, clause: "classic canvas high-top sneakers with white toe caps" },
-        { id: "shoe_sandal", label: "Island Sandals", slot: "footwear", singleInSlot: true, clause: "comfortable island strap outdoor sandals" },
         { id: "shoe_boots", label: "Trail or Rain Boots", slot: "footwear", singleInSlot: true, clause: "sturdy mud-ready ankle trail boots with grippy treads" },
-        { id: "acc_glasses", label: "Everyday Glasses", slot: "glasses", singleInSlot: false, clause: "lightweight round everyday eyeglasses resting clearly on the nose bridge without hiding expressive eyes" },
-        { id: "acc_hat", label: "Explorer Hat / Headband", slot: "headwear", singleInSlot: false, clause: "signature adventure headband or tilted explorer brim keeping hair clear of the eyes" },
-        { id: "hc_streak", label: "Fun Hair Color Streak", slot: "hairAccent", singleInSlot: false, clause: "playful subtle teal-blue adventure color streak tucked along one front hair lock" }
+        { id: "shoe_sandal", label: "Island Strap Sandals", slot: "footwear", singleInSlot: true, clause: "comfortable island strap outdoor sandals" },
+        { id: "shoe_slipon", label: "Slip-On Skate Shoes", slot: "footwear", singleInSlot: true, clause: "casual canvas slip-on skate sneakers with white soles" },
+        { id: "acc_glasses", label: "Round Everyday Glasses", slot: "glasses", singleInSlot: true, clause: "lightweight round everyday eyeglasses resting clearly on the nose bridge without hiding expressive eyes" },
+        { id: "acc_glasses_sq", label: "Classic Rectangular Glasses", slot: "glasses", singleInSlot: true, clause: "clean rectangular everyday eyeglasses framing the eyes clearly without glare" },
+        { id: "acc_hat", label: "Explorer Hat / Baseball Cap", slot: "headwear", singleInSlot: true, clause: "tilted outdoor explorer cap worn high so face and bangs stay clearly visible" },
+        { id: "acc_headband", label: "Headband or Hair Bow", slot: "headwear", singleInSlot: true, clause: "cheerful fabric headband or ribbon bow tucked neatly behind the front hair" },
+        { id: "hc_streak", label: "Fun Color Hair Streak", slot: "hairAccent", singleInSlot: false, clause: "playful subtle teal-blue adventure color streak tucked along one front hair lock" }
       ]
     }
   ];
@@ -87998,7 +89012,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         (slots.freckles ? "; " + slots.freckles : "") +
         (slots.dimples ? "; " + slots.dimples : "") +
         (slots.chinDetail ? "; " + slots.chinDetail : "") +
-        (slots.beautyMark ? "; " + slots.beautyMark : "") + ".",
+        (slots.beautyMark ? "; " + slots.beautyMark : "") + (slots.faceBandage ? "; " + slots.faceBandage : "") + ".",
       "3. Ocular & Brow Structure: " + slots.eyeShape + "; " + slots.eyeColor + "; " + slots.brows + ".",
       "4. Nasal & Dental Signature: " + slots.nose + "; " + slots.smile + (slots.dental ? "; " + slots.dental : "") + ".",
       "5. Hair Architecture: " + slots.hairLength + "; " + slots.hairTexture + "; " + slots.hairColor +
@@ -88326,7 +89340,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       // Expressive Storybook Eyes
       var iris = "#3b2818";
       if (/blue eye/.test(blob)) iris = "#2563eb";
-      else if (/green eye|hazel/.test(blob)) iris = "#15803d";
+      else if (/hazel/.test(blob)) iris = "#8c6d3b";
+      else if (/green eye|emerald|sage/.test(blob)) iris = "#15803d";
       [184, 236].forEach(function (ex) {
         c.fillStyle = "#ffffff";
         c.beginPath();
