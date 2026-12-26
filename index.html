@@ -54719,9 +54719,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         } else {
           // Preserve smooth pencil shading tones on top while making white paper 100% transparent!
           const alpha = Math.min(255, Math.max(0, Math.round(((245 - lum) / 225) * 255)));
-          d[i] = Math.round(d[i] * 0.45);
-          d[i + 1] = Math.round(d[i + 1] * 0.45);
-          d[i + 2] = Math.round(d[i + 2] * 0.45);
+          const grayInk = Math.round(lum * 0.45);
+          d[i] = grayInk;
+          d[i + 1] = grayInk;
+          d[i + 2] = grayInk;
           d[i + 3] = alpha;
         }
       }
@@ -69216,27 +69217,34 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
                 '<img src="' + esc(cutMemUrl) + '" alt="Page ' + (idx + 1) + '" style="position:relative;z-index:2;width:100%;height:100%;object-fit:contain;" />' +
               '</div>';
           } else if (mpPdf && artUrl) {
+            var stPdfKey = String((sp && sp.artStyle) || bookObj.artStyle || "").toLowerCase();
+            var isBwPdf = Boolean((sp && sp.nativeBwColorable) || ["style_teardrop_bw", "style_13", "style_manga_straight", "manga_bw", "style_scribble_wild", "style_sketchpad", "style_scribble_loop"].indexOf(stPdfKey) !== -1);
+            var bwPdfCss = (isBwPdf && (!sp || sp.activeArtView !== "painted")) ? "filter:grayscale(1) contrast(1.12) brightness(1.04);" : "";
+            var cleanPdfBub = function (t) {
+              return String(t || "").replace(/^[A-Za-z0-9 _'-]{1,20}:\s*/, "").replace(/^["'\u201C]+|["'\u201D]+$/g, "").replace(/^\.{2,}\s+(?=[A-Za-z])/g, "").trim();
+            };
             var tBub = mpPdf.bubbles.find(function (b) { return b.slot === "top"; });
             var cBub = mpPdf.bubbles.find(function (b) { return b.slot === "cutin"; });
             var bBub = mpPdf.bubbles.find(function (b) { return b.slot === "bottom"; });
-            artBoxHtml =
-              '<div class="kd-pdf-story-art" style="position:relative;">' +
-                '<img src="' + esc(artUrl) + '" alt="Page ' + (idx + 1) + '" />' +
-                '<div style="position:absolute;inset:8px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;">' +
-                  '<div>' +
-                    (mpPdf.caption ? '<div style="display:inline-block;background:#fef9c3;color:#111;border:2px solid #111;padding:3px 8px;font-size:11px;font-weight:800;margin-bottom:4px;">' + esc(mpPdf.caption) + '</div><br/>' : '') +
-                    (tBub && tBub.text ? '<div style="display:inline-block;background:#fff;color:#111;border:2px solid #111;border-radius:14px;padding:4px 9px;font-size:11px;font-weight:800;max-width:82%;">' + esc((tBub.speaker || "") + ": " + tBub.text) + '</div>' : '') +
-                  '</div>' +
-                  '<div style="text-align:right;">' +
-                    (cBub && cBub.text ? '<div style="display:inline-block;background:#fff;color:#111;border:2px solid #111;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:800;max-width:74%;">' + esc((cBub.speaker || "") + ": " + cBub.text) + '</div>' : '') +
-                  '</div>' +
-                  '<div>' +
-                    (bBub && bBub.text ? '<div style="display:inline-block;background:#fff;color:#111;border:2px solid #111;border-radius:14px;padding:4px 9px;font-size:11px;font-weight:800;max-width:82%;">' + esc((bBub.speaker || "") + ": " + bBub.text) + '</div>' : '') +
-                  '</div>' +
+            htmlPages.push(
+              '<section class="kd-pdf-page">' +
+                '<div class="kd-pdf-running-hdr">' + esc(title) + '</div>' +
+                (mpPdf.caption ? '<div style="width:82%;max-width:520px;margin:0 auto 6px;background:' + (isBwPdf ? '#ffffff' : '#fef9c3') + ';color:#111;border:2px solid #111;padding:5px 10px;font-size:12px;font-weight:800;border-radius:4px;">' + esc(mpPdf.caption) + '</div>' : '') +
+                '<div class="kd-pdf-story-art" style="position:relative;height:6.6in;max-height:6.6in;">' +
+                  '<img src="' + esc(artUrl) + '" alt="Page ' + (idx + 1) + '" style="width:100%;height:100%;object-fit:contain;' + bwPdfCss + '" />' +
+                  (tBub && tBub.text ? '<div style="position:absolute;top:6px;left:10px;background:#fff;color:#111;border:2px solid #111;border-radius:14px;padding:4px 10px;font-size:11.5px;font-weight:800;max-width:74%;"><span style="font-size:9px;text-transform:uppercase;letter-spacing:0.04em;opacity:0.75;display:block;">' + esc(tBub.speaker || "") + '</span>' + esc(cleanPdfBub(tBub.text)) + '</div>' : '') +
+                  (cBub && cBub.text ? '<div style="position:absolute;top:33%;right:10px;background:#fff;color:#111;border:2px solid #111;border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:800;max-width:66%;"><span style="font-size:9px;text-transform:uppercase;letter-spacing:0.04em;opacity:0.75;margin-right:4px;">' + esc(cBub.speaker || "") + '</span>' + esc(cleanPdfBub(cBub.text)) + '</div>' : '') +
                 '</div>' +
-              '</div>';
+                (bBub && bBub.text ? '<div style="width:82%;max-width:520px;margin:6px auto 0;background:#fff;color:#111;border:2px solid #111;border-radius:14px;padding:5px 12px;font-size:12px;font-weight:800;"><span style="font-size:9.5px;text-transform:uppercase;letter-spacing:0.04em;opacity:0.75;margin-right:6px;">' + esc(bBub.speaker || "") + '</span>' + esc(cleanPdfBub(bBub.text)) + '</div>' : '') +
+                '<div class="kd-pdf-pnum">Page ' + (idx + 1) + '</div>' +
+              '</section>'
+            );
+            return;
           } else if (artUrl) {
-            artBoxHtml = '<div class="kd-pdf-story-art"><img src="' + esc(artUrl) + '" alt="Page ' + (idx + 1) + '" /></div>';
+            var stPdfKey2 = String((sp && sp.artStyle) || bookObj.artStyle || "").toLowerCase();
+            var isBwPdf2 = Boolean((sp && sp.nativeBwColorable) || ["style_teardrop_bw", "style_13", "style_manga_straight", "manga_bw", "style_scribble_wild", "style_sketchpad", "style_scribble_loop"].indexOf(stPdfKey2) !== -1);
+            var bwPdfCss2 = (isBwPdf2 && (!sp || sp.activeArtView !== "painted")) ? ' style="filter:grayscale(1) contrast(1.12) brightness(1.04);"' : '';
+            artBoxHtml = '<div class="kd-pdf-story-art"><img src="' + esc(artUrl) + '" alt="Page ' + (idx + 1) + '"' + bwPdfCss2 + ' /></div>';
           }
           htmlPages.push(
             '<section class="kd-pdf-page' + (isBlacklightPdf ? ' is-blacklight-pdf' : '') + '">' +
@@ -72680,6 +72688,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         const srcTry = queue[qIdx++];
         pulloutCoverImg.onload = function () {
           if (readerState.pulledBook === bk && pulloutCoverImg.naturalWidth > 1) {
+            const stPull = String((bk && bk.artStyle) || "").toLowerCase();
+            const sp0Pull = (bk && Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[0]) || null;
+            const bwPull = Boolean((sp0Pull && sp0Pull.nativeBwColorable) || ["style_teardrop_bw", "style_13", "style_manga_straight", "manga_bw", "style_scribble_wild", "style_sketchpad", "style_scribble_loop"].indexOf(stPull) !== -1);
+            pulloutCoverImg.classList.toggle("is-kd-pure-bw-plate", Boolean(bwPull && (!sp0Pull || sp0Pull.activeArtView !== "painted")));
             pulloutPlateWrap.classList.remove("hidden");
           } else {
             tryNext();
@@ -73194,6 +73206,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
                 if (pan && pan.dialogue) pan.dialogue = replaceWholeCharacterNameInString(pan.dialogue, oldName, targetName);
                 if (pan && pan.text) pan.text = replaceWholeCharacterNameInString(pan.text, oldName, targetName);
               });
+            }
+            if (sp && sp.multiPanelBubbles) {
+              if (sp.multiPanelBubbles.caption) {
+                sp.multiPanelBubbles.caption = replaceWholeCharacterNameInString(sp.multiPanelBubbles.caption, oldName, targetName);
+              }
+              if (Array.isArray(sp.multiPanelBubbles.bubbles)) {
+                sp.multiPanelBubbles.bubbles.forEach(function (bb) {
+                  if (bb && bb.speaker) bb.speaker = replaceWholeCharacterNameInString(bb.speaker, oldName, targetName);
+                  if (bb && bb.text) bb.text = replaceWholeCharacterNameInString(bb.text, oldName, targetName);
+                });
+              }
             }
           });
         }
@@ -74978,6 +75001,119 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     );
   }
 
+  const NATIVE_BW_STYLE_KEYS = ["style_teardrop_bw", "style_13", "style_manga_straight", "manga_bw", "style_scribble_wild", "style_sketchpad", "style_scribble_loop"];
+  const MULTIPANEL_COMIC_STYLE_KEYS = ["style_13", "style_manga_straight", "manga_bw", "style_sakuga_multi", "manga_color"];
+
+  function isNativeBwColorableBook(bk, optionalSpec) {
+    if (!bk && !optionalSpec) return false;
+    if (optionalSpec && optionalSpec.nativeBwColorable) return true;
+    const st = String((optionalSpec && optionalSpec.artStyle) || (bk && bk.artStyle) || "").trim().toLowerCase();
+    if (NATIVE_BW_STYLE_KEYS.indexOf(st) !== -1) return true;
+    if (bk && Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs.some(function (s) { return Boolean(s && s.nativeBwColorable); })) return true;
+    return false;
+  }
+
+  function isMultiPanelComicBook(bk) {
+    if (!bk || bk.isMasterAnthology || bk.isInteractiveBook || bk.isComicBook) return false;
+    const st = String(bk.artStyle || "").trim().toLowerCase();
+    if (MULTIPANEL_COMIC_STYLE_KEYS.indexOf(st) !== -1) return true;
+    if (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs.some(function (s) {
+      return Boolean(s && (s.isMultiPanelSpread || (s.multiPanelBubbles && Array.isArray(s.multiPanelBubbles.bubbles))));
+    })) {
+      return true;
+    }
+    return false;
+  }
+
+  function getAccurateBookDisplayDesc(bk) {
+    if (!bk) return "";
+    const raw = String(bk.desc || "").trim();
+    if (isMultiPanelComicBook(bk)) {
+      if (isNativeBwColorableBook(bk)) return "Black & White Colorable Manga";
+      if (!raw || raw === "Full-Color Illustrated Book") return "Full-Color Multi-Panel Anime";
+    } else if (isNativeBwColorableBook(bk)) {
+      if (!raw || raw === "Full-Color Illustrated Book") return "Black & White Colorable Storybook";
+    }
+    return raw;
+  }
+
+  function cleanMangaBubbleText(rawText) {
+    const swapped = (window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
+      ? window.KidsDeskHDReader.swapHeroAndFriendTokens(String(rawText || ""))
+      : String(rawText || "");
+    return swapped
+      .replace(/^[A-Za-z0-9 _'-]{1,20}:\s*/, "")
+      .replace(/^["'\u201C]+|["'\u201D]+$/g, "")
+      .replace(/^\.{2,}\s+(?=[A-Za-z])/g, "")
+      .trim();
+  }
+
+  function positionMultiPanelBubblesSmartly(imgEl, stageEl) {
+    if (!imgEl || !stageEl) return;
+    const revealNow = function () {
+      stageEl.classList.remove("is-mp-img-loading");
+    };
+    try {
+      if (!imgEl.naturalWidth || !imgEl.naturalHeight) {
+        revealNow();
+        return;
+      }
+      const W = 64, H = 84;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(imgEl, 0, 0, W, H);
+      const data = ctx.getImageData(0, 0, W, H).data;
+      const lumAt = function (x, y) {
+        const i = (y * W + x) * 4;
+        return data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+      };
+      const boxBusyScore = function (x0Pct, y0Pct, x1Pct, y1Pct) {
+        const x0 = Math.max(1, Math.floor(x0Pct * W));
+        const x1 = Math.min(W - 2, Math.ceil(x1Pct * W));
+        const y0 = Math.max(1, Math.floor(y0Pct * H));
+        const y1 = Math.min(H - 2, Math.ceil(y1Pct * H));
+        let sum = 0, n = 0;
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const L = lumAt(x, y);
+            const gx = Math.abs(lumAt(x + 1, y) - lumAt(x - 1, y));
+            const gy = Math.abs(lumAt(x, y + 1) - lumAt(x, y - 1));
+            sum += (255 - L) * 0.65 + (gx + gy) * 1.45;
+            n++;
+          }
+        }
+        return n > 0 ? (sum / n) : 0;
+      };
+
+      const topEl = stageEl.querySelector('[data-mp-slot="top"]');
+      if (topEl) {
+        const leftScore = boxBusyScore(0.03, 0.01, 0.58, 0.15);
+        const rightScore = boxBusyScore(0.42, 0.01, 0.97, 0.15);
+        topEl.classList.remove("pos-tl", "pos-tr");
+        topEl.classList.add(rightScore + 4 < leftScore ? "pos-tr" : "pos-tl");
+      }
+
+      const cutEl = stageEl.querySelector('[data-mp-slot="cutin"]');
+      if (cutEl) {
+        const cands = [
+          { cls: "pos-gtr-ur", score: boxBusyScore(0.46, 0.29, 0.97, 0.39) },
+          { cls: "pos-gtr-ul", score: boxBusyScore(0.03, 0.29, 0.54, 0.39) },
+          { cls: "pos-gtr-lr", score: boxBusyScore(0.46, 0.56, 0.97, 0.66) },
+          { cls: "pos-gtr-ll", score: boxBusyScore(0.03, 0.56, 0.54, 0.66) }
+        ];
+        cands.sort(function (a, b) { return a.score - b.score; });
+        cutEl.classList.remove("pos-gtr-ur", "pos-gtr-ul", "pos-gtr-lr", "pos-gtr-ll");
+        cutEl.classList.add(cands[0].cls);
+      }
+    } catch (_e) {
+      // Cross-origin without CORS headers fallback: keep safe gutter defaults
+    }
+    revealNow();
+  }
+
   function renderLeftIllustrationLeafHtml(bk, plate, labelIdx, isTitleSpread) {
     const frameCls = "hd-plate-frame" + (readerState.viewMode === "full_image" ? " is-fullpage-art-frame" : " is-tappable-2page-art");
     const singleFlipOverlay = (readerState.viewMode === "full_image")
@@ -75034,32 +75170,75 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         );
       }
 
-      let mpOverlayHtml = "";
-      if (mpData) {
-        const topB = mpData.bubbles.find(function (b) { return b.slot === "top"; });
-        const cutB = mpData.bubbles.find(function (b) { return b.slot === "cutin"; });
-        const botB = mpData.bubbles.find(function (b) { return b.slot === "bottom"; });
-        mpOverlayHtml =
-          '<div class="kd-mp-overlay-layer">' +
-            '<div class="kd-mp-top-zone">' +
-              (mpData.caption ? '<div class="kd-mp-caption-box">' + escapeHtml(mpData.caption) + '</div>' : '') +
-              (topB && topB.text ? '<div class="kd-mp-bubble"><strong>' + escapeHtml(topB.speaker || "") + ':</strong> ' + escapeHtml(topB.text) + '</div>' : '') +
+      const isPureBwUnpainted = Boolean(isNativeBwColorableBook(bk, spObj) && (!spObj || spObj.activeArtView !== "painted"));
+      const bwImgCls = isPureBwUnpainted ? " is-kd-pure-bw-plate" : "";
+
+      if (mpData || (!isTitleSpread && isMultiPanelComicBook(bk))) {
+        const swapFn = (window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
+          ? window.KidsDeskHDReader.swapHeroAndFriendTokens
+          : function (s) { return String(s || ""); };
+        const capTxt = mpData && mpData.caption ? swapFn(mpData.caption).trim() : "";
+        const bubList = (mpData && Array.isArray(mpData.bubbles)) ? mpData.bubbles : [];
+        const topB = bubList.find(function (b) { return b && b.slot === "top"; });
+        const cutB = bubList.find(function (b) { return b && b.slot === "cutin"; });
+        const botB = bubList.find(function (b) { return b && b.slot === "bottom"; });
+        const topClean = topB && topB.text ? cleanMangaBubbleText(topB.text) : "";
+        const cutClean = cutB && cutB.text ? cleanMangaBubbleText(cutB.text) : "";
+        const botClean = botB && botB.text ? cleanMangaBubbleText(botB.text) : "";
+        const isBwMangaSheet = isNativeBwColorableBook(bk, spObj);
+        const totalPgs = Math.max(1, getActiveBookPages(bk).length);
+        const allowMpEdit = !isDrDirtLockedBook(bk);
+
+        return (
+          '<div class="' + frameCls + ' kd-mp-comic-sheet' + (isBwMangaSheet ? ' is-bw-manga-sheet' : ' is-color-anime-sheet') + '" id="bsActivePlateFrameEl">' +
+            '<div class="kd-mp-header-bar">' +
+              (capTxt
+                ? '<div class="kd-mp-caption-box" data-mp-speak-idx="0">' + escapeHtml(capTxt) + '</div>'
+                : '<span class="kd-mp-header-spacer"></span>') +
+              '<div class="kd-mp-tools-cluster">' +
+                ((isBwMangaSheet && bk && bk.isCreatedByKid)
+                  ? '<button type="button" class="kd-mp-tool-btn" data-kd-open-paint="1" title="Color Manga Page">&#127912; Color</button>'
+                  : '') +
+                (allowMpEdit
+                  ? '<button type="button" class="kd-mp-tool-btn" data-kd-fp-open-edit="image" title="Edit Page">&#9998; Edit</button>'
+                  : '') +
+              '</div>' +
             '</div>' +
-            '<div class="kd-mp-mid-zone">' +
-              (cutB && cutB.text ? '<div class="kd-mp-bubble is-cutin"><strong>' + escapeHtml(cutB.speaker || "") + ':</strong> ' + escapeHtml(cutB.text) + '</div>' : '') +
+            '<div class="kd-mp-art-stage is-mp-img-loading" id="bsMpArtStageEl">' +
+              '<img id="bsActivePlateImgEl" crossorigin="anonymous" src="' + escapeHtml(plate.src) + '" alt="Manga Page ' + (labelIdx + 1) + '" class="hd-plate-img' + bwImgCls + '" />' +
+              '<div class="kd-mp-art-bubbles">' +
+                (topClean
+                  ? ('<div class="kd-mp-bubble pos-tl" data-mp-slot="top" data-mp-speak-idx="1">' +
+                       (topB.speaker ? '<span class="kd-mp-spk-tag">' + escapeHtml(swapFn(topB.speaker)) + '</span>' : '') +
+                       '<span class="kd-mp-bub-txt">' + escapeHtml(topClean) + '</span>' +
+                     '</div>')
+                  : '') +
+                (cutClean
+                  ? ('<div class="kd-mp-bubble is-cutin pos-gtr-ur" data-mp-slot="cutin" data-mp-speak-idx="2">' +
+                       (cutB.speaker ? '<span class="kd-mp-spk-tag">' + escapeHtml(swapFn(cutB.speaker)) + '</span>' : '') +
+                       '<span class="kd-mp-bub-txt">' + escapeHtml(cutClean) + '</span>' +
+                     '</div>')
+                  : '') +
+              '</div>' +
             '</div>' +
-            '<div class="kd-mp-bot-zone">' +
-              (botB && botB.text ? '<div class="kd-mp-bubble is-bottom"><strong>' + escapeHtml(botB.speaker || "") + ':</strong> ' + escapeHtml(botB.text) + '</div>' : '') +
+            '<div class="kd-mp-footer-bar">' +
+              (botClean
+                ? ('<div class="kd-mp-bubble is-bottom-bar" data-mp-slot="bottom" data-mp-speak-idx="3">' +
+                     (botB.speaker ? '<span class="kd-mp-spk-tag">' + escapeHtml(swapFn(botB.speaker)) + '</span>' : '') +
+                     '<span class="kd-mp-bub-txt">' + escapeHtml(botClean) + '</span>' +
+                   '</div>')
+                : '<span class="kd-mp-header-spacer"></span>') +
+              '<span class="kd-mp-pnum-badge">' + (labelIdx + 1) + ' / ' + totalPgs + '</span>' +
             '</div>' +
-          '</div>';
+          '</div>'
+        );
       }
 
       return (
-        '<div class="' + frameCls + (mpData ? ' kd-mp-plate-wrap' : '') + '" id="bsActivePlateFrameEl">' +
+        '<div class="' + frameCls + '" id="bsActivePlateFrameEl">' +
           singleFlipOverlay +
           cornerTab +
-          '<img id="bsActivePlateImgEl" src="' + escapeHtml(plate.src) + '" alt="Story Illustration" class="hd-plate-img" />' +
-          mpOverlayHtml +
+          '<img id="bsActivePlateImgEl" src="' + escapeHtml(plate.src) + '" alt="Story Illustration" class="hd-plate-img' + bwImgCls + '" />' +
         '</div>'
       );
     }
@@ -75090,6 +75269,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function wireLeftLeafInteractions(bk, plate, pIdx, rawText, isTitleSpread) {
+    const mpStageEl = document.getElementById("bsMpArtStageEl");
+    const mpImgEl = document.getElementById("bsActivePlateImgEl");
+    if (mpStageEl && mpImgEl) {
+      let mpFallbackTried = false;
+      const onMpReady = function () {
+        if (mpImgEl.isConnected && mpStageEl.isConnected) {
+          positionMultiPanelBubblesSmartly(mpImgEl, mpStageEl);
+        }
+      };
+      if (mpImgEl.complete && mpImgEl.naturalWidth > 0) {
+        onMpReady();
+      } else {
+        mpImgEl.addEventListener("load", onMpReady, { once: true });
+        mpImgEl.addEventListener("error", function () {
+          if (!mpFallbackTried && mpImgEl.hasAttribute("crossorigin")) {
+            mpFallbackTried = true;
+            mpImgEl.removeAttribute("crossorigin");
+            mpImgEl.src = plate && plate.src ? plate.src : mpImgEl.src;
+            return;
+          }
+          mpStageEl.classList.remove("is-mp-img-loading");
+        });
+      }
+    }
     const stickerStageEl = document.getElementById("bsStickerLiveStageEl");
     if (stickerStageEl && typeof window.kdBuildTransparentStickerOverlayDataUrl === "function") {
       const rawStSrc = stickerStageEl.getAttribute("data-sticker-orig-src") || "";
@@ -77570,7 +77773,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           '<div class="hd-title-ornament-top">\u2726 \u2756 \u2726</div>' +
           '<h2 class="hd-dedicated-book-title">' + escapeHtml(dispTitleHere) + '</h2>' +
           (authorLine ? '<div class="hd-dedicated-book-author">' + escapeHtml(authorLine) + '</div>' : '') +
-          (bk.desc ? '<p class="hd-dedicated-book-desc">' + escapeHtml(bk.desc) + '</p>' : '') +
+          (getAccurateBookDisplayDesc(bk) ? '<p class="hd-dedicated-book-desc">' + escapeHtml(getAccurateBookDisplayDesc(bk)) + '</p>' : '') +
           (canEditCharHere
             ? ('<div class="kd-title-charname-row">' +
                  '<button type="button" class="kd-title-charname-pill" id="bsTitleEditCharNameBtn" title="Tap to change character name">' +
@@ -77584,7 +77787,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
               ? ('<a href="' + escapeHtml(ddShopTitle.url) + '" target="_blank" rel="noopener" class="studio-action-pill gold kd-drdirt-buy-link" style="text-decoration:none;padding:6px 13px;font-size:0.8rem;">&#128218; ' + escapeHtml(ddShopTitle.coverLabel) + ' &#8599;</a>')
               : '') +
           '</div>' +
-          '<div class="hd-title-turn-cue" style="margin-top:6px;">Tap picture or words for full page &bull; tap &#8250; to read</div>' +
+          '<div class="hd-title-turn-cue" style="margin-top:6px;">' + (isMultiPanelComicBook(bk) ? 'Tap &#8250; to read your 5-page comic' : 'Tap picture or words for full page &bull; tap &#8250; to read') + '</div>' +
         '</div>' +
         '<div class="hd-leaf-footer"><span>' + escapeHtml(cleanAuth.slice(0, 32)) + '</span><span>Title Page</span></div>';
       wireFullPageCornerCapsuleEvents(hdRightLeaf, bk, 0, true, plate);
@@ -77624,6 +77827,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       pageCounterEl.textContent = "Title";
       syncNavAndEdgeButtons(!(readerState.viewMode === "full_words" && hasTitleArt), false);
+      return;
+    }
+
+    // =====================================================================
+    // CASE B0: MULTI-PANEL MANGA & SAKUGA ANIME COMIC PAGES (Pure Comic Mode — ZERO duplicate prose leaf!)
+    // =====================================================================
+    if (isMultiPanelComicBook(bk)) {
+      if (viewModeBtn) viewModeBtn.classList.add("hidden");
+      if (twoLineModeBtn) twoLineModeBtn.classList.add("hidden");
+      const mpDispNum = builtInTitle ? pIdx : (pIdx + 1);
+      const mpDispTotal = builtInTitle ? Math.max(1, pages.length - 1) : pages.length;
+      hdBookFrame.classList.add("single-page-mode", "is-kd-full-image", "is-kd-multipanel-manga-mode");
+      hdLeftLeaf.classList.remove("hidden");
+      hdRightLeaf.classList.add("hidden");
+      hdLeftLeaf.innerHTML = renderLeftIllustrationLeafHtml(bk, plate, Math.max(0, mpDispNum - 1), false);
+      wireLeftLeafInteractions(bk, plate, pIdx, rawText, false);
+      pageCounterEl.textContent = mpDispNum + " / " + mpDispTotal;
+      const canPrevMp = Boolean(readerState.hasVirtualTitleSpread || pIdx > 0);
+      const atLastMp = Boolean(pIdx >= pages.length - 1);
+      syncNavAndEdgeButtons(!canPrevMp, atLastMp);
       return;
     }
 
@@ -78136,6 +78359,78 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       return;
     }
 
+    if (!bk.isInteractiveBook && isMultiPanelComicBook(bk)) {
+      const mpSpecNow = (Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[readerState.pageIndex]) || null;
+      const mpObjNow = (mpSpecNow && mpSpecNow.multiPanelBubbles) || null;
+      if (mpObjNow) {
+        const swapMp = (window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
+          ? window.KidsDeskHDReader.swapHeroAndFriendTokens
+          : function (s) { return String(s || ""); };
+        const mpUnits = [];
+        if (mpObjNow.caption && String(mpObjNow.caption).trim()) {
+          mpUnits.push({ domIdx: 0, text: swapMp(mpObjNow.caption).trim() });
+        }
+        const slotsOrder = ["top", "cutin", "bottom"];
+        slotsOrder.forEach(function (sl, sIdx) {
+          const found = Array.isArray(mpObjNow.bubbles) && mpObjNow.bubbles.find(function (b) { return b && b.slot === sl; });
+          const cl = found && found.text ? cleanMangaBubbleText(found.text) : "";
+          if (cl) mpUnits.push({ domIdx: sIdx + 1, text: cl });
+        });
+        if (mpUnits.length) {
+          readerState.readingNow = true;
+          setPlayButtonSpeakingUi(true);
+          const clearMpHi = function () {
+            if (!hdLeftLeaf) return;
+            Array.from(hdLeftLeaf.querySelectorAll(".is-speaking-mp-unit")).forEach(function (el) {
+              el.classList.remove("is-speaking-mp-unit");
+            });
+          };
+          const speakMpUnitAt = function (uIdx) {
+            if (!readerState.readingNow || readerState.activeBook !== bk || readerState.step !== "reading") {
+              clearMpHi();
+              return;
+            }
+            if (uIdx >= mpUnits.length) {
+              clearMpHi();
+              readerState.readingNow = false;
+              setPlayButtonSpeakingUi(false);
+              if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageNarrationFinished();
+              return;
+            }
+            clearMpHi();
+            const unit = mpUnits[uIdx];
+            if (hdLeftLeaf) {
+              const targetDom = hdLeftLeaf.querySelector('[data-mp-speak-idx="' + unit.domIdx + '"]');
+              if (targetDom) targetDom.classList.add("is-speaking-mp-unit");
+            }
+            desk.speakText(unit.text, {
+              forceSound: true,
+              voiceId: chosenVoiceId,
+              bookId: bk.id || "",
+              onStart: function () {
+                if (uIdx === 0) prefetchUpcomingReaderPages(bk, readerState.pageIndex + 1, false);
+              },
+              onEnd: function (endMeta) {
+                if (endMeta && endMeta.audioFailed) {
+                  clearMpHi();
+                  readerState.readingNow = false;
+                  setPlayButtonSpeakingUi(false);
+                  if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.notifyReaderPlayStopped === "function") {
+                    window.KidsDeskComprehension.notifyReaderPlayStopped();
+                  }
+                  return;
+                }
+                if (!readerState.readingNow) { clearMpHi(); return; }
+                setTimeout(function () { speakMpUnitAt(uIdx + 1); }, 190);
+              }
+            });
+          };
+          speakMpUnitAt(0);
+          return;
+        }
+      }
+    }
+
     const rawPageSource = bk.isInteractiveBook ? (readerState._activeInteractiveSpeech || "") : String(pages[readerState.pageIndex] || "");
     const text = ((window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens) ? window.KidsDeskHDReader.swapHeroAndFriendTokens(rawPageSource) : rawPageSource).trim();
     if (!text) {
@@ -78233,10 +78528,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     clearArtShowcaseTimer();
 
     // A) Dedicated Title Spread navigation
+    const isMpComic = isMultiPanelComicBook(bk);
     if (readerState.onTitleSpread) {
       const titleHasArt = pageHasIllustrationPlate(bk, 0, true);
       if (dir > 0) {
-        if (!isAutoRead && inFullMode && readerState.viewMode === "full_image" && titleHasArt) {
+        if (!isMpComic && !isAutoRead && inFullMode && readerState.viewMode === "full_image" && titleHasArt) {
           stopReaderNarration();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
@@ -78249,7 +78545,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         animatePageFlip(1);
         readerState.onTitleSpread = false;
         readerState.pageIndex = 0;
-        if (!isAutoRead && inFullMode) {
+        if (isMpComic) {
+          readerState.viewMode = "spread";
+        } else if (!isAutoRead && inFullMode) {
           readerState.viewMode = pageHasIllustrationPlate(bk, 0, false) ? "full_image" : "full_words";
         }
         renderHdReaderSpread();
@@ -78399,7 +78697,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     // B) Full-Page Self-Read Mode: step 1 page at a time alternating Full Illustration <-> Full Words!
-    if (!isAutoRead && inFullMode) {
+    if (!isMpComic && !isAutoRead && inFullMode) {
       const curIdx = readerState.pageIndex;
       const curHasArt = pageHasIllustrationPlate(bk, curIdx, false);
       const curHasWords = Boolean(String(pages[curIdx] || "").trim());
@@ -78585,6 +78883,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const initPages = getActiveBookPages(bk);
     readerState.hasVirtualTitleSpread = Boolean(!isSavedComic && !bk.isMasterAnthology && (bk.isInteractiveBook || !hasBuiltInTitlePage(bk, initPages)));
     readerState.onTitleSpread = Boolean(readerState.hasVirtualTitleSpread);
+    if (bk && Array.isArray(bk.pageArtSpecs)) {
+      bk.pageArtSpecs.forEach(function (sp) {
+        const u = sp && (sp.kidPaintedUrl || sp.colorUrl || sp.paidImageUrl || sp.drawnImageUrl);
+        if (u) { const preIm = new Image(); preIm.src = u; }
+      });
+    }
     setTimeout(function () { prefetchUpcomingReaderPages(bk, 0, readerState.onTitleSpread); }, 40);
     readerState.interactiveAutoRead = false;
     readerState.pageIndex = 0;
@@ -78847,7 +79151,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   if (hdRightLeaf) {
     hdRightLeaf.addEventListener("click", function (ev) {
       const bkNow = readerState.activeBook;
-      if (!bkNow || bkNow.isMasterAnthology || bkNow.isComicBook) return;
+      if (!bkNow || bkNow.isMasterAnthology || bkNow.isComicBook || isMultiPanelComicBook(bkNow)) return;
       if (readerState.viewMode !== "spread") return;
       if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, label, .kd-2l-word, .kd-2l-help-btn, .kd-fp-corner-capsule, [data-ia-choice-idx], [data-ia-speak-idx], .kd-ia-decision-zone")) {
         return;
@@ -80057,13 +80361,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   // 7 Top-Level Visual Section Image Cards organizing all 34 Locked Styles & Matched Writing Voices
   const PAID_STYLE_SECTIONS = [
-    { id: "sec_classic",  coverStyleId: "style_01",                fallbackStyleId: "style_01",                shortTab: "Classic & Keepsake",        title: "Classic & Keepsake Storybooks",          sub: "Watercolor, rhyme ink & teardrop keepsakes" },
-    { id: "sec_anime",    coverStyleId: "style_sakuga_multi",      fallbackStyleId: "style_12",                shortTab: "Anime & Manga",             title: "Anime & Manga",                          sub: "Multi-panel Sakuga, B&W manga & clean-cel" },
-    { id: "sec_cartoons", coverStyleId: "style_90s_cartoon",       fallbackStyleId: "style_90s_cartoon",       shortTab: "Cartoons & Funnies",        title: "Cartoons & Sunday Funnies",              sub: "90s toon, 1930s ink, scribble & Sunday comics" },
-    { id: "sec_sketch",   coverStyleId: "style_blueprint",         fallbackStyleId: "style_blueprint",         shortTab: "Sketch, Chalk & Blueprint", title: "Sketchbook, Chalk, Stickers & Blueprint", sub: "Stickers, chalkboard, sketchpad & blueprint" },
-    { id: "sec_paper",    coverStyleId: "style_paper_cardboard_3d",fallbackStyleId: "style_paper_cardboard_3d",shortTab: "Paper & Cardboard",         title: "Paper & Cardboard Art",                  sub: "Shadowbox, origami, 3D paper & cardboard" },
-    { id: "sec_toys3d",   coverStyleId: "style_06",                fallbackStyleId: "style_06",                shortTab: "3D Toys & Craft",           title: "3D Toys & Handcrafted Worlds",           sub: "Blocktopia, snap bricks, clay, felt & CGI" },
-    { id: "sec_fineart",  coverStyleId: "style_modern_colorblock", fallbackStyleId: "style_modern_colorblock", shortTab: "Fine Art & Glow",           title: "Fine Art, Modern Prints & Glow",         sub: "1.618, big-eyes oil, modern print, glass & glow" }
+    { id: "sec_classic",  coverStyleId: "style_01",          fallbackStyleId: "style_01",          shortTab: "Classic & Keepsake",        title: "Classic & Keepsake Storybooks",          sub: "Watercolor, rhyme ink & teardrop keepsakes" },
+    { id: "sec_anime",    coverStyleId: "style_sakuga_multi",fallbackStyleId: "style_12",          shortTab: "Anime & Manga",             title: "Anime & Manga",                          sub: "Multi-panel Sakuga, B&W manga & clean-cel" },
+    { id: "sec_cartoons", coverStyleId: "style_90s_toon",    fallbackStyleId: "style_90s_toon",    shortTab: "Cartoons & Funnies",        title: "Cartoons & Sunday Funnies",              sub: "90s toon, 1930s ink, scribble & Sunday comics" },
+    { id: "sec_sketch",   coverStyleId: "style_sketchpad",   fallbackStyleId: "style_10",          shortTab: "Sketch, Chalk & Blueprint", title: "Sketchbook, Chalk, Stickers & Blueprint", sub: "Stickers, chalkboard, sketchpad & blueprint" },
+    { id: "sec_paper",    coverStyleId: "style_08",          fallbackStyleId: "style_paper_3d",    shortTab: "Paper & Cardboard",         title: "Paper & Cardboard Art",                  sub: "Shadowbox, origami, 3D paper & cardboard" },
+    { id: "sec_toys3d",   coverStyleId: "style_06",          fallbackStyleId: "style_06",          shortTab: "3D Toys & Craft",           title: "3D Toys & Handcrafted Worlds",           sub: "Blocktopia, snap bricks, clay, felt & CGI" },
+    { id: "sec_fineart",  coverStyleId: "style_18",          fallbackStyleId: "style_18",          shortTab: "Fine Art & Glow",           title: "Fine Art, Modern Prints & Glow",         sub: "1.618, big-eyes oil, modern print, glass & glow" }
   ];
 
   const PAID_ART_STYLES = [
@@ -81736,9 +82040,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const selectedInSec = (bmState.track === "paid")
             ? secStyles.find(function (st) { return st.id === curStyleId; })
             : null;
-          const coverStyle = selectedInSec
-            || secStyles.find(function (st) { return st.id === sec.coverStyleId; })
+          const coverStyle = secStyles.find(function (st) { return st.id === sec.coverStyleId; })
             || secStyles.find(function (st) { return st.id === sec.fallbackStyleId; })
+            || secStyles.find(function (st) { return st.id !== "style_blueprint"; })
             || secStyles[0];
           const isDarkCard = Boolean(coverStyle && (coverStyle.id === "style_20" || coverStyle.id === "style_blueprint" || coverStyle.id === "style_chalkboard"));
           return (
@@ -86339,7 +86643,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         id: "kd-paid-" + bJobId,
         title: plan.bookTitle || (hero + "'s Adventure"),
         author: plan.heroName || hero,
-        desc: incCol ? "Full-Color + Matching Coloring Edition" : "Full-Color Illustrated Book",
+        desc: (styleObj.isMultiPanelSpread && styleObj.nativeBwColorable)
+          ? "Black & White Colorable Manga"
+          : (styleObj.isMultiPanelSpread
+              ? (incCol ? "Full-Color Anime + Coloring Edition" : "Full-Color Multi-Panel Anime")
+              : (styleObj.nativeBwColorable
+                  ? "Black & White Colorable Storybook"
+                  : (incCol ? "Full-Color + Matching Coloring Edition" : "Full-Color Illustrated Book"))),
         category: "mybooks",
         shelf: "mybooks",
         isCreatedByKid: true,
@@ -146830,7 +147140,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     color: #113624;
   }
 
-  /* === kidsDesk v172: 7 Section Image Cards Drill-Down & Unified 2-Leaf Interactive Book Choices === */
+  /* === kidsDesk v174: 7 Section Image Cards Drill-Down & Unified 2-Leaf Interactive Book Choices === */
   .kd-bm-sec-drill-bar {
     display: flex;
     align-items: center;
@@ -146925,6 +147235,204 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     flex-wrap: wrap;
     gap: 7px;
     margin-top: 10px;
+  }
+
+
+  /* === kidsDesk v174: Pure Monochrome B&W Plate Lock & Non-Overlapping Multi-Panel Comic/Manga Sheet === */
+  img.is-kd-pure-bw-plate,
+  #bsReaderView img.is-kd-pure-bw-plate,
+  #bsPulloutCoverImg.is-kd-pure-bw-plate {
+    filter: grayscale(1) contrast(1.12) brightness(1.04) !important;
+    -webkit-filter: grayscale(1) contrast(1.12) brightness(1.04) !important;
+    background: #ffffff !important;
+  }
+
+  #bsReaderView #bsHdBookFrame.is-kd-multipanel-manga-mode #bsHdLeftLeaf {
+    padding: 8px 12px !important;
+    background: #fdfaf2 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #bsReaderView #bsHdBookFrame.is-kd-multipanel-manga-mode #bsActivePlateFrameEl.kd-mp-comic-sheet {
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    background: transparent !important;
+    padding: 2px 4px !important;
+    box-sizing: border-box !important;
+  }
+  .kd-mp-comic-sheet.is-bw-manga-sheet {
+    --mp-cap-bg: #ffffff;
+    --mp-border: #111111;
+    --mp-tag-bg: #111111;
+    --mp-tag-fg: #ffffff;
+  }
+  .kd-mp-comic-sheet.is-color-anime-sheet {
+    --mp-cap-bg: #fef9c3;
+    --mp-border: #18181b;
+    --mp-tag-bg: #1c4734;
+    --mp-tag-fg: #fffdf7;
+  }
+  .kd-mp-header-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+    z-index: 8;
+  }
+  .kd-mp-header-spacer {
+    flex: 1 1 auto;
+  }
+  .kd-mp-header-bar .kd-mp-caption-box {
+    flex: 1 1 auto;
+    min-width: 0;
+    background: var(--mp-cap-bg, #ffffff);
+    color: #111111;
+    border: 2px solid var(--mp-border, #111111);
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.82);
+    padding: 4px 9px;
+    font-size: clamp(11px, 2.85vw, 13px);
+    font-weight: 800;
+    line-height: 1.24;
+    border-radius: 4px;
+    text-align: left;
+  }
+  .kd-mp-tools-cluster {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .kd-mp-tool-btn {
+    appearance: none;
+    border: 1.5px solid rgba(120, 92, 48, 0.55);
+    background: rgba(255, 253, 247, 0.96);
+    color: #2b1d0e;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+  .kd-mp-art-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 100%;
+    aspect-ratio: 3 / 4;
+    width: auto;
+    max-width: 100%;
+    background: #ffffff;
+    border: 2.5px solid var(--mp-border, #111111);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  }
+  #bsReaderView #bsHdBookFrame.is-kd-multipanel-manga-mode .kd-mp-art-stage > .hd-plate-img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    background: #ffffff !important;
+  }
+  .kd-mp-art-bubbles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    opacity: 1;
+    transition: opacity 0.16s ease;
+  }
+  .kd-mp-art-stage.is-mp-img-loading .kd-mp-art-bubbles {
+    opacity: 0 !important;
+  }
+  .kd-mp-bubble {
+    background: rgba(255, 255, 255, 0.97);
+    color: #111111;
+    border: 2px solid var(--mp-border, #111111);
+    border-radius: 14px;
+    padding: 4px 9px 5px;
+    font-size: clamp(10.5px, 2.7vw, 12.5px);
+    font-weight: 800;
+    line-height: 1.22;
+    box-shadow: 1.5px 2px 0 rgba(0, 0, 0, 0.82);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .kd-mp-spk-tag {
+    display: inline-block;
+    background: var(--mp-tag-bg, #111111);
+    color: var(--mp-tag-fg, #ffffff);
+    font-size: 8.5px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 999px;
+    line-height: 1.2;
+  }
+  .kd-mp-art-bubbles .kd-mp-bubble[data-mp-slot="top"] {
+    position: absolute;
+    top: 5px;
+    max-width: 72%;
+  }
+  .kd-mp-art-bubbles .kd-mp-bubble.pos-tl { left: 6px; right: auto; }
+  .kd-mp-art-bubbles .kd-mp-bubble.pos-tr { right: 6px; left: auto; }
+
+  .kd-mp-art-bubbles .kd-mp-bubble.is-cutin {
+    position: absolute;
+    max-width: 64%;
+    border-radius: 16px;
+    padding: 3px 9px 4px;
+  }
+  .kd-mp-art-bubbles .kd-mp-bubble.pos-gtr-ur { top: 31%; right: 6px; left: auto; }
+  .kd-mp-art-bubbles .kd-mp-bubble.pos-gtr-ul { top: 31%; left: 6px; right: auto; }
+  .kd-mp-art-bubbles .kd-mp-bubble.pos-gtr-lr { top: 58%; right: 6px; left: auto; }
+  .kd-mp-art-bubbles .kd-mp-bubble.pos-gtr-ll { top: 58%; left: 6px; right: auto; }
+
+  .kd-mp-footer-bar {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-shrink: 0;
+    z-index: 8;
+  }
+  .kd-mp-bubble.is-bottom-bar {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 5px 10px;
+  }
+  .kd-mp-pnum-badge {
+    font-size: 11px;
+    font-weight: 800;
+    color: #6c5535;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 0 2px;
+  }
+  .is-speaking-mp-unit {
+    outline: 2.5px solid #f59e0b !important;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28), 2px 2px 0 rgba(0, 0, 0, 0.85) !important;
   }
 
 </style>

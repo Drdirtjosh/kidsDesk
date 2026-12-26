@@ -3527,6 +3527,18 @@ function resolveIllustrationStyleSpec(rawStyle) {
 
 const HEIRLOOM_STORYBOOK_STYLE_LOCK = ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock;
 
+const KD_HARD_BW_MONOCHROME_MANDATE =
+  " ABSOLUTE ZERO-COLOR MONOCHROME MANDATE: Render 100% pure grayscale / black-and-white ink or graphite on pure #FFFFFF white paper with 0% chromatic color saturation anywhere in the entire frame — the child hero, the pet/dragon/companion, the floating helper sphere, and every single background detail MUST be pure black-and-white linework with STRICTLY ZERO green, ZERO blue, ZERO yellow, ZERO red, and ZERO warm cream tint!";
+
+function kdScrubColorWordsForBwPrompt(rawStr) {
+  if (!rawStr) return "";
+  return String(rawStr)
+    .replace(/\b(?:emerald[-\s]*green|lime[-\s]*green|forest[-\s]*green|mint[-\s]*green|olive[-\s]*green|sky[-\s]*blue|electric[-\s]*cyan|navy[-\s]*blue|royal[-\s]*blue|baby[-\s]*blue|ice[-\s]*blue|cobalt[-\s]*blue|golden[-\s]*yellow|sunflower[-\s]*yellow|canary[-\s]*yellow|bright[-\s]*orange|fiery[-\s]*red|cherry[-\s]*red|hot[-\s]*pink|pastel[-\s]*pink|rose[-\s]*pink|warm[-\s]*amber|turquoise|magenta|crimson|scarlet|violet|purple|lavender|indigo|cyan|teal|aqua|coral|peach|amber|emerald|sapphire|ruby|golden|yellow|green|blue|red|orange|pink|brown|tan|beige|ochre|sepia|rosy|pastel|rainbow|multicolor(?:ed)?|colorful|full[-\s]*color)\b/gi, "monochrome ink")
+    .replace(/(?:monochrome ink\s+){2,}/gi, "monochrome ink ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 async function handleGenerateHeroAnchor(request, env) {
   const body = await request.json().catch(() => ({}));
   const isReroll = Boolean(body.isReroll);
@@ -3687,7 +3699,10 @@ async function handleGenerateHeroAnchor(request, env) {
        "on a " + anchorBackdrop + " with ZERO scenery, ZERO background props, ZERO furniture, and ZERO text/letters anywhere. " +
        "Visual Art Medium: " + styleSpec.anchorStyleClause + " " + dnaPrompt);
 
-  const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1");
+  const finalAnchorPrompt = styleSpec.nativeBwColorable
+    ? (kdScrubColorWordsForBwPrompt(anchorPrompt) + KD_HARD_BW_MONOCHROME_MANDATE)
+    : anchorPrompt;
+  const img = await callGeminiMultimodalImage(env, finalAnchorPrompt, prevRef ? [prevRef] : [], "1:1");
   if (!img) {
     const hasKey = Boolean(getGeminiKey(env) || getOpenAiKey(env) || (env && env.AI));
     const code = hasKey ? (_lastGeminiImageDiag.code || "image_unavailable") : "missing_key";
@@ -4093,7 +4108,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       (styleSpec.authorVoicePrompt ? (styleSpec.authorVoicePrompt + " ") : "") +
       (storyProp ? `Make ${heroName}'s item (${storyProp}) play a smart, physically logical role in solving the problem! ` : "") +
       `STRICTLY PROHIBITED — ZERO ART-STYLE OR MEDIUM WORDS: NEVER mention or hint at ${KD_ALL_34_MEDIUM_BAN_LIST} anywhere in the title, captions, or speech bubbles! ` +
-      `Each of the 5 pages has 3 diagonal panels: Panel 1 (top wide setup: short narrator 'caption' [6-12 words, required on Page 1 to introduce the full cast, optional "" on later pages] + 'panel1Bubble' [6-13 words]), Panel 2 (angled reaction close-up cut-in: 'cutInBubble' [${isMangaStyle ? "include at least two '... Huh?!' or '...!' quiet-to-aha reaction beats across the 5 pages" : "punchy 3-9 word reaction exclamation"}]), and Panel 3 (bottom dynamic forward move: 'panel3Bubble' [6-13 words]). ` +
+      `Each of the 5 pages has 3 diagonal panels: Panel 1 (top wide setup: short narrator 'caption' [6-12 words, required on Page 1 to introduce the full cast, optional "" on later pages] + 'panel1Bubble' [6-13 words]), Panel 2 (angled reaction close-up cut-in: 'cutInBubble' [short 2-7 word expressive reaction exclamation — do NOT start every page with '...' and NEVER include speaker names inside bubble text]), and Panel 3 (bottom dynamic forward move: 'panel3Bubble' [6-13 words]). ` +
       `Speakers must be "${heroName}", "${orbName}"${compRef.hasProperName ? `, or "${compRef.properName}"` : ""}. Keep every page connected with real cause-and-effect!`;
     let mpJson = await callGeminiJson(env, mpSysPrompt, [{ text: authorCreativeBrief }], 0.65, mpSchema);
     let mpArr = (mpJson && Array.isArray(mpJson.multiPanelPages)) ? mpJson.multiPanelPages : [];
@@ -4106,12 +4121,17 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       planOpts._multiPanelBubblesByPage = mpArr.slice(0, 5).map((pgObj, idx) => {
         const capClean = kdScrubAll34ArtMediums(pgObj.caption || "");
         const finalCap = idx === 0 ? kdEnsurePage1CompanionIntro(capClean, heroName, orbName, compRef, planOpts.isBoyHero) : capClean;
+        const cleanMpLine = (txt) => kdScrubAll34ArtMediums(String(txt || ""))
+          .replace(/^[A-Za-z0-9 _'-]{1,20}:\s*/, "")
+          .replace(/^["'\u201C]+|["'\u201D]+$/g, "")
+          .replace(/^\.{2,}\s+(?=[A-Za-z])/g, "")
+          .trim();
         return {
           caption: finalCap,
           bubbles: [
-            { slot: "top", speaker: String(pgObj.panel1Speaker || heroName).trim(), text: kdScrubAll34ArtMediums(pgObj.panel1Bubble || "") },
-            { slot: "cutin", speaker: String(pgObj.cutInSpeaker || heroName).trim(), text: kdScrubAll34ArtMediums(pgObj.cutInBubble || "") },
-            { slot: "bottom", speaker: String(pgObj.panel3Speaker || orbName).trim(), text: kdScrubAll34ArtMediums(pgObj.panel3Bubble || "") }
+            { slot: "top", speaker: String(pgObj.panel1Speaker || heroName).trim(), text: cleanMpLine(pgObj.panel1Bubble) },
+            { slot: "cutin", speaker: String(pgObj.cutInSpeaker || heroName).trim(), text: cleanMpLine(pgObj.cutInBubble) },
+            { slot: "bottom", speaker: String(pgObj.panel3Speaker || orbName).trim(), text: cleanMpLine(pgObj.panel3Bubble) }
           ],
           visualActionSummary: kdScrubAll34ArtMediums(pgObj.visualActionSummary || "")
         };
@@ -4305,8 +4325,8 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const directorSys =
     `You are a master children's picture-book Art Director staging cohesive ${styleSpec.label} illustrations (${styleSpec.directorCraftNote}) across ${isComic ? panelCount + " square comic panels" : pages.length + " hardcover spreads"}.\n` +
     `MANDATORY ART-DIRECTION RULES:\n` +
-    `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, colors, and features of "${effectiveCompanion}" so they look 100% identical and CLEARLY VISIBLE beside ${heroName} and ${orbName} in EVERY scene (always set companionPresent: true and orbiePresent: true on every spread!).` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
-    `2. WORLD PALETTE LOCK: Create ONE 20–35 word 'worldVisualPalette' locking the architectural/botanical look and color harmony of "${storySetting}".\n` +
+    `1. COMPANION CONSISTENCY LOCK: ${customSibDesc ? `The second child in the story is ${customSibDesc}; summarize their distinct appearance & outfit in 'companionVisualBlueprint' (25–40 words) so they NEVER get confused with or drawn identical to ${heroName}.` : (hasCompanion ? `Create ONE specific 25–40 word 'companionVisualBlueprint' describing the exact non-human pet/creature species, breed, ${styleSpec.nativeBwColorable ? "pure black-and-white ink linework shapes, and white colorable spaces (STRICTLY ZERO color words like green, blue, golden, yellow, red, or pink!)" : "colors, and features"} of "${effectiveCompanion}" so they look 100% identical and CLEARLY VISIBLE beside ${heroName} and ${orbName} in EVERY scene (always set companionPresent: true and orbiePresent: true on every spread!).` : `No extra companion besides ${heroName} and ${orbName}; set companionVisualBlueprint to "".`)}\n` +
+    `2. WORLD PALETTE LOCK: Create ONE 20–35 word 'worldVisualPalette' locking the architectural/botanical look and ${styleSpec.nativeBwColorable ? "monochrome black-ink/graphite linework texture on pure white paper (STRICTLY ZERO color words!)" : "color harmony"} of "${storySetting}".\n` +
     `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, move to a DIFFERENT sub-location and background vantage point on every single page so no two spreads ever look repeated, and NEVER use the phrase 'character sheet').\n` +
     `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
     (isComic ? `5. COMIC HEADROOM & MOUTH ANCHOR: Keep characters in the lower 72% of each 1:1 square frame so the top 25% has clean open sky/ceiling headroom for vector speech bubbles, and output mouthAnchor {"x": 0.25..0.75, "y": 0.52..0.78} for the speaking character.\n` : "") +
@@ -4319,7 +4339,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const dirJson = await callGeminiJson(
     env,
     directorSys,
-    [{ text: `Book Title: ${bookTitle}\nHero Summary: ${dnaPrompt.slice(0, 320)}\nCompanions: ${effectiveCompanion || storyCompanion} (plus floating blue helper orb ${orbName} on every spread)\nSetting: ${storySetting}\n\nStory Text:\n${unitsForDirector}` }],
+    [{ text: `Book Title: ${bookTitle}\nHero Summary: ${(styleSpec.nativeBwColorable ? kdScrubColorWordsForBwPrompt(dnaPrompt) : dnaPrompt).slice(0, 320)}\nCompanions: ${effectiveCompanion || storyCompanion} (plus floating ${styleSpec.nativeBwColorable ? "black-and-white inked" : "blue"} helper orb ${orbName} on every spread)\nSetting: ${storySetting}\n\nStory Text:\n${unitsForDirector}` }],
     0.35
   );
 
@@ -4457,13 +4477,20 @@ function buildRichPageIllustrationPrompt(opts) {
     companionClause = ` Non-human Pet/Creature Sidekick in scene (keep 100% consistent, strictly NO extra human children): ${companionVisualBlueprint}${sc.companionActionPose ? `, ${sc.companionActionPose}` : ""}.`;
   }
 
-  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : "sky-blue helper orb";
+  const isBwStyle = Boolean(styleSpec.nativeBwColorable);
+  const effCompBlueprint = isBwStyle ? kdScrubColorWordsForBwPrompt(companionVisualBlueprint) : companionVisualBlueprint;
+  if (isBwStyle && companionClause) {
+    companionClause = kdScrubColorWordsForBwPrompt(companionClause);
+  }
+  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : (isBwStyle ? "monochrome black-ink floating sphere" : "sky-blue helper orb");
   const orbieVisualDesc = styleSpec.orbieClause
-    ? `${styleSpec.orbieClause} (strictly NO planetary/Saturn rings)`
-    : `(${orbieRefLabel}) a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile (strictly NO arms, NO legs, and strictly NO planetary/Saturn rings)`;
+    ? `${styleSpec.orbieClause} (strictly NO planetary/Saturn rings, ZERO color fill)`
+    : (isBwStyle
+        ? `a crisp black-ink floating sphere on pure white paper with a happy inked smile and clean white interior (strictly NO blue, NO color, NO arms, NO legs, NO planetary/Saturn rings)`
+        : `(${orbieRefLabel}) a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile (strictly NO arms, NO legs, and strictly NO planetary/Saturn rings)`);
   const orbieShapeLock = ` MANDATORY FLOATING ORB COMPANION IN FRAME — ${orbName} MUST BE CLEARLY VISIBLE floating in the air near ${heroName}: ${orbieVisualDesc}.`;
-  const hasActiveSidekick = Boolean((customSibling && customSibling.name) || companionVisualBlueprint);
-  const castLockLead = `MANDATORY FULL CAST IN FRAME (DO NOT OMIT ANY CHARACTER: 1. Child Hero ${heroName}; 2. Floating Blue Orb ${orbName} [${orbieVisualDesc}]${hasActiveSidekick ? `; 3. Sidekick Companion [${customSibling && customSibling.name ? customSibling.name : companionVisualBlueprint}]` : ""}): `;
+  const hasActiveSidekick = Boolean((customSibling && customSibling.name) || effCompBlueprint);
+  const castLockLead = `MANDATORY FULL CAST IN FRAME (DO NOT OMIT ANY CHARACTER: 1. Child Hero ${heroName}; 2. Floating ${isBwStyle ? "Monochrome Ink Sphere" : "Blue Orb"} ${orbName} [${orbieVisualDesc}]${hasActiveSidekick ? `; 3. Sidekick Companion [${customSibling && customSibling.name ? customSibling.name : effCompBlueprint}]` : ""}): `;
 
   const storyBeatExcerpt = String(pageText || sc.storyBeat || sc.dialogue || "").replace(/\s+/g, " ").trim().slice(0, 260);
   const distinctPageLead = castLockLead + `UNIQUE SCENE & CAMERA LOCK (Spread ${(opts.pageIdx || 0) + 1} — DO NOT REPEAT ANY PRIOR PAGE BACKGROUND OR POSE${opts.prevSceneSummary ? `; strictly different setting spot & framing from previous spread [${opts.prevSceneSummary}]` : ""}): Camera Shot: ${sc.cameraAngle || "dynamic storybook framing"}. ${heroName}'s Active Pose & Expression: ${sc.heroActionPose || "actively exploring"} (${sc.expression || "expressive wonder"}). Distinct Scene Staging: ${sc.sceneStaging || storyBeatExcerpt}. `;
@@ -4495,26 +4522,32 @@ function buildRichPageIllustrationPrompt(opts) {
   } else if (styleSpec.isMultiPanelSpread) {
     const mpSummary = (sc.multiPanelBubbles && sc.multiPanelBubbles.visualActionSummary) || storyBeatExcerpt;
     extraHardStyleLock =
-      ` MANDATORY DIAGONAL MULTI-PANEL PAGE LAYOUT: Divide this 3:4 page with crisp angled diagonal panel gutters into 3 dynamic panels (Panel 1 wide top action beat, Panel 2 sharp angled close-up eye/reaction cut-in inset of ${heroName}, Panel 3 dynamic lower forward move showing: ${scrubPromptSignageTriggers(mpSummary)}), keeping top corners of panels uncluttered for vector speech bubbles and painting ZERO text or speech bubbles inside the art!`;
+      ` MANDATORY DIAGONAL MULTI-PANEL PAGE LAYOUT: Divide this 3:4 page with crisp angled white-and-black diagonal panel gutters into 3 dynamic panels (Panel 1 wide top action beat with generous open sky/ceiling headroom along the top 18% of Panel 1; Panel 2 sharp angled close-up reaction cut-in inset of ${heroName} bordered by wide clean white diagonal gutters; Panel 3 dynamic lower forward move showing: ${scrubPromptSignageTriggers(isBwStyle ? kdScrubColorWordsForBwPrompt(mpSummary) : mpSummary)}), keeping panel corners uncluttered and painting STRICTLY ZERO text, ZERO letters, and ZERO speech bubbles inside the artwork!`;
   } else if (styleSpec.isStickerPage) {
     extraHardStyleLock =
       ` MANDATORY DIE-CUT STICKER SHEET GUARDRAIL: Keep the exterior background sheet 100% flat, solid, uniform pale-aqua (#D8F3FA) all the way to all 4 image corners, and enclose ${heroName}, ${orbName}, any sidekick, and 2–3 key scene landmarks as separate glossy stickers each ringed by a thick, closed, continuous #FFFFFF white die-cut vinyl border!`;
   }
 
+  const finalHeroRem = isBwStyle ? kdScrubColorWordsForBwPrompt(conciseHeroReminder) : conciseHeroReminder;
+  const finalWorldPal = isBwStyle ? kdScrubColorWordsForBwPrompt(worldVisualPalette) : worldVisualPalette;
+  const finalStaging = isBwStyle ? kdScrubColorWordsForBwPrompt(sc.sceneStaging || storyBeatExcerpt) : (sc.sceneStaging || storyBeatExcerpt);
+  const finalBeat = isBwStyle ? kdScrubColorWordsForBwPrompt(storyBeatExcerpt) : storyBeatExcerpt;
+  const finalLight = isBwStyle ? "crisp high-contrast black ink on pure #FFFFFF white paper (zero color)" : (sc.settingLighting || "warm storybook light");
   return (
-    distinctPageLead +
+    (isBwStyle ? kdScrubColorWordsForBwPrompt(distinctPageLead) : distinctPageLead) +
     `${styleSpec.pageStyleLock} ` +
-    `Full-bleed 3:4 vertical storybook page illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
+    `Full-bleed 3:4 vertical storybook page illustration starring ${heroName}, ${heroRefPhrase} (${finalHeroRem}).` +
     longHairReminder +
     companionClause +
     orbieShapeLock +
-    ` World & Palette: ${scrubPromptSignageTriggers(worldVisualPalette)}.` +
-    ` Scene Staging: ${scrubPromptSignageTriggers(sc.sceneStaging || storyBeatExcerpt)}.` +
-    ` Story Moment: "${storyBeatExcerpt}".` +
+    ` World & Palette: ${scrubPromptSignageTriggers(finalWorldPal)}.` +
+    ` Scene Staging: ${scrubPromptSignageTriggers(finalStaging)}.` +
+    ` Story Moment: "${finalBeat}".` +
     ` Camera Angle: ${sc.cameraAngle || "warm wide picture-book composition"}.` +
     ` ${heroName}'s Action Pose & Expression: ${sc.heroActionPose || "interacting naturally with the scene"} with ${sc.expression || "warm expressive emotion"}.` +
-    ` Lighting & Atmosphere: ${sc.settingLighting || "warm storybook light"}.` +
+    ` Lighting & Atmosphere: ${finalLight}.` +
     extraHardStyleLock +
+    (isBwStyle ? KD_HARD_BW_MONOCHROME_MANDATE : "") +
     KD_NO_GIBBERISH_SIGNAGE_LOCK
   );
 }
@@ -4673,7 +4706,13 @@ function assembleFinishedPaidBookRecord(jobId, stateObj) {
     id: bookId,
     title: bookTitle,
     author: heroName,
-    desc: includeColoring ? "Full-Color + Matching Coloring Edition" : "Full-Color Illustrated Book",
+    desc: (function () {
+      const sp = resolveIllustrationStyleSpec(stateObj.artStyle);
+      if (sp.isMultiPanelSpread && sp.nativeBwColorable) return "Black & White Colorable Manga";
+      if (sp.isMultiPanelSpread) return includeColoring ? "Full-Color Anime + Coloring Edition" : "Full-Color Multi-Panel Anime";
+      if (sp.nativeBwColorable) return "Black & White Colorable Storybook";
+      return includeColoring ? "Full-Color + Matching Coloring Edition" : "Full-Color Illustrated Book";
+    })(),
     category: "mybooks",
     shelf: "mybooks",
     isCreatedByKid: true,
@@ -9403,7 +9442,9 @@ async function handleEditPageCharactersOnly(request, env, ctx) {
     (heroRef ? "Match the replacement character's face, hair, skin tone, and outfit faithfully to Image 2 while rendering 100% in the exact art medium of Image 1. " : "") +
     (sibRef ? "Keep the second child companion distinct and faithful to Image 3 (never draw twins or clones). " : "") +
     styleGuardNote +
-    "Keep the floating blue orb ringless and keep the character in the same spot doing the exact same story action and expression. " +
+    (editStyleSpec && editStyleSpec.nativeBwColorable
+      ? ("Keep the floating monochrome black-ink sphere ringless and keep the character in the same spot doing the exact same story action and expression." + KD_HARD_BW_MONOCHROME_MANDATE + " ")
+      : "Keep the floating blue orb ringless and keep the character in the same spot doing the exact same story action and expression. ") +
     "Render completely free of any text, words, letters, captions, or watermarks." + KD_NO_GIBBERISH_SIGNAGE_LOCK;
 
   const targetAspect = isComicPanelEdit ? "1:1" : "3:4";
@@ -9501,7 +9542,10 @@ async function handleRedrawSinglePage(request, env) {
   } else if (redrawStyleSpec.isPaperSculpture3D) {
     extraStyleGuard = " 3D PAPER SCULPTURE LOCK: Full-bleed edge-to-edge inside the 3D paper world (NEVER an open book on a table) with layered colored-paper irises and pupils (NEVER hollow blank eyes)!";
   } else if (redrawStyleSpec.isMultiPanelSpread) {
-    extraStyleGuard = " MULTI-PANEL SPREAD LOCK: Divide the 3:4 page with crisp diagonal panel gutters into 3 dynamic panels including a reaction close-up cut-in inset, with ZERO text or bubbles painted inside the art!";
+    extraStyleGuard = " MULTI-PANEL SPREAD LOCK: Divide the 3:4 page with crisp diagonal panel gutters into 3 dynamic panels (generous open sky headroom in Panel 1, wide clean white diagonal gutters around Panel 2's cut-in inset, dynamic lower Panel 3), with ZERO text or bubbles painted inside the art!";
+  }
+  if (redrawStyleSpec.nativeBwColorable) {
+    extraStyleGuard += KD_HARD_BW_MONOCHROME_MANDATE;
   } else if (redrawStyleSpec.isStickerPage) {
     extraStyleGuard = " STICKER SHEET LOCK: Keep the exterior background 100% flat solid pale-aqua (#D8F3FA) and wrap every character and prop in a thick closed #FFFFFF white die-cut sticker border!";
   }
