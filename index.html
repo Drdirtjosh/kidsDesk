@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "180";
+        var TARGET_VER = "181";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -10378,23 +10378,25 @@ body.short-landscape-vh .bs-reader-orbie-actions .studio-action-pill {
 .bs-quiz-mc-grid {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  width: min(520px, 100%);
-  margin: 4px auto;
+  gap: 8px;
+  width: min(530px, 100%);
+  margin: 6px auto;
 }
 
 .bs-quiz-mc-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
-  padding: 7px 12px;
-  border-radius: 12px;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
   border: 2px solid #b58d58;
   background: #fffdf8;
   color: #1f140a;
   font-family: inherit;
-  font-size: clamp(12.5px, calc(var(--lh, 100dvh) * 0.034), 15px);
+  font-size: clamp(13.8px, calc(var(--lh, 100dvh) * 0.036), 16.5px);
+  line-height: 1.28;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -10407,22 +10409,22 @@ body.short-landscape-vh .bs-reader-orbie-actions .studio-action-pill {
 }
 
 .bs-quiz-mc-btn.is-correct {
-  border-color: #15803d;
-  background: #dcfce7;
+  border-color: #15803d !important;
+  background: #dcfce7 !important;
 }
 
 .bs-quiz-mc-btn.is-wrong {
-  border-color: #b91c1c;
-  background: #fee2e2;
+  border-color: #b91c1c !important;
+  background: #fee2e2 !important;
 }
 
 .bs-mc-letter {
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: #194a37;
   color: #fff9ea;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -23782,44 +23784,89 @@ body.is-native-portrait #bsReaderOrbieCanvas {
 }
 .kd-two-step-lock-row {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  width: 100%;
-  max-width: 540px;
-  margin: 7px auto 4px;
+  width: min(530px, 100%);
+  max-width: 530px;
+  margin: 10px auto 6px;
 }
 .kd-lock-in-answer-btn {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 8px 20px;
-  border-radius: 999px;
+  gap: 9px;
+  width: 100%;
+  min-height: 58px;
+  padding: 14px 24px;
+  border-radius: 16px;
   font-family: inherit;
-  font-size: clamp(13px, calc(var(--lh, 100dvh) * 0.035), 15.5px);
+  font-size: clamp(17px, calc(var(--lh, 100dvh) * 0.044), 20.5px);
+  line-height: 1.18;
+  letter-spacing: 0.01em;
   font-weight: 900;
+  text-align: center;
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, opacity 0.15s ease;
-  border: 2px solid #b89162;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, opacity 0.16s ease, border-color 0.16s ease;
+  border: 2.5px dashed #b89162;
   background: #f5ebd7;
-  color: #6b4c2a;
+  color: #5c4022;
 }
 .kd-lock-in-answer-btn.is-waiting {
-  opacity: 0.72;
+  opacity: 0.88;
   cursor: default;
 }
 .kd-lock-in-answer-btn.is-ready {
   opacity: 1;
-  border-color: #eab308;
-  background: linear-gradient(180deg, #23684a 0%, #164430 100%);
+  border: 3px solid #f59e0b;
+  background: linear-gradient(180deg, #1f7a53 0%, #134e35 100%);
   color: #fffdf5;
-  box-shadow: 0 4px 14px rgba(22, 68, 48, 0.36), 0 0 0 3px rgba(234, 179, 8, 0.28);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 7px 18px rgba(19, 78, 53, 0.38), 0 0 0 4px rgba(245, 158, 11, 0.32);
+  animation: kdAnswerBtnReadyPop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.kd-lock-in-answer-btn.is-ready:hover {
+  background: linear-gradient(180deg, #248a5e 0%, #16593d 100%);
 }
 .kd-lock-in-answer-btn.is-ready:active {
-  transform: scale(0.97);
+  transform: scale(0.975);
+}
+.kd-lock-in-answer-btn.is-submitting {
+  opacity: 0.92;
+  pointer-events: none;
+}
+@keyframes kdAnswerBtnReadyPop {
+  0% { transform: scale(0.97); }
+  70% { transform: scale(1.015); }
+  100% { transform: scale(1); }
+}
+#bsQuizTapTalkBtn {
+  min-height: 48px !important;
+  padding: 10px 20px !important;
+  border-radius: 14px !important;
+  font-size: clamp(14.5px, calc(var(--lh, 100dvh) * 0.038), 16.5px) !important;
+}
+#bsReaderOrbieDock.is-quiz-coaching-dock .studio-action-pill {
+  min-height: 38px !important;
+  padding: 7px 13px !important;
+  font-size: clamp(13px, 3.4vw, 14.5px) !important;
+  font-weight: 800 !important;
+}
+@media (orientation: portrait), (max-width: 760px) {
+  .kd-two-step-lock-row {
+    margin: 12px auto 8px;
+  }
+  .kd-lock-in-answer-btn {
+    min-height: 64px;
+    padding: 15px 22px;
+    border-radius: 18px;
+    font-size: clamp(18px, 4.8vw, 21px);
+  }
+  .bs-quiz-mc-btn {
+    min-height: 50px;
+    padding: 11px 14px;
+    font-size: clamp(14.5px, 3.9vw, 17px);
+  }
 }
 
 
@@ -63631,8 +63678,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
       });
       if (allLineParts.length) lines.push(allLineParts.join(" "));
-      if (cur.echoComplete) lines.push(cur.echoComplete);
-      if (cur.hint) lines.push(cur.hint);
+      if (!cur._lockedPraiseLine) {
+        cur._lockedPraiseLine = diversifyBookQuizPraise(composeGroundedStoryPraise(cur));
+      }
+      if (cur._lockedPraiseLine) lines.push(cur._lockedPraiseLine);
+      var preHintLine = buildNaturalFirstMissHintLine(cur);
+      if (preHintLine) lines.push(preHintLine);
     }
     var nxt = qList[idx + 1];
     if (nxt) {
@@ -64266,8 +64317,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       var vIdx = (hashSeed + slotSalt) % 3;
       if (positionLabel === "opening") {
         qText = leadActor
-          ? (vIdx === 0 ? ("At the start of the story, what gets " + leadActor + " started?") : ("Right at the beginning, what happens first with " + leadActor + "?"))
-          : "Right at the beginning of the story, what happens first?";
+          ? (vIdx === 0 ? ("What goal or challenge gets " + leadActor + "'s adventure started?") : ("At the start of the story, what important job or discovery involves " + leadActor + "?"))
+          : "What goal or discovery sets the story in motion on this page?";
       } else if (hasClueOrDoor && !hasTrueProblem) {
         qText = leadActor
           ? ("What hidden clue or discovery did " + leadActor + " find in this part of the story?")
@@ -64383,6 +64434,109 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return dynQuiz;
   }
 
+  function cleanNaturalQuizEnglishText(rawStr, opts) {
+    var o = opts || {};
+    var s = String(rawStr || "").replace(/\[(?:TEST|SAMPLE|DRAFT)\]\s*/gi, "").replace(/\s+/g, " ").trim();
+    if (!s) return "";
+    // Fix backward adjective stacks like "pretzel gold crown" -> "golden pretzel crown"
+    s = s.replace(/\b(pretzel|cookie|biscuit|sugar|chocolate|paper|velvet|wooden|crystal)\s+gold\s+(crown|ring|medal|star|coin|trophy|key)s?\b/gi, function (full, mat, noun) {
+      var plural = /s$/i.test(full) ? "s" : "";
+      var gWord = /^[A-Z]/.test(mat) ? "Golden" : "golden";
+      return gWord + " " + mat.toLowerCase() + " " + noun.toLowerCase() + plural;
+    });
+    // Fix awkward "how do the dry X act" -> "what happens to the dry X"
+    s = s.replace(/\bhow\s+do\s+the\s+dry\s+([a-z][a-z\s-]{2,26}?)\s+act\b/gi, "what happens to the dry $1");
+    // Fix double-pronoun self-collision ("she is a true helper she trusts" -> "being a true helper who can be trusted")
+    s = s.replace(/\b(she|he)\s+is\s+a\s+([^,.!?]{2,32}?)\s+\1\s+(trusts|trusted|counts\s+on|counted\s+on)\b/gi, "a $2 who can be trusted");
+    if (o.isChoice) {
+      // Strip dangling "That ..." complement fragments on choices unless stem explicitly ends with "say that" / "mean that"
+      if (!o.allowLeadingThat && /^That\s+(?!(?:one|day|night|morning|evening|afternoon|time|moment|place|spot|part|page|book|story|way|kind|thing|choice|sound|trick|rule|game|friend|helper|basket|crown|hill|park)\b)[A-Za-z]/.test(s)) {
+        s = s.replace(/^That\s+/, "");
+      }
+      s = s.replace(/[.]+$/, "").trim();
+      if (s) s = s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    return s;
+  }
+
+  function polishNaturalQuizQuestionItem(qItem, pageProse) {
+    if (!qItem || typeof qItem !== "object") return qItem;
+    qItem.q = cleanNaturalQuizEnglishText(qItem.q, { isChoice: false });
+    // Fix "What did X ask for?" when choices are "To ..." infinitives
+    if (Array.isArray(qItem.choices) && qItem.choices.length >= 2) {
+      var toCount = qItem.choices.filter(function (c) { return /^To\s+[a-z]/i.test(String(c || "").trim()); }).length;
+      if (toCount >= 2 && /\bask\s+for\?\s*$/i.test(qItem.q)) {
+        qItem.q = qItem.q.replace(/\bask\s+for\?\s*$/i, "ask to do?");
+      }
+      var allowThat = /\b(?:say|said|think|thought|learn|learned|realize|realized|show|showed)\s+that\b/i.test(qItem.q);
+      qItem.choices = qItem.choices.map(function (c) {
+        return cleanNaturalQuizEnglishText(c, { isChoice: true, allowLeadingThat: allowThat });
+      });
+    }
+    if (qItem.hint) {
+      var h = cleanNaturalQuizEnglishText(qItem.hint, { isChoice: false });
+      h = h.replace(/\bdo\s+like\s+rain\s+on\s+a\s+slicker\b/gi, "do when water hits them—just like rain on a raincoat");
+      var rightTxt = (Array.isArray(qItem.choices) && qItem.choices[qItem.correctIndex || 0]) ? String(qItem.choices[qItem.correctIndex || 0]) : "";
+      if (rightTxt && qItem.kind !== "tf") {
+        var qLow = String(qItem.q || "").toLowerCase();
+        var otherChoicesLow = qItem.choices.filter(function (_c, ci) { return ci !== (qItem.correctIndex || 0); }).join(" ").toLowerCase();
+        var hLow = h.toLowerCase();
+        var secretWords = rightTxt.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) {
+          return w.length >= 5 && !CONVERSATIONAL_FILLER_WORDS.has(w) && qLow.indexOf(w) === -1 && otherChoicesLow.indexOf(w) === -1;
+        });
+        var leakedSecret = secretWords.length > 0 && secretWords.some(function (sw) {
+          return sw.length >= 5 && new RegExp("\\b" + sw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(hLow);
+        });
+        if (leakedSecret) {
+          h = "Look closely at the highlighted clue words on this page to see what happened here.";
+        }
+      }
+      if (h && !/[.!?]$/.test(h)) h += ".";
+      qItem.hint = h;
+    }
+    if (qItem.explainOneSentence) {
+      qItem.explainOneSentence = cleanNaturalQuizEnglishText(qItem.explainOneSentence, { isChoice: false });
+    }
+    if (qItem.echoComplete) {
+      qItem.echoComplete = cleanNaturalQuizEnglishText(qItem.echoComplete, { isChoice: false });
+    }
+    return qItem;
+  }
+
+  function buildNaturalFirstMissHintLine(qObj) {
+    var clueTxt = String((qObj && qObj.hint) || "Look closely at the highlighted clue words right here on this page.").trim();
+    clueTxt = cleanNaturalQuizEnglishText(clueTxt, { isChoice: false }).replace(/[.!?]+$/, "");
+    if (clueTxt) clueTxt = clueTxt.charAt(0).toUpperCase() + clueTxt.slice(1);
+    return "Let's check this page together! " + clueTxt + ". Tap Back to Choices when you spot it, or say your answer!";
+  }
+
+  function fastQuizContentHash(bk, pages) {
+    var heroNm = "";
+    try {
+      if (typeof window !== "undefined" && typeof window.__KD_GET_ACTIVE_BOOK_HERO_NAME__ === "function") {
+        heroNm = String(window.__KD_GET_ACTIVE_BOOK_HERO_NAME__() || "").trim();
+      }
+    } catch (_eh) {}
+    if (!heroNm && bk) heroNm = String(bk.customHeroName || bk.heroName || "").trim();
+    var swappedArr = (Array.isArray(pages) ? pages : []).map(function (t) {
+      return (typeof window !== "undefined" && window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
+        ? window.KidsDeskHDReader.swapHeroAndFriendTokens(String(t || ""))
+        : String(t || "");
+    });
+    var raw = heroNm + "|" + String((bk && bk.title) || "") + "|" + swappedArr.join("\n");
+    var h = 2166136261;
+    for (var i = 0; i < raw.length; i++) {
+      h ^= raw.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function buildV181QuizCacheKey(bk, pages, tierInfo, hist) {
+    var sig = fastQuizContentHash(bk, pages);
+    return "quiz_v181_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length + "_" + sig;
+  }
+
   function normalizeLiveQuestionsList(rawList, pages) {
     var maxIdx = Math.max(0, pages.length - 1);
     var cleaned = (rawList || []).map(function (q, qi) {
@@ -64458,6 +64612,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (!copy.hint || copy.hint.length < 8) {
         copy.hint = composeSocraticPageHint(pages[copy.pageIndex] || "", copy.highlightWords, "", "event", "");
       }
+      polishNaturalQuizQuestionItem(copy, pages[copy.pageIndex] || "");
       return copy;
     }).filter(function (q) { return q.q && q.q.length >= 6; });
     return cleaned;
@@ -65846,7 +66001,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (state.penultimateChapterPromises[chKey]) return state.penultimateChapterPromises[chKey];
 
     var chSlice = allPages.slice(chapterObj.startPage, chapterObj.endPage + 1);
-    var chCacheId = "quiz_v146_ch_" + String(bk.id || "bk") + "_c" + chapterObj.num;
+    var chCacheId = "quiz_v181_ch_" + String(bk.id || "bk") + "_c" + chapterObj.num + "_" + fastQuizContentHash(bk, chSlice);
     var chProxyBk = Object.assign({}, bk, {
       id: chCacheId,
       title: cleanSpokenBookTitle(bk.title || "Book") + " — " + chapterObj.title
@@ -66078,8 +66233,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function beginSelfReadMode() {
     state.mode = "self_read";
     state.wordHelpActive = false;
+    state.quizTransitionLock = false;
+    if (dockEl) dockEl.classList.remove("is-quiz-coaching-dock");
     if (state.bridge && typeof state.bridge.setInteractiveAutoRead === "function") {
       state.bridge.setInteractiveAutoRead(false);
+    }
+    if (state.bridge && typeof state.bridge.clearInteractivePeek === "function") {
+      state.bridge.clearInteractivePeek();
     }
     shutMicCompletelyOff();
     if (window.kidsDesk) window.kidsDesk.stopSpeech();
@@ -66420,9 +66580,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     var pages = Array.isArray(pagesInput) && pagesInput.length ? pagesInput : extractBookPagesForWorksheet(bk);
     if (!pages.length) return Promise.resolve(null);
 
+    var contentSig = fastQuizContentHash(bk, pages);
+    if (state.activeBook === bk && state._cachedQuizSig && state._cachedQuizSig !== contentSig) {
+      state.cachedQuiz = null;
+      state.inflightQuizPromise = null;
+    }
+    state._cachedQuizSig = contentSig;
     var tierInfo = getKidTierInfo(pages.length);
     var hist = getBookReadHistoryRecord(bk);
-    var cacheKey = "quiz_v146_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    var cacheKey = buildV181QuizCacheKey(bk, pages, tierInfo, hist);
     var isOfflineNow = (typeof navigator !== "undefined" && navigator.onLine === false);
 
     if (isOfflineNow) {
@@ -66481,6 +66647,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function onBookPagesUpdated(bk, _pages) {
     updateFurthestPageSeen();
     if (state.activeBook === bk && state.mode !== "quiz") {
+      var curPages = Array.isArray(_pages) && _pages.length ? _pages : extractBookPagesForWorksheet(bk);
+      var newSig = fastQuizContentHash(bk, curPages || []);
+      if (state._cachedQuizSig && state._cachedQuizSig !== newSig) {
+        state.cachedQuiz = null;
+        state.inflightQuizPromise = null;
+        state.penultimateFetchStarted = false;
+      }
+      state._cachedQuizSig = newSig;
       syncActivePageReadingDwellTracker();
     }
   }
@@ -66530,6 +66704,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         return;
       }
       if (ia && ia.waitingForChoice) {
+        if (state.bridge && typeof state.bridge.revealInteractiveChoices === "function") {
+          state.bridge.revealInteractiveChoices();
+        }
         if (state.mode === "orbie_read" && window.kidsDesk && typeof window.kidsDesk.speakText === "function") {
           var iaChoices = Array.isArray(ia.choiceLabels) ? ia.choiceLabels : [];
           var prSpeak = String(ia.promptText || "What should happen next?").trim();
@@ -67313,6 +67490,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function ensureDisplayChoicesInitialized(qObj, qSeed) {
     ensureStoryGroundedChoicesOnQuestion(qObj, qSeed);
+    polishNaturalQuizQuestionItem(qObj, qObj.pageText || "");
     if (!qObj._disabledIndices) qObj._disabledIndices = {};
     if (!Array.isArray(qObj._displayChoices)) {
       var tagged = qObj.choices.map(function (txt, idx) {
@@ -67439,7 +67617,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function evaluateSelectedChoiceIndex(choiceIdx) {
-    if (state.mode !== "quiz") return;
+    if (state.mode !== "quiz" || state.quizTransitionLock) return;
     var qObj = state.quizQuestions[state.quizIndex];
     if (!qObj) return;
     ensureDisplayChoicesInitialized(qObj, (state.quizIndex || 0) + 1);
@@ -67448,22 +67626,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!picked) return;
     if (qObj._disabledIndices && qObj._disabledIndices[choiceIdx]) return;
 
+    state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
     clearTimeout(state.quizSilenceTimer);
     shutMicCompletelyOff();
+    if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
 
     var btnEl = quizCoverCardEl ? quizCoverCardEl.querySelector('.bs-quiz-mc-btn[data-mc-idx="' + choiceIdx + '"]') : null;
+    var lockBtnNow = quizCoverCardEl ? quizCoverCardEl.querySelector("#bsQuizLockInBtn") : null;
     if (picked.isRight) {
+      state.quizTransitionLock = true;
+      if (lockBtnNow) {
+        lockBtnNow.disabled = true;
+        lockBtnNow.classList.add("is-submitting");
+      }
       if (btnEl) {
         btnEl.classList.remove("is-selected-pending");
         btnEl.classList.add("is-correct");
       }
-      var praise = composeGroundedStoryPraise(qObj);
+      var praise = qObj._lockedPraiseLine || diversifyBookQuizPraise(composeGroundedStoryPraise(qObj));
+      qObj._lockedPraiseLine = praise;
       var fbBox = document.getElementById("bsQuizLiveFeedbackBox");
       if (fbBox) {
         fbBox.className = "bs-quiz-live-feedback is-right";
         fbBox.textContent = praise;
       }
-      handleQuizCorrectWithFluidEcho(praise);
+      handleQuizCorrectWithFluidEcho(praise, true);
       return;
     }
 
@@ -67500,8 +67687,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     shutMicCompletelyOff();
 
     // Always auto-open the exact story page where the clue lives and highlight the clue words!
+    state.quizTransitionLock = false;
+    state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
+    if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
     if (quizCoverCardEl) quizCoverCardEl.classList.add("hidden");
     restoreActiveReaderBookSurface();
+    if (dockEl) dockEl.classList.add("is-quiz-coaching-dock");
     if (state.bridge && typeof state.bridge.goToPage === "function") {
       state.bridge.goToPage(qObj.pageIndex || 0);
     }
@@ -67546,8 +67737,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     if (cMode === "mc_first_miss") {
-      var clueTxt = String(qObj.hint || "Check the highlighted words right here on this page.").trim();
-      var nudgeLine = "Close try! Peek at this page: " + clueTxt.replace(/[.!]+$/, "") + ". Tell me what you spot, or tap Back to Choices!";
+      var nudgeLine = buildNaturalFirstMissHintLine(qObj);
       setOrbieBubble(nudgeLine);
       setOrbieActions([
         {
@@ -67582,11 +67772,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!rawExplain) {
       rawExplain = rightLabel ? ("the story shows " + lowerFirstChar(rightLabel) + ".") : "the highlighted clue on this page shows what happened.";
     }
+    rawExplain = cleanNaturalQuizEnglishText(rawExplain, { isChoice: false });
+    if (rawExplain && !/[.!?]$/.test(rawExplain)) rawExplain += ".";
 
     var explainLine = (cMode === "tf_miss" && /^(true|false)$/i.test(rightLabel))
       ? ("Good try—that one is " + rightLabel + "! On this page, " + lowerFirstChar(rawExplain))
-      : ("Good effort! On this page, " + lowerFirstChar(rawExplain));
+      : ("Let's look right here together! On this page, " + lowerFirstChar(rawExplain));
 
+    var myExplainSeq = (state.quizTurnSeq = (state.quizTurnSeq || 0) + 1);
+    var explainStartedAt = Date.now();
     var steppedNext = false;
     var goNextNow = function () {
       if (steppedNext || state.mode !== "quiz") return;
@@ -67607,16 +67801,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       window.kidsDesk.speakText(explainLine, {
         forceSound: true,
         onEnd: function () {
-          setTimeout(goNextNow, 580);
+          if (state.mode !== "quiz" || state.quizTurnSeq !== myExplainSeq) return;
+          var elapsedMs = Date.now() - explainStartedAt;
+          var remainMs = Math.max(750, 2800 - elapsedMs);
+          setTimeout(function () {
+            if (state.mode === "quiz" && state.quizTurnSeq === myExplainSeq) goNextNow();
+          }, remainMs);
         }
       });
     } else {
-      setTimeout(goNextNow, 2200);
+      setTimeout(goNextNow, 2800);
     }
   }
 
   function returnFromHintPageToQuizCard(qObj) {
     if (state.mode !== "quiz" || !qObj) return;
+    state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
+    state.quizTransitionLock = false;
+    clearTimeout(state.quizSilenceTimer);
+    shutMicCompletelyOff();
+    if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
+    if (dockEl) dockEl.classList.remove("is-quiz-coaching-dock");
     showClosedQuizCard(qObj, state.quizIndex + 1, state.quizQuestions.length);
     setOrbieBubble(qObj.q);
     setOrbieActions([
@@ -67761,8 +67966,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function openStoryPageForPeek(qObj) {
     if (!qObj) return;
     state.quizUsedAnyHint = true;
+    state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
+    clearTimeout(state.quizSilenceTimer);
+    shutMicCompletelyOff();
+    if (window.kidsDesk && window.kidsDesk.stopSpeech) window.kidsDesk.stopSpeech();
     if (quizCoverCardEl) quizCoverCardEl.classList.add("hidden");
     restoreActiveReaderBookSurface();
+    if (dockEl) dockEl.classList.add("is-quiz-coaching-dock");
     if (state.bridge && typeof state.bridge.goToPage === "function") {
       state.bridge.goToPage(qObj.pageIndex || 0);
     }
@@ -67834,8 +68044,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       '<div class="kd-two-step-lock-row">' +
         '<button type="button" id="bsQuizLockInBtn" class="kd-lock-in-answer-btn ' + (pendingIdx !== null ? 'is-ready' : 'is-waiting') + '"' + (pendingIdx === null ? ' disabled' : '') + '>' +
           (pendingIdx !== null
-            ? ('\u2713 Ready \u2014 Lock In ' + escapeHtmlSimple(isTf ? disp[pendingIdx].txt : ('Choice ' + letters[pendingIdx])) + '!')
-            : '1. Tap an Option Above to Hear It') +
+            ? ('\u2713 ' + (isTf ? ('Answer: ' + escapeHtmlSimple(disp[pendingIdx].txt)) : ('Lock In Answer ' + letters[pendingIdx])) + '!')
+            : (isTf ? 'Tap True or False Above' : 'Tap A, B, C, or D Above')) +
         '</button>' +
       '</div>';
 
@@ -67909,21 +68119,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         lockInBtn.disabled = false;
         lockInBtn.classList.remove("is-waiting");
         lockInBtn.classList.add("is-ready");
-        lockInBtn.textContent = "\u2713 Ready \u2014 Lock In " + (isTf ? disp[curPending].txt : ("Choice " + letters[curPending])) + "!";
+        lockInBtn.textContent = "\u2713 " + (isTf ? ("Answer: " + disp[curPending].txt) : ("Lock In Answer " + letters[curPending])) + "!";
       } else {
         lockInBtn.disabled = true;
         lockInBtn.classList.add("is-waiting");
         lockInBtn.classList.remove("is-ready");
-        lockInBtn.textContent = "1. Tap an Option Above to Hear It";
+        lockInBtn.textContent = isTf ? "Tap True or False Above" : "Tap A, B, C, or D Above";
       }
     };
 
-    // STEP 1: Tapping any option highlights it and AUTOMATICALLY reads it aloud (tapping again repeats!)
+    // STEP 1: Tapping any option highlights it, pre-fetches Lock-In feedback for 0ms lag, and reads the choice aloud!
     Array.from(quizCoverCardEl.querySelectorAll(".bs-quiz-mc-btn")).forEach(function (btn) {
       btn.addEventListener("click", function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        if (state.mode !== "quiz") return;
+        if (state.mode !== "quiz" || state.quizTransitionLock) return;
         var idx = Number(btn.getAttribute("data-mc-idx") || 0);
         if (qObj._disabledIndices && qObj._disabledIndices[idx]) return;
         var item = disp[idx];
@@ -67932,7 +68142,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         qObj._pendingChoiceIdx = idx;
         refreshLockBtnUi();
 
+        // Pre-warm the exact right or wrong feedback clip while the child hears this option!
+        if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+          try {
+            if (item.isRight) {
+              if (!qObj._lockedPraiseLine) {
+                qObj._lockedPraiseLine = diversifyBookQuizPraise(composeGroundedStoryPraise(qObj));
+              }
+              window.KidsDeskOrb.prefetchPhrases([qObj._lockedPraiseLine], true);
+            } else {
+              window.KidsDeskOrb.prefetchPhrases([buildNaturalFirstMissHintLine(qObj)], true);
+            }
+          } catch (_pfErr) {}
+        }
+
         var spokenOpt = isTf ? item.txt : (letters[idx] + ". " + item.txt);
+        state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
         clearTimeout(state.quizSilenceTimer);
         shutMicCompletelyOff();
         if (window.kidsDesk && typeof window.kidsDesk.speakText === "function") {
@@ -67943,12 +68168,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       });
     });
 
-    // STEP 2: Pressing Ready / Lock In submits the highlighted choice!
+    // STEP 2: Pressing Lock In Answer submits the highlighted choice!
     if (lockInBtn) {
       lockInBtn.addEventListener("click", function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
-        if (state.mode !== "quiz") return;
+        if (state.mode !== "quiz" || state.quizTransitionLock) return;
         if (typeof qObj._pendingChoiceIdx !== "number") return;
         evaluateSelectedChoiceIndex(qObj._pendingChoiceIdx);
       });
@@ -67987,6 +68212,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function askCurrentQuizQuestion() {
     clearTimeout(state.quizSilenceTimer);
     clearWordHighlights();
+    state.quizTransitionLock = false;
+    state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
+    if (dockEl) dockEl.classList.remove("is-quiz-coaching-dock");
     var qObj = state.quizQuestions[state.quizIndex];
     if (!qObj) {
       finishComprehensionQuiz();
@@ -68027,20 +68255,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     clearTimeout(state.quizSilenceTimer);
     shutMicCompletelyOff();
     if (!window.kidsDesk) return;
+    var myTurnSeq = (state.quizTurnSeq = (state.quizTurnSeq || 0) + 1);
 
     window.kidsDesk.speakText(spokenLine, {
       forceSound: true,
       onStart: function () {
+        if (state.quizTurnSeq !== myTurnSeq) return;
         if (typeof onSpeechStarted === "function") {
           try { onSpeechStarted(); } catch (_osErr) {}
         }
       },
       onEnd: function () {
-        if (state.mode !== "quiz") return;
+        if (state.mode !== "quiz" || state.quizTurnSeq !== myTurnSeq) return;
         if (silenceTimeoutMs > 0 && typeof onSilenceElapsed === "function") {
           clearTimeout(state.quizSilenceTimer);
           state.quizSilenceTimer = setTimeout(function () {
-            if (state.mode === "quiz") onSilenceElapsed();
+            if (state.mode === "quiz" && state.quizTurnSeq === myTurnSeq) onSilenceElapsed();
           }, silenceTimeoutMs);
         }
       }
@@ -68164,8 +68394,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return pick + " " + rest;
   }
 
-  function handleQuizCorrectWithFluidEcho(groundedStorySentence) {
-    groundedStorySentence = diversifyBookQuizPraise(groundedStorySentence);
+  function handleQuizCorrectWithFluidEcho(groundedStorySentence, alreadyDiversified) {
+    if (!alreadyDiversified) {
+      groundedStorySentence = diversifyBookQuizPraise(groundedStorySentence);
+    }
+    state.quizTransitionLock = true;
+    var myPraiseSeq = (state.quizTurnSeq = (state.quizTurnSeq || 0) + 1);
     clearTimeout(state.quizSilenceTimer);
     shutMicCompletelyOff();
     clearWordHighlights();
@@ -68178,19 +68412,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     var line = groundedStorySentence || ("Nicely done! You understood what happened in " + ((state.activeBook && state.activeBook.title) || "the story") + "!");
     setOrbieBubble(line);
 
-    state.quizIndex += 1;
+    var stepped = false;
+    var stepToNextQuestion = function () {
+      if (stepped || state.mode !== "quiz" || state.quizTurnSeq !== myPraiseSeq) return;
+      stepped = true;
+      state.quizTransitionLock = false;
+      state.quizIndex += 1;
+      askCurrentQuizQuestion();
+    };
+
     window.kidsDesk.speakText(line, {
       forceSound: true,
       onEnd: function () {
-        if (state.mode !== "quiz") return;
-        setTimeout(function () {
-          if (state.mode === "quiz") askCurrentQuizQuestion();
-        }, 300);
+        if (state.mode !== "quiz" || state.quizTurnSeq !== myPraiseSeq) return;
+        setTimeout(stepToNextQuestion, 300);
       }
     });
   }
 
   function revealAndAdvanceQuiz(qObj) {
+    state.quizTransitionLock = true;
+    var myRevSeq = (state.quizTurnSeq = (state.quizTurnSeq || 0) + 1);
     clearTimeout(state.quizSilenceTimer);
     shutMicCompletelyOff();
     clearWordHighlights();
@@ -68204,14 +68446,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       feedbackBanner.textContent = line;
     }
     setOrbieBubble(line);
-    state.quizIndex += 1;
 
     window.kidsDesk.speakText(line, {
       forceSound: true,
       onEnd: function () {
-        if (state.mode !== "quiz") return;
+        if (state.mode !== "quiz" || state.quizTurnSeq !== myRevSeq) return;
         setTimeout(function () {
-          if (state.mode === "quiz") askCurrentQuizQuestion();
+          if (state.mode !== "quiz" || state.quizTurnSeq !== myRevSeq) return;
+          state.quizTransitionLock = false;
+          state.quizIndex += 1;
+          askCurrentQuizQuestion();
         }, 320);
       }
     });
@@ -68221,6 +68465,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     clearTimeout(state.quizSilenceTimer);
     shutMicCompletelyOff();
     clearWordHighlights();
+    state.quizTransitionLock = false;
+    if (dockEl) dockEl.classList.remove("is-quiz-coaching-dock");
+    if (state.bridge && typeof state.bridge.clearInteractivePeek === "function") {
+      state.bridge.clearInteractivePeek();
+    }
     state.mode = "quiz_done";
 
     var tot = state.quizQuestions.length;
@@ -68408,7 +68657,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!pages.length) return null;
     var tierInfo = getKidTierInfo(pages.length);
     var hist = getBookReadHistoryRecord(bk);
-    var cacheKey = "quiz_v146_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    var cacheKey = buildV181QuizCacheKey(bk, pages, tierInfo, hist);
     tryEnrichQuizFromWorker(bk, pages, cacheKey, function (liveQ) {
       if (liveQ && liveQ._isLiveAiGenerated && state.activeBook === bk && state.mode !== "quiz") {
         state.cachedQuiz = liveQ;
@@ -68464,7 +68713,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       });
     }
     var hist = getBookReadHistoryRecord(bookObj);
-    var cacheKey = "quiz_v146_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length;
+    var cacheKey = buildV181QuizCacheKey(bookObj, pages, tierInfo, hist);
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       return tryLoadPackedOfflineComprehension(bookObj, pages, hist.nextReadNumber).then(function (packed) {
         if (packed && Array.isArray(packed[tierInfo.tier])) return packed[tierInfo.tier].slice();
@@ -73906,9 +74155,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       bk.characterDNA.heroName = cleanNew;
     }
 
+    if (bk.isInteractiveBook) {
+      if (bk.titleTemplate) {
+        bk.title = String(bk.titleTemplate).replace(/\{HERO\}|\[HERO\]/g, cleanNew);
+      } else if (bk.title && oldName) {
+        bk.title = replaceWholeCharacterNameInString(bk.title, oldName, cleanNew);
+      }
+      if (bk.hookTemplate) {
+        bk.desc = String(bk.hookTemplate).replace(/\{HERO\}|\[HERO\]/g, cleanNew);
+      } else if (bk.desc && oldName) {
+        bk.desc = replaceWholeCharacterNameInString(bk.desc, oldName, cleanNew);
+      }
+    }
+
     if (oldName && oldName.toLowerCase() !== cleanNew.toLowerCase()) {
-      if (bk.title) bk.title = replaceWholeCharacterNameInString(bk.title, oldName, cleanNew);
-      if (bk.desc) bk.desc = replaceWholeCharacterNameInString(bk.desc, oldName, cleanNew);
+      if (!bk.isInteractiveBook) {
+        if (bk.title) bk.title = replaceWholeCharacterNameInString(bk.title, oldName, cleanNew);
+        if (bk.desc) bk.desc = replaceWholeCharacterNameInString(bk.desc, oldName, cleanNew);
+      }
       if (Array.isArray(bk.pages)) {
         bk.pages = bk.pages.map(function (pg) { return replaceWholeCharacterNameInString(pg, oldName, cleanNew); });
       }
@@ -73957,6 +74221,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       window.KidsDeskComprehension.onBookPagesUpdated(bk, freshP);
     }
     return true;
+  }
+
+  function renderCurrentReaderPage() {
+    if (!readerState || !readerState.activeBook) return;
+    if (readerState.step === "reading") {
+      renderHdReaderSpread();
+      prefetchUpcomingReaderPages(readerState.activeBook, readerState.pageIndex || 0, Boolean(readerState.onTitleSpread));
+      if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.onBookPagesUpdated === "function") {
+        window.KidsDeskComprehension.onBookPagesUpdated(readerState.activeBook, getActiveBookPages(readerState.activeBook));
+      }
+    }
   }
 
   window.addEventListener("kidsDesk:heroNameUpdated", function () {
@@ -77832,7 +78107,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       bk.pages = sess.experiencedStanzas.map(function (st) { return HDR.swapHeroAndFriendTokens(st); });
     }
 
-    const beatNumber = (sess.trail && sess.trail.length) ? sess.trail.length : 1;
+    const isQuizPeekMode = Boolean(sess._peekNodeId && nodes[sess._peekNodeId]);
+    const beatNumber = isQuizPeekMode
+      ? (Math.max(0, Number(sess._peekTrailIdx) || 0) + 1)
+      : ((sess.trail && sess.trail.length) ? sess.trail.length : 1);
     readerState.pageIndex = Math.max(0, beatNumber - 1);
     const pIdx = readerState.pageIndex;
     const plate = resolveAuthenticPlateForPage(bk, pIdx, false);
@@ -77845,7 +78123,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     // -----------------------------------------------------------------------
     // END-OF-BOOK STORY SCORECARD SPREAD (2-Leaf Open Book Layout)
     // -----------------------------------------------------------------------
-    if (sess.view === "scorecard") {
+    if (sess.view === "scorecard" && !isQuizPeekMode) {
       const stars = (typeof sess.finalStars === "number") ? sess.finalStars : Math.max(0, 3 - (sess.wrongCount || 0));
       if (Anth && typeof Anth.recordInteractiveStars === "function") {
         Anth.recordInteractiveStars(bk.id, stars);
@@ -77966,15 +78244,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     // -----------------------------------------------------------------------
-    // STANDARD 2-LEAF BOOK SPREAD FOR EVERY STORY BEAT (ZERO 'I READ THIS' GATE!)
+    // STANDARD 2-LEAF BOOK SPREAD FOR EVERY STORY BEAT (AND COMPREHENSION PAGE PEEK!)
     // -----------------------------------------------------------------------
-    const node = nodes[sess.currentNodeId] || nodes[bk.startNode || "n1"];
+    const activeNodeIdForRender = isQuizPeekMode ? sess._peekNodeId : sess.currentNodeId;
+    const node = nodes[activeNodeIdForRender] || nodes[sess.currentNodeId] || nodes[bk.startNode || "n1"];
     if (!node) return;
 
     const stanzas = Array.isArray(node.stanzas) ? node.stanzas : (node.text ? [node.text] : []);
     const swappedStanzas = stanzas.map(function (st) { return HDR.swapHeroAndFriendTokens(st); });
     const fullSpokenText = swappedStanzas.join("\n\n");
-    const hasChoices = Array.isArray(node.choices) && node.choices.length >= 2;
+    const hasChoices = !isQuizPeekMode && Array.isArray(node.choices) && node.choices.length >= 2;
     const promptLine = hasChoices ? HDR.swapHeroAndFriendTokens(node.prompt || "What should [HERO] do?") : "";
 
     //Choices are ALWAYS immediately visible on choice pages (no click gate!)
@@ -78009,7 +78288,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             }).join("") +
           '</div>' +
         '</div>';
-    } else if (node.isEnding) {
+    } else if (node.isEnding && !isQuizPeekMode) {
       inlineInteractiveTailHtml =
         '<div class="kd-ia-ending-zone kd-ia-bookleaf-ending">' +
           '<div class="kd-ia-the-end-label">' + (node.stars === 0 ? "Fresh Start" : "The End") + '</div>' +
@@ -78078,8 +78357,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
-    if (hdRightLeaf) hdRightLeaf.scrollTop = 0;
-    prefetchUpcomingReaderPages(bk, 0, false);
+    if (hdRightLeaf) {
+      hdRightLeaf.scrollTop = 0;
+      const innerIaScroll = hdRightLeaf.querySelector(".hd-prose-scroll");
+      if (innerIaScroll) innerIaScroll.scrollTop = 0;
+    }
+    if (!isQuizPeekMode) {
+      prefetchUpcomingReaderPages(bk, 0, false);
+    }
 
     // Wire Scorecard button on ending page
     const scBtn = document.getElementById("bsIaOpenScorecardBtn");
@@ -78766,6 +79051,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function stopReaderNarration() {
+    readerState.readToken = (readerState.readToken || 0) + 1;
     if (window.KidsDeskHDReader) window.KidsDeskHDReader.stopTwoLineRaf();
     clearTimeout(readerState.highlightTimer);
     readerState.highlightTimer = null;
@@ -78805,12 +79091,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       decEl.classList.remove("hidden");
       decEl.classList.add("is-revealed");
       requestAnimationFrame(function () {
-        if (hdRightLeaf && decEl) {
-          const leafRect = hdRightLeaf.getBoundingClientRect();
+        const scBox = (hdRightLeaf && hdRightLeaf.querySelector(".hd-prose-scroll")) || hdRightLeaf;
+        if (scBox && decEl) {
+          const boxRect = scBox.getBoundingClientRect();
           const decRect = decEl.getBoundingClientRect();
-          if (decRect.bottom > leafRect.bottom - 8) {
-            const delta = (decRect.bottom - leafRect.bottom) + 18;
-            hdRightLeaf.scrollTo({ top: hdRightLeaf.scrollTop + delta, behavior: "smooth" });
+          if (decRect.bottom > boxRect.bottom - 10) {
+            const delta = (decRect.bottom - boxRect.bottom) + 20;
+            scBox.scrollTo({ top: scBox.scrollTop + delta, behavior: "smooth" });
           }
         }
       });
@@ -78840,6 +79127,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const curNode = nodes[sess.currentNodeId] || nodes[bk.startNode || "setup_1"];
       if (!curNode) return;
       const iaPhrases = [];
+      if (includeTitleSpread) {
+        const cleanAuthIa = cleanAuthorDisplay(bk.author, bk);
+        const rawTIa = String(bk.title || "").replace(/^\s*\[(?:TEST|SAMPLE|DRAFT)\]\s*/i, "").trim() || bk.title || "";
+        const cleanTIa = swapIa(rawTIa);
+        if (cleanTIa) {
+          iaPhrases.push(cleanTIa + (cleanAuthIa ? (/^an\s+ai\s+story$/i.test(cleanAuthIa) ? ". An AI Story." : (", by " + cleanAuthIa + ".")) : "."));
+        }
+      }
       const pushNodeText = function (nd) {
         if (!nd) return;
         const stz = Array.isArray(nd.stanzas) ? nd.stanzas : (nd.text ? [nd.text] : []);
@@ -78847,11 +79142,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (joined) iaPhrases.push(joined);
         if (Array.isArray(nd.choices) && nd.choices.length >= 2) {
           const pr = swapIa(nd.prompt || "What should [HERO] do?").trim();
-          if (pr) iaPhrases.push(pr);
-          const allCh = nd.choices.map(function (ch, idx) {
-            return "Choice " + (idx + 1) + ": " + swapIa(ch.label) + ".";
-          }).join(" ").trim();
-          if (allCh) iaPhrases.push(allCh);
+          const c0 = swapIa(nd.choices[0].label || "");
+          const c1 = swapIa(nd.choices[1].label || "");
+          const exactAutoPrompt = pr + " Say one for: " + c0 + ". Or say two for: " + c1 + ".";
+          iaPhrases.push(exactAutoPrompt);
         }
       };
       if (!readerState.readingNow) pushNodeText(curNode);
@@ -79026,14 +79320,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         ? window.KidsDeskHDReader.swapHeroAndFriendTokens(rawSpokenT)
         : rawSpokenT;
       const titleSpeech = cleanSpokenT + (cleanAuth ? (/^an\s+ai\s+story$/i.test(cleanAuth) ? ". An AI Story." : (", by " + cleanAuth + ".")) : ".");
+      const myTitleReadToken = (readerState.readToken = (readerState.readToken || 0) + 1);
       desk.speakText(titleSpeech, {
         forceSound: true,
         voiceId: chosenVoiceId,
         bookId: bk.id || "",
         onStart: function () {
+          if (myTitleReadToken !== readerState.readToken) return;
           prefetchUpcomingReaderPages(bk, builtInTitle ? 1 : 0, false);
         },
         onEnd: function () {
+          if (myTitleReadToken !== readerState.readToken) return;
           const finishedNaturally = Boolean(readerState.readingNow);
           readerState.readingNow = false;
           setPlayButtonSpeakingUi(false);
@@ -79150,13 +79447,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!words.length) return;
 
     readerState.readingNow = true;
+    const myPageReadToken = (readerState.readToken = (readerState.readToken || 0) + 1);
     setPlayButtonSpeakingUi(true);
     if (bk.isInteractiveBook) syncInteractiveChoiceGateListeningUi(true);
 
     const stepMs = 310;
     let fallbackCursor = 0;
     const walkFallback = function () {
-      if (!readerState.readingNow || !readerState.activeBook || fallbackCursor >= words.length) return;
+      if (myPageReadToken !== readerState.readToken || !readerState.readingNow || !readerState.activeBook || fallbackCursor >= words.length) return;
       readerState.activeWordIdx = fallbackCursor++;
       updateActiveWordHighlightInPlace(readerState.pageIndex);
       readerState.highlightTimer = setTimeout(walkFallback, stepMs);
@@ -79169,6 +79467,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       isVerse: Boolean(bk.isPoem || bk.category === "poetry"),
       cachedBook: !bk.isCreatedByKid,
       onStart: function () {
+        if (myPageReadToken !== readerState.readToken) return;
         prefetchUpcomingReaderPages(bk, readerState.pageIndex + 1, false);
         if (window.KidsDeskHDReader && window.KidsDeskHDReader.isTwoLineModeEnabled()) {
           window.KidsDeskHDReader.bindLiveAudioTimestampSync(text);
@@ -79178,7 +79477,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         readerState.highlightTimer = setTimeout(walkFallback, stepMs);
       },
       onBoundary: function (ev) {
-        if (!readerState.readingNow) return;
+        if (myPageReadToken !== readerState.readToken || !readerState.readingNow) return;
         if (ev && typeof ev.charIndex === "number") {
           clearTimeout(readerState.highlightTimer);
           const before = text.slice(0, ev.charIndex).trim();
@@ -79188,6 +79487,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
       },
       onEnd: function (endMeta) {
+        if (myPageReadToken !== readerState.readToken) return;
         const finishedNaturally = Boolean(readerState.readingNow);
         const audioFailed = Boolean(endMeta && endMeta.audioFailed);
         readerState.readingNow = false;
@@ -79653,6 +79953,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       });
       window.KidsDeskComprehension.onBookOpened(bk, swappedPages, readerOpts);
     }
+    prefetchUpcomingReaderPages(bk, 0, true);
 
     const preserveNarrationAcrossHydration = function () {
       const savedWordIdx = readerState.activeWordIdx;
@@ -80229,11 +80530,46 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       },
       goToPage: function (targetIdx) {
         if (!readerState.activeBook) return;
-        if (readerState.activeBook.isInteractiveBook) return;
+        if (readerState.activeBook.isInteractiveBook) {
+          const HDR = window.KidsDeskHDReader;
+          const sess = (HDR && typeof HDR.getInteractiveSession === "function")
+            ? HDR.getInteractiveSession(readerState.activeBook.id, readerState.activeBook)
+            : null;
+          if (!sess) return;
+          const trailArr = Array.isArray(sess.trail) && sess.trail.length
+            ? sess.trail
+            : [{ nodeId: sess.currentNodeId || readerState.activeBook.startNode || "setup_1" }];
+          const clampedTrailIdx = Art.clamp(Number(targetIdx) || 0, 0, Math.max(0, trailArr.length - 1));
+          const targetNodeId = (trailArr[clampedTrailIdx] && trailArr[clampedTrailIdx].nodeId) || sess.currentNodeId;
+          if (sess.view === "scorecard" || sess.completed) {
+            sess._returnToScorecardAfterQuiz = true;
+          }
+          sess._peekTrailIdx = clampedTrailIdx;
+          sess._peekNodeId = targetNodeId;
+          sess.view = "story";
+          readerState.onTitleSpread = false;
+          if (readerState.viewMode === "full_image") readerState.viewMode = "spread";
+          renderHdReaderSpread();
+          return;
+        }
         const pages = getActiveBookPages(readerState.activeBook);
         readerState.onTitleSpread = false;
         readerState.pageIndex = Art.clamp(Number(targetIdx) || 0, 0, Math.max(0, pages.length - 1));
         /* preserve active spread / full_image / full_words viewMode across auto-read turns */
+        renderHdReaderSpread();
+      },
+      clearInteractivePeek: function () {
+        if (!readerState.activeBook || !readerState.activeBook.isInteractiveBook) return;
+        const HDR = window.KidsDeskHDReader;
+        const sess = (HDR && typeof HDR.getInteractiveSession === "function")
+          ? HDR.getInteractiveSession(readerState.activeBook.id, readerState.activeBook)
+          : null;
+        if (!sess || !sess._peekNodeId) return;
+        sess._peekNodeId = null;
+        sess._peekTrailIdx = null;
+        if (sess._returnToScorecardAfterQuiz || sess.completed) {
+          sess.view = "scorecard";
+        }
         renderHdReaderSpread();
       },
       stepPage: function (dir) { stepReaderNavigation(dir, { autoReadAdvance: true }); },
@@ -143774,7 +144110,7 @@ window.NintendoGames = {
         mapcatapult: "orbie-map.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=180";
+      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=181";
       var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam + "&v=160";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
@@ -144440,7 +144776,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=180";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=181";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -148919,11 +149255,11 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     font-weight: 800 !important;
   }
 
-  /* Unified 2-Leaf Interactive Book Right-Leaf Choices & Scorecard */
+  /* Unified 2-Leaf Interactive Book Right-Leaf Choices & Scorecard (flex-start prevents clipping top poem lines above scrollTop=0!) */
   #bsReaderView #bsHdRightLeaf .kd-ia-leaf-prose {
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 8px;
   }
   #bsReaderView #bsHdRightLeaf .kd-ia-bookleaf-choices {
