@@ -265,21 +265,184 @@ function hasServerKidSafeViolation(text) {
 }
 
 // Universal TTS Normalizer: "Orbie" -> "Or-bee", "Orbie's" -> "Or-bee's"
+
+  const KD_SPEECH_HOUR_WORDS = ["twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+  const KD_SPEECH_NUM_0_19 = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  const KD_SPEECH_TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  const KD_WORD_TO_HOUR_NUM = {
+    "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, "11": 11, "12": 12,
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+    "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12
+  };
+  const KD_FRAC_ORD_SING = {
+    2: "half", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth",
+    9: "ninth", 10: "tenth", 11: "eleventh", 12: "twelfth", 15: "fifteenth", 16: "sixteenth",
+    20: "twentieth", 24: "twenty-fourth", 25: "twenty-fifth", 32: "thirty-second",
+    50: "fiftieth", 100: "hundredth"
+  };
+  const KD_FRAC_ORD_PLUR = {
+    2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 7: "sevenths", 8: "eighths",
+    9: "ninths", 10: "tenths", 11: "elevenths", 12: "twelfths", 15: "fifteenths", 16: "sixteenths",
+    20: "twentieths", 24: "twenty-fourths", 25: "twenty-fifths", 32: "thirty-seconds",
+    50: "fiftieths", 100: "hundredths"
+  };
+
+  function kdSmallIntToWords(n) {
+    n = Math.round(Number(n) || 0);
+    if (n < 0) return "minus " + kdSmallIntToWords(-n);
+    if (n < 20) return KD_SPEECH_NUM_0_19[n];
+    if (n < 100) {
+      const t = Math.floor(n / 10), o = n % 10;
+      return o === 0 ? KD_SPEECH_TENS[t] : (KD_SPEECH_TENS[t] + "-" + KD_SPEECH_NUM_0_19[o]);
+    }
+    if (n === 100) return "one hundred";
+    return String(n);
+  }
+
+  function kdClockMinToWords(mm) {
+    if (mm === 0) return "o'clock";
+    if (mm < 10) return "oh " + KD_SPEECH_NUM_0_19[mm];
+    return kdSmallIntToWords(mm);
+  }
+
+  function kdFormatClockDigitsForSpeech(hStr, mStr, hasMeridiemOrNoon) {
+    const rawH = parseInt(hStr, 10);
+    const mm = parseInt(mStr, 10);
+    if (isNaN(rawH) || isNaN(mm) || rawH < 0 || rawH > 24 || mm < 0 || mm > 59) {
+      return hStr + ":" + mStr;
+    }
+    const isLeadingZero24 = (hStr.length === 2 && hStr.charAt(0) === "0");
+    if (rawH === 0 || rawH > 12 || isLeadingZero24) {
+      const h24Word = rawH === 0 ? "zero" : (rawH < 10 ? ("oh " + KD_SPEECH_NUM_0_19[rawH]) : kdSmallIntToWords(rawH));
+      if (mm === 0) return h24Word + " hundred";
+      return h24Word + " " + kdClockMinToWords(mm);
+    }
+    const h12Word = KD_SPEECH_HOUR_WORDS[rawH];
+    if (mm === 0) {
+      return hasMeridiemOrNoon ? h12Word : (h12Word + " o'clock");
+    }
+    return h12Word + " " + kdClockMinToWords(mm);
+  }
+
+  function normalizeNaturalClockAndSymbols(inputStr) {
+    let s = String(inputStr || "");
+    if (!s) return "";
+
+    // 1. Strip decorative UI emojis / pictographs so TTS never shouts "RED APPLE" or "MICROPHONE"
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, " ");
+
+    // 2. Protect ratios ("1:10 dilution", "ratio of 2:3", "scale 1:24") before clock parsing
+    s = s.replace(/\b(ratio(?:\s+of)?|scale(?:\s+of)?)\s+(\d{1,3}):(\d{1,3})\b/gi, "$1 $2 to $3");
+    s = s.replace(/\b(\d{1,3}):(\d{1,3})(?=\s+(?:dilution|ratio|ratios|scale|mix|mixture|parts?)\b)/gi, "$1 to $2");
+
+    // 3. Convert HH:MM followed by A.M. / P.M. / AM / PM / noon / midnight into smooth natural speech
+    s = s.replace(/\b(\d{1,2}):([0-5]\d)\s*(a\.?m\.?|p\.?m\.?|noon|midnight)(?![A-Za-z])/gi, function (full, hh, mm, tail) {
+      const lowTail = tail.toLowerCase().replace(/\./g, "");
+      if (lowTail === "noon" || lowTail === "midnight") {
+        return kdFormatClockDigitsForSpeech(hh, mm, true) + " " + lowTail;
+      }
+      const mer = lowTail === "am" ? "ay em" : "pee em";
+      return kdFormatClockDigitsForSpeech(hh, mm, true) + " " + mer;
+    });
+
+    // 4. Convert standalone HH:MM clock times ("9:15" -> "nine fifteen", "4:20" -> "four twenty", "7:05" -> "seven oh five", "4:00" -> "four o'clock")
+    s = s.replace(/(^|[^0-9:])(\d{1,2}):([0-5]\d)(?!\s*:\d|\d)/g, function (full, pre, hh, mm) {
+      const hNum = parseInt(hh, 10);
+      if (isNaN(hNum) || hNum > 24) return full;
+      return pre + kdFormatClockDigitsForSpeech(hh, mm, false);
+    });
+
+    // 5. Convert bare minute references like ":20", ":05", ":00 & :30" in clock lessons/hints
+    s = s.replace(/(^|[\s(\u2014\u2013\-]):([0-5]\d)\b/g, function (_full, pre, mmStr) {
+      const mm = parseInt(mmStr, 10);
+      return pre + kdClockMinToWords(mm);
+    });
+
+    // 6. Convert unnatural clock phrases ("a quarter after nine" -> "nine fifteen", "half past four" -> "four thirty",
+    //    "four and twenty" -> "four twenty") while leaving printed Moral Adventures rhyme verses untouched
+    s = s.replace(/\b(?:a\s+)?quarter\s+(?:after|past)\s+(1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi, function (_f, hTok) {
+      const hn = KD_WORD_TO_HOUR_NUM[String(hTok).toLowerCase()];
+      return hn ? (KD_SPEECH_HOUR_WORDS[hn] + " fifteen") : _f;
+    });
+    s = s.replace(/\bhalf\s+(?:after|past)\s+(1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi, function (_f, hTok) {
+      const hn = KD_WORD_TO_HOUR_NUM[String(hTok).toLowerCase()];
+      return hn ? (KD_SPEECH_HOUR_WORDS[hn] + " thirty") : _f;
+    });
+    s = s.replace(/\b(?:a\s+)?quarter\s+(?:til|till|to|of)\s+(1[0-2]|[1-9]|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?!\s+(?:you|mr|mrs|ms|mom|dad)\b)\b/gi, function (_f, hTok) {
+      const nextN = KD_WORD_TO_HOUR_NUM[String(hTok).toLowerCase()];
+      if (!nextN) return _f;
+      const prevN = ((nextN + 10) % 12) + 1;
+      return KD_SPEECH_HOUR_WORDS[prevN] + " forty-five";
+    });
+    s = s.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+and\s+(twenty|thirty|forty|fifty)(?:[\s\-]+(one|two|three|four|five|six|seven|eight|nine))?\b/gi, function (_f, hW, tW, oW) {
+      return hW.toLowerCase() + " " + tW.toLowerCase() + (oW ? ("-" + oW.toLowerCase()) : "");
+    });
+
+    // 7. Initialisms before punctuation spacing so splitIntoSpeakableSentences NEVER chops "A.M.", "U.S.", or "D.C."
+    s = s
+      .replace(/\bA\.M\.(?![A-Za-z])/gi, "ay em")
+      .replace(/\bP\.M\.(?![A-Za-z])/gi, "pee em")
+      .replace(/\bU\.S\.A\.(?![A-Za-z])/g, "U S A")
+      .replace(/\bU\.S\.(?![A-Za-z])/g, "U S")
+      .replace(/\bD\.C\.(?![A-Za-z])/g, "D C")
+      .replace(/\bB&W\b/gi, "Black and White")
+      .replace(/\bPre-K\b/gi, "Pre-kay")
+      .replace(/\b(ending|ends)\s+in\s+00\b/gi, "$1 in zero zero");
+
+    // 8. General school fractions ("1/6" -> "one sixth", "12/16" -> "twelve sixteenths") so TTS never reads dates like "January 6th"!
+    s = s.replace(/(^|[^0-9\/])(\d{1,2})\/(\d{1,2})(?![0-9\/])/g, function (full, pre, nStr, dStr) {
+      const n = parseInt(nStr, 10), d = parseInt(dStr, 10);
+      if (isNaN(n) || isNaN(d) || d <= 1) return full;
+      const nWord = kdSmallIntToWords(n);
+      if (KD_FRAC_ORD_SING[d]) {
+        return pre + nWord + " " + (n === 1 ? KD_FRAC_ORD_SING[d] : KD_FRAC_ORD_PLUR[d]);
+      }
+      return pre + nWord + " over " + kdSmallIntToWords(d);
+    });
+
+    // 9. Arrows, math comparisons, & common school unit abbreviations ("+2 hrs", "3 ft", "sq ft", "16 oz", "4 lb", "750 mL")
+    s = s
+      .replace(/(\d)\s*\u2192\s*(\d)/g, "$1 becomes $2")
+      .replace(/\s*(?:\u2192|\u21D2)\s*/g, ", ")
+      .replace(/\u2260/g, " does not equal ")
+      .replace(/\u2264/g, " is at most ")
+      .replace(/\u2265/g, " is at least ")
+      .replace(/\bsq\.?\s*ft\.?(?![A-Za-z])/gi, "square feet")
+      .replace(/\bcu\.?\s*ft\.?(?![A-Za-z])/gi, "cubic feet")
+      .replace(/\b(\d+(?:\.\d+)?)\s*hrs?\b/gi, function (_f, num) { return num + (Number(num) === 1 ? " hour" : " hours"); })
+      .replace(/\b(\d+(?:\.\d+)?)\s*mins?\b/gi, function (_f, num) { return num + (Number(num) === 1 ? " minute" : " minutes"); })
+      .replace(/\b(\d+(?:\.\d+)?)\s*secs?\b/gi, function (_f, num) { return num + (Number(num) === 1 ? " second" : " seconds"); })
+      .replace(/\b(\d+(?:\.\d+)?)\s*ft\.?(?![A-Za-z])/g, function (_f, num) { return num + (Number(num) === 1 ? " foot" : " feet"); })
+      .replace(/\b(\d+(?:\.\d+)?)\s*lbs?\.?(?![A-Za-z])/gi, function (_f, num) { return num + (Number(num) === 1 ? " pound" : " pounds"); })
+      .replace(/\b(\d+(?:\.\d+)?)\s*oz\.?(?![A-Za-z])/gi, function (_f, num) { return num + (Number(num) === 1 ? " ounce" : " ounces"); })
+      .replace(/\b(\d+(?:\.\d+)?)\s*mL\b/g, "$1 milliliters")
+      .replace(/\b(\d+(?:\.\d+)?)\s*cm\b/g, "$1 centimeters")
+      .replace(/\b(\d+(?:\.\d+)?)\s*mm\b/g, "$1 millimeters")
+      .replace(/\b(\d+(?:\.\d+)?)\s*km\b/g, "$1 kilometers")
+      .replace(/\b(\d+(?:\.\d+)?)\s*kg\b/g, "$1 kilograms")
+      .replace(/\bvs\.(?=\s|$)/gi, "versus")
+      .replace(/\be\.g\.,?(?=\s)/gi, "for example,")
+      .replace(/\bi\.e\.,?(?=\s)/gi, "that is,");
+
+    // 10. Letter-name "A" in phonics/spelling prompts ("Capital A", "letter A", "or say A!", "starts with 'A'", "after A comes") -> crisp "ay"
+    s = s
+      .replace(/\b(capital(?:\s+letter)?|lowercase(?:\s+letter)?|letter)\s+['"]?[Aa]['"]?(?=[\s,.;:!?)\-\u2014\u2013]|$)/gi, "$1 ay")
+      .replace(/\b(or\s+say|starts\s+with|right\s+after|alphabet\s+from)\s+['"]?A['"]?(?=[\s,.;:!?)\-\u2014\u2013]|$)/g, "$1 ay");
+
+    return s;
+  }
+
 function cleanSpeechInput(raw) {
-  return String(raw || "")
+  return normalizeNaturalClockAndSymbols(String(raw || ""))
     .replace(/\bcoordination\b/gi, "destination")
     .replace(/\bDr\.?\s+Dirt\b/gi, "Doctor Dirt")
     .replace(/\bOr[-\s]*bee[\u2019']s\b/gi, "Orby's")
     .replace(/\bOr[-\s]*bee\b/gi, "Orby")
     .replace(/\bOrbie[\u2019']s\b/gi, "Orby's")
     .replace(/\bOrbie\b/gi, "Orby")
+    .replace(/\bgameBox\b/gi, "Game Box")
     .replace(/\bkidsDesk\b/gi, "kids desk")
     .replace(/\bwithYou\b/gi, "with you")
-    .replace(/\b1\/2\b/g, "one half")
-    .replace(/\b1\/3\b/g, "one third")
-    .replace(/\b2\/3\b/g, "two thirds")
-    .replace(/\b1\/4\b/g, "one fourth")
-    .replace(/\b3\/4\b/g, "three fourths")
     .replace(/\u00D7/g, " times ")
     .replace(/\u00F7/g, " divided by ")
     .replace(/\u2212/g, " minus ")
@@ -9177,7 +9340,7 @@ async function handleOrbieBrain(request, env) {
     `1) Directly answer the child's EXACT question (especially "Why...", "How...", "What...", "Who...") right in your first sentence with the real scientific, historical, or factual cause—NEVER give a generic encyclopedia definition or street address that ignores WHY or HOW! ` +
     `2) Give a clear, vivid, complete 2-to-3 sentence spoken explanation (35 to 62 words, maximum 330 characters, plain spoken English, zero markdown, zero bullet points, zero emojis, and never end mid-sentence). ` +
     `3) Do not include the child's name so answers cache cleanly across families. ` +
-    `4) Never repeat or quote the prompt back at the start, and if a short spoken question sounds slightly clipped at the beginning (for example "pigs fly?" meaning "Can pigs fly?"), answer the intended child curiosity question naturally.`;
+    `4) Never repeat or quote the prompt back at the start, and if a short spoken question sounds slightly clipped at the beginning (for example "pigs fly?" meaning "Can pigs fly?"), answer the intended child curiosity question naturally. ` + `5) Write every time, number, and unit in natural everyday spoken words (say "nine fifteen", "four twenty", "seven oh five", or "three o'clock"—never "quarter after", "quarter past", "quarter to", "half past", or "four and twenty").`;
 
   let rawBrainAns = "";
 
@@ -11363,7 +11526,7 @@ async function handlePackEval(request, env) {
   const orbName = safeCompanionOrbName(body.orbName);
   const j = await callGeminiJson(
     env,
-    `You are ${orbName} tutoring a child out loud in 1-2 short natural sentences (under 30 words, zero markdown, never say 'Spot on!'). If the child asks a spontaneous curiosity question (Why/How/What is...), set isFollowUp=true, correct=false, and answer their question warmly in fluidEcho. Otherwise if wrong on attempt 1, NEVER say 'Almost', 'So close', or 'Close one' unless their answer is genuinely off by 1 or partially right—give an honest, warm Socratic clue without spoiling the answer; if correct, affirm warmly. Return JSON: { "correct": boolean, "isFollowUp": boolean, "fluidEcho": "..." }`,
+    `You are ${orbName} tutoring a child out loud in 1-2 short natural sentences (under 30 words, zero markdown, zero emojis, never say 'Spot on!', and always write clock times naturally like 'nine fifteen', 'four twenty', or 'seven oh five'—never 'quarter after', 'quarter past', 'quarter to', 'half past', or 'four and twenty'). If the child asks a spontaneous curiosity question (Why/How/What is...), set isFollowUp=true, correct=false, and answer their question warmly in fluidEcho. Otherwise if wrong on attempt 1, NEVER say 'Almost', 'So close', or 'Close one' unless their answer is genuinely off by 1 or partially right—give an honest, warm Socratic clue without spoiling the answer; if correct, affirm warmly. Return JSON: { "correct": boolean, "isFollowUp": boolean, "fluidEcho": "..." }`,
     [{ text: `Topic: ${String(body.packTitle || body.subject || "Learning")}\nQuestion: ${String(body.question || "")}\nExpected: ${JSON.stringify(body.expectedConcepts || body.expected || [])}\nChild said: "${String(body.kidAnswer || body.answer || "").slice(0, 220)}"` }],
     0.35
   );
@@ -11511,7 +11674,7 @@ const ORBIE_SPELLING_STT_PROMPT =
   "mom, look, book, apple, happy, school.";
 
 function ocCleanSpeechText(raw) {
-  return String(raw || "")
+  return normalizeNaturalClockAndSymbols(String(raw || ""))
     .replace(/\bOr[-\s]*bee['\u2019]s\b/gi, "Orby's")
     .replace(/\bOr[-\s]*bee\b/gi, "Orby")
     .replace(/\bOrbie['\u2019]s\b/gi, "Orby's")
@@ -12094,7 +12257,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v179-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v180-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {

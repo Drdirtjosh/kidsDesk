@@ -1510,7 +1510,15 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
     if (n < 100) {
       var t = Math.floor(n / 10), r = n % 10;
-      return r === 0 ? tens[t] : (tens[t] + " " + ones[r]);
+      return r === 0 ? tens[t] : (tens[t] + "-" + ones[r]);
+    }
+    if (n < 1000 && Math.floor(n) === n) {
+      var h = Math.floor(n / 100), rem = n % 100;
+      return ones[h] + " hundred" + (rem ? (" " + numberToSpokenEnglish(rem)) : "");
+    }
+    if (n < 10000 && Math.floor(n) === n) {
+      var th = Math.floor(n / 1000), rem2 = n % 1000;
+      return ones[th] + " thousand" + (rem2 ? (" " + numberToSpokenEnglish(rem2)) : "");
     }
     return String(n);
   }

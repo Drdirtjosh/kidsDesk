@@ -1184,20 +1184,14 @@
         if (m < 10) return "oh " + MIN_ONES[m];
         if (m < 20) return MIN_ONES[m];
         var t = Math.floor(m / 10), o = m % 10;
-        return o === 0 ? MIN_TENS[t] : (MIN_TENS[t] + " " + MIN_ONES[o]);
+        return o === 0 ? MIN_TENS[t] : (MIN_TENS[t] + "-" + MIN_ONES[o]);
       }
 
-      function formatSpokenTime(h, m, friendly) {
+      function formatSpokenTime(h, m) {
         var hh = normHour(h);
         var mm = normMin(m);
         var hw = HOUR_WORDS[hh];
-        var nextHw = HOUR_WORDS[(hh % 12) + 1];
         if (mm === 0) return hw + " o'clock";
-        if (friendly) {
-          if (mm === 15) return "quarter past " + hw;
-          if (mm === 30) return "half past " + hw;
-          if (mm === 45) return "quarter to " + nextHw;
-        }
         return hw + " " + minuteToWords(mm);
       }
 
@@ -1423,7 +1417,7 @@
           "Tap me so I can give you a time to make!",
           "Drag the short red hand and the long blue hand to match!",
           "Now pull the big red ball lever down to check your time!",
-          "Tap numbers on the keypad to put in any time you want!",
+          "Tap numbers on the keypad to type any time you want!",
           "Now push the green triangle button and watch my machine jump to it!",
           "You did it! Tap the digital clock anytime to type a new time!"
         ];
@@ -1654,9 +1648,8 @@
           st.minVel += 240;
         }
 
-        var friendly = (lvl.kind === "half_quarter" && Math.random() < 0.55);
-        var spokenTarget = formatSpokenTime(h, m, friendly);
-        var spokenLine = "Put in " + spokenTarget + "!";
+        var spokenTarget = formatSpokenTime(h, m);
+        var spokenLine = "Make " + spokenTarget + "!";
 
         st.quest = {
           targetH: h,
@@ -1894,13 +1887,19 @@
             var swapM = (th % 12) * 5;
             var coach = "";
             if (uh === swapH && Math.abs(um - swapM) <= 5 && !(uh === th && um === tm)) {
-              coach = "Swap red and blue hands!";
+              coach = "Try swapping the short red hand and the long blue hand!";
             } else if (um === tm && uh !== th) {
-              coach = "Red hand to " + th + "!";
+              coach = "Point the short red hand to " + HOUR_WORDS[th] + "!";
             } else if (uh === th && um !== tm) {
-              coach = "Blue hand to " + (tm === 0 ? "twelve!" : (tm + "!"));
+              if (tm === 0) {
+                coach = "Point the long blue hand straight up to twelve!";
+              } else if (tm % 5 === 0) {
+                coach = "Point the long blue hand to " + HOUR_WORDS[tm / 5] + " for " + minuteToWords(tm) + "!";
+              } else {
+                coach = "Move the long blue hand to " + minuteToWords(tm) + "!";
+              }
             } else {
-              coach = "Put in " + q.spokenTarget + "!";
+              coach = "Let's make " + q.spokenTarget + "!";
             }
             sayOrbie(coach, "uh-oh.");
           }
@@ -2123,7 +2122,7 @@
             clockWalk.kpTimer = 0;
             if (!clockWalk.kpActive || clockWalk.kpDone || clockWalk.kpStep !== 1 || clockWalk.kpSeq !== myKpSeq || isClockWalkBlocked()) return;
             if (keypadBackdrop.classList.contains("hidden")) return;
-            sayOrbie("Tap numbers on the keypad to put in any time you want!");
+            sayOrbie("Tap numbers on the keypad to type any time you want!");
           }, 150);
         } else {
           syncKeypadWalkGlows();
