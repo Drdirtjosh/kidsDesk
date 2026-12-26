@@ -3066,132 +3066,435 @@ const ILLUSTRATION_STYLE_SPECS = {
   }
 };
 
+// ============================================================================
+// v171: ALL 34 LOCKED STYLES (7 SECTIONS), MATCHED WRITING VOICES & HARD GUARDRAILS
+// ============================================================================
+const KD_ALL_34_MEDIUM_BAN_LIST =
+  "origami, folded paper, paper sculpture, quilled paper, paper theater, paper cutout, cardboard, corrugated, masking tape, clay, claymation, polymer clay, felt, wool felt, yarn, plush, watercolor, watercolour, gouache, wax crayon, crayon, chalk, chalkboard, slate, pencil sketch, graphite, ballpoint, scribble, blueprint, prussian blue, reticle, die-cut, sticker, stained glass, lead came, mosaic, tesserae, snap-brick, plastic brick, LEGO, blocky, voxel, pixel, halftone, Ben-Day, screentone, sakuga, cel-shaded, hard-cel, rubber-hose, sepia cel, impasto, oil paint, oil canvas, serigraph, screenprint, color-block, teardrop-eyed, keepsake figurine, or blacklight";
+
+function kdScrubAll34ArtMediums(raw) {
+  let s = String(raw || "");
+  if (!s) return s;
+  s = s.replace(/\b(?:origami|claymation|watercolor|watercolour|stained-glass|stained\s+glass|screentone|halftone|ben-day|impasto|papercraft|cut-paper|paper-cutout|quilled-paper|paper-sculpture|snap-brick|wax-crayon|pixel-art|cel-shaded|hard-cel|sakuga|rubber-hose|oil-painted|oil-canvas|acrylic-painted|mosaic-tile|blacklight-glow|blacklight|uv-reactive|die-cut|serigraph|screenprinted|color-block|prussian-blue|corrugated-cardboard)\s+(?=[a-zA-Z])/gi, "");
+  s = s.replace(/\b(?:folded\s+paper|layered\s+paper|sculpted\s+paper|polymer\s+clay|modeling\s+clay|wool\s+felt|wax\s+crayon|plastic\s+brick|corrugated\s+cardboard|chalkboard\s+slate|dusty\s+chalk|colored\s+chalk|ballpoint\s+ink|graphite\s+pencil|die-cut\s+sticker|stained\s+glass|stone\s+mosaic|oil\s+canvas)\s+(?=(?:apple|banana|berry|fruit|snack|cake|cookie|bread|pie|sandwich|juice|water|river|creek|brook|lake|pond|ocean|wave|tree|pine|oak|flower|leaf|fern|moss|grass|sun|moon|star|cloud|sky|bird|dog|puppy|cat|kitten|dragon|unicorn|bunny|rabbit|fox|robot|bridge|stone|rock|boulder|road|path|trail|chest|box|key|compass|lantern|bell|house|cottage|home|friend|buddy|pal|smile|hand|eye|wing|tail)s?\b)/gi, "");
+  return s.replace(/[ \t]{2,}/g, " ").replace(/ +\n/g, "\n").trim();
+}
+
+function kdEnsurePage1CompanionIntro(page1Text, heroName, orbName, compRef, isBoyHero) {
+  let txt = String(page1Text || "").trim();
+  if (!txt) return txt;
+  const poss = typeof isBoyHero === "boolean" ? (isBoyHero ? "his" : "her") : "their";
+  if (compRef && compRef.hasCompanion && !compRef.hasProperName && compRef.bareSpecies) {
+    const spLow = String(compRef.bareSpecies || "").toLowerCase().trim();
+    if (spLow) {
+      const spEsc = spLow.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const bareTheRe = new RegExp("\\b(the)\\s+((?:little|baby|green|golden|fluffy|clever|friendly|playful|tiny|sweet|loyal)\\s+)*(" + spEsc + ")\\b", "i");
+      const introBeforeRe = new RegExp("\\b(?:his|her|their|a|an|one|pet|companion|sidekick|friend|buddy|pal)\\s+(?:[a-z-]+\\s+){0,3}" + spEsc + "\\b", "i");
+      const mBare = bareTheRe.exec(txt);
+      const mIntro = introBeforeRe.exec(txt);
+      if (mBare && (!mIntro || mBare.index < mIntro.index)) {
+        const adj = mBare[2] ? mBare[2] : "little ";
+        const rep = `${poss} loyal pet ${adj}${mBare[3].toLowerCase()}`;
+        txt = txt.slice(0, mBare.index) + rep + txt.slice(mBare.index + mBare[0].length);
+      } else if (!mBare && !mIntro) {
+        // Companion was omitted completely on Page 1 — weave in cleanly right after heroName if present
+        const heroEsc = String(heroName || "Hero").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const hMatch = new RegExp("\\b" + heroEsc + "\\b").exec(txt);
+        if (hMatch) {
+          const afterIdx = hMatch.index + hMatch[0].length;
+          const rest = txt.slice(afterIdx);
+          if (!/^\s*(?:'s|’s)\b/.test(rest)) {
+            txt = txt.slice(0, afterIdx) + ` (with ${poss} pet ${spLow})` + rest;
+          }
+        }
+      }
+    }
+  }
+  return txt;
+}
+
+function kdExtractLineEndWord(line) {
+  const clean = String(line || "").replace(/[^A-Za-z'\s-]/g, " ").trim();
+  const parts = clean.split(/\s+/).filter(Boolean);
+  return parts.length ? parts[parts.length - 1].toLowerCase() : "";
+}
+
+function kdCheckVerseQuality(pages, heroName, orbName, properCompName) {
+  if (!Array.isArray(pages) || pages.length < 5) return { ok: false, reason: "fewer than 5 pages" };
+  const bannedEndWords = new Set(
+    [heroName, orbName, properCompName]
+      .map(x => String(x || "").trim().toLowerCase())
+      .filter(x => x.length >= 2)
+  );
+  for (let i = 0; i < pages.length; i++) {
+    const lines = String(pages[i] || "").split(/\n+/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 4) return { ok: false, reason: `Page ${i + 1} has ${lines.length} lines instead of 4 AABB lines` };
+    const ends = lines.slice(0, 4).map(kdExtractLineEndWord);
+    for (let li = 0; li < 4; li++) {
+      if (bannedEndWords.has(ends[li])) {
+        return { ok: false, reason: `Page ${i + 1} line ${li + 1} puts character name "${ends[li]}" at the rhyme end` };
+      }
+    }
+    if ((ends[0] && ends[0] === ends[1]) || (ends[2] && ends[2] === ends[3])) {
+      return { ok: false, reason: `Page ${i + 1} repeats the identical word at the end of a rhyming pair` };
+    }
+  }
+  return { ok: true, reason: "" };
+}
+
 Object.assign(ILLUSTRATION_STYLE_SPECS, {
+  // ---------------- SECTION 1: CLASSIC & KEEPSAKE STORYBOOKS (#1 - #5) ----------------
   style_01: {
-    id: "style_01", label: "Classic Storybook", allowColoring: true, skipVectorOrbieRef: false,
+    id: "style_01", displayNum: 1, sectionId: "sec_classic", label: "Classic Storybook",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: false,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — CLASSIC PICTURE-BOOK PROSE (#1): Write warm, timeless hardcover read-aloud narrative prose with natural dialogue, rich sensory verbs, and heartfelt camaraderie.",
     anchorStyleClause: ILLUSTRATION_STYLE_SPECS.watercolor.anchorStyleClause,
     directorCraftNote: ILLUSTRATION_STYLE_SPECS.watercolor.directorCraftNote,
     pageStyleLock: ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock
   },
+  style_whimsical_rhyme: {
+    id: "style_whimsical_rhyme", displayNum: 2, sectionId: "sec_classic", label: "Whimsical Rhyme Ink",
+    allowColoring: true, nativeBwColorable: false, isVerseStyle: true, skipVectorOrbieRef: true,
+    writingMode: "aabb_verse",
+    authorVoicePrompt: "VOICE — BOUNCY 4-LINE AABB RHYMING VERSE (#2, Dr. Seuss Craft Standard): Write ONE musical 4-line AABB stanza per page (4 full lines separated by newlines) in bouncy 4-beat anapestic picture-book meter. Use 100% natural spoken American English sentences with all articles ('a', 'an', 'the') intact (ZERO dropped-article telegraph lines, ZERO Yoda word-order inversions, ZERO archaic filler like 'twas/o'er/doth, ZERO same-word or slant rhymes, and keep all character names mid-line, NEVER at the end of a line!).",
+    orbieClause: "a whimsical hand-inked cross-hatched sky-blue floating sphere with lively dip-pen tick marks, cheerful black-ink cartoon eyes, and a wide playful grin",
+    anchorStyleClause: "Whimsical classic 1960s rhyming picture-book dip-pen India-ink cross-hatching and exuberant curvy linework washed with bright primary spot-color watercolor accents (cerulean blue, poppy red, sunshine yellow, spring green) on warm cream paper.",
+    directorCraftNote: "whimsical classic 1960s rhyming picture-book dip-pen black-ink cross-hatching with leaning crooked bridges, curvy Seussian hills, and bright spot-color watercolor washes",
+    pageStyleLock: "100% classic whimsical 1960s rhyming picture-book illustration in expressive black dip-pen ink linework, playful cross-hatching, gently curving whimsical architecture and trees, and vibrant spot-color watercolor washes on warm cream storybook paper, expressive faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
   style_02: {
-    id: "style_02", label: "Pocket Doodle", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_02", displayNum: 3, sectionId: "sec_classic", label: "Pocket Doodle",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — GENTLE EARLY-READER COZY PROSE (#3): Write crystal-clear, cozy, gentle everyday sentences with playful gentle sound words (like 'splash, splash' or 'tip-tap') built for young listeners.",
     orbieClause: "a minimalist flat pastel-blue vector doodle circle with thick dark-brown rounded outline, tiny solid dark oval dot eyes, pink oval cheek blushes, and tiny smile",
     anchorStyleClause: "100% minimalist flat pastel vector doodle character design: thick uniform dark-brown rounded outlines, flat candy-pastel color fills with ZERO shading gradients, 2-heads-tall rounded cute proportions, tiny solid dark-brown oval button eyes set wide apart, pink oval cheek blushes.",
     directorCraftNote: "minimalist flat pastel vector doodle world with thick uniform dark-brown rounded outlines, flat candy-pastel fills, scalloped lollipop trees, and zero gradients",
     pageStyleLock: "100% minimalist flat pastel vector doodle illustration: EVERY single object—sky, trees, props, sidekick, orb, and child—drawn purely in flat candy-pastel vector shapes with thick uniform dark-brown rounded outlines and ZERO shading gradients or realistic textures, tiny solid dark oval dot eyes, pink oval cheek blushes, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
   },
-  style_03: {
-    id: "style_03", label: "Toybox Cinema", allowColoring: false, skipVectorOrbieRef: false,
-    anchorStyleClause: "Photorealistic 3D CGI animated feature-film character render with subsurface skin scattering, individual 3D groom-simulated hair strands, 3D fabric weave, and cinematic ray-traced studio lighting.",
-    directorCraftNote: "photorealistic 3D CGI animated feature-film scene with ray-traced global illumination, 3D hair strands, volumetric sunbeams, and shallow cinema lens bokeh",
-    pageStyleLock: "Photorealistic 3D CGI animated feature-film frame: ray-traced global illumination, subsurface skin scattering, individual 3D groom-simulated hair strands, tactile 3D fabric weave, rich 3D environmental depth and cinema lens bokeh, expressive 3D character faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  style_teardrop_color: {
+    id: "style_teardrop_color", displayNum: 4, sectionId: "sec_classic", label: "Teardrop Keepsake — Soft Pastel",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — TENDER HEARTFELT KEEPSAKE PROSE (#4): Write gentle, tender, kindhearted storybook prose centered on caring for small things, thoughtfulness, quiet warmth, and sweet friendship.",
+    orbieClause: "a soft pastel baby-blue keepsake floating sphere with expressive glossy teardrop-shaped eyes, rosy pastel blushes, and a sweet gentle smile",
+    anchorStyleClause: "Vintage 1980s tender pastel keepsake illustration (Precious Moments pastel watercolor & fine pencil-ink aesthetic): sweet rounded child proportions (4.2 heads tall), iconic soulful glossy teardrop-shaped eyes preserving the child's iris color, rosy pastel cheeks, delicate fine brown-pencil outlines, and soft buttercream, sky-blue, mint, and rose watercolor washes.",
+    directorCraftNote: "vintage 1980s tender pastel keepsake picture-book world with fine brown-pencil linework, soft pastel watercolor washes, tiny meadow blossoms, and soulful teardrop-shaped eyes",
+    pageStyleLock: "100% vintage 1980s tender pastel keepsake storybook illustration: fine warm-brown pencil-ink outlines, soft buttercream/blush/meadow-pastel watercolor washes on warm cream paper, sweet keepsake child proportions with soulful expressive teardrop-shaped eyes, matching teardrop-eyed sidekick and soft pastel-blue floating orb, ZERO text, ZERO signatures, ZERO letters, ZERO watermarks."
   },
-  style_04: {
-    id: "style_04", label: "Blocktopia", allowColoring: true, skipVectorOrbieRef: true,
-    orbieClause: "a smooth 3D blocky-game sky-blue plastic sphere with a flat 2D black smiley decal",
-    anchorStyleClause: "Authentic 3D blocky smooth-plastic game avatar: cylindrical smooth rounded head, 3D blocky hairpiece, flat 2D face decal preserving exact eye color and smile, rectangular blocky torso, rectangular blocky arms and rectangular blocky legs (no claw hands).",
-    directorCraftNote: "100% in-engine 3D blocky voxel and smooth-plastic rectangular-part game world with geometric cube-canopy trees and blocky terrain",
-    pageStyleLock: "100% authentic in-engine 3D blocky smooth-plastic game world screenshot (ZERO 2D painted elements): EVERY tree, rock, building, prop, sidekick, and avatar is built strictly out of smooth-plastic geometric 3D rectangular blocks and voxel parts, starring the classic blocky avatar with cylindrical head, flat 2D face decal, and rectangular blocky torso and limbs, ZERO text, ZERO letters, ZERO UI HUD, ZERO watermarks."
+  style_teardrop_bw: {
+    id: "style_teardrop_bw", displayNum: 5, sectionId: "sec_classic", label: "Teardrop Keepsake — Shaded Pencil",
+    allowColoring: false, nativeBwColorable: true, isVerseStyle: true, skipVectorOrbieRef: true,
+    writingMode: "aabb_verse",
+    authorVoicePrompt: "VOICE — SWEET KEEPSAKE LULLABY VERSE (#5): Write ONE gentle, soothing 4-line AABB rhyming lullaby stanza per page (4 full lines separated by newlines) in natural spoken American English with all articles intact, soft peaceful imagery, exact phonetic rhymes, ZERO same-word rhymes, and all character names kept mid-line.",
+    anchorBackdropClause: "PLAIN CLEAN PURE WHITE DRAWING PAPER (#FFFFFF)",
+    orbieClause: "a finely shaded monochrome graphite-pencil floating sphere with sweet teardrop-shaped eyes, soft pencil-blush cheeks, and a gentle smile",
+    anchorStyleClause: "Monochrome hand-shaded graphite-pencil keepsake character drawing on pure #FFFFFF white paper (Precious Moments B&W shaded pencil sketch aesthetic, zero color): crisp dark graphite outlines with soft velvety pencil shading, sweet rounded keepsake proportions, and soulful glossy teardrop-shaped eyes.",
+    directorCraftNote: "monochrome hand-shaded graphite-pencil keepsake storybook drawing on clean white paper with crisp outlines, delicate pencil tonal shading, and soulful teardrop-shaped eyes ready for reading or coloring",
+    pageStyleLock: "100% monochrome hand-drawn shaded graphite-pencil keepsake illustration on clean pure #FFFFFF white paper (STRICTLY black-and-white graphite pencil only — ZERO color): crisp dark pencil contours paired with soft tonal graphite shading, soulful teardrop-shaped eyes on the child, sidekick, and floating orb, open white paper highlights suitable for coloring, ZERO text, ZERO artist signatures, ZERO letters, ZERO watermarks."
   },
-  style_05: {
-    id: "style_05", label: "Snap Brick Studio", allowColoring: true, skipVectorOrbieRef: true,
-    orbieClause: "a translucent sky-blue plastic snap-brick dome sphere mounted on a clear plastic stand rod with a pad-printed happy face",
-    anchorStyleClause: "Macro studio photograph of a real physical glossy ABS plastic snap-brick toy figure: cylindrical plastic head, molded plastic hairpiece matching the child's hair color and length, pad-printed eyes and smile, trapezoid printed plastic torso, classic C-grip plastic hands, and hinged plastic brick-figure legs.",
-    directorCraftNote: "macro studio photograph of a 100% physical interlocking ABS plastic snap-brick set with visible round plastic studs on every tree, wall, water tile, and ground baseplate",
-    pageStyleLock: "Macro studio photograph of a 100% real physical interlocking glossy ABS plastic snap-brick set and toy figure diorama (ZERO non-brick painted surfaces): EVERY single millimeter of ground, water, trees, props, brick-built sidekick, and printed plastic toy figure with C-grip hands is constructed from real interlocking plastic bricks, plates, slopes, translucent 1x1 water studs, and visible round studs with shallow macro depth of field, ZERO text, ZERO logos, ZERO watermarks."
+
+  // ---------------- SECTION 2: ANIME & MANGA (#6 - #8) ----------------
+  style_sakuga_multi: {
+    id: "style_sakuga_multi", displayNum: 6, sectionId: "sec_anime", label: "Full-Color Multi-Panel Sakuga Anime",
+    allowColoring: true, nativeBwColorable: false, isMultiPanelSpread: true, skipVectorOrbieRef: false,
+    writingMode: "multi_panel_anime",
+    authorVoicePrompt: "VOICE — ACTION ANIME EPISODE MULTI-PANEL BUBBLES & CAPTIONS (#6): Structure each of the 5 pages as a dynamic 3-panel anime page (Panel 1 narrator setup caption + lead speech bubble; Panel 2 close-up reaction cut-in exclamation; Panel 3 forward leap/action bubble). Natural high-energy English TV-anime dialogue (ZERO cringey romaji).",
+    anchorStyleClause: "Vibrant modern full-color theatrical sakuga anime character design: razor-crisp dark anime ink linework, dynamic multi-highlight jewel anime eyes, vivid two-tone + rim-light cel shading, expressive anime hair locks.",
+    directorCraftNote: "full-color diagonal multi-panel anime episode page divided by crisp white-and-black angled panel gutters into 3 dynamic panels including a dramatic close-up eye/reaction cut-in inset and painted anime backgrounds",
+    pageStyleLock: "Full-color Japanese anime multi-panel episode page (3:4 vertical page divided by crisp angled white-and-black diagonal comic gutters into 3 dynamic panels: a wide top action panel, a sharp diagonal reaction close-up cut-in inset of the hero's expressive anime eyes/face, and a dynamic lower action panel): vivid sakuga cel shading, luminous painted anime backgrounds, dramatic speed-lines and lighting, keeping top corners of panels clear for vector speech overlays and painting STRICTLY ZERO text, ZERO letters, ZERO speech bubbles, and ZERO sound-effect characters inside the artwork."
   },
-  style_06: {
-    id: "style_06", label: "Clay Studio", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a hand-rolled matte sky-blue polymer clay ball with visible clay thumbprints, two tiny pressed bead eyes, and a sculpted clay smile",
-    anchorStyleClause: "Macro studio photograph of a hand-sculpted 3D stop-motion matte polymer clay figure with thick rolled-clay hair, round glossy bead eyes pressed into soft clay, visible artisan clay fingerprints, and chunky sculpted clay clothing (zero 2D drawn lines).",
-    directorCraftNote: "macro studio photograph of a 100% hand-sculpted 3D stop-motion polymer clay miniature set with visible clay fingerprints, rolled-clay coils, and tabletop studio lighting",
-    pageStyleLock: "Macro studio photograph of a 100% physical 3D stop-motion matte polymer clay miniature set (ZERO 2D drawing or ink outlines): EVERY single object—ground, coiled-clay water, rolled-clay trees, props, plump clay sidekick, clay orb, and clay child—is hand-sculpted from thick matte modeling clay with visible artisan fingerprints and soft miniature studio lighting, ZERO text, ZERO letters, ZERO watermarks."
+  style_13: {
+    id: "style_13", displayNum: 7, sectionId: "sec_anime", label: "Straight-Line B&W Multi-Panel Manga",
+    allowColoring: false, nativeBwColorable: true, isMultiPanelSpread: true, skipVectorOrbieRef: true,
+    writingMode: "multi_panel_manga",
+    authorVoicePrompt: "VOICE — AUTHENTIC KISHOTENKETSU MULTI-PANEL MANGA BUBBLES + QUIET BEAT (#7): Structure each of the 5 pages as a 3-panel manga page following Kishotenketsu flow, including a quiet '...' reaction cut-in beat before discovery/action. Natural English manga dialogue (ZERO romaji).",
+    anchorBackdropClause: "PLAIN PURE WHITE MANGA BRISTOL PAPER (#FFFFFF)",
+    orbieClause: "a crisp black-ink G-pen manga floating sphere on white paper with clean radial ink speed-ticks and a cheerful inked face (zero muddy gray fill)",
+    anchorStyleClause: "100% pure crisp straight-line black-and-white Japanese G-pen manga character art (#000000 India ink lines on pure #FFFFFF white paper, ZERO color, ZERO muddy gray halftone screentone fills so kids can color inside clean white spaces): razor-sharp tapered ink lines, expressive manga eyes, clean cross-hatched ink accents.",
+    directorCraftNote: "pure straight-line black-and-white multi-panel Japanese manga page divided by crisp angled black-and-white diagonal panel borders into 3 dynamic panels including a tight reaction cut-in inset, with open white spaces ready for coloring",
+    pageStyleLock: "100% crisp straight-line monochrome black-and-white Japanese manga multi-panel page (#000000 India ink on pure #FFFFFF white paper — ZERO color, ZERO muddy gray washes, ZERO heavy halftone dot mud so open areas remain clean white and colorable): 3:4 page divided by sharp diagonal black-ink panel gutters into 3 dynamic manga panels (wide establishing action panel, tight angled/circular reaction cut-in inset, and dynamic lower action panel) with crisp G-pen linework and speed lines, painting STRICTLY ZERO text, ZERO letters, ZERO kanji/kana, and ZERO speech bubbles inside the artwork."
   },
-  style_07: {
-    id: "style_07", label: "Felt and Yarn", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a round quilted sky-blue wool-felt ball with diagonal quilting stitches, two tiny black bead eyes, and dark-brown embroidery-thread smile",
-    anchorStyleClause: "Macro craft photograph of a hand-sewn stuffed wool-felt plush doll: chunky yarn strands for hair matching the child's hair color and length, two glossy 4-hole sewing buttons for eyes, pink felt circle cheeks, embroidered thread smile, and blanket-stitched felt clothing (zero painted surfaces).",
-    directorCraftNote: "macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, satin-ribbon, and sewing-button textile diorama with visible blanket stitches everywhere",
-    pageStyleLock: "Macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, quilted fabric, satin-ribbon, and sewing-button plush textile diorama (ZERO painted or drawn surfaces): EVERY sky band, cloud, tree, prop, stuffed felt sidekick, quilted felt orb, and yarn-haired button-eyed felt child is cut and sewn from real textured felt and fabric with visible embroidery stitching, ZERO text, ZERO letters, ZERO watermarks."
+  style_12: {
+    id: "style_12", displayNum: 8, sectionId: "sec_anime", label: "Clean-Line Hard-Cel Anime",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: false,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — CINEMATIC TV-ANIME ADVENTURE PROSE (#8): Write brisk, cinematic TV-anime episode adventure prose with clear 5-page cause-and-effect momentum and snappy team banter (strictly NO rhyming and ZERO romaji).",
+    anchorStyleClause: "Razor-clean hard-cel TV anime character illustration: ultra-crisp uniform fine dark lineart, hard-edged 2-tone cel shadow blocks (zero airbrush blur), glossy expressive animated eyes, vibrant anime color palette.",
+    directorCraftNote: "crisp clean-line hard-cel TV anime adventure frame with sharp 2-tone cel-shaded characters over rich hand-painted gouache sky-and-nature backgrounds",
+    pageStyleLock: "Razor-sharp clean-line hard-cel TV anime key visual: ultra-clean dark cel outlines, crisp hard-edged two-tone cel character shading (zero muddy gradients) set against luminous painted anime backgrounds with sunlit clouds and crisp foliage, modest everyday kid attire, clean five-fingered hands, ZERO text, ZERO kanji, ZERO speech bubbles, ZERO watermarks."
   },
+
+  // ---------------- SECTION 3: CARTOONS & FUNNIES (#9 - #12) ----------------
+  style_90s_toon: {
+    id: "style_90s_toon", displayNum: 9, sectionId: "sec_cartoons", label: "90s Wacky Toon",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — ZANY 90s SLAPSTICK COMEDY PROSE (#9): Write punchy, hilarious Saturday-morning cartoon comedy prose packed with bug-eyed double-takes, crooked comic timing, and goofy physical chain reactions.",
+    orbieClause: "a wacky 1990s hand-inked sky-blue cartoon orb with asymmetrical big expressive cartoon eyes, crooked grin, and motion wiggle ticks",
+    anchorStyleClause: "1990s creator-driven Saturday-morning wacky TV cartoon cel aesthetic (Rocko's Modern Life / 90s Nicktoons style): wonky hand-inked thick-and-thin black outlines, slightly asymmetrical expressive big eyes, playful off-kilter cartoon proportions, and vibrant hand-painted watercolor-gouache cel colors.",
+    directorCraftNote: "zany 1990s hand-inked wacky TV animation cel with crooked tilted perspectives, wonky arches, expressive bug-eyed cartoon reactions, and punchy 90s cel colors",
+    pageStyleLock: "100% authentic 1990s wacky Saturday-morning cartoon animation cel illustration: lively hand-inked thick-and-thin black outlines, crooked off-kilter background angles (tilted stones, curving trees), hilariously expressive cartoon faces and double-take poses, vibrant 90s cel-painted colors, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+  style_14: {
+    id: "style_14", displayNum: 10, sectionId: "sec_cartoons", label: "Classic 1930s Ink",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — BOUNCY OLD-TIMEY CARTOON MISCHIEF PROSE (#10): Write jaunty, whistle-and-skip vintage cartoon prose full of lively motion verbs, playful sound pops ('plink!', 'boing!'), and merry trio teamwork.",
+    orbieClause: "a vintage 1930s sepia-ink rubber-hose floating ball with classic black pie-slice eyes and a bouncy vintage cartoon grin",
+    anchorStyleClause: "Authentic 1932 vintage sepia-and-cream rubber-hose cartoon character cel: black ink on warm sepia-cream wash, classic black pie-slice eyes, curved rubber-hose noodle limbs, white 4-finger cartoon gloves, and oversized vintage cartoon shoes.",
+    directorCraftNote: "1932 vintage sepia-and-cream monochrome rubber-hose animation cel on aged film stock with pie-cut eyes, swaying vintage cartoon scenery, and subtle film grain",
+    pageStyleLock: "100% authentic 1932 vintage sepia-and-cream rubber-hose animation cel on aged film stock with subtle film grain and vignette (strictly warm sepia, cream, and black ink monochrome—ZERO modern full color): bouncy rubber-hose limbs, classic black pie-slice eyes, white cartoon gloves, pie-eyed rubber-hose sidekick and orb, swaying 1930s ink-and-wash background, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_scribble_wild: {
+    id: "style_scribble_wild", displayNum: 11, sectionId: "sec_cartoons", label: "Wild Scribble-Tangle Toon",
+    allowColoring: false, nativeBwColorable: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — FRAZZLED HIGH-ENERGY BONKERS COMEDY PROSE (#11): Write breathless, high-energy, wildly funny comic pandemonium prose where small surprises spark hilarious over-the-top reactions before clever teamwork wins.",
+    anchorBackdropClause: "PLAIN CLEAN PURE WHITE PAPER (#FFFFFF)",
+    orbieClause: "a chaotic swirling black-ink scribble-tangle floating ball with wide pop-out white cartoon eyes, tiny pinpoint pupils, and a hilarious grin",
+    anchorStyleClause: "Chaotic high-energy black-ink scribble-tangle cartoon drawing on pure #FFFFFF white paper (3B wild chaotic doodle creature & kid style, zero color): energetic tangled black pen loops building the hair, outfit, and limbs paired with hilarious big round white pop-eyes and tiny pinpoint pupils.",
+    directorCraftNote: "chaotic black-ink scribble-tangle comedy illustration on pure white paper with energetic frantic pen loops, wide pop-eyes, and open white paper spaces ready for coloring",
+    pageStyleLock: "100% monochrome chaotic black-ink scribble-tangle cartoon comedy drawing on pure #FFFFFF white paper (STRICTLY black ink on white paper — ZERO color): hilarious wide white pop-eyes with tiny pupils, energetic swirling chaotic pen-scribble textures forming the child, wacky scribble sidekick, scribble orb, and scenery with clean white paper background ready for reading or coloring, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_15: {
+    id: "style_15", displayNum: 12, sectionId: "sec_cartoons", label: "Sunday Funnies",
+    allowColoring: true, nativeBwColorable: false, isComic: true, skipVectorOrbieRef: true,
+    writingMode: "comic_strip",
+    authorVoicePrompt: "VOICE — NEWSPAPER COMIC STRIP GAG & ADVENTURE BALLOONS (#12): Write snappy, funny Sunday-newspaper comic strip dialogue where Box 1 introduces the adventure buddies and each box escalates the gag and teamwork.",
+    orbieClause: "a bold pop-art comic-inked glowing blue sphere ringed with oversized cyan-and-yellow Ben-Day halftone dots and dynamic ink rays",
+    anchorStyleClause: "Explosive Silver-Age pop-art comic book character illustration with heavy pitch-black comic ink shadows, bold expressive ink linework, and oversized CMYK Ben-Day halftone dot shading.",
+    directorCraftNote: "explosive pop-art comic book illustration with oversized CMYK Ben-Day halftone dots, heavy pitch-black ink shadows, and punchy cyan/magenta/yellow pop-art energy",
+    pageStyleLock: "100% bold Silver-Age pop-art comic book illustration: heavy pitch-black comic ink shadows and crosshatching, oversized visible CMYK Ben-Day halftone dot patterns across sky and surfaces, electric pop-art cyan, hot magenta, and acid yellow palette, dynamic comic-book perspective, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+
+  // ---------------- SECTION 4: SKETCHBOOK, CHALK, STICKERS & BLUEPRINTS (#13 - #18) ----------------
+  style_sticker: {
+    id: "style_sticker", displayNum: 13, sectionId: "sec_sketch", label: "Sticker Page",
+    allowColoring: false, nativeBwColorable: false, isStickerPage: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — UPBEAT SCRAPBOOK ADVENTURE PROSE (#13): Write punchy, upbeat best-crew adventure prose full of enthusiasm, quick teamwork calls, and collectible discovery moments.",
+    anchorBackdropClause: "SOLID FLAT PALE-AQUA KEY SHEET (#D8F3FA) SURROUNDING A THICK CRISP PURE-WHITE (#FFFFFF) DIE-CUT VINYL STICKER OUTLINE",
+    orbieClause: "a glossy die-cut sky-blue vinyl sticker orb surrounded by its own thick crisp #FFFFFF white die-cut sticker border and subtle contact drop shadow",
+    anchorStyleClause: "Vibrant glossy die-cut vinyl sticker character illustration surrounded by a thick, continuous, closed pure-white (#FFFFFF) die-cut vinyl sticker border and subtle sticker edge shadow against a flat solid uniform pale-aqua key sheet (#D8F3FA).",
+    directorCraftNote: "playful die-cut vinyl sticker-sheet scene composed of 4 to 6 separate full-color glossy die-cut vinyl stickers (hero sticker, sidekick sticker, Orbie sticker, and key landmark/treasure prop stickers) each wrapped in a thick closed pure-white (#FFFFFF) die-cut sticker rim arranged cleanly with open space between stickers over a flat solid uniform key background (#D8F3FA)",
+    pageStyleLock: "100% authentic die-cut vinyl sticker-pack collage arranged cleanly on a COMPLETELY FLAT, SOLID, UNIFORM PALE-AQUA KEY SHEET (#D8F3FA — zero gradients or textures on the background sheet so the stickers cut out cleanly!): render the child hero, floating blue orb, sidekick, and 2–3 key scene landmarks/props as distinct vibrant glossy vinyl stickers, EVERY sticker completely enclosed by a thick, crisp, continuous pure-white (#FFFFFF) die-cut vinyl sticker border with a tiny crisp edge shadow and generous clean flat background space between stickers, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_chalkboard: {
+    id: "style_chalkboard", displayNum: 14, sectionId: "sec_sketch", label: "Classroom Chalkboard",
+    allowColoring: false, nativeBwColorable: false, isChalkboardPage: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — CLEVER CLUE-SPOTTING & CURIOSITY PROSE (#14): Write observant, clever outdoor-detective curiosity prose where noticing a smart physical detail (shapes, ripples, tracks, shadows) cracks the mystery.",
+    anchorBackdropClause: "DARK FOREST-GREEN CLASSROOM SLATE CHALKBOARD (#18392B)",
+    orbieClause: "a hand-drawn dusty sky-blue chalk circle on dark green slate with white chalk eyes and a cheerful chalk grin",
+    anchorStyleClause: "Sparse, charming multi-color dusty classroom chalk character drawing on a dark green slate chalkboard (#18392B): crisp powdery pastel-chalk strokes (white, sky-blue, sunshine-yellow, coral, mint-green chalk) with authentic chalk dust grain and dark slate showing cleanly between lines.",
+    directorCraftNote: "sparse multi-color hand-drawn dusty chalk illustration on a dark green classroom chalkboard slate (#18392B) with powdery chalk lines, clean open dark-green slate breathing room so kids can add their own chalk drawings, and zero chalk text/words",
+    pageStyleLock: "100% authentic hand-drawn multi-color dusty chalk illustration on a dark forest-green classroom slate chalkboard (#18392B): sparse, clean, expressive powdery chalk strokes in white, sky blue, warm yellow, soft coral, and mint green leaving plenty of authentic dark-green slate visible inside and around forms (NEVER dense heavy oil-pastel full coverage), ZERO written chalk words, ZERO equations, ZERO letters, ZERO numbers, ZERO watermarks."
+  },
+  style_10: {
+    id: "style_10", displayNum: 15, sectionId: "sec_sketch", label: "Wax Crayon Doodle",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — PLAYFUL KID-VOICE IMAGINATION PROSE (#15): Write warm, spontaneous, joyful kid-level storytelling brimming with excitement and best-friend enthusiasm.",
+    orbieClause: "a cheerful hand-scribbled sky-blue wax-crayon circle with blue crayon eyes and a happy crayon smile",
+    anchorStyleClause: "Authentic charming child's hand-drawn crumbly wax-crayon character drawing on textured white sketchbook paper with visible waxy strokes and natural white paper gaps.",
+    directorCraftNote: "charming child's hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper with visible waxy strokes and white paper gaps",
+    pageStyleLock: "100% authentic hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper: EVERY tree, sky cloud, prop, sidekick, orb, and child is drawn entirely with thick, energetic, textured wax-crayon strokes leaving natural white paper tooth gaps and waxy pigment build-up, ZERO smooth digital gradients, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_sketchpad: {
+    id: "style_sketchpad", displayNum: 16, sectionId: "sec_sketch", label: "Pencil Sketchpad",
+    allowColoring: false, nativeBwColorable: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — EXPLORER FIELD-JOURNAL PROSE (#16): Write observant, vivid outdoor-explorer field-adventure prose noticing trail landmarks, light, distances, and clever hands-on teamwork.",
+    anchorBackdropClause: "PLAIN CLEAN WHITE SKETCHPAD PAPER (#FFFFFF)",
+    orbieClause: "a finely sketched graphite-pencil floating sphere with gentle cross-hatched shading and a friendly sketched smile",
+    anchorStyleClause: "Artisanal monochrome #2 graphite-pencil character sketch on clean white toothy sketchpad paper (#FFFFFF, zero color): confident expressive pencil linework, light directional hatch shading, and clean white paper areas suitable for coloring.",
+    directorCraftNote: "naturalist explorer's monochrome graphite-pencil sketchpad illustration on crisp white toothy paper with expressive pencil contours, light hatching, and open white areas ready for coloring",
+    pageStyleLock: "100% monochrome hand-drawn #2 graphite-pencil sketchpad illustration on clean white toothy drawing paper (#FFFFFF — STRICTLY graphite pencil only, ZERO color): expressive dark pencil contours, light natural cross-hatch shading, detailed nature/explorer scenery with clean open white paper highlights ready for reading or coloring, ZERO text, ZERO handwritten notes, ZERO letters, ZERO watermarks."
+  },
+  style_scribble_loop: {
+    id: "style_scribble_loop", displayNum: 17, sectionId: "sec_sketch", label: "Ballpoint Scribble Portrait",
+    allowColoring: false, nativeBwColorable: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — SPONTANEOUS DAYDREAM SPARK PROSE (#17): Write kinetic, lively daydream-spark adventure prose capturing sudden flashes of curiosity that pull the whole trio into quick motion.",
+    anchorBackdropClause: "PLAIN CLEAN PURE WHITE PAPER (#FFFFFF)",
+    orbieClause: "a lifelike continuous-line looping black-ballpoint-pen scribble sphere with clear expressive eyes and smile",
+    anchorStyleClause: "Artistic lifelike continuous-loop black fine-liner/ballpoint scribble illustration on pure #FFFFFF white paper (3A lifelike continuous-contour scribble portrait style, zero color): layered rhythmic looping ink lines building lifelike volume, warm readable child facial features and eyes, and airy white paper spaces.",
+    directorCraftNote: "lifelike continuous-loop black ballpoint/fine-liner scribble art on crisp white paper where rhythmic looping contour lines build natural 3D volume while leaving airy white spaces ready for coloring",
+    pageStyleLock: "100% monochrome lifelike continuous-loop black ballpoint-pen scribble illustration on pure #FFFFFF white paper (STRICTLY black ink loops on white paper — ZERO color, ZERO goofy cartoon bug-eyes): rhythmic overlapping continuous ink loops sculpting lifelike proportions, warm expressive child face, looping-ink sidekick, looping-ink orb, and scenery with airy white paper spaces suitable for coloring, ZERO text, ZERO signatures, ZERO letters, ZERO watermarks."
+  },
+  style_blueprint: {
+    id: "style_blueprint", displayNum: 18, sectionId: "sec_sketch", label: "Inventor's Blueprint",
+    allowColoring: false, nativeBwColorable: false, isBlueprintTargetLocked: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — DETECTIVE & SECRET-INVENTION MYSTERY PROSE (#18): Write sharp junior-inventor & detective mystery prose noticing angles, depths, hidden mechanisms, and clever rigged rescue tools.",
+    anchorBackdropClause: "DEEP PRUSSIAN-BLUE ARCHITECTURAL BLUEPRINT SHEET (#0D3B66) WITH FAINT TECHNICAL DRAFTING GRID",
+    orbieClause: "a crisp white-cyan technical-ink drafted sphere on Prussian blue (strictly ZERO outer rings, ZERO crosshairs, and ZERO target circles around Orbie!)",
+    anchorStyleClause: "Crisp white (#FFFFFF) and ice-cyan (#A8E6FF) technical drafting-pen character illustration drawn directly on a rich Prussian-blue cyanotype inventor's blueprint sheet (#0D3B66) with fine architectural grid lines and clean white cross-hatched shading.",
+    directorCraftNote: "white-and-cyan technical drafting-ink illustration on a deep Prussian-blue (#0D3B66) inventor's blueprint sheet featuring an architectural/underwater X-ray cutaway view and ONE single white target-lock crosshair reticle + dotted sightline locked strictly onto the hidden target object in the scene (NEVER circling Orbie or the characters)",
+    pageStyleLock: "100% authentic Prussian-blue (#0D3B66) cyanotype inventor's blueprint illustration drawn entirely in crisp white (#FFFFFF) and ice-cyan (#A8E6FF) technical drafting ink over a subtle blueprint grid with an X-ray cutaway view into water/walls/ground: include ONE single crisp white target-lock crosshair reticle + dotted sightline extending from the hero's eyes straight onto ONLY the scene's target clue/object (STRICTLY ZERO target circles, rings, or reticles around the floating orb, the child, or the pet sidekick!), ZERO text, ZERO numbers, ZERO letters, ZERO watermarks."
+  },
+
+  // ---------------- SECTION 5: PAPER & CARDBOARD ART (#19 - #22) ----------------
   style_08: {
-    id: "style_08", label: "Paper Theater", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_08", displayNum: 19, sectionId: "sec_paper", label: "Paper Theater",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — ONCE-UPON-A-STAGE FAIRY-TALE PROSE (#19): Write enchanting 'Once upon a morning...' fairy-tale storybook prose full of wonder, secret keys, and warm stage-lit magic.",
     orbieClause: "a concentric layered sky-blue cut-cardstock paper circle with tiny cut-paper eyes and smile casting a crisp paper drop shadow",
     anchorStyleClause: "3D multi-layered matte colored construction-paper cutout collage figure crafted purely from overlapping razor-cut cardstock paper shapes with distinct 3D drop shadows between paper layers (zero painted brushstrokes).",
     directorCraftNote: "overhead studio photograph of a multi-layered 3D cut-cardstock paper shadowbox lightbox diorama with crisp paper edges and deep drop shadows between every paper plane",
     pageStyleLock: "Overhead studio photograph of a 100% 3D multi-layered matte colored construction-paper cutout shadowbox diorama (ZERO painted gradients or drawn ink lines): EVERY tree, wave, prop, geometric cut-paper sidekick, paper orb, and cut-paper child is built solely from stacked razor-cut overlapping cardstock paper layers casting real 3D drop shadows, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_09: {
-    id: "style_09", label: "Origami Theater", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_09", displayNum: 20, sectionId: "sec_paper", label: "Origami Theater",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — CALM, CLEVER FOLKTALE PROSE (#20): Write poised, clear, clever folktale prose where calm observation and smart teamwork solve what haste cannot.",
     orbieClause: "a crisp faceted polyhedral folded blue origami paper sphere",
     anchorStyleClause: "Studio macro photograph of an angular 100% folded origami paper sculpture figure built entirely from crisp geometric paper folds, sharp creases, and patterned washi paper clothing (zero smooth curved organic surfaces).",
     directorCraftNote: "studio macro photograph of a 100% folded geometric origami paper diorama with accordion-pleated paper water, angular folded paper trees, and sharp paper creases everywhere",
     pageStyleLock: "Studio macro photograph of a 100% folded geometric origami paper sculpture diorama (ZERO smooth organic or painted surfaces): EVERY single object—pleated paper terrain, angular folded origami trees, props, folded origami sidekick, polyhedral origami orb, and angular creased origami child—is constructed purely from crisp folded paper facets and creases, ZERO text, ZERO letters, ZERO watermarks."
   },
-  style_10: {
-    id: "style_10", label: "Wax Crayon Doodle", allowColoring: true, skipVectorOrbieRef: true,
-    orbieClause: "a cheerful hand-scribbled sky-blue wax-crayon circle with blue crayon eyes and a happy crayon smile",
-    anchorStyleClause: "Authentic charming child's hand-drawn crumbly wax-crayon character drawing on textured white sketchbook paper with visible waxy strokes and natural white paper gaps.",
-    directorCraftNote: "charming child's hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper with visible waxy strokes and white paper gaps",
-    pageStyleLock: "100% authentic hand-drawn crumbly wax-crayon drawing on textured white sketchbook paper: EVERY tree, sky cloud, prop, sidekick, orb, and child is drawn entirely with thick, energetic, textured wax-crayon strokes leaving natural white paper tooth gaps and waxy pigment build-up, ZERO smooth digital gradients, ZERO text, ZERO letters, ZERO watermarks."
+  style_paper_3d: {
+    id: "style_paper_3d", displayNum: 21, sectionId: "sec_paper", label: "3D Paper Sculpture",
+    allowColoring: false, nativeBwColorable: false, isPaperSculpture3D: true, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — ENCHANTED MINIATURE-WORLD WONDER PROSE (#21): Write vivid, immersive sensory discovery prose exploring tiny hidden beacons, eddies, and miniature wonders.",
+    orbieClause: "a 3D sculpted concentric curled-ribbon sky-blue paper sphere with layered dark-paper pupils, white paper eye catchlights, and a curved cut-paper smile",
+    anchorStyleClause: "Macro studio photograph of an intricate 3D sculpted & quilled layered-paper figurine crafted from curved matte archival paper forms, rolled paper locks of hair, sculpted paper clothing folds, and expressive eyes made with layered colored-paper irises, dark pupils, and white paper catchlights (strictly NEVER blank hollow eyes!).",
+    directorCraftNote: "100% full-bleed immersive macro photograph INSIDE a lush 3D sculpted & quilled paper world (strictly NEVER sitting on an open book, pop-up page, or tabletop!) with curled paper waves, layered paper foliage, warm studio backlighting, and layered colored-paper irises",
+    pageStyleLock: "100% full-bleed immersive macro studio photograph INSIDE an intricate 3D sculpted and quilled layered-paper world filling the entire frame edge-to-edge (STRICTLY NEVER show an open book, pop-up book spine, page edges, desk, or tabletop!): sculpted curved matte paper child, sculpted 3D paper sidekick, sculpted paper orb, curled paper water ribbons, and layered paper trees with warm cinematic depth of field, and EVERY character's eyes crafted with distinct layered colored-paper irises, dark paper pupils, and tiny white paper catchlights (NEVER blank hollow white eyes!), ZERO text, ZERO letters, ZERO watermarks."
   },
-  style_12: {
-    id: "style_12", label: "Daydream Studio", allowColoring: true, skipVectorOrbieRef: false,
-    anchorStyleClause: ILLUSTRATION_STYLE_SPECS.anime_storybook.anchorStyleClause,
-    directorCraftNote: "high-budget modern theatrical animated feature-film frame with luminous cyan-and-golden sunbeams, sparkling bokeh, vivid painted foliage, and crisp two-tone cel character shading",
-    pageStyleLock: "High-budget modern theatrical animated feature-film key visual: crisp fine cel lineart, large glossy multi-highlight animated eyes, two-tone cel character shading over lush luminous painted gouache backgrounds with sunbeams and bokeh, modest everyday kid attire, clean five-fingered hands, ZERO text, ZERO kanji, ZERO speech bubbles, ZERO watermarks."
+  style_cardboard: {
+    id: "style_cardboard", displayNum: 22, sectionId: "sec_paper", label: "Cardboard Box-Fort Craft",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — EPIC BACKYARD MAKE-BELIEVE & BUILDER PROSE (#22): Write spirited backyard-expedition builder prose with imaginative crew teamwork and clever kid-rigged contraptions.",
+    orbieClause: "a layered corrugated-cardboard disc sphere painted sky-blue with tempera brush dabs, drawn marker eyes, and a masking-tape tab",
+    anchorStyleClause: "Macro craft photograph of an imaginative handmade corrugated-cardboard character sculpture built from stacked brown corrugated cardboard layers showing fluted edges, beige masking-tape joints, and bright kid-friendly tempera-paint accents.",
+    directorCraftNote: "immersive macro photograph of a handmade corrugated-cardboard box-fort world with visible fluted cardboard edges, masking-tape seams, and bright painted cardboard scenery",
+    pageStyleLock: "100% immersive macro photograph of an imaginative handmade corrugated-cardboard craft diorama: EVERY bridge, tree, wave, prop, cardboard sidekick, painted cardboard orb, and cardboard child figure is built from real brown corrugated cardboard with visible wavy fluted edges, masking-tape joins, and cheerful painted tempera color accents under warm afternoon light, ZERO text, ZERO shipping labels, ZERO letters, ZERO watermarks."
   },
-  style_13: {
-    id: "style_13", label: "Pen & Dot Comic", allowColoring: false, skipVectorOrbieRef: true,
-    orbieClause: "a crisp black-and-white inked comic floating sphere with halftone screentone shading, radial ink glow ticks, and happy inked smile",
-    anchorStyleClause: ILLUSTRATION_STYLE_SPECS.manga_bw.anchorStyleClause,
-    directorCraftNote: ILLUSTRATION_STYLE_SPECS.manga_bw.directorCraftNote,
-    pageStyleLock: ILLUSTRATION_STYLE_SPECS.manga_bw.pageStyleLock
+
+  // ---------------- SECTION 6: 3D TOYS & HANDCRAFTED WORLDS (#23 - #27) ----------------
+  style_04: {
+    id: "style_04", displayNum: 23, sectionId: "sec_toys3d", label: "Blocktopia",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — QUEST & OBSTACLE-RUN ADVENTURE PROSE (#23): Write lively cooperative quest & obstacle-jumping adventure prose with timing, teamwork, and exciting trail discoveries.",
+    orbieClause: "a smooth 3D blocky-game sky-blue plastic sphere with a flat 2D black smiley decal",
+    anchorStyleClause: "Authentic 3D blocky smooth-plastic game avatar: cylindrical smooth rounded head, 3D blocky hairpiece, flat 2D face decal preserving exact eye color and smile, rectangular blocky torso, rectangular blocky arms and rectangular blocky legs (no claw hands).",
+    directorCraftNote: "100% in-engine 3D blocky voxel and smooth-plastic rectangular-part game world with geometric cube-canopy trees and blocky terrain",
+    pageStyleLock: "100% authentic in-engine 3D blocky smooth-plastic game world screenshot (ZERO 2D painted elements): EVERY tree, rock, building, prop, sidekick, and avatar is built strictly out of smooth-plastic geometric 3D rectangular blocks and voxel parts, starring the classic blocky avatar with cylindrical head, flat 2D face decal, and rectangular blocky torso and limbs, ZERO text, ZERO letters, ZERO UI HUD, ZERO watermarks."
   },
-  style_14: {
-    id: "style_14", label: "Classic 1930s Ink", allowColoring: true, skipVectorOrbieRef: true,
-    orbieClause: "a vintage 1930s sepia-ink rubber-hose floating ball with classic black pie-slice eyes and a bouncy vintage cartoon grin",
-    anchorStyleClause: "Authentic 1932 vintage sepia-and-cream rubber-hose cartoon character cel: black ink on warm sepia-cream wash, classic black pie-slice eyes, curved rubber-hose noodle limbs, white 4-finger cartoon gloves, and oversized vintage cartoon shoes.",
-    directorCraftNote: "1932 vintage sepia-and-cream monochrome rubber-hose animation cel on aged film stock with pie-cut eyes, swaying vintage cartoon scenery, and subtle film grain",
-    pageStyleLock: "100% authentic 1932 vintage sepia-and-cream rubber-hose animation cel on aged film stock with subtle film grain and vignette (strictly warm sepia, cream, and black ink monochrome—ZERO modern full color): bouncy rubber-hose limbs, classic black pie-slice eyes, white cartoon gloves, pie-eyed rubber-hose sidekick and orb, swaying 1930s ink-and-wash background, ZERO text, ZERO letters, ZERO watermarks."
+  style_05: {
+    id: "style_05", displayNum: 24, sectionId: "sec_toys3d", label: "Snap Brick Studio",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — HANDS-ON BUILDER & FIX-IT TEAMWORK PROSE (#24): Write clever hands-on builder and fix-it teamwork prose where assembling or rigging a smart tool together saves the day.",
+    orbieClause: "a translucent sky-blue plastic snap-brick dome sphere mounted on a clear plastic stand rod with a pad-printed happy face",
+    anchorStyleClause: "Macro studio photograph of a real physical glossy ABS plastic snap-brick toy figure: cylindrical plastic head, molded plastic hairpiece matching the child's hair color and length, pad-printed eyes and smile, trapezoid printed plastic torso, classic C-grip plastic hands, and hinged plastic brick-figure legs.",
+    directorCraftNote: "macro studio photograph of a 100% physical interlocking ABS plastic snap-brick set with visible round plastic studs on every tree, wall, water tile, and ground baseplate",
+    pageStyleLock: "Macro studio photograph of a 100% real physical interlocking glossy ABS plastic snap-brick set and toy figure diorama (ZERO non-brick painted surfaces): EVERY single millimeter of ground, water, trees, props, brick-built sidekick, and printed plastic toy figure with C-grip hands is constructed from real interlocking plastic bricks, plates, slopes, translucent 1x1 water studs, and visible round studs with shallow macro depth of field, ZERO text, ZERO logos, ZERO watermarks."
   },
-  style_15: {
-    id: "style_15", label: "Sunday Funnies", allowColoring: true, skipVectorOrbieRef: true,
-    orbieClause: "a bold pop-art comic-inked glowing blue sphere ringed with oversized cyan-and-yellow Ben-Day halftone dots and dynamic ink rays",
-    anchorStyleClause: "Explosive Silver-Age pop-art comic book character illustration with heavy pitch-black comic ink shadows, bold expressive ink linework, and oversized CMYK Ben-Day halftone dot shading.",
-    directorCraftNote: "explosive pop-art comic book illustration with oversized CMYK Ben-Day halftone dots, heavy pitch-black ink shadows, and punchy cyan/magenta/yellow pop-art energy",
-    pageStyleLock: "100% bold Silver-Age pop-art comic book illustration: heavy pitch-black comic ink shadows and crosshatching, oversized visible CMYK Ben-Day halftone dot patterns across sky and surfaces, electric pop-art cyan, hot magenta, and acid yellow palette, dynamic comic-book perspective, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  style_06: {
+    id: "style_06", displayNum: 25, sectionId: "sec_toys3d", label: "Clay Studio",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — QUIRKY STOP-MOTION COMEDY PROSE (#25): Write charming, witty British-style stop-motion comedy prose (Wallace-and-Gromit warmth) with dry humorous reactions and clever contraptions.",
+    orbieClause: "a hand-rolled matte sky-blue polymer clay ball with visible clay thumbprints, two tiny pressed bead eyes, and a sculpted clay smile",
+    anchorStyleClause: "Macro studio photograph of a hand-sculpted 3D stop-motion matte polymer clay figure with thick rolled-clay hair, round glossy bead eyes pressed into soft clay, visible artisan clay fingerprints, and chunky sculpted clay clothing (zero 2D drawn lines).",
+    directorCraftNote: "macro studio photograph of a 100% hand-sculpted 3D stop-motion polymer clay miniature set with visible clay fingerprints, rolled-clay coils, and tabletop studio lighting",
+    pageStyleLock: "Macro studio photograph of a 100% physical 3D stop-motion matte polymer clay miniature set (ZERO 2D drawing or ink outlines): EVERY single object—ground, coiled-clay water, rolled-clay trees, props, plump clay sidekick, clay orb, and clay child—is hand-sculpted from thick matte modeling clay with visible artisan fingerprints and soft miniature studio lighting, ZERO text, ZERO letters, ZERO watermarks."
   },
+  style_07: {
+    id: "style_07", displayNum: 26, sectionId: "sec_toys3d", label: "Felt and Yarn",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — COZY BEDTIME & FRIENDSHIP COMFORT PROSE (#26): Write soothing, gentle, comforting bedtime-cadence prose full of calm breezes, soft hush-and-bubble sounds, and warm friendship.",
+    orbieClause: "a round quilted sky-blue wool-felt ball with diagonal quilting stitches, two tiny black bead eyes, and dark-brown embroidery-thread smile",
+    anchorStyleClause: "Macro craft photograph of a hand-sewn stuffed wool-felt plush doll: chunky yarn strands for hair matching the child's hair color and length, two glossy 4-hole sewing buttons for eyes, pink felt circle cheeks, embroidered thread smile, and blanket-stitched felt clothing (zero painted surfaces).",
+    directorCraftNote: "macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, satin-ribbon, and sewing-button textile diorama with visible blanket stitches everywhere",
+    pageStyleLock: "Macro craft photograph of a 100% hand-sewn fuzzy wool felt, knitted yarn, quilted fabric, satin-ribbon, and sewing-button plush textile diorama (ZERO painted or drawn surfaces): EVERY sky band, cloud, tree, prop, stuffed felt sidekick, quilted felt orb, and yarn-haired button-eyed felt child is cut and sewn from real textured felt and fabric with visible embroidery stitching, ZERO text, ZERO letters, ZERO watermarks."
+  },
+  style_03: {
+    id: "style_03", displayNum: 27, sectionId: "sec_toys3d", label: "Toybox Cinema",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: false,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — ANIMATED FEATURE-FILM ADVENTURE PROSE (#27): Write cinematic animated buddy-movie adventure prose pairing warm, funny banter with big-hearted momentum.",
+    anchorStyleClause: "Photorealistic 3D CGI animated feature-film character render with subsurface skin scattering, individual 3D groom-simulated hair strands, 3D fabric weave, and cinematic ray-traced studio lighting.",
+    directorCraftNote: "photorealistic 3D CGI animated feature-film scene with ray-traced global illumination, 3D hair strands, volumetric sunbeams, and shallow cinema lens bokeh",
+    pageStyleLock: "Photorealistic 3D CGI animated feature-film frame: ray-traced global illumination, subsurface skin scattering, individual 3D groom-simulated hair strands, tactile 3D fabric weave, rich 3D environmental depth and cinema lens bokeh, expressive 3D character faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
+  },
+
+  // ---------------- SECTION 7: FINE ART, MODERN PRINTS & GLOW (#28 - #34) ----------------
   style_16: {
-    id: "style_16", label: "1.618", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_16", displayNum: 28, sectionId: "sec_fineart", label: "1.618",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — DREAMLIKE RIDDLE & WONDER PROSE (#28): Write whimsical, curious Phantom-Tollbooth dream-riddle prose where odd reflections or curious clues lead to a logical, wondrous discovery.",
     orbieClause: "a surrealist 1950s classical oil-painted sapphire-blue sphere softly melting and draping like a limp pocket watch over a levitating twig while disintegrating around its halo into suspended non-touching blue atomic spheres, keeping two friendly dark pearl eyes and a gentle smile",
     anchorStyleClause: "Authentic 1950s classical surrealist oil painting on canvas (golden-ratio Renaissance trompe-l'oeil realism): clean, smooth classical oil-glazed child portrait face with weightlessly floating hair tendrils, wearing their outfit with a clean rectangular architectural sky-window cutout passing through the torso and a small half-open wooden drawer below it.",
     directorCraftNote: "authentic 1950s classical surrealist oil painting opening onto a vast luminous Mediterranean bay and craggy ochre cliffs with razor-sharp elongated late-afternoon shadows, forked wooden crutches, softly melting props, and intra-atomic levitating stones",
     pageStyleLock: "Authentic 1950s classical surrealist oil-on-canvas painting (Renaissance trompe-l'oeil oil glazes, golden-ratio composition, razor-sharp elongated late-afternoon shadows, vast luminous ochre-and-cerulean coastal cliff horizon): keep the child's face clean, warm, and recognizable in smooth classical oil paint with weightlessly floating hair filaments and a rectangular architectural horizon-window cutout + small wooden drawer in their torso, accompanied by slender surreal sidekick, melting corpuscular sapphire orb on a floating twig, forked wooden crutches, and softly melting/levitating environmental forms, ZERO text, ZERO signatures, ZERO watermarks."
   },
+  style_big_eyes: {
+    id: "style_big_eyes", displayNum: 29, sectionId: "sec_fineart", label: "1960s Big-Eyes Oil Canvas",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — SOULFUL EMPATHY & QUIET COURAGE PROSE (#29): Write poignant, soulful Velveteen-Rabbit empathy prose where noticing small overlooked things and acting with quiet bravery makes a lasting difference.",
+    orbieClause: "a luminous 1960s oil-painted sky-blue floating sphere with big soulful glossy eyes and a gentle heartfelt smile",
+    anchorStyleClause: "Authentic 1960s mid-century Big-Eyes oil-on-canvas portrait painting (Margaret Keane classical big-eyes oil aesthetic): huge, deeply soulful, luminous oversized eyes (2.4x normal scale) preserving exact iris color with rich oil-glaze reflections, delicate painterly oil brushwork on fine linen canvas, warm muted mid-century palette.",
+    directorCraftNote: "1960s mid-century Big-Eyes oil painting on canvas with visible linen weave, soulful oversized luminous eyes on the child and sidekick, soft atmospheric oil glazes, and warm vintage tones",
+    pageStyleLock: "100% authentic 1960s mid-century Big-Eyes oil-on-canvas painting: richly glazed painterly oil brushwork on textured canvas, deeply soulful oversized luminous eyes with liquid highlights on the child, big-eyed sidekick, and oil-painted blue orb, atmospheric mid-century storybook scenery, clean five-fingered hands, ZERO text, ZERO artist signatures, ZERO letters, ZERO watermarks."
+  },
+  style_color_block: {
+    id: "style_color_block", displayNum: 30, sectionId: "sec_fineart", label: "Modern Color-Block Print",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — CRISP BIG-SKY MID-CENTURY EXPLORER PROSE (#30): Write clean, confident, sun-drenched mid-century outdoor expedition prose with clear landmarks and brisk forward stride.",
+    orbieClause: "a crisp flat-screenprinted geometric cerulean-blue circle with two clean geometric dot eyes and a simple arc smile (zero black outline)",
+    anchorStyleClause: "Mid-century modern geometric color-block serigraph / screenprint illustration (Charley Harper / mid-century national-park poster aesthetic, STRICTLY ZERO black ink outlines): crisp interlocking flat geometric color shapes in terracotta, ochre, forest pine, teal, and warm cream with subtle fine paper-print grain.",
+    directorCraftNote: "mid-century modern geometric color-block serigraph print built entirely from crisp interlocking flat geometric shapes and warm earth-and-teal color planes with ZERO black outlines",
+    pageStyleLock: "100% mid-century modern geometric color-block serigraph screenprint on matte archival paper (STRICTLY ZERO black ink outlines): bold interlocking geometric color planes and crisp silhouettes in warm terracotta, burnt orange, mustard gold, deep pine green, and slate teal forming the landscape, geometric child, geometric sidekick, and geometric blue orb with subtle screenprint ink grain, ZERO text, ZERO letters, ZERO watermarks."
+  },
   style_17: {
-    id: "style_17", label: "Classic Art", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_17", displayNum: 31, sectionId: "sec_fineart", label: "Starry Impasto Oil",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — LYRICAL SKY & NATURE-WONDER PROSE (#31): Write lush, musical nature-wonder prose filled with swirling wind, singing water, starlight shimmer, and wide-eyed awe.",
     orbieClause: "a radiant sky-blue smiling sphere painted entirely in concentric swirling impasto oil-paint dashes like a glowing night star",
     anchorStyleClause: "Authentic 1889 post-impressionist heavy impasto oil portrait painted entirely in thick, raised, directional bristle and palette-knife strokes of cobalt, ochre, chrome yellow, emerald, and rose on coarse canvas (zero smooth cartoon lines).",
     directorCraftNote: "authentic 1889 post-impressionist heavy impasto oil painting built 100% from thick, rhythmic, swirling ribbons of oil paint across sky vortexes, trees, water, and figures",
     pageStyleLock: "100% authentic 1889 post-impressionist heavy impasto oil painting on coarse canvas (ZERO smooth digital lines—every square millimeter built from thick, raised, sculptural palette-knife and bristle brushstrokes): turbulent swirling cobalt-and-gold sky vortexes, flame-like swirling trees, churning oil-stroke terrain, and thick directional impasto oil strokes forming the child, sidekick, and glowing swirling blue orb, ZERO text, ZERO signatures, ZERO watermarks."
   },
   style_18: {
-    id: "style_18", label: "Classic Art", allowColoring: true, skipVectorOrbieRef: true,
+    id: "style_18", displayNum: 32, sectionId: "sec_fineart", label: "Stained Glass",
+    allowColoring: true, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — TIMELESS HEROIC LEGEND & QUEST PROSE (#32): Write noble, warm storybook-legend quest prose celebrating true companions, quiet courage, and keeping a promise.",
     orbieClause: "a radiant concentric sapphire-and-aqua stained-glass medallion sphere with leaded black outlines and smiling glass segments",
     anchorStyleClause: "Radiant backlit cathedral stained-glass character figure composed 100% of geometric translucent colored glass shards joined by bold dark-charcoal metal lead came outlines.",
     directorCraftNote: "radiant backlit Gothic cathedral stained-glass window composed 100% of thousands of jewel-toned translucent colored glass shards soldered with thick black metal lead came lines",
     pageStyleLock: "100% radiant backlit Gothic cathedral stained-glass window (ZERO non-glass painted surfaces): EVERY single form—sky rays, trees, ground, props, faceted stained-glass sidekick, sapphire-glass orb, and stained-glass child—is built entirely from geometric translucent jewel-toned marbled glass shards soldered together with thick black metal lead came outlines with sunlight blazing from behind, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_19: {
-    id: "style_19", label: "Classic Art", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_19", displayNum: 33, sectionId: "sec_fineart", label: "Stone Mosaic",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — CLASSIC AESOP-STYLE FABLE PROSE (#33): Write crisp, timeless Aesop-style fable prose showing clearly how cooperation and wisdom achieve what none could lift alone.",
     orbieClause: "a round concentric cobalt-and-turquoise glass-tesserae mosaic medallion sphere with tiled eyes and smile set in mortar",
     anchorStyleClause: "Ancient Roman / Byzantine architectural mosaic figure crafted 100% from distinct chunky square hand-cut natural stone and glazed ceramic tesserae tiles set in visible cream-gray mortar grout joints.",
     directorCraftNote: "ancient Roman architectural wall mosaic crafted 100% from chunky irregular square hand-cut stone and smalti ceramic tesserae tiles set in wide mortar joints along flowing opus vermiculatum curves",
     pageStyleLock: "100% authentic Ancient Roman / Byzantine architectural wall mosaic (ZERO smooth un-tiled paint anywhere): EVERY single square inch—concentric rings of sky tiles, curving rows of stone tree and ground tiles, props, tiled sidekick, tiled blue orb, and tiled child—is built strictly from distinct chunky hand-cut stone and ceramic tesserae tiles separated by clear mortar grout seams, ZERO text, ZERO letters, ZERO watermarks."
   },
   style_20: {
-    id: "style_20", label: "Black Light", allowColoring: false, skipVectorOrbieRef: true,
+    id: "style_20", displayNum: 34, sectionId: "sec_fineart", label: "Black Light",
+    allowColoring: false, nativeBwColorable: false, skipVectorOrbieRef: true,
+    writingMode: "prose",
+    authorVoicePrompt: "VOICE — MAGICAL MIDNIGHT GLOW-WORLD DISCOVERY PROSE (#34): Write magical twilight-and-midnight glow-world discovery prose full of friendly nocturnal wonder and hidden trails waking up at dusk.",
     anchorBackdropClause: "PLAIN SOLID DEEP BLACK-VELVET INDIGO BACKDROP (#0B061E)",
     orbieClause: "a dazzling UV-reactive fluorescent electric-cyan (#00F5FF) glowing plasma-orb sprite with bright white glowing eyes and smile casting neon cyan and laser-lime blacklight glow",
     anchorStyleClause: "Mystical UV-reactive blacklight velvet-poster fantasy illustration on deep matte black-velvet indigo (#0B061E), painted with intense glowing fluorescent blacklight pigments (highlighter yellow #F7FF00, laser lime #39FF14, electric cyan #00F5FF, hot neon magenta #FF1493, and luminous white cores) with natural textured readable facial features lit by vibrant UV neon rim-lighting.",
@@ -3199,11 +3502,27 @@ Object.assign(ILLUSTRATION_STYLE_SPECS, {
     pageStyleLock: "Mystical UV-reactive blacklight dark-velvet fantasy illustration: deep matte black-velvet indigo (#0B061E) shadows and night sky making intense UV-fluorescent blacklight colors pop and thrive as if lit by an ultraviolet blacklight lamp — glowing laser-lime (#39FF14) moss and ferns, fluorescent highlighter-yellow (#F7FF00) sparkles and crystal runes, electric-cyan (#00F5FF) glowing water and vines, hot neon-magenta (#FF1493) glowing mushrooms and blossoms, radiant UV-glowing pearlescent sidekick, glowing electric-cyan plasma smiling orb, and vibrant UV blacklight rim-glow on the child's hair and outfit while keeping the child's face warm, bright, naturally textured, and clearly readable, clean five-fingered hands, ZERO text, ZERO letters, ZERO watermarks."
   }
 });
+// Semantic aliases so legacy & new style IDs resolve 1-to-1 in Cloud Vault & endpoints
+ILLUSTRATION_STYLE_SPECS.style_manga_straight = ILLUSTRATION_STYLE_SPECS.style_13;
 
 function resolveIllustrationStyleSpec(rawStyle) {
   const key = String(rawStyle || "style_01").trim().toLowerCase();
-  if (key === "style_11") return ILLUSTRATION_STYLE_SPECS.style_01;
-  return ILLUSTRATION_STYLE_SPECS[key] || ILLUSTRATION_STYLE_SPECS.style_01 || ILLUSTRATION_STYLE_SPECS.watercolor;
+  const aliasMap = {
+    watercolor: "style_01",
+    storybook: "style_01",
+    style_11: "style_01",
+    anime_kodomo: "style_02",
+    colored_pencil: "style_10",
+    clay_3d: "style_06",
+    anime_cel: "style_12",
+    anime_storybook: "style_12",
+    manga_bw: "style_13",
+    style_manga_straight: "style_13",
+    manga_color: "style_sakuga_multi",
+    comic_ink: "style_15"
+  };
+  const resolved = aliasMap[key] || key;
+  return ILLUSTRATION_STYLE_SPECS[resolved] || ILLUSTRATION_STYLE_SPECS.style_01 || ILLUSTRATION_STYLE_SPECS.watercolor;
 }
 
 const HEIRLOOM_STORYBOOK_STYLE_LOCK = ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock;
@@ -3471,38 +3790,61 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea, customStoryPrompt,
     artStyle, customSibling, writingStyle, readingLevel
   } = planOpts;
-  const paidReadingLvl = (readingLevel === "young_learners" || readingLevel === "ready_readers") ? readingLevel : "young_readers";
-  const paidReadingLevelDirective = paidReadingLvl === "young_learners"
-    ? "4. READING LEVEL & LENGTH — YOUNG LEARNERS (Ages 3-5): Keep every page VERY SHORT and easy (12-18 simple everyday words per page, 1-2 short sentences, or ONE playful 2-line rhyming couplet if rhyming; strictly under 140 characters per page). Zero fancy adult vocabulary!\n"
-    : (paidReadingLvl === "ready_readers"
-        ? "4. READING LEVEL & LENGTH — READY READERS (Ages 7-9): Write 32-46 clear, engaging, kid-friendly words per page (2 short paragraphs or ONE lively 4-line rhyming stanza if rhyming; strictly under 290 characters per page).\n"
-        : "4. READING LEVEL & LENGTH — YOUNG READERS (Ages 5-7): Keep every page crisp and natural to read aloud (18-30 simple everyday words per page — 2-3 short sentences, or ONE compact 4-line rhyming stanza of 4-6 words per line if rhyming; strictly under 220 characters per page so pages never split or crowd a phone!).\n");
   const styleSpec = resolveIllustrationStyleSpec(artStyle);
-  const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color" || styleSpec.id === "style_13");
-  const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo" || styleSpec.id === "style_12");
-  const useRhyming = !isComic && !isAnimeStyle && ((styleSpec.id === "storybook") || (writingStyle === "rhyming") || (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || ""))));
+  const isMultiPanelSpread = Boolean(!isComic && !anthSrc && styleSpec.isMultiPanelSpread);
+  const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color" || styleSpec.id === "style_13" || styleSpec.id === "style_manga_straight");
+  const isAnimeStyle = (styleSpec.id === "anime_storybook" || styleSpec.id === "anime_cel" || styleSpec.id === "anime_kodomo" || styleSpec.id === "style_12" || styleSpec.id === "style_sakuga_multi");
+  const useRhyming = !isComic && !isMultiPanelSpread && !isAnimeStyle && (
+    Boolean(styleSpec.isVerseStyle) ||
+    (styleSpec.id === "storybook") ||
+    (writingStyle === "rhyming") ||
+    (/\b(rhym(?:e|es|ing))\b/i.test(String(storyAbout || "")) && !/\b(no|not|without|non)[\s-]+rhym/i.test(String(storyAbout || "")))
+  );
+  const paidReadingLvl = (readingLevel === "young_learners" || readingLevel === "ready_readers") ? readingLevel : "young_readers";
+  const paidReadingLevelDirective = useRhyming
+    ? "4. RHYMING STANZA LENGTH & METER (ALL AGES): Write EVERY single page as ONE complete 4-line AABB rhyming stanza (4 lines separated by newline '\n', 28–44 natural spoken words per page, 3–4 musical beats per line) with 100% of articles ('a', 'an', 'the') and prepositions intact — NEVER truncate to a 2-line couplet and NEVER drop articles to save characters!\n"
+    : (paidReadingLvl === "young_learners"
+        ? "4. READING LEVEL & LENGTH — YOUNG LEARNERS (Ages 3-5): Keep every page short, warm, and easy to follow (16–26 simple everyday words per page in 2 short natural sentences with all articles 'a/an/the' intact; under 190 characters per page). Zero fancy adult vocabulary!\n"
+        : (paidReadingLvl === "ready_readers"
+            ? "4. READING LEVEL & LENGTH — READY READERS (Ages 7-9): Write 36–54 vivid, engaging, kid-friendly words per page (2 short paragraphs with natural dialogue; under 340 characters per page).\n"
+            : "4. READING LEVEL & LENGTH — YOUNG READERS (Ages 5-7): Write 24–40 crisp, natural read-aloud words per page (2–3 full natural sentences with all articles 'a/an/the' intact; under 300 characters per page so pages fit cleanly on mobile without dropping grammar!).\n"));
 
-  const cleanCustomPrompt = String(customStoryPrompt || "").trim();
-  // Keep art-medium labels (clay, felt, paper cutout, watercolor, etc.) OUT of the story-author brief so medium words never leak into prose!
+  // Strip any accidental art-style / medium metadata from client story strings BEFORE the story author ever sees them!
+  function stripStyleMetadataFromAuthorInput(raw) {
+    let s = String(raw || "");
+    if (!s) return "";
+    s = s.replace(/Book\s*&\s*Art\s*Style\s*:[^.]*\.\s*/gi, "");
+    s = s.replace(/Locked\s*Writing\s*Mode\s*:[^.]*\.\s*/gi, "");
+    s = s.replace(/5-Spread\s+[A-Za-z0-9 &'’-]+(?=\))/gi, "5-Page Illustrated Picture Book");
+    s = s.replace(/^5-Spread\s+.+$/gim, "5-Page Illustrated Picture Book");
+    return s.trim();
+  }
+  function scrubProhibitedArtMediumFromStoryProse(raw) {
+    return kdScrubAll34ArtMediums(raw);
+  }
+  const safeStoryFormatLbl = stripStyleMetadataFromAuthorInput(storyFormatLabel) || (isComic ? `${panelCount}-Panel Comic Book` : "5-Page Illustrated Picture Book");
+  const safeFullStoryIdea = stripStyleMetadataFromAuthorInput(fullStoryIdea);
+  const cleanCustomPrompt = stripStyleMetadataFromAuthorInput(customStoryPrompt);
+  // Keep art-medium labels (origami, clay, felt, paper cutout, watercolor, etc.) 100% OUT of the story-author brief!
   const authorCreativeBrief = cleanCustomPrompt
     ? [
         `PRIMARY USER STORY IDEA (HONOR THIS EXACT PLOT, WORLD, ACTION & TONE 100%): ${cleanCustomPrompt}`,
-        `Story Format: ${storyFormatLabel}`,
+        `Story Format: ${safeStoryFormatLbl}`,
         `Main Child Character: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
         `Floating Friend: ${orbName} (playful, expressive floating sky-blue orb friend with real personality)`,
         (customSibling && customSibling.name) ? `Second Child Character Joining ${heroName}: ${storyCompanion}` : (storyCompanion && !/^just\s+/i.test(storyCompanion) ? `Sidekick Joining ${heroName}: ${storyCompanion}` : `Characters in Story: Only ${heroName} and ${orbName} (plus any local character they meet naturally)`),
         storyProp ? `Item Carried by ${heroName}: ${storyProp}` : "",
-        fullStoryIdea ? `Supporting Context: ${fullStoryIdea}` : ""
+        safeFullStoryIdea ? `Supporting Context: ${safeFullStoryIdea}` : ""
       ].filter(Boolean).join("\n")
     : [
-        `Story Format & Mood: ${storyFormatLabel} (${storyVibe})`,
+        `Story Format & Mood: ${safeStoryFormatLbl} (${storyVibe})`,
         `Main Child Character: ${heroName} (age ${heroAge}, grade ${heroGrade})`,
         `Floating Friend: ${orbName} (playful, expressive floating sky-blue orb friend with real personality)`,
         `Setting & Sky Atmosphere: ${storySetting}`,
         `Who Joins ${heroName} & ${orbName}: ${storyCompanion}`,
         storyProp ? `Chosen Item / Gear Carried by ${heroName}: ${storyProp}` : "",
         `Story Spark & Topic: ${storyAbout}`,
-        fullStoryIdea ? `Additional Details: ${fullStoryIdea}` : ""
+        safeFullStoryIdea ? `Additional Details: ${safeFullStoryIdea}` : ""
       ].filter(Boolean).join("\n");
 
   function isGenericSpeciesOnlyLabel(val) {
@@ -3651,10 +3993,10 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
   const compRef = resolveCompanionReference(storyCompanion, customSibling);
   const cleanFriendShort = compRef.storyMention;
   const companionAuthorRule = !compRef.hasCompanion
-    ? `CAST RULE: Only ${heroName} and ${orbName} are traveling together (plus any local character or creature they naturally meet in the story) — NEVER duplicate ${orbName}'s name twice in the same clause! `
+    ? `MANDATORY PAGE-1 / PANEL-1 CAST INTRODUCTION RULE: Only ${heroName} and their cheerful floating orb friend ${orbName} are traveling together — right in Sentence 1 of Page 1 (or Panel 1), clearly introduce ${orbName} as ${heroName}'s floating friend (e.g. "${heroName} set out with their cheerful floating friend, ${orbName}") before any action or dialogue refers to ${orbName}, and NEVER duplicate ${orbName}'s name twice in the same clause! `
     : (compRef.hasProperName
-        ? `Introduce their companion naturally (${compRef.introMention}) and refer to them by their given name "${compRef.properName}" (never include parenthetical form labels in story text or dialogue). `
-        : `CRITICAL SIDEKICK NAMING RULE: Their sidekick (${compRef.storyMention}) has NO given proper name — ALWAYS refer to them in lowercase with "the" (e.g., "${compRef.storyMention}"), and NEVER write capitalized "${compRef.bareSpecies}" without "the" as if "${compRef.bareSpecies}" were their proper name! `);
+        ? `MANDATORY PAGE-1 / PANEL-1 CAST INTRODUCTION RULE: Right in Sentence 1 of Page 1 (or Panel 1), clearly introduce BOTH ${compRef.properName}${compRef.speciesMention ? ` (as ${heroName}'s ${compRef.speciesMention.replace(/^the\s+/i, "")} named ${compRef.properName})` : ` (as ${heroName}'s ${customSibling && customSibling.role ? customSibling.role : "companion"} ${compRef.properName})`} AND ${orbName} (as ${heroName}'s floating friend ${orbName}) BEFORE referring to them in action or dialogue (never include parenthetical labels in prose). `
+        : `MANDATORY PAGE-1 / PANEL-1 COMPANION INTRODUCTION RULE: NEVER write "${compRef.storyMention}" on Page 1 before introducing who they are! Right in Sentence 1 of Page 1 (or Panel 1), introduce BOTH companions with their relationship to ${heroName} — e.g. "${heroName} set out with their loyal pet ${compRef.bareSpecies.toLowerCase()} and their cheerful floating friend, ${orbName}." ONLY AFTER that opening introduction may later sentences refer to the pet in lowercase as "his/her/their little ${compRef.bareSpecies.toLowerCase()}" or "${compRef.storyMention}" (and NEVER capitalize "${compRef.bareSpecies}" without an article as if it were a proper name!). `);
 
   const titlePlaceLbl = formatTitlePlaceLabel(storySetting);
   let bookTitle = `${heroName}'s ${titlePlaceLbl} Story`;
@@ -3706,7 +4048,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       companionAuthorRule +
       (storyProp ? `Make ${heroName}'s item (${storyProp}) actually DO something important and physically logical in the plot (cause a funny snag or cleverly solve it — never pull it out and ignore it)! ` : "") +
       `Give ${orbName} real personality, humor, and voice (do NOT just use ${orbName} as a flashlight!). ` +
-      `NEVER mention art supplies like clay, felt, paper cutouts, watercolor, or crayon in the dialogue or story! ` +
+      `STRICTLY PROHIBITED — ZERO ART-STYLE OR MEDIUM WORDS: NEVER mention or hint at the illustration style, craft material, or art medium anywhere in the title, dialogue, or story beats (NEVER write words like origami, clay, claymation, felt, yarn, paper cutout, paper theater, watercolor, crayon, chalk, stained glass, mosaic, snap-brick, LEGO, blocky, pixel, halftone, screentone, impasto, oil paint, or blacklight — inside the story world, an apple is JUST an apple!). ` +
       mangaAuthorNote +
       `Write natural, punchy spoken dialogue (8–18 words per panel, NEVER include 'Speaker:' prefixes). ` +
       `Assign speakerRole strictly from "hero" | "friend" | "orbie". ` +
@@ -3719,6 +4061,70 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     }
     bookTitle = String((comicAuthorJson && (comicAuthorJson.title || comicAuthorJson.bookTitle)) || `${heroName} & the ${titlePlaceLbl} Mix-Up`).trim();
     rawPanels = Array.isArray(candPanels) ? candPanels.slice(0, panelCount) : [];
+  } else if (isMultiPanelSpread) {
+    // v171: 5-Page Full-Bleed Diagonal Multi-Panel Spreads (#6 Full-Color Sakuga Anime & #7 Straight-Line B&W Manga)
+    const mpSchema = {
+      type: "OBJECT",
+      properties: {
+        title: { type: "STRING" },
+        multiPanelPages: {
+          type: "ARRAY",
+          items: {
+            type: "OBJECT",
+            properties: {
+              caption: { type: "STRING" },
+              panel1Speaker: { type: "STRING" },
+              panel1Bubble: { type: "STRING" },
+              cutInSpeaker: { type: "STRING" },
+              cutInBubble: { type: "STRING" },
+              panel3Speaker: { type: "STRING" },
+              panel3Bubble: { type: "STRING" },
+              visualActionSummary: { type: "STRING" }
+            },
+            required: ["caption", "panel1Speaker", "panel1Bubble", "cutInSpeaker", "cutInBubble", "panel3Speaker", "panel3Bubble", "visualActionSummary"]
+          }
+        }
+      },
+      required: ["title", "multiPanelPages"]
+    };
+    const mpSysPrompt =
+      `You are a master all-ages ${isMangaStyle ? "Japanese Kishotenketsu manga" : "theatrical sakuga anime"} episode writer creating a 5-page diagonal multi-panel story for ${heroName} (age ${heroAge}). ` +
+      companionAuthorRule +
+      (styleSpec.authorVoicePrompt ? (styleSpec.authorVoicePrompt + " ") : "") +
+      (storyProp ? `Make ${heroName}'s item (${storyProp}) play a smart, physically logical role in solving the problem! ` : "") +
+      `STRICTLY PROHIBITED — ZERO ART-STYLE OR MEDIUM WORDS: NEVER mention or hint at ${KD_ALL_34_MEDIUM_BAN_LIST} anywhere in the title, captions, or speech bubbles! ` +
+      `Each of the 5 pages has 3 diagonal panels: Panel 1 (top wide setup: short narrator 'caption' [6-12 words, required on Page 1 to introduce the full cast, optional "" on later pages] + 'panel1Bubble' [6-13 words]), Panel 2 (angled reaction close-up cut-in: 'cutInBubble' [${isMangaStyle ? "include at least two '... Huh?!' or '...!' quiet-to-aha reaction beats across the 5 pages" : "punchy 3-9 word reaction exclamation"}]), and Panel 3 (bottom dynamic forward move: 'panel3Bubble' [6-13 words]). ` +
+      `Speakers must be "${heroName}", "${orbName}"${compRef.hasProperName ? `, or "${compRef.properName}"` : ""}. Keep every page connected with real cause-and-effect!`;
+    let mpJson = await callGeminiJson(env, mpSysPrompt, [{ text: authorCreativeBrief }], 0.65, mpSchema);
+    let mpArr = (mpJson && Array.isArray(mpJson.multiPanelPages)) ? mpJson.multiPanelPages : [];
+    if (mpArr.length < 5) {
+      mpJson = await callGeminiJson(env, mpSysPrompt, [{ text: authorCreativeBrief }], 0.7, mpSchema, { timeoutMs: 16000 });
+      mpArr = (mpJson && Array.isArray(mpJson.multiPanelPages)) ? mpJson.multiPanelPages : [];
+    }
+    bookTitle = String((mpJson && mpJson.title) || `${heroName}'s ${titlePlaceLbl} Episode`).trim();
+    if (mpArr.length >= 5) {
+      planOpts._multiPanelBubblesByPage = mpArr.slice(0, 5).map((pgObj, idx) => {
+        const capClean = kdScrubAll34ArtMediums(pgObj.caption || "");
+        const finalCap = idx === 0 ? kdEnsurePage1CompanionIntro(capClean, heroName, orbName, compRef, planOpts.isBoyHero) : capClean;
+        return {
+          caption: finalCap,
+          bubbles: [
+            { slot: "top", speaker: String(pgObj.panel1Speaker || heroName).trim(), text: kdScrubAll34ArtMediums(pgObj.panel1Bubble || "") },
+            { slot: "cutin", speaker: String(pgObj.cutInSpeaker || heroName).trim(), text: kdScrubAll34ArtMediums(pgObj.cutInBubble || "") },
+            { slot: "bottom", speaker: String(pgObj.panel3Speaker || orbName).trim(), text: kdScrubAll34ArtMediums(pgObj.panel3Bubble || "") }
+          ],
+          visualActionSummary: kdScrubAll34ArtMediums(pgObj.visualActionSummary || "")
+        };
+      });
+      pages = planOpts._multiPanelBubblesByPage.map((mp) => {
+        const parts = [];
+        if (mp.caption) parts.push(mp.caption);
+        mp.bubbles.forEach((b) => {
+          if (b.text) parts.push(`${b.speaker}: "${b.text}"`);
+        });
+        return parts.join("\n\n");
+      });
+    }
   } else {
     const storySchema = {
       type: "OBJECT",
@@ -3740,17 +4146,23 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       `   - Friendly Contest, Game, or Dare (trying an imaginative trick or challenge where patience or a funny twist wins)\n` +
       `   - Making or Fixing Something Real (the first try fails for an obvious physical reason, and noticing one real detail makes the second try work)\n` +
       `   - Quiet Wonder & Secret Discovery (wandering into an overlooked corner and uncovering a surprising hidden world or moment)\n`;
+    const lockedVoicePrompt = styleSpec.authorVoicePrompt ? (`   - LOCKED BOOK VOICE: ${styleSpec.authorVoicePrompt}\n`) : "";
     let storyStyleCraftRule = "";
     if (useRhyming) {
-      storyStyleCraftRule = `2. RHYMING STORYBOOK MODE: Follow the word/stanza length in Rule 4 using bouncy, natural AABB or ABCB picture-book rhyme and meter. Keep character names (${heroName}, ${orbName}${compRef.hasProperName ? ", " + compRef.properName : ""}) inside the middle of lines rather than forcing awkward slant end-rhymes!\n`;
-    } else if (styleSpec.id === "anime_storybook") {
-      arcRule = `1. AUTHENTIC 4-BEAT KISHOTENKETSU + QUIET MA PAUSE (5 PAGES, ZERO FORCED VILLAINS): Page 1 (Ki): Gentle arrival & specific curiosity; Page 2 (Sho): Exploring together and using ${storyProp || "what they brought"} in a real, connected moment; Page 3 (Ma): Calm sensory breathing moment right before discovery; Page 4 (Ten): Surprising realization or perspective shift that connects directly back to Pages 1-2; Page 5 (Ketsu): Warm, earned resolution.\n`;
-      storyStyleCraftRule = `2. NATURAL ENGLISH STORYBOOK PROSE: Write clear, warm English picture-book sentences matching Rule 4's word count (STRICTLY NO rhyming couplets and ZERO Japanese romaji like 'kawaii' or 'senpai').\n`;
-    } else if (styleSpec.id === "anime_cel" || styleSpec.id === "style_12") {
-      arcRule = `1. AUTHENTIC 5-SCENE ADVENTURE EPISODE (5 PAGES): Pick a concrete, logical episode goal where every page directly causes the next page — if a problem starts on Page 1-2, Pages 3-4 must solve THAT exact problem with real cause-and-effect, closing on Page 5 with a warm earned payoff.\n`;
-      storyStyleCraftRule = `2. CRISP STORYBOOK PROSE: Write vivid, natural English sentences and short dialogue matching Rule 4's word count (STRICTLY NO rhyming and ZERO broken romaji).\n`;
+      storyStyleCraftRule =
+        `2. MASTER RHYMING PICTURE-BOOK VERSE MODE:\n` +
+        lockedVoicePrompt +
+        `   - Write EVERY page as ONE 4-line AABB rhyming stanza (4 lines separated by '\\n') in smooth, musical 3–4 beat picture-book meter.\n` +
+        `   - Use 100% natural spoken American English grammar with all articles ('a', 'an', 'the') intact — ZERO dropped-article telegraph lines, ZERO awkward word-order inversions, ZERO archaic filler ('twas, o'er, doth, alas).\n` +
+        `   - True phonetic rhymes only — ZERO same-word rhymes, ZERO homophone rhymes, and keep ALL character names (${heroName}, ${orbName}${compRef.hasProperName ? ", " + compRef.properName : ""}) inside the middle of lines, NEVER at the end of a line!\n`;
+    } else if (styleSpec.id === "style_12") {
+      arcRule = `1. AUTHENTIC 5-SCENE TV-ANIME ADVENTURE EPISODE (5 PAGES): Pick a concrete, logical episode goal where every page directly causes the next page — if a problem starts on Page 1-2, Pages 3-4 must solve THAT exact problem with real cause-and-effect, closing on Page 5 with a warm earned payoff.\n`;
+      storyStyleCraftRule = `2. MATCHED WRITING VOICE (STRICTLY NO RHYMING):\n` + lockedVoicePrompt;
     } else {
-      storyStyleCraftRule = `2. REAL PICTURE-BOOK VOICE (STRICTLY NO RHYMING): Write natural, expressive picture-book sentences with occasional short spoken dialogue, sounding like a real published children's book (strictly DO NOT write rhyming couplets or poems, and follow Rule 4's exact word count!).\n`;
+      storyStyleCraftRule =
+        `2. MATCHED PICTURE-BOOK WRITING VOICE (STRICTLY NO RHYMING COUPLETS):\n` +
+        lockedVoicePrompt +
+        `   - Write natural, expressive picture-book sentences with occasional short spoken dialogue matching this exact voice and Rule 4's word count.\n`;
     }
 
     const propLogicRule = storyProp
@@ -3765,11 +4177,11 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       arcRule +
       storyStyleCraftRule +
       `3. STRICT CAUSE-AND-EFFECT & REAL-BOOK COMMON SENSE:\n` +
-      `   - EVERY PAGE MUST CAUSE THE NEXT ("Because of that..." / "But when..."): Never drop a plot thread! If a hat blows away on Page 2, Page 3 MUST deal with getting that hat back. Never suddenly mention "the lost animals" or a random bolt unless earlier pages clearly introduced them.\n` +
+      `   - EVERY PAGE MUST CAUSE THE NEXT ("Because of that..." / "But when..."): Never drop a plot thread! If a hat blows away on Page 2, Page 3 MUST deal with getting that hat back. Never suddenly mention unintroduced characters or objects.\n` +
       propLogicRule +
       `   - GIVE ${orbName.toUpperCase()} REAL PERSONALITY (NO FLASHLIGHT CLICHE!): ${orbName} is a lively, expressive floating friend who jokes, notices little clues, bounces, hums, or suggests playful ideas. Do NOT just make ${orbName} shine like a flashlight/lantern unless the scene is genuinely pitch-dark!\n` +
-      `   - REAL LIVING WORLD (ZERO ART-SUPPLY WORDS): Characters are inside a real world — NEVER write words like "clay waves", "felt cliffs", "felt vines", "clay door", "paper theater", "paper cutouts", "crayon", or "watercolor" in the story text!\n` +
-      `   - Grammar check: Always use natural articles for places (write "at the beach" or "in the jungle treehouse", never raw labels like "Out at Beach" or "across Jungle Treehouse"). Never lecture or sound preachy.\n` +
+      `   - REAL LIVING WORLD (DISCUSSING ART STYLE IS STRICTLY PROHIBITED!): Characters live inside a real world — NEVER mention or hint at the illustration style, craft material, or art medium anywhere in the title, narration, or dialogue! NEVER write any of these medium words: ${KD_ALL_34_MEDIUM_BAN_LIST}. Inside the story, an apple is JUST an apple!\n` +
+      `   - Grammar check: Always use natural articles for places (write "at the beach" or "in the jungle treehouse", never raw labels like "Out at Beach"). Never lecture or sound preachy.\n` +
       paidReadingLevelDirective +
       `Return JSON: { "title": "Specific, Natural Picture-Book Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`;
 
@@ -3780,8 +4192,23 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       pages = parseCleanAuthorPages(storyAuthorJson);
     }
     bookTitle = String((storyAuthorJson && (storyAuthorJson.title || storyAuthorJson.bookTitle)) || `${heroName} and the ${titlePlaceLbl} Mystery`).trim();
-  }
 
+    // v171 Server-Side Verse Validator & 1-Shot Repair for #2 Whimsical Rhyme Ink, #5 Teardrop Shaded Pencil & Rhyming books
+    if (useRhyming && pages.length >= 5) {
+      const vCheck = kdCheckVerseQuality(pages, heroName, orbName, compRef.properName || "");
+      if (!vCheck.ok) {
+        const repairSys =
+          `You are a master rhyming picture-book verse editor. Fix the 5 stanzas below to resolve this exact issue (${vCheck.reason}) while keeping 100% of the plot, Page-1 companion introduction, and zero art-medium words. ` +
+          `Every page MUST be ONE 4-line AABB stanza (4 lines separated by '\\n') in natural spoken English with all articles ('a', 'an', 'the') intact, true phonetic AABB rhymes, ZERO same-word rhymes, and ALL character names (${heroName}, ${orbName}${compRef.hasProperName ? ", " + compRef.properName : ""}) placed mid-line (NEVER as the final word of any line). Return JSON: { "title": "...", "pages": ["...", "...", "...", "...", "..."] }`;
+        const repaired = await callGeminiJson(env, repairSys, [{ text: JSON.stringify({ title: bookTitle, pages }) }], 0.45, storySchema, { fast: true, timeoutMs: 9500 });
+        const repPages = parseCleanAuthorPages(repaired);
+        if (repPages.length >= 5 && kdCheckVerseQuality(repPages, heroName, orbName, compRef.properName || "").ok) {
+          pages = repPages;
+          if (repaired && repaired.title) bookTitle = String(repaired.title).trim() || bookTitle;
+        }
+      }
+    }
+  }
   // Zero-failure bespoke Story/Comic Author fallback ONLY if both live AI attempts and Workers AI are completely unreachable!
   if (!isComic && pages.length < 5) {
     const hasPal = Boolean(compRef.hasCompanion && cleanFriendShort);
@@ -3843,6 +4270,20 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     rawPanels = baseComic.slice(0, panelCount);
   }
 
+  const isBoyHeroFlag = /\b(young boy|boy hero|\bhe\b|\bhis\b)\b/i.test(String(dnaPrompt || "")) ? true : (/\b(young girl|girl hero|\bshe\b|\bher\b)\b/i.test(String(dnaPrompt || "")) ? false : undefined);
+  bookTitle = scrubProhibitedArtMediumFromStoryProse(bookTitle) || bookTitle;
+  if (Array.isArray(pages) && pages.length) {
+    pages = pages.map((pg) => scrubProhibitedArtMediumFromStoryProse(pg));
+    pages[0] = kdEnsurePage1CompanionIntro(pages[0], heroName, orbName, compRef, isBoyHeroFlag);
+  }
+  if (Array.isArray(rawPanels) && rawPanels.length) {
+    rawPanels = rawPanels.map((pan) => Object.assign({}, pan, {
+      dialogue: scrubProhibitedArtMediumFromStoryProse(pan.dialogue || ""),
+      storyBeat: scrubProhibitedArtMediumFromStoryProse(pan.storyBeat || "")
+    }));
+    rawPanels[0].storyBeat = kdEnsurePage1CompanionIntro(rawPanels[0].storyBeat || "", heroName, orbName, compRef, isBoyHeroFlag);
+  }
+
   // PASS 2: DEDICATED MASTER PICTURE-BOOK ART DIRECTOR & SCENE COMPOSER
   //         Locks companionVisualBlueprint + worldVisualPalette once across the entire book,
   //         and stages distinct camera angles, active poses, foreground/midground/background props, and lighting!
@@ -3869,8 +4310,11 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     `3. DISTINCT CAMERA & ACTIVE POSES: Give every single ${isComic ? "panel" : "page"} a DIFFERENT cameraAngle (rotate wide establishing vista, low-angle wonder shot, dynamic medium action shot, cozy close-up discovery, golden celebration view) and an active heroActionPose (crouching, climbing, pointing, peering, balancing, cheering — NEVER repeat poses back-to-back, move to a DIFFERENT sub-location and background vantage point on every single page so no two spreads ever look repeated, and NEVER use the phrase 'character sheet').\n` +
     `4. RICH ENVIRONMENTAL & SIGNATURE PROP STAGING: In 'sceneStaging', describe concrete foreground, midground, and background story props matching that beat` + (storyProp ? `, keeping ${heroName}'s signature item (${storyProp}) visually consistent whenever held or visible` : ``) + `.` + (isAnimeStyle || isMangaStyle ? ` On quiet Ma beats, frame wide atmospheric negative space (rain, clouds, lantern light, calm horizon). Never wrap any kimono right-over-left (always left-over-right y-shape).` : ``) + `\n` +
     (isComic ? `5. COMIC HEADROOM & MOUTH ANCHOR: Keep characters in the lower 72% of each 1:1 square frame so the top 25% has clean open sky/ceiling headroom for vector speech bubbles, and output mouthAnchor {"x": 0.25..0.75, "y": 0.52..0.78} for the speaking character.\n` : "") +
-    `6. STRICT WORDLESS SIGNAGE & PACKAGING LOCK (ZERO WRITTEN SIGNS): NEVER include written words, store names, aisle signs, banners, labels, or readable text in 'worldVisualPalette' or 'sceneStaging'. Any shop signs, hanging boards, storefronts, or food/cereal boxes MUST be described strictly as WORDLESS picture-icon plaques or blank colorful geometric packages (for example, "a hanging wooden plaque painted only with a simple apple icon and zero text" or "colorful origami boxes decorated only with geometric stripes and fruit symbols").\n` +
-    `Return JSON: { "companionVisualBlueprint": "...", "worldVisualPalette": "...", "scenes": [ { "cameraAngle": "...", "heroActionPose": "...", "companionPresent": boolean, "companionActionPose": "...", "expression": "...", "sceneStaging": "...", "settingLighting": "...", "orbiePresent": boolean${isComic ? ', "mouthAnchor": {"x": 0.38, "y": 0.64}' : ""} } ] }`;
+    `6. STRICT WORDLESS SIGNAGE & PACKAGING LOCK (ZERO WRITTEN SIGNS): NEVER include written words, store names, aisle signs, banners, labels, or readable text in 'worldVisualPalette' or 'sceneStaging'. Any shop signs, hanging boards, storefronts, or food/cereal boxes MUST be described strictly as WORDLESS picture-icon plaques or blank colorful geometric packages.\n` +
+    (styleSpec.isBlueprintTargetLocked
+      ? `7. INVENTOR'S BLUEPRINT TARGET-LOCK OBJECT ('blueprintTargetObject'): For EVERY scene, output a concrete inanimate target object/clue/mechanism in the environment (e.g., "the sunken ironbound chest under the creek arch", "the hidden brass latch inside the hollow root") that ${heroName} is focusing on. STRICTLY FORBIDDEN: 'blueprintTargetObject' must NEVER be ${heroName}, ${orbName}, or any pet/companion!\n`
+      : "") +
+    `Return JSON: { "companionVisualBlueprint": "...", "worldVisualPalette": "...", "scenes": [ { "cameraAngle": "...", "heroActionPose": "...", "companionPresent": boolean, "companionActionPose": "...", "expression": "...", "sceneStaging": "...", "settingLighting": "...", "orbiePresent": boolean${styleSpec.isBlueprintTargetLocked ? ', "blueprintTargetObject": "the sunken brass lockbox on the streambed"' : ""}${isComic ? ', "mouthAnchor": {"x": 0.38, "y": 0.64}' : ""} } ] }`;
 
   const dirJson = await callGeminiJson(
     env,
@@ -3926,11 +4370,23 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
         manpu: pan.manpu || "none",
         mouthAnchor: (dirScenes[i] && dirScenes[i].mouthAnchor) || { x: pan.speakerRole === "orbie" ? 0.50 : (pan.speakerRole === "friend" ? 0.66 : 0.36), y: pan.speakerRole === "orbie" ? 0.42 : 0.64 }
       }))
-    : pages.map((pg, i) => Object.assign({}, dirScenes[i] || {}, {
-        orbiePresent: true,
-        companionPresent: Boolean(hasCompanion),
-        text: pg
-      }));
+    : pages.map((pg, i) => {
+        const dSc = dirScenes[i] || {};
+        let bpTarget = String(dSc.blueprintTargetObject || "").trim();
+        if (styleSpec.isBlueprintTargetLocked) {
+          const badTargetRe = new RegExp(`\\b(${heroName}|${orbName}|dragon|puppy|dog|kitten|cat|unicorn|bunny|fox|sidekick|orb)\\b`, "i");
+          if (!bpTarget || badTargetRe.test(bpTarget)) {
+            bpTarget = storyProp ? `the hidden clue mechanism near the ${storyProp}` : "the hidden sunken treasure mechanism in the scene";
+          }
+        }
+        return Object.assign({}, dSc, {
+          orbiePresent: true,
+          companionPresent: Boolean(hasCompanion),
+          blueprintTargetObject: bpTarget,
+          multiPanelBubbles: (planOpts._multiPanelBubblesByPage && planOpts._multiPanelBubblesByPage[i]) || null,
+          text: pg
+        });
+      });
 
   return { bookTitle, pages, sceneCards, companionVisualBlueprint, worldVisualPalette, writingStyle: useRhyming ? "rhyming" : "prose" };
 }
@@ -4028,10 +4484,27 @@ function buildRichPageIllustrationPrompt(opts) {
     );
   }
 
+  let extraHardStyleLock = "";
+  if (styleSpec.isBlueprintTargetLocked) {
+    const lockedObj = sc.blueprintTargetObject || "the hidden target mechanism in the water/environment";
+    extraHardStyleLock =
+      ` MANDATORY BLUEPRINT TARGET-LOCK GUARDRAIL: Include a crisp architectural/underwater X-ray cutaway and draw ONE single white technical target-lock crosshair reticle + dotted sightline from ${heroName}'s eyes locked strictly onto ONLY [${lockedObj}] — STRICTLY ZERO target rings, circles, crosshairs, or reticles on or around ${orbName}, ${heroName}, or the companion!`;
+  } else if (styleSpec.isPaperSculpture3D) {
+    extraHardStyleLock =
+      ` MANDATORY 3D PAPER SCULPTURE GUARDRAIL: Compose 100% full-bleed edge-to-edge INSIDE the 3D paper world (STRICTLY NO open book, NO pop-up page borders, NO tabletop/desk!) and craft every character's eyes with layered colored-paper irises, dark paper pupils, and tiny white paper catchlights (STRICTLY NO blank hollow white eyes!).`;
+  } else if (styleSpec.isMultiPanelSpread) {
+    const mpSummary = (sc.multiPanelBubbles && sc.multiPanelBubbles.visualActionSummary) || storyBeatExcerpt;
+    extraHardStyleLock =
+      ` MANDATORY DIAGONAL MULTI-PANEL PAGE LAYOUT: Divide this 3:4 page with crisp angled diagonal panel gutters into 3 dynamic panels (Panel 1 wide top action beat, Panel 2 sharp angled close-up eye/reaction cut-in inset of ${heroName}, Panel 3 dynamic lower forward move showing: ${scrubPromptSignageTriggers(mpSummary)}), keeping top corners of panels uncluttered for vector speech bubbles and painting ZERO text or speech bubbles inside the art!`;
+  } else if (styleSpec.isStickerPage) {
+    extraHardStyleLock =
+      ` MANDATORY DIE-CUT STICKER SHEET GUARDRAIL: Keep the exterior background sheet 100% flat, solid, uniform pale-aqua (#D8F3FA) all the way to all 4 image corners, and enclose ${heroName}, ${orbName}, any sidekick, and 2–3 key scene landmarks as separate glossy stickers each ringed by a thick, closed, continuous #FFFFFF white die-cut vinyl border!`;
+  }
+
   return (
     distinctPageLead +
     `${styleSpec.pageStyleLock} ` +
-    `Full-bleed 3:4 vertical hardcover storybook page illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
+    `Full-bleed 3:4 vertical storybook page illustration starring ${heroName}, ${heroRefPhrase} (${conciseHeroReminder}).` +
     longHairReminder +
     companionClause +
     orbieShapeLock +
@@ -4041,6 +4514,7 @@ function buildRichPageIllustrationPrompt(opts) {
     ` Camera Angle: ${sc.cameraAngle || "warm wide picture-book composition"}.` +
     ` ${heroName}'s Action Pose & Expression: ${sc.heroActionPose || "interacting naturally with the scene"} with ${sc.expression || "warm expressive emotion"}.` +
     ` Lighting & Atmosphere: ${sc.settingLighting || "warm storybook light"}.` +
+    extraHardStyleLock +
     KD_NO_GIBBERISH_SIGNAGE_LOCK
   );
 }
@@ -4138,7 +4612,7 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   const colorUrl = await storeImageInR2OrDataUrl(env, r2ColorPath, colorImg);
 
   let lineArtUrl = "";
-  if (includeColoring && styleSpecForWave.allowColoring !== false && colorImg) {
+  if (includeColoring && styleSpecForWave.allowColoring !== false && !styleSpecForWave.nativeBwColorable && colorImg) {
     const lineImg = await callGeminiMultimodalImage(
       env,
       "Convert this exact children's book illustration 1-to-1 into a pure heirloom coloring-book plate: closed-contour solid #000000 black ink outlines on a pure #FFFFFF white background. Preserve exact character poses, hair length, facial features, companion details, Orbie's smooth ringless sphere, and background layout 1-to-1 with ZERO gray shading, ZERO halftones, ZERO solid black fills, ZERO mirroring, and ZERO text.",
@@ -4168,6 +4642,14 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   }
   return {
     kind: "storybook",
+    artStyle: styleSpecForWave.id,
+    nativeBwColorable: Boolean(styleSpecForWave.nativeBwColorable),
+    isStickerPage: Boolean(styleSpecForWave.isStickerPage),
+    stickerBackdrop: styleSpecForWave.isStickerPage ? "kraft" : undefined,
+    isChalkboardPage: Boolean(styleSpecForWave.isChalkboardPage),
+    isMultiPanelSpread: Boolean(styleSpecForWave.isMultiPanelSpread),
+    multiPanelBubbles: sc.multiPanelBubbles || null,
+    blueprintTargetObject: sc.blueprintTargetObject || "",
     scenePromptUsed: scenePrompt,
     colorUrl,
     paidImageUrl: colorUrl,
@@ -5109,6 +5591,10 @@ async function handleUpdateArtView(request, env) {
     let mutated = false;
     const pIdx = Math.max(0, Number(body.pageIndex || 0));
     const panIdx = typeof body.panelIndex === "number" ? body.panelIndex : null;
+    if (typeof body.stickerBackdrop === "string" && body.stickerBackdrop && Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[pIdx]) {
+      bk.pageArtSpecs[pIdx].stickerBackdrop = String(body.stickerBackdrop).slice(0, 24);
+      mutated = true;
+    }
     if (typeof body.activeArtView === "string" && body.activeArtView && Array.isArray(bk.pageArtSpecs) && bk.pageArtSpecs[pIdx]) {
       if (panIdx !== null && Array.isArray(bk.pageArtSpecs[pIdx].panels) && bk.pageArtSpecs[pIdx].panels[panIdx]) {
         bk.pageArtSpecs[pIdx].panels[panIdx].activeArtView = String(body.activeArtView || "color");
@@ -7618,6 +8104,7 @@ async function handleCreateCustomKidsStory(request, env) {
 
   const sys =
     `You are an award-winning children's author writing a warm, vivid ${fmt === "comic" ? "Sunday comic strip" : "illustrated storybook"} for a ${age}-year-old (Grade ${grade}). ` +
+    `MANDATORY PAGE-1 INTRODUCTION & ZERO-MEDIUM RULES: Right on Page 1 / Panel 1, clearly introduce who ${sidekickName} and ${friend} are in relation to ${heroName} BEFORE referring to them in action or dialogue, and NEVER mention any visual art style or craft medium (${KD_ALL_34_MEDIUM_BAN_LIST}) anywhere in the title, narration, or dialogue! ` +
     `Return ONLY valid JSON with shape: ` +
     (fmt === "comic"
       ? `{"title":"Story Title","moral":"One clear life lesson","panels":[{"caption":"Short narrator setup","dialogue":"Character: Spoken line!","visual":"Clear visual scene description"}]}`
@@ -7645,21 +8132,21 @@ async function handleCreateCustomKidsStory(request, env) {
     return jsonResponse({ ok: false, error: "Story writer is warming up — please try again!" }, 502);
   }
 
-  const title = String(parsed.title || `${heroName} and the ${genre}`).trim().slice(0, 80);
-  const moral = String(parsed.moral || "Courage and kindness light the way when friends work together.").trim().slice(0, 140);
+  const title = kdScrubAll34ArtMediums(String(parsed.title || `${heroName} and the ${genre}`).trim()).slice(0, 80);
+  const moral = kdScrubAll34ArtMediums(String(parsed.moral || "Courage and kindness light the way when friends work together.").trim()).slice(0, 140);
   if (fmt === "comic") {
     const rawPanels = Array.isArray(parsed.panels) ? parsed.panels : [];
     const panels = rawPanels.slice(0, count).map((p, idx) => ({
       panelNum: idx + 1,
-      caption: String((p && p.caption) || "").trim(),
-      dialogue: String((p && (p.dialogue || p.text)) || `${heroName}: Look what we found!`).trim(),
+      caption: kdScrubAll34ArtMediums(String((p && p.caption) || "").trim()),
+      dialogue: kdScrubAll34ArtMediums(String((p && (p.dialogue || p.text)) || `${heroName}: Look what we found!`).trim()),
       visual: String((p && p.visual) || `${heroName} and ${sidekickName} in ${setting}`).trim()
     }));
     if (!panels.length) return jsonResponse({ ok: false, error: "Empty comic panels" }, 502);
     return jsonResponse({ ok: true, format: "comic", title, moral, panels, pages: panels.map((p) => p.dialogue) });
   }
 
-  const pages = (Array.isArray(parsed.pages) ? parsed.pages : []).map((p) => String(p || "").trim()).filter(Boolean).slice(0, count);
+  const pages = (Array.isArray(parsed.pages) ? parsed.pages : []).map((p) => kdScrubAll34ArtMediums(String(p || "").trim())).filter(Boolean).slice(0, count);
   const scenes = (Array.isArray(parsed.scenes) ? parsed.scenes : []).map((s) => String(s || "").trim());
   if (!pages.length) return jsonResponse({ ok: false, error: "Empty story pages" }, 502);
   return jsonResponse({ ok: true, format: "storybook", title, moral, pages, scenes });
@@ -7944,7 +8431,11 @@ async function handleFreeStoryScript(request, env) {
       { fast: true }
     );
     if (j && Array.isArray(j.panels) && j.panels.length >= n) {
-      return jsonResponse({ ok: true, title: j.title, routeIdx, readingLevel, panels: dedupeServerScenes(j.panels, n) });
+      const cleanedPanels = dedupeServerScenes(j.panels, n).map((pan) => Object.assign({}, pan, {
+        dialogue: kdScrubAll34ArtMediums(pan.dialogue || ""),
+        caption: pan.caption ? kdScrubAll34ArtMediums(pan.caption) : pan.caption
+      }));
+      return jsonResponse({ ok: true, title: kdScrubAll34ArtMediums(j.title || ""), routeIdx, readingLevel, panels: cleanedPanels });
     }
   } else {
     const wantFreeRhyme = (body.writingStyle === "rhyming");
@@ -7989,8 +8480,13 @@ async function handleFreeStoryScript(request, env) {
         : `READING LEVEL: YOUNG READERS (Ages 5-7). Write each of the 5 pages as 2 short, friendly sentences (STRICTLY 18-26 simple kid-friendly words per page so a young child can read every page at a glance without scrolling! Strictly NO rhyming couplets).`;
     }
 
+    const freeIntroLaw = sk
+      ? `MANDATORY PAGE-1 COMPANION INTRODUCTION RULE: Right in Sentence 1 of Page 1, clearly introduce ${skHasGivenName ? skCustomRaw : ("their loyal pet " + skRaw.toLowerCase())} AND floating friend ${orbName} in relation to ${k1} BEFORE referring to "${skSpeciesPhrase}" in action or dialogue — NEVER write bare "${skSpeciesPhrase}" on Page 1 before introducing who they are! `
+      : `MANDATORY PAGE-1 INTRODUCTION RULE: Right in Sentence 1 of Page 1, introduce ${orbName} as ${k1}'s cheerful floating friend before referring to ${orbName} in action! `;
     const freeSys =
-      `You are a beloved children's picture-book author writing a COMPLETE, kid-friendly 5-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. ` +
+      `You are a beloved children's picture-book author writing a COMPLETE, kid-friendly 5-page storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. ` +
+      freeIntroLaw +
+      `ZERO ART-STYLE WORDS: NEVER mention any art medium or craft material (${KD_ALL_34_MEDIUM_BAN_LIST}) in the title or story words! ` +
       `Available 8 painted scenes in THIS world ONLY: ${worldMenu}. ` +
       `CRITICAL NON-REPEATING 5-SCENE ROUTE FOR THIS BOOK (Variant #${routeIdx + 1}): Follow this 5-scene route [${activeRoute5.join(" -> ")}] (or 5 other 100% DISTINCT sceneSubIds from [${validIds.join(", ")}] — NEVER repeat the same sceneSubId on two pages, NEVER cross into another world, and match every page's simple words directly to that page's painted scene!). ` +
       `MANDATORY 5-PAGE CAUSE-AND-EFFECT PLOT ARC: ` +
@@ -8013,13 +8509,18 @@ async function handleFreeStoryScript(request, env) {
       const dirs5 = Array.isArray(j.pageDirections) && j.pageDirections.length >= 5
         ? dedupeServerScenes(j.pageDirections, 5)
         : activeRoute5.map((sid, idx) => ({ beatIdx: idx, sceneSubId: sid }));
+      const cleanFreePages = j.pages.slice(0, 5).map((pg) => kdScrubAll34ArtMediums(pg));
+      if (skRaw && !skHasGivenName) {
+        const bareFreeSp = skSpeciesPhrase.replace(/^the\s+(?:little\s+|baby\s+|fluffy\s+|golden\s+|cuddly\s+|playful\s+|green\s+|space\s+|skater\s+)?/i, "").trim() || skRaw.toLowerCase();
+        cleanFreePages[0] = kdEnsurePage1CompanionIntro(cleanFreePages[0], k1, orbName, { hasCompanion: true, hasProperName: false, bareSpecies: bareFreeSp }, undefined);
+      }
       return jsonResponse({
         ok: true,
-        title: j.title,
+        title: kdScrubAll34ArtMediums(j.title || ""),
         routeIdx,
         readingLevel,
         isVerse: wantFreeRhyme,
-        pages: j.pages.slice(0, 5),
+        pages: cleanFreePages,
         pageDirections: dirs5
       });
     }
@@ -8788,12 +9289,75 @@ async function loadAnyIllustrationSourceAsRef(request, env, srcUrl) {
   return null;
 }
 
+
+async function handleRenameBookCharacter(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const bookId = String(body.bookId || "").trim();
+  const newName = String(body.newName || "").replace(/\s+/g, " ").trim().slice(0, 28);
+  if (!bookId || !newName) return jsonResponse({ ok: false, error: "Missing bookId or name." }, 400);
+  if (KD_LOCKED_DR_DIRT_BOOK_IDS.has(bookId.toLowerCase())) {
+    return jsonResponse({ ok: false, error: "Dr. Dirt books cannot be edited." }, 403);
+  }
+  if (hasServerKidSafeViolation(newName)) {
+    return jsonResponse({ ok: false, error: "Let's keep character names friendly and kid-safe!" }, 400);
+  }
+  const db = await ensureD1Schema(env);
+  if (!db) return jsonResponse({ ok: true, localOnly: true });
+
+  const row = await db.prepare("SELECT manifest_json, owner_email FROM kidsdesk_books WHERE book_id = ?").bind(bookId).first().catch(() => null);
+  if (!row || !row.manifest_json) return jsonResponse({ ok: true, localOnly: true });
+
+  const email = await resolveVerifiedEmail(request, body, env);
+  if (row.owner_email && row.owner_email !== "guest" && email && email.toLowerCase() !== String(row.owner_email).toLowerCase() && !isMasterCreatorEmail(email)) {
+    return jsonResponse({ ok: false, error: "Not book owner." }, 403);
+  }
+
+  let manifest = null;
+  try { manifest = JSON.parse(row.manifest_json); } catch (_) {}
+  if (!manifest || typeof manifest !== "object") return jsonResponse({ ok: false, error: "Corrupt manifest." }, 500);
+
+  if (typeof body.updatedTitle === "string" && body.updatedTitle.trim()) {
+    manifest.title = body.updatedTitle.trim().slice(0, 140);
+  }
+  if (typeof body.updatedAuthor === "string" && body.updatedAuthor.trim()) {
+    manifest.author = body.updatedAuthor.trim().slice(0, 60);
+  }
+  if (typeof body.updatedDesc === "string") {
+    manifest.desc = body.updatedDesc.slice(0, 240);
+  }
+  if (Array.isArray(body.updatedPages) && body.updatedPages.length) {
+    manifest.pages = body.updatedPages.map((p) => String(p || ""));
+  }
+  if (Array.isArray(body.updatedComicDialogues) && manifest.pageArtSpecs && manifest.pageArtSpecs[0] && Array.isArray(manifest.pageArtSpecs[0].panels)) {
+    manifest.pageArtSpecs[0].panels.forEach((pan, idx) => {
+      if (pan && typeof body.updatedComicDialogues[idx] === "string") {
+        pan.dialogue = body.updatedComicDialogues[idx];
+      }
+    });
+  }
+  manifest.heroName = newName;
+  manifest.customHeroName = newName;
+  if (manifest.characterDNA && typeof manifest.characterDNA === "object") {
+    manifest.characterDNA.heroName = newName;
+  }
+  const nowTs = Date.now();
+  manifest.updatedAt = nowTs;
+
+  await db.prepare(
+    "UPDATE kidsdesk_books SET hero_name = ?, title = ?, manifest_json = ?, updated_at = ? WHERE book_id = ?"
+  ).bind(newName, manifest.title || "My Story", JSON.stringify(manifest), nowTs, bookId).run().catch(() => {});
+
+  return jsonResponse({ ok: true, updatedAt: nowTs });
+}
+
 async function handleEditPageCharactersOnly(request, env, ctx) {
   const body = await request.json().catch(() => ({}));
   const bookId = String(body.bookId || "").trim().toLowerCase();
   const pageKey = String(body.pageKey || "0").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 24) || "0";
   const charNote = String(body.characterPrompt || "").replace(/\s+/g, " ").trim().slice(0, 260);
   const srcUrl = String(body.sourceImageUrl || "").trim();
+  const isComicPanelEdit = Boolean(body.isComicPanel || pageKey.startsWith("panel_"));
+  const editStyleSpec = body.artStyle ? resolveIllustrationStyleSpec(body.artStyle) : null;
 
   if (!bookId || !charNote || !srcUrl) {
     return jsonResponse({ ok: false, error: "Pick or describe a character first!" }, 400);
@@ -8817,18 +9381,33 @@ async function handleEditPageCharactersOnly(request, env, ctx) {
     return jsonResponse({ ok: false, error: "Could not read the original page illustration to swap characters." }, 404);
   }
   const heroRef = body.heroAnchorUrl ? (await loadR2ImageAsBase64Ref(env, String(body.heroAnchorUrl))) : null;
-  const refs = [srcRef, heroRef].filter(Boolean);
+  const sibRef = body.siblingAnchorUrl ? (await loadR2ImageAsBase64Ref(env, String(body.siblingAnchorUrl))) : null;
+  const refs = [srcRef, heroRef, sibRef].filter(Boolean);
+
+  let styleGuardNote = "";
+  if (editStyleSpec) {
+    if (editStyleSpec.isBlueprintTargetLocked) {
+      styleGuardNote = " Keep the Prussian-blue blueprint style and keep any white target-lock crosshair strictly on the inanimate scene target (NEVER circle Orbie or the characters). ";
+    } else if (editStyleSpec.isPaperSculpture3D) {
+      styleGuardNote = " Preserve 100% full-bleed 3D sculpted layered-paper craft (never an open book on a table) with layered colored-paper irises and pupils (never hollow blank eyes). ";
+    } else if (editStyleSpec.isStickerPage) {
+      styleGuardNote = " Preserve the thick pure-white (#FFFFFF) die-cut vinyl sticker rim around each character against the flat uniform key sheet (#D8F3FA). ";
+    }
+  }
 
   const editPrompt =
     "CHARACTER-ONLY CHILDREN'S BOOK ILLUSTRATION EDIT: " +
-    "Image 1 is the exact master page illustration. Keep the EXACT same background environment, room or landscape, buildings, furniture, props, colors, lighting, camera framing, and artistic illustration style as Image 1. " +
+    "Image 1 is the exact master page illustration. Keep the EXACT same background environment, room or landscape, buildings, furniture, props, colors, lighting, camera framing, panel borders (if multi-panel), and artistic illustration medium as Image 1. " +
     "DO NOT change the setting, background, or story objects. " +
     "ONLY change/replace the main character(s) in the picture to: " + scrubPromptSignageTriggers(charNote) + ". " +
-    (heroRef ? "Match the replacement character's face, hair, skin tone, and outfit faithfully to Image 2 while rendering in the exact art style of Image 1. " : "") +
-    "Keep the character in the same spot doing the exact same story action and expression. " +
+    (heroRef ? "Match the replacement character's face, hair, skin tone, and outfit faithfully to Image 2 while rendering 100% in the exact art medium of Image 1. " : "") +
+    (sibRef ? "Keep the second child companion distinct and faithful to Image 3 (never draw twins or clones). " : "") +
+    styleGuardNote +
+    "Keep the floating blue orb ringless and keep the character in the same spot doing the exact same story action and expression. " +
     "Render completely free of any text, words, letters, captions, or watermarks." + KD_NO_GIBBERISH_SIGNAGE_LOCK;
 
-  const img = await callGeminiMultimodalImage(env, editPrompt, refs, "3:4");
+  const targetAspect = isComicPanelEdit ? "1:1" : "3:4";
+  const img = await callGeminiMultimodalImage(env, editPrompt, refs, targetAspect);
   if (!img || !img.base64) {
     return jsonResponse({ ok: false, error: "Illustrator couldn't swap the character right now — try again!" }, 503);
   }
@@ -8855,6 +9434,7 @@ async function handleRedrawSinglePage(request, env) {
   const body = await request.json().catch(() => ({}));
   const bookId = String(body.bookId || "").trim();
   const pageIndex = Math.max(0, Number(body.pageIndex || 0));
+  const explicitPanelIndex = typeof body.panelIndex === "number" ? Math.max(0, Number(body.panelIndex)) : null;
   const changeNotes = String(body.changeNotes || "").replace(/\s+/g, " ").trim().slice(0, 320);
   if (changeNotes && hasServerKidSafeViolation(changeNotes)) {
     return jsonResponse({ ok: false, error: "Let's keep illustration change notes friendly and kid-safe!" }, 400);
@@ -8883,26 +9463,56 @@ async function handleRedrawSinglePage(request, env) {
 
   const db = await ensureD1Schema(env);
   let bk = (await loadSavedBookManifestFromAnyVault(env, db, bookId)) || body.bookManifest || null;
-  if (!bk || !Array.isArray(bk.pageArtSpecs) || !bk.pageArtSpecs[pageIndex]) {
+  if (!bk || !Array.isArray(bk.pageArtSpecs) || !bk.pageArtSpecs.length) {
     return jsonResponse({ ok: false, error: "Page spec not found." }, 404);
   }
 
-  const spec = bk.pageArtSpecs[pageIndex];
-  const redrawStyleSpec = resolveIllustrationStyleSpec(bk.artStyle);
+  const isComicWrapper = Boolean(bk.isComicBook || (bk.pageArtSpecs[0] && bk.pageArtSpecs[0].kind === "comic" && Array.isArray(bk.pageArtSpecs[0].panels)));
+  const panelSlotIdx = isComicWrapper ? (explicitPanelIndex !== null ? explicitPanelIndex : pageIndex) : null;
+  const spec = isComicWrapper
+    ? (bk.pageArtSpecs[0].panels[panelSlotIdx] || null)
+    : (bk.pageArtSpecs[pageIndex] || null);
+  if (!spec) {
+    return jsonResponse({ ok: false, error: "Page spec not found." }, 404);
+  }
+
+  const redrawStyleSpec = resolveIllustrationStyleSpec(bk.artStyle || (bk.pageArtSpecs[0] && bk.pageArtSpecs[0].artStyle));
   const heroRef = await loadR2ImageAsBase64Ref(env, bk.heroAnchorUrl || "");
+  const sibObj = bk.customSibling || null;
+  const sibRef = (sibObj && sibObj.siblingAnchorUrl) ? (await loadR2ImageAsBase64Ref(env, sibObj.siblingAnchorUrl)) : null;
   const orbieRef = redrawStyleSpec.skipVectorOrbieRef ? null : (await ensureIsolatedOrbieAnchorRef(env));
-  const refs = [heroRef, orbieRef].filter(Boolean);
-  const pageText = (Array.isArray(bk.pages) && bk.pages[pageIndex]) ? String(bk.pages[pageIndex]).slice(0, 240) : "";
+  const refs = [heroRef, sibRef, orbieRef].filter(Boolean);
+
+  const unitTextIdx = isComicWrapper ? panelSlotIdx : pageIndex;
+  const pageText = isComicWrapper
+    ? String(spec.dialogue || (Array.isArray(bk.pages) && bk.pages[unitTextIdx]) || "").slice(0, 240)
+    : ((Array.isArray(bk.pages) && bk.pages[unitTextIdx]) ? String(bk.pages[unitTextIdx]).slice(0, 240) : "");
   const dna = bk.characterDNA || {};
   const longHairReminder = dna.hasLongHairLock
     ? " MANDATORY LONG-HAIR CHECK: Keep the hero's hair extending 2–3 inches past the shoulders onto the upper chest well below the shirt collar — strictly NOT short, NOT cropped."
     : "";
+  const antiCloneNote = (sibObj && sibObj.name && sibRef)
+    ? ` TWO-CHILD ANTI-CLONE LOCK: Keep the hero faithful to Reference Image 1 and their ${sibObj.role || "sibling"} ${sibObj.name} faithful to Reference Image 2 as TWO DISTINCT CHILDREN (never twins or clones).`
+    : "";
+  let extraStyleGuard = "";
+  if (redrawStyleSpec.isBlueprintTargetLocked) {
+    const bpObj = spec.blueprintTargetObject || "the hidden target object in the scene";
+    extraStyleGuard = ` BLUEPRINT TARGET-LOCK: Keep ONE white target-lock crosshair + dotted sightline locked strictly onto [${bpObj}] — STRICTLY ZERO rings or reticles on Orbie or the characters!`;
+  } else if (redrawStyleSpec.isPaperSculpture3D) {
+    extraStyleGuard = " 3D PAPER SCULPTURE LOCK: Full-bleed edge-to-edge inside the 3D paper world (NEVER an open book on a table) with layered colored-paper irises and pupils (NEVER hollow blank eyes)!";
+  } else if (redrawStyleSpec.isMultiPanelSpread) {
+    extraStyleGuard = " MULTI-PANEL SPREAD LOCK: Divide the 3:4 page with crisp diagonal panel gutters into 3 dynamic panels including a reaction close-up cut-in inset, with ZERO text or bubbles painted inside the art!";
+  } else if (redrawStyleSpec.isStickerPage) {
+    extraStyleGuard = " STICKER SHEET LOCK: Keep the exterior background 100% flat solid pale-aqua (#D8F3FA) and wrap every character and prop in a thick closed #FFFFFF white die-cut sticker border!";
+  }
+
   const changeDirective = changeNotes ? ` APPLY THESE REQUESTED ILLUSTRATION CHANGES CLEARLY: ${changeNotes}.` : " Fresh, improved camera framing and lively storybook staging.";
   const basePrompt = (spec.scenePromptUsed ||
-    (`${redrawStyleSpec.pageStyleLock} Full-bleed high-definition children's illustration matching the attached HeroAnchor character reference faithfully, with floating blue orb companion (${redrawStyleSpec.orbieClause || "smooth sky-blue smiling helper orb"}) clearly visible. Lively action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
+    (`${redrawStyleSpec.pageStyleLock} Full-bleed high-definition children's illustration matching the attached HeroAnchor character reference faithfully, with floating blue orb companion (${redrawStyleSpec.orbieClause || "smooth sky-blue smiling ringless helper orb"}) clearly visible. Lively action pose for: ${pageText}. Render ZERO text inside the artwork.`)) +
+    longHairReminder + antiCloneNote + extraStyleGuard + changeDirective;
 
-  const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
-  const colorImg = await callGeminiMultimodalImage(env, scrubPromptSignageTriggers(basePrompt) + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium and keeping Orbie and any story sidekick clearly visible." + KD_NO_GIBBERISH_SIGNAGE_LOCK, refs, redrawAspect);
+  const redrawAspect = isComicWrapper ? "1:1" : "3:4";
+  const colorImg = await callGeminiMultimodalImage(env, scrubPromptSignageTriggers(basePrompt) + " Refresh composition cleanly with a distinct lively camera angle while strictly preserving 100% of the visual medium and keeping Orbie (ringless) and any story sidekick clearly visible." + KD_NO_GIBBERISH_SIGNAGE_LOCK, refs, redrawAspect);
   if (!colorImg) return jsonResponse({ ok: false, error: "Could not redraw page right now." }, 503);
   if (redrawJti) {
     await kv.put(`kd_sp_completed:${redrawJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
@@ -8910,12 +9520,18 @@ async function handleRedrawSinglePage(request, env) {
 
   const stamp = Date.now().toString(36);
   const cleanRedrawFolder = bookId.replace(/^kd-paid-/, "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 64) || bookId;
-  const colorUrl = await storeImageInR2OrDataUrl(env, `books/${cleanRedrawFolder}/page_${pageIndex + 1}_color_${stamp}.png`, colorImg);
+  const r2UnitTag = isComicWrapper ? `panel_${panelSlotIdx + 1}` : `page_${pageIndex + 1}`;
+  const colorUrl = await storeImageInR2OrDataUrl(env, `books/${cleanRedrawFolder}/${r2UnitTag}_color_${stamp}.png`, colorImg);
   spec.colorUrl = colorUrl;
-  spec.paidImageUrl = colorUrl;
+  if (isComicWrapper) {
+    spec.imageUrl = colorUrl;
+  } else {
+    spec.paidImageUrl = colorUrl;
+  }
+  spec.origIllustrationUrl = colorUrl;
   if (spec.scenePromptUsed) spec.scenePromptUsed = scrubPromptSignageTriggers(spec.scenePromptUsed);
 
-  if ((bk.paidTier === "tier2_699" || bk.hasColoringEdition || spec.lineArtUrl) && redrawStyleSpec.allowColoring !== false) {
+  if ((bk.paidTier === "tier2_699" || bk.hasColoringEdition || spec.lineArtUrl) && redrawStyleSpec.allowColoring !== false && !redrawStyleSpec.nativeBwColorable) {
     const lineImg = await callGeminiMultimodalImage(
       env,
       "Convert this exact storybook illustration 1-to-1 into a pure children's coloring book plate: closed-contour solid #000000 black ink outlines on a pure #FFFFFF white background with ZERO gray shading, ZERO halftones, ZERO mirroring, and ZERO text.",
@@ -8923,13 +9539,13 @@ async function handleRedrawSinglePage(request, env) {
       redrawAspect
     );
     if (lineImg) {
-      const lineUrl = await storeImageInR2OrDataUrl(env, `books/${cleanRedrawFolder}/page_${pageIndex + 1}_line_${stamp}.png`, lineImg);
+      const lineUrl = await storeImageInR2OrDataUrl(env, `books/${cleanRedrawFolder}/${r2UnitTag}_line_${stamp}.png`, lineImg);
       spec.lineArtUrl = lineUrl;
-      spec.lineOverlayUrl = lineUrl;
+      if (!isComicWrapper) spec.lineOverlayUrl = lineUrl;
     }
   }
   bk.redrawsUsed = Number(bk.redrawsUsed || 0) + 1;
-  if (pageIndex === 0) bk.coverImageUrl = colorUrl;
+  if ((isComicWrapper ? panelSlotIdx === 0 : pageIndex === 0)) bk.coverImageUrl = colorUrl;
   const nowRedrawTs = Date.now();
   bk.updatedAt = nowRedrawTs;
 
@@ -8938,7 +9554,14 @@ async function handleRedrawSinglePage(request, env) {
       .bind(JSON.stringify(bk), nowRedrawTs, bookId).run().catch(() => {});
   }
   await mirrorUpdatedBookToR2AndKvVault(env, bookId, bk);
-  return jsonResponse({ ok: true, pageIndex, pageSpec: spec, book: bk });
+  return jsonResponse({
+    ok: true,
+    pageIndex: isComicWrapper ? 0 : pageIndex,
+    panelIndex: isComicWrapper ? panelSlotIdx : undefined,
+    pageSpec: isComicWrapper ? bk.pageArtSpecs[0] : spec,
+    panelSpec: isComicWrapper ? spec : undefined,
+    book: bk
+  });
 }
 
 async function handleGetMyCloudBooks(request, env) {
@@ -11325,6 +11948,9 @@ export default {
     }
 
     // Single-Page Redraw Fix (1 free fix per paid book credit), Cloud My-Books Sync & Transparent R2 Cutout Upload
+    if (url.pathname === "/api/kids/rename-book-character" && request.method === "POST") {
+      return handleRenameBookCharacter(request, env);
+    }
     if (url.pathname === "/api/kids/edit-page-characters" && request.method === "POST") {
       return handleEditPageCharactersOnly(request, env, ctx);
     }
@@ -11379,7 +12005,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v167-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v168-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {
