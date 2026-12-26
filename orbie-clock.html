@@ -564,16 +564,18 @@
           var payload = {
             text: cleanText.replace(/\bOrbie\b/gi, "Orby"),
             voiceId: REQUESTED_VOICE_ID || UNIVERSAL_ORBIE_DEFAULT_VOICE_ID,
-            cachePhrase: true
+            cachePhrase: true,
+            allowAuraFallback: false
           };
           var endpoints = [];
           if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
-            endpoints.push("/api/free-tts");
+            endpoints.push("/api/tts");
           }
           endpoints.push(
-            "https://kidsdesk.alongwithyou.app/api/free-tts",
-            "https://thekidsdesk.cryptobotman.workers.dev/api/free-tts",
-            "https://alongwithyou.app/api/free-tts"
+            "https://thekidsdesk.cryptobotman.workers.dev/api/tts",
+            "https://alongwithyou.app/api/tts",
+            "https://can-help-studio.pages.dev/api/tts",
+            "https://kidsdesk.alongwithyou.app/api/tts"
           );
           if (stickyTtsEndpoint) {
             var hit = await tryFetchTtsUrl(stickyTtsEndpoint, payload);

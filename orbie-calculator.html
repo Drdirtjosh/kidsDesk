@@ -2227,15 +2227,14 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var job = (async function () {
         var endpoints = [];
         if (canCallSameOriginApi()) {
-          endpoints.push(sameOriginApiUrl("free-tts"));
           endpoints.push(sameOriginApiUrl("tts"));
         }
-        endpoints.push("https://kidsdesk.alongwithyou.app/api/free-tts");
+        endpoints.push("https://thekidsdesk.cryptobotman.workers.dev/api/tts");
         endpoints.push("https://alongwithyou.app/api/tts");
         endpoints.push("https://can-help-studio.pages.dev/api/tts");
         endpoints.push("https://kidsdesk.alongwithyou.app/api/tts");
 
-        var payload = { text: clean, voiceId: activeVoiceId, cachePhrase: true };
+        var payload = { text: clean, voiceId: activeVoiceId, cachePhrase: true, allowAuraFallback: false };
         for (var i = 0; i < endpoints.length; i++) {
           var buf = await fetchEndpointAudio(endpoints[i], payload, isPriority ? 2800 : 3400);
           if (buf && buf.byteLength > 120) {

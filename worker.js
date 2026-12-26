@@ -2104,7 +2104,7 @@ async function getOrSynthesizeElevenLabsClip(env, ctx, requestOriginUrl, rawText
     if (upstreams.length) {
       const tryUp = async (upUrl) => {
         const uCtrl = new AbortController();
-        const uTid = setTimeout(() => uCtrl.abort(), 2100);
+        const uTid = setTimeout(() => uCtrl.abort(), 6200);
         try {
           const uResp = await fetch(upUrl, {
             method: "POST",
@@ -2174,33 +2174,22 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
     text = "Oops! Let's keep our words kind and kid-safe. Try another word!";
   }
 
-  const res = await getOrSynthesizeElevenLabsClip(env, ctx, request.url, text, body.voiceId, {
+  let res = await getOrSynthesizeElevenLabsClip(env, ctx, request.url, text, body.voiceId, {
     modelId: body.modelId,
     requestForRateCap: request,
     bodyForRateCap: body,
-    dailyUncachedCap: 2500
+    dailyUncachedCap: 3500
   });
+  if ((!res.ok || !res.buf) && res.status !== 400 && res.status !== 429) {
+    // Retry Official ElevenLabs Orbie synthesis/upstream once before giving up — NEVER swap Orbie's voice to Deepgram Aura Luna!
+    await new Promise((r) => setTimeout(r, 180));
+    res = await getOrSynthesizeElevenLabsClip(env, ctx, request.url, text, body.voiceId, {
+      modelId: body.modelId,
+      skipEdge: true
+    });
+  }
   if (!res.ok || !res.buf) {
-    // Live-playback safety net: if ElevenLabs is temporarily rate-limited/unconfigured and caller didn't disable fallback,
-    // synthesize crisp Workers AI Aura neural voice immediately with `no-store` so recipient phones NEVER go silent!
-    if (body.allowAuraFallback !== false) {
-      try {
-        const fallbackBuf = await synthesizeResilientLunaFallback(env, request.url, text, "luna");
-        if (fallbackBuf && fallbackBuf.byteLength > 120) {
-          return new Response(fallbackBuf, {
-            status: 200,
-            headers: corsHeaders({
-              "Content-Type": "audio/mpeg",
-              "Cache-Control": "no-store",
-              "X-WithYou-Cache": "FALLBACK-AURA-LIVE",
-              "X-WithYou-Temporary-Fallback": "aura",
-              "X-WithYou-Minutes-Charged": "0"
-            })
-          });
-        }
-      } catch (_afErr) {}
-    }
-    return jsonResponse({ error: res.error || "TTS service unavailable.", fallback: true }, res.status || 503);
+    return jsonResponse({ error: res.error || "TTS service unavailable.", fallback: false }, res.status || 503);
   }
   return new Response(res.buf, {
     status: 200,
@@ -3978,11 +3967,17 @@ async function savePaidJobState(db, kv, jobId, ownerEmail, fields) {
 
 async function authorAndDirectPaidBookPlan(env, planOpts) {
   const {
-    heroName, heroAge, heroGrade, orbName, friendLabel,
+    heroName, heroGender, heroAge, heroGrade, orbName, friendLabel,
     isComic, panelCount, dnaPrompt, anthSrc,
     storyFormatLabel, storyVibe, storySetting, storyCompanion, storyProp, storyAbout, fullStoryIdea, customStoryPrompt,
     artStyle, customSibling, writingStyle, readingLevel
   } = planOpts;
+  const cleanPlanGender = (heroGender === "boy" || heroGender === "girl") ? heroGender : "";
+  const authorPronounRule = cleanPlanGender === "boy"
+    ? `MAIN CHARACTER PRONOUNS: ${heroName} is a BOY — use natural 'he / him / his' pronouns for ${heroName} (never 'they/their' for singular ${heroName}). `
+    : (cleanPlanGender === "girl"
+        ? `MAIN CHARACTER PRONOUNS: ${heroName} is a GIRL — use natural 'she / her / hers' pronouns for ${heroName} (never 'they/their' for singular ${heroName}). `
+        : `MAIN CHARACTER PRONOUNS: Neither Boy nor Girl was selected for ${heroName} — use gender-neutral phrasing (${heroName}'s name or 'they / their') without guessing 'he' or 'she'. `);
   const styleSpec = resolveIllustrationStyleSpec(artStyle);
   const isMultiPanelSpread = Boolean(!isComic && !anthSrc && styleSpec.isMultiPanelSpread);
   const isMangaStyle = (styleSpec.id === "manga_bw" || styleSpec.id === "manga_color" || styleSpec.id === "style_13" || styleSpec.id === "style_manga_straight");
@@ -4379,6 +4374,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
 
     const storySysPrompt =
       `You are a beloved, award-winning children's picture-book author writing a 5-page storybook for ${heroName} (age ${heroAge}, grade ${heroGrade}). ` +
+      authorPronounRule +
       companionAuthorRule +
       `Honor the child's setting, sky mood, companions, item, and story spark while making the story read like a REAL published children's book that makes complete common sense!\n` +
       `MANDATORY STORYTELLING & LOGIC RULES:\n` +
@@ -4478,7 +4474,7 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     rawPanels = baseComic.slice(0, panelCount);
   }
 
-  const isBoyHeroFlag = /\b(young boy|boy hero|\bhe\b|\bhis\b)\b/i.test(String(dnaPrompt || "")) ? true : (/\b(young girl|girl hero|\bshe\b|\bher\b)\b/i.test(String(dnaPrompt || "")) ? false : undefined);
+  const isBoyHeroFlag = cleanPlanGender === "boy" ? true : (cleanPlanGender === "girl" ? false : (/\b(young boy|boy hero|\bhe\b|\bhis\b)\b/i.test(String(dnaPrompt || "")) ? true : (/\b(young girl|girl hero|\bshe\b|\bher\b)\b/i.test(String(dnaPrompt || "")) ? false : undefined)));
   bookTitle = scrubProhibitedArtMediumFromStoryProse(bookTitle) || bookTitle;
   if (Array.isArray(pages) && pages.length) {
     pages = pages.map((pg) => scrubProhibitedArtMediumFromStoryProse(pg));
@@ -5692,8 +5688,9 @@ async function handlePaidBookJob(request, env, ctx) {
     const effectiveCompanionLabel = customSibling
       ? `${heroName}'s ${customSibling.role} (${customSibling.name})`
       : storyCompanion;
+    const heroGender = (body.heroGender === "boy" || body.heroGender === "girl") ? body.heroGender : "";
     const plan = await authorAndDirectPaidBookPlan(env, {
-      heroName, heroAge, heroGrade, orbName, friendLabel: customSibling ? customSibling.name : friendName,
+      heroName, heroGender, heroAge, heroGrade, orbName, friendLabel: customSibling ? customSibling.name : friendName,
       isComic, panelCount, dnaPrompt: cleanHeroDnaPrompt, anthSrc,
       storyFormatLabel, storyVibe, storySetting, storyCompanion: effectiveCompanionLabel, storyProp, storyAbout, fullStoryIdea, customStoryPrompt,
       artStyle, customSibling,
@@ -8408,6 +8405,12 @@ async function handleFreeStoryScript(request, env) {
   }
 
   const k1 = String(body.kid1Name || "Explorer").slice(0, 18);
+  const k1Gender = (body.kid1Gender === "boy" || body.kid1Gender === "girl") ? body.kid1Gender : "";
+  const k1PronounNote = k1Gender === "boy"
+    ? `${k1} is a BOY (use natural he/him/his pronouns for ${k1}). `
+    : (k1Gender === "girl"
+        ? `${k1} is a GIRL (use natural she/her pronouns for ${k1}). `
+        : `Neither Boy nor Girl was chosen for ${k1} (keep ${k1}'s pronouns gender-neutral using ${k1}'s name or they/their). `);
   const rawK2 = String(body.kid2Name || "").slice(0, 18).trim();
   const k2 = /^friend$/i.test(rawK2) ? "" : rawK2;
   const skRaw = String(body.sidekickName || "").slice(0, 22).trim();
@@ -8732,6 +8735,7 @@ async function handleFreeStoryScript(request, env) {
       : `MANDATORY PAGE-1 INTRODUCTION RULE: Right in Sentence 1 of Page 1, introduce ${orbName} as ${k1}'s cheerful floating friend before referring to ${orbName} in action! `;
     const freeSys =
       `You are a beloved children's picture-book author writing a COMPLETE, kid-friendly 5-page storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. ` +
+      k1PronounNote +
       freeIntroLaw +
       `ZERO ART-STYLE WORDS: NEVER mention any art medium or craft material (${KD_ALL_34_MEDIUM_BAN_LIST}) in the title or story words! ` +
       `Available 8 painted scenes in THIS world ONLY: ${worldMenu}. ` +
@@ -11252,6 +11256,13 @@ async function handleBookQuiz(request, env) {
   }
 
   const childName = String(body.childName || "").trim().slice(0, 32);
+  const rawChildGender = String(body.childGender || "").trim().toLowerCase();
+  const childGender = (rawChildGender === "boy" || rawChildGender === "girl") ? rawChildGender : "";
+  const heroPronounDirective = childGender === "boy"
+    ? `   - MAIN CHARACTER PRONOUNS (BOY SELECTED${childName ? ` FOR '${childName}'` : ""}): The reader checked BOY${childName ? ` for '${childName}'` : ""}. Use natural boy pronouns ('he', 'him', 'his') along with ${childName ? `'${childName}'` : "the character's name"} naturally in questions, choices, hints, and explanations (never force stiff gender-neutral phrasing when Boy is selected, and avoid double-pronoun collisions in the same clause).`
+    : (childGender === "girl"
+        ? `   - MAIN CHARACTER PRONOUNS (GIRL SELECTED${childName ? ` FOR '${childName}'` : ""}): The reader checked GIRL${childName ? ` for '${childName}'` : ""}. Use natural girl pronouns ('she', 'her', 'hers') along with ${childName ? `'${childName}'` : "the character's name"} naturally in questions, choices, hints, and explanations (never force stiff gender-neutral phrasing when Girl is selected, and avoid double-pronoun collisions in the same clause).`
+        : `   - MAIN CHARACTER PRONOUNS (NEITHER BOY NOR GIRL SELECTED${childName ? ` FOR '${childName}'` : ""}): Neither Boy nor Girl was checked${childName ? ` for '${childName}'` : ""}. ONLY in this unchecked case, keep phrasing gender-neutral for the main character—do NOT guess 'he/him/his' or 'she/her'; use ${childName ? `'${childName}' or '${childName}\'s'` : "the character's name"} instead.`);
   const depthDirective = readNumber >= 2
     ? `RE-READ SESSION (Read #${readNumber}): The child has ALREADY read this story before. Do NOT repeat or paraphrase ANY question in PREVIOUS_QUESTIONS. Write ${targetCount} fresh, deeper comprehension questions exploring character motives (why someone acted), cause-and-effect clues across pages, and how a key choice proved the story's lesson.`
     : `FIRST-READ SESSION: Write ${targetCount} natural, teacher-grade reading comprehension questions calibrated for a ${childAge}-year-old${childGrade ? " (grade " + childGrade + ")" : ""} that test genuine story understanding across a 4-beat arc: (Q1) Beginning goal, promise, or problem setup -> (Q2) Cause-and-effect or how an important clue/event worked -> (Q3) Character choice, motive, or turning point -> (Q4) Resolution and real-life takeaway shown at the end.`;
@@ -11265,7 +11276,8 @@ async function handleBookQuiz(request, env) {
     "3. FLAWLESS, NATURAL SPOKEN ENGLISH (CRITICAL):",
     "   - NEVER start choices with 'That ...' fragments (BAD: 'That she is a true helper she trusts', 'That the bowl at the skate park is new'). Write natural standalone answers matching the question (e.g., for 'Why...?' use 'Because ...' or 'To ...'; for 'What happened when...?' use clean action phrases like 'The water slid right off the dry liners'; for 'What did X build/find?' use natural noun phrases like 'A shiny golden pretzel crown').",
     "   - NEVER pair 'What did X ask for?' with 'To ...' choices; ask 'What did X ask to do?' when choices start with 'To ...', or use noun phrases for 'ask for'.",
-    "   - NEVER guess 'he' or 'she' pronouns for customizable main characters" + (childName ? ` (such as ${childName})` : "") + " unless that exact pronoun appears in the story text, and NEVER write confusing double-pronoun clauses like 'she is a true helper she trusts'—use the character's actual name instead!",
+    heroPronounDirective,
+    "   - EXACT CLUE PAGE MAPPING: Set 'pageIndex' to the exact 0-based [Page N] where the ANSWER CLUE actually appears (for example, if [Page 1] states a rule and [Page 2] explains WHY that rule works, a Why question MUST point to pageIndex: 1 for [Page 2]!).",
     "   - Use natural everyday English word order ('a golden pretzel crown', NEVER 'a pretzel gold crown'; 'what happened when fast water hit the dry liners', NEVER 'how do the dry liners act').",
     "4. ZERO ANSWER LEAKING IN QUESTIONS OR HINTS: NEVER include the answer noun or descriptive adjectives from the right choice inside 'q' OR inside 'hint' (BAD hint: 'Think about what crown they built' when the answer is 'crown'). Each 'hint' MUST be 1 warm, natural spoken sentence pointing to the moment on that page without naming the secret answer.",
     "5. PARALLEL SAME-WORLD CHOICES: All 4 choices MUST match in grammar and length (4 to 12 words each), and all 3 wrong choices MUST be believable ideas from THIS story's world (no silly jokes).",
@@ -11388,12 +11400,58 @@ async function handleBookQuiz(request, env) {
       }
 
       const rightChoice = choices[cIdx];
-      const autoHighlights = Array.isArray(item.highlightWords) && item.highlightWords.length >= 2
-        ? item.highlightWords.map((w) => String(w || "").trim()).filter(Boolean).slice(0, 5)
-        : extractPageContentWordsForQuiz(pgProse, rightChoice, String(item.explain || item.explainOneSentence || ""));
-      const explainClean = String(item.explain || item.explainOneSentence || rightChoice).trim().replace(/^That'?s right[!.,\s-]*/i, "");
-      const explainSent = /[.!?]$/.test(explainClean) ? explainClean : (explainClean + ".");
-      const hintClean = String(item.hint || "Look closely at the clues right on this page.").trim();
+      const rawHintIn = polishQuizStr(String(item.hint || ""), false, false)
+        .replace(/\bdo\s+like\s+rain\s+on\s+a\s+slicker\b/gi, "do when water hits them—just like rain on a raincoat");
+      const rawExpIn = polishQuizStr(String(item.explain || item.explainOneSentence || rightChoice).replace(/^That'?s right[!.,\s-]*/i, ""), false, false);
+
+      // Snap pIdx to the exact [Page N] where the answer & hint evidence actually live (e.g. Page 2 instead of Page 1!)
+      {
+        const qWordSet = new Set(normQuizCmp(qClean).split(" ").filter((w) => w.length >= 4));
+        const clueWords = Array.from(new Set(
+          normQuizCmp(rightChoice + " " + rawHintIn + " " + rawExpIn)
+            .split(" ")
+            .filter((w) => w.length >= 4 && !QUIZ_STOPWORDS.has(w) && !qWordSet.has(w))
+        ));
+        if (clueWords.length > 0 && Object.keys(pageTextByIdx).length > 1) {
+          const scorePg = (idxTest) => {
+            const lowP = String(pageTextByIdx[idxTest] || "").toLowerCase();
+            let hits = 0;
+            for (const cw of clueWords) { if (lowP.includes(cw)) hits++; }
+            return hits;
+          };
+          const curPgScore = scorePg(pIdx);
+          let bestPgIdx = pIdx, bestPgScore = curPgScore;
+          for (let ti = 0; ti <= maxPageIdx; ti++) {
+            const sc = scorePg(ti);
+            if (sc > bestPgScore) { bestPgScore = sc; bestPgIdx = ti; }
+          }
+          if (bestPgIdx !== pIdx && ((curPgScore === 0 && bestPgScore >= 1) || (bestPgScore >= curPgScore + 2))) {
+            pIdx = bestPgIdx;
+          }
+        }
+      }
+
+      const finalPgProse = pageTextByIdx[pIdx] || pgProse;
+      const autoHighlights = extractPageContentWordsForQuiz(finalPgProse, rightChoice, rawExpIn);
+      const explainSent = /[.!?]$/.test(rawExpIn) ? rawExpIn : (rawExpIn + ".");
+
+      // Only scrub hint if it truly gives away the answer (>=2 unique answer-only words or 100% of a short noun choice)
+      let hintClean = rawHintIn || "Read the highlighted lines on this page to see what happened here.";
+      {
+        const qLow = qClean.toLowerCase();
+        const otherLow = choices.filter((_c, ci) => ci !== cIdx).join(" ").toLowerCase();
+        const secretWords = normQuizCmp(rightChoice).split(" ").filter((w) => w.length >= 5 && !QUIZ_STOPWORDS.has(w) && !qLow.includes(w) && !otherLow.includes(w));
+        const hitSecrets = secretWords.filter((sw) => new RegExp("\\b" + sw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(hintClean));
+        const headSecret = secretWords.length ? secretWords[secretWords.length - 1] : "";
+        const leakedHeadNoun = Boolean(headSecret && rightChoice.trim().split(/\s+/).length <= 5 && hitSecrets.includes(headSecret));
+        const isGiveaway = leakedHeadNoun
+          || (secretWords.length === 1 && rightChoice.trim().split(/\s+/).length <= 5 && hitSecrets.length === 1)
+          || (secretWords.length >= 2 && hitSecrets.length >= Math.max(2, Math.ceil(secretWords.length * 0.5)));
+        if (isGiveaway) {
+          hintClean = "Read the highlighted lines on this page to see what happened right here.";
+        }
+        if (hintClean && !/[.!?]$/.test(hintClean)) hintClean += ".";
+      }
       const acceptList = Array.isArray(item.accept) && item.accept.length
         ? [rightChoice].concat(item.accept.map((a) => String(a || "").trim()).filter(Boolean)).slice(0, 8)
         : [rightChoice].concat(autoHighlights).slice(0, 8);
@@ -12291,7 +12349,7 @@ export default {
       });
     }
     if (url.pathname === "/sw.js") {
-      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v181-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
+      const swInline = "// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR \"PACK MY DESK\" SERVICE WORKER ===\nconst CACHE_NAME = \"kidsdesk-pwa-v184-stable\";\nconst BASE_SHELL_ASSETS = [\n  \"/\",\n  \"/index.html\",\n  \"/meet-josh.html\",\n  \"/orbie-calculator.html\",\n  \"/orbie-munch.html\",\n  \"/orbie-crossword.html\",\n  \"/orbie-clock.html\",\n  \"/orbie-map.html\",\n  \"/manifest.json\",\n  \"/icon-192.png\",\n  \"/icon-512.png\",\n  \"/parent-icon-192.png\",\n  \"/parent-icon-512.png\"\n];\n\nself.addEventListener(\"install\", (event) => {\n  event.waitUntil(\n    caches.open(CACHE_NAME).then((cache) =>\n      Promise.allSettled(\n        BASE_SHELL_ASSETS.map((assetUrl) =>\n          fetch(assetUrl, { cache: \"reload\", credentials: \"same-origin\" })\n            .then((res) => (res && res.status === 200 ? cache.put(assetUrl, res) : null))\n            .catch(() => null)\n        )\n      )\n    ).then(() => self.skipWaiting())\n  );\n});\n\nself.addEventListener(\"activate\", (event) => {\n  event.waitUntil(\n    caches.keys()\n      .then((keys) => Promise.all(keys.map((k) => (k !== CACHE_NAME ? caches.delete(k) : Promise.resolve()))))\n      .then(() => self.clients.claim())\n  );\n});\n\nself.addEventListener(\"message\", (event) => {\n  const msg = (event && event.data) || {};\n  if (msg.type === \"KD_SKIP_WAITING\") {\n    self.skipWaiting();\n    return;\n  }\n  if (msg.type === \"KD_PURGE_URLS\" && Array.isArray(msg.urls)) {\n    event.waitUntil(\n      caches.open(CACHE_NAME).then((cache) =>\n        Promise.allSettled(\n          msg.urls.map((rawUrl) => {\n            try {\n              const u = new URL(rawUrl, self.location.origin);\n              return Promise.all([\n                cache.delete(rawUrl),\n                u.pathname.startsWith(\"/api/\") ? Promise.resolve(false) : cache.delete(u.pathname, { ignoreSearch: true })\n              ]);\n            } catch (_e) {\n              return cache.delete(rawUrl);\n            }\n          })\n        )\n      )\n    );\n  }\n});\n\nasync function fetchWithTimeout(req, init, timeoutMs) {\n  const ctrl = new AbortController();\n  const tid = setTimeout(() => ctrl.abort(), timeoutMs);\n  try {\n    const res = await fetch(req, Object.assign({}, init || {}, { signal: ctrl.signal }));\n    clearTimeout(tid);\n    return res;\n  } catch (err) {\n    clearTimeout(tid);\n    throw err;\n  }\n}\n\nself.addEventListener(\"fetch\", (event) => {\n  const req = event.request;\n  if (req.method !== \"GET\") return;\n  const u = new URL(req.url);\n  if (u.origin !== self.location.origin) return;\n\n  const isMedia = u.pathname.startsWith(\"/api/kids/r2-media/\") || u.pathname === \"/api/book-art\";\n  if (u.pathname.startsWith(\"/api/\") && !isMedia) return;\n  if (u.pathname === \"/r\" || u.pathname.startsWith(\"/r/\") || u.pathname === \"/parent-remote\" || u.pathname.startsWith(\"/parent-remote/\") || u.pathname.startsWith(\"/p/\")) return;\n\n  const isDeskPath = u.pathname === \"/\" || u.pathname === \"/index.html\" || /^\\/(?:@[^\\/]+|(?:for|d|desk)\\/[^\\/]+)\\/?$/i.test(u.pathname);\n  const isHtmlNav = isDeskPath;\n  const isCatalogOrChunk = u.pathname === \"/catalog.json\" ||\n    u.pathname === \"/books/catalog-index.json\" ||\n    u.pathname.startsWith(\"/books/shelf-\") ||\n    u.pathname.startsWith(\"/packs/\");\n\n  event.respondWith((async () => {\n    const cache = await caches.open(CACHE_NAME);\n    const lookupCached = async () => {\n      if (isHtmlNav) {\n        return (await cache.match(\"/index.html\", { ignoreSearch: true })) ||\n          (await cache.match(\"/\", { ignoreSearch: true }));\n      }\n      const exactHit = await cache.match(req);\n      if (exactHit) return exactHit;\n      if (u.pathname.startsWith(\"/api/\")) return undefined;\n      return await cache.match(u.pathname, { ignoreSearch: true });\n    };\n\n    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off\n    if (self.navigator && self.navigator.onLine === false) {\n      const hit = await lookupCached();\n      if (hit) return hit;\n    }\n\n    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes\n    if (isMedia || isCatalogOrChunk) {\n      const cachedHit = await lookupCached();\n      if (cachedHit) {\n        if (u.pathname === \"/catalog.json\" || u.pathname === \"/books/catalog-index.json\") {\n          event.waitUntil(\n            fetchWithTimeout(req, { cache: \"no-cache\", credentials: \"same-origin\" }, 4500)\n              .then((fresh) => {\n                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());\n              })\n              .catch(() => {})\n          );\n        }\n        return cachedHit;\n      }\n    }\n\n    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!\n    try {\n      const netRes = await fetchWithTimeout(\n        req,\n        {\n          cache: isHtmlNav ? \"no-store\" : (isMedia ? \"default\" : \"no-cache\"),\n          credentials: \"same-origin\"\n        },\n        isHtmlNav ? 15000 : 8000\n      );\n      if (netRes && netRes.status === 200) {\n        const keyToStore = isHtmlNav ? \"/index.html\" : (isCatalogOrChunk ? u.pathname : req);\n        cache.put(keyToStore, netRes.clone()).catch(() => {});\n      }\n      return netRes;\n    } catch (_err) {\n      const hit = await lookupCached();\n      return hit || new Response(\"Offline\", { status: 503, headers: { \"Content-Type\": \"text/plain; charset=utf-8\" } });\n    }\n  })());\n});\n";
       return new Response(swInline, {
         status: 200,
         headers: {

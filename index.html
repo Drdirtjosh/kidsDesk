@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "181";
+        var TARGET_VER = "184";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -23840,6 +23840,41 @@ body.is-native-portrait #bsReaderOrbieCanvas {
   70% { transform: scale(1.015); }
   100% { transform: scale(1); }
 }
+.kd-gender-check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kd-gender-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 2px solid #bfa57a;
+  background: #fffdf8;
+  color: #2b1d0e;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.kd-gender-check-pill input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #195c42;
+  cursor: pointer;
+}
+.kd-gender-check-pill.is-checked {
+  border-color: #195c42;
+  background: #e9f8ef;
+  color: #113e2c;
+  box-shadow: 0 0 0 2px rgba(25, 92, 66, 0.16);
+}
 #bsQuizTapTalkBtn {
   min-height: 48px !important;
   padding: 10px 20px !important;
@@ -27486,10 +27521,20 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <canvas id="heroPreviewCanvas" width="340" height="170"></canvas>
       </div>
       <div class="card-form-grid">
-                <label class="field-block">
+                <div class="field-block">
           <span>Your Name</span>
           <input id="inputHeroName" type="text" maxlength="16" placeholder="Type your name" />
-        </label>
+          <div class="kd-gender-check-row" style="margin-top:6px;" role="group" aria-label="Boy or Girl (Optional)">
+            <label class="kd-gender-check-pill" id="lblHeroGenderBoy">
+              <input type="checkbox" id="inputHeroGenderBoy" value="boy" />
+              <span>Boy</span>
+            </label>
+            <label class="kd-gender-check-pill" id="lblHeroGenderGirl">
+              <input type="checkbox" id="inputHeroGenderGirl" value="girl" />
+              <span>Girl</span>
+            </label>
+          </div>
+        </div>
         <label class="field-block">
           <span>Friend's Name (Optional)</span>
           <input id="inputFriendName" type="text" maxlength="16" placeholder="Optional" />
@@ -33942,6 +33987,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   const DEFAULT_STATE = {
     profile: {
       name: "Leo",
+      gender: "",
       friendName: "",
       grade: "3",
       age: "8",
@@ -37054,8 +37100,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     };
     const rawTypedHero = String(document.getElementById("inputHeroName").value || "").trim();
     const isCustomNamedNow = Boolean(rawTypedHero);
+    const boyChk = document.getElementById("inputHeroGenderBoy");
+    const girlChk = document.getElementById("inputHeroGenderGirl");
+    const pickedGender = (boyChk && boyChk.checked) ? "boy" : ((girlChk && girlChk.checked) ? "girl" : "");
     return {
       name: cleanField(rawTypedHero, "Leo"),
+      gender: pickedGender,
       _customNamed: isCustomNamedNow,
       friendName: (document.getElementById("inputFriendName") && document.getElementById("inputFriendName").value.trim()) ? cleanField(document.getElementById("inputFriendName").value, "") : "",
       characterDNA: state.profile.characterDNA || null,
@@ -37095,6 +37145,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     const showTypedName = Boolean(state.profile && state.profile.name && (state.profile.name !== "Leo" || state.profile._customNamed || state.profile._fromSharedNameLink));
     document.getElementById("inputHeroName").value = showTypedName ? state.profile.name : "";
+    const curProfGender = (state.profile && (state.profile.gender === "boy" || state.profile.gender === "girl")) ? state.profile.gender : "";
+    const boyChkOpen = document.getElementById("inputHeroGenderBoy");
+    const girlChkOpen = document.getElementById("inputHeroGenderGirl");
+    if (boyChkOpen) {
+      boyChkOpen.checked = (curProfGender === "boy");
+      if (boyChkOpen.parentElement) boyChkOpen.parentElement.classList.toggle("is-checked", boyChkOpen.checked);
+    }
+    if (girlChkOpen) {
+      girlChkOpen.checked = (curProfGender === "girl");
+      if (girlChkOpen.parentElement) girlChkOpen.parentElement.classList.toggle("is-checked", girlChkOpen.checked);
+    }
     if (document.getElementById("inputFriendName")) document.getElementById("inputFriendName").value = state.profile.friendName || "";
     const isGradeLocked = Boolean(state.parent && state.parent.lockGradeLevel);
     const gradeSelEl = document.getElementById("inputHeroGrade");
@@ -37145,6 +37206,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   const GRADE_TO_TYPICAL_AGE = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10" };
+  (function wireNameTagGenderCheckboxes() {
+    const bEl = document.getElementById("inputHeroGenderBoy");
+    const gEl = document.getElementById("inputHeroGenderGirl");
+    if (!bEl || !gEl) return;
+    const syncGenderUiAndSave = function (changedEl) {
+      if (changedEl === bEl && bEl.checked) gEl.checked = false;
+      if (changedEl === gEl && gEl.checked) bEl.checked = false;
+      if (bEl.parentElement) bEl.parentElement.classList.toggle("is-checked", bEl.checked);
+      if (gEl.parentElement) gEl.parentElement.classList.toggle("is-checked", gEl.checked);
+      renderHeroPreviewCard();
+      clearTimeout(_nameTagLiveSaveTimer);
+      _nameTagLiveSaveTimer = setTimeout(function () {
+        commitLiveNameTagFormToState(true);
+        try {
+          window.dispatchEvent(new CustomEvent("kidsDesk:heroNameUpdated", { detail: { name: state.profile.name, gender: state.profile.gender || "" } }));
+        } catch (_ge) {}
+      }, 120);
+    };
+    bEl.addEventListener("change", function () { syncGenderUiAndSave(bEl); });
+    gEl.addEventListener("change", function () { syncGenderUiAndSave(gEl); });
+  })();
+
   ["inputHeroName", "inputFriendName", "inputHeroGrade", "inputHeroAge", "inputHairStyle", "inputAccessory", "inputVoiceBuddy", "inputSidekickName", "inputFavoriteHobby"].forEach(function (id) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -40977,6 +41060,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           childAge: childAge,
           childGrade: String(childGrade),
           childName: heroName,
+          childGender: String((desk && desk.state && desk.state.profile && desk.state.profile.gender) || ""),
           readNumber: readNum,
           previousQuestions: prevQs || []
         })
@@ -43158,7 +43242,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
     }
     let timedOut = false;
-    const timeoutMs = (ep.indexOf("/") === 0) ? 7200 : 8500;
+    const timeoutMs = (ep.indexOf("/") === 0) ? 5800 : 6800;
     const tid = setTimeout(function () {
       timedOut = true;
       try { ctrl.abort(); } catch (_ab) {}
@@ -43172,7 +43256,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           voiceId: targetVoiceId,
           modelId: ORBIE_ENGLISH_MODEL_ID,
           cachePhrase: true,
-          allowAuraFallback: !isPrefetch
+          allowAuraFallback: false
         }),
         signal: ctrl.signal
       });
@@ -43183,11 +43267,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const cType = (resp && resp.headers && resp.headers.get("content-type") || "").toLowerCase();
       if (!resp || !resp.ok || cType.indexOf("audio") === -1) {
         if (resp && (resp.status === 404 || resp.status === 405 || resp.status >= 500 || resp.status === 429 || cType.indexOf("text/html") !== -1 || cType.indexOf("application/json") !== -1)) {
-          markAuthorTtsEpFailed(ep, resp.status === 429 ? 150000 : 95000);
+          markAuthorTtsEpFailed(ep, resp.status === 429 ? 150000 : 45000);
         }
         return null;
       }
-      const isTempFallback = Boolean(resp.headers.get("X-WithYou-Temporary-Fallback"));
+      // Reject any legacy Deepgram Aura fallback response from older remote workers so Orbie's voice NEVER changes!
+      if (resp.headers.get("X-WithYou-Temporary-Fallback")) {
+        markAuthorTtsEpFailed(ep, 45000);
+        return null;
+      }
+      const isTempFallback = false;
       const arr = await resp.arrayBuffer();
       if (arr && arr.byteLength > 120) {
         markAuthorTtsEpSucceeded(ep);
@@ -43237,8 +43326,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
-    // Fast Path A: Known working sticky endpoint -> call it directly first!
-    if (preferredAuthorTtsEp && candidates[0] === preferredAuthorTtsEp) {
+    // Fast Path A: Known working sticky endpoint -> try first, but if cold synthesis takes > 2400ms and backups exist, fall through to hedged race!
+    if (preferredAuthorTtsEp && candidates.length === 1 && candidates[0] === preferredAuthorTtsEp) {
       const fastHit = await tryOneOfficialOrbieTtsEndpoint(candidates[0], spoken, targetVoiceId, isPrefetch, externalAbortCtrl);
       if (fastHit && fastHit.byteLength > 120) return fastHit;
       candidates.shift();
@@ -43295,34 +43384,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
-    // Guaranteed Live Speech Backup: Cloudflare neural voice (`/api/free-tts`) if all ElevenLabs endpoints failed
+    // Clean 1-shot Official ElevenLabs retry (strictly same voiceId, NEVER swapping to Deepgram 'luna'!)
     if (!isPrefetch) {
-      for (let fi = 0; fi < FREE_AURA_BACKUP_ENDPOINTS.length; fi++) {
-        const fEp = FREE_AURA_BACKUP_ENDPOINTS[fi];
-        const isLocF = (fEp.indexOf("/") === 0);
-        if (isLocF && window.location.protocol === "file:") continue;
-        if (!isLocF && curHost && fEp.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
-        const fCtrl = new AbortController();
-        const fTid = setTimeout(function () { fCtrl.abort(); }, 3200);
-        try {
-          const fResp = await fetch(fEp, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ text: spoken, speaker: "luna" }),
-            signal: fCtrl.signal
-          });
-          clearTimeout(fTid);
-          const fcType = (fResp && fResp.headers && fResp.headers.get("content-type") || "").toLowerCase();
-          if (fResp && fResp.ok && fcType.indexOf("audio") !== -1) {
-            const fArr = await fResp.arrayBuffer();
-            if (fArr && fArr.byteLength > 120) {
-              try { fArr.__kdTempFallback = true; } catch (_tf2) {}
-              return fArr;
-            }
-          }
-        } catch (_fe) {
-          clearTimeout(fTid);
-        }
+      for (let ri = 0; ri < AUTHOR_TTS_ENDPOINTS.length; ri++) {
+        const rEp = AUTHOR_TTS_ENDPOINTS[ri];
+        if (rEp.indexOf("/") === 0 && window.location.protocol === "file:") continue;
+        if (rEp.indexOf("/") !== 0 && curHost && rEp.toLowerCase().indexOf("://" + curHost + "/") !== -1) continue;
+        const retryBuf = await tryOneOfficialOrbieTtsEndpoint(rEp, spoken, targetVoiceId, false, null);
+        if (retryBuf && retryBuf.byteLength > 120) return retryBuf;
       }
     }
     return null;
@@ -44263,23 +44332,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   let liveSpeechFetchCount = 0;
   const activePrefetchAbortMap = new Map();
 
-  function abortActiveBackgroundPrefetches(keepSpokenLowerSet) {
-    // During the guided tour, NEVER abort upcoming tour lines that are already 80% synthesized in the background!
-    if (window.__KD_TOUR_ACTIVE__ || window.__KD_TOUR_PREWARMING__) return;
-    activePrefetchAbortMap.forEach(function (ctrl, key) {
-      const spokenPart = String(key || "").split("|").slice(2).join("|");
-      if (keepSpokenLowerSet && keepSpokenLowerSet.has(spokenPart)) {
-        return; // Keep & promote!
-      }
-      try { ctrl.abort(); } catch (_e) {}
-      activePrefetchAbortMap.delete(key);
-    });
+  function abortActiveBackgroundPrefetches(_keepSpokenLowerSet) {
+    // Never abort already in-flight background TTS requests (max 2 over HTTP/2): aborting an 80%-synthesized
+    // upcoming page or next quiz question wastes synthesis and causes 5-9s cold stalls on the very next turn!
+    // Simply cap any excessive unstarted queue backlog.
+    if (prefetchQueue.length > 24) {
+      prefetchQueue.length = 24;
+    }
   }
 
   function pumpPrefetchQueue() {
     const inTourMode = Boolean(window.__KD_TOUR_ACTIVE__ || window.__KD_TOUR_PREWARMING__);
-    const maxWorkers = inTourMode ? 3 : 2;
-    if (!inTourMode && liveSpeechFetchCount > 0) return;
+    const maxWorkers = inTourMode ? 3 : (liveSpeechFetchCount > 0 ? 1 : 2);
     while (activePrefetchWorkers < maxWorkers && prefetchQueue.length > 0) {
       const item = prefetchQueue.shift();
       const spokenLow = normalizeSpokenText(item.blk).toLowerCase();
@@ -63658,11 +63722,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!window.KidsDeskOrb || typeof window.KidsDeskOrb.prefetchPhrases !== "function" || !Array.isArray(qList)) return;
     var lines = [];
     var cur = qList[idx];
+    var nxt = qList[idx + 1];
+    // Priority #1: Current question stem + NEXT question stem + Praise/Hint so iOS auto-advance is 100% cached (<10ms)!
     if (cur) {
       if (typeof ensureDisplayChoicesInitialized === "function") {
         ensureDisplayChoicesInitialized(cur, idx + 1);
       }
       if (cur.q) lines.push(cur.q);
+      if (!cur._lockedPraiseLine) {
+        cur._lockedPraiseLine = diversifyBookQuizPraise(composeGroundedStoryPraise(cur));
+      }
+      if (cur._lockedPraiseLine) lines.push(cur._lockedPraiseLine);
+      var preHintLine = buildNaturalFirstMissHintLine(cur);
+      if (preHintLine) lines.push(preHintLine);
+    }
+    if (nxt) {
+      if (typeof ensureDisplayChoicesInitialized === "function") {
+        ensureDisplayChoicesInitialized(nxt, idx + 2);
+      }
+      if (nxt.q) lines.push(nxt.q);
+    } else if (state.activeBook) {
+      var bTitle = cleanSpokenBookTitle(state.activeBook.title || "this book");
+      lines.push("Wonderful job talking through " + bTitle + "! You really understood this story!");
+    }
+    if (cur) {
       var opts = Array.isArray(cur._displayChoices)
         ? cur._displayChoices.map(function (c) { return c.txt; })
         : (Array.isArray(cur.choices) ? cur.choices : []);
@@ -63678,22 +63761,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
       });
       if (allLineParts.length) lines.push(allLineParts.join(" "));
-      if (!cur._lockedPraiseLine) {
-        cur._lockedPraiseLine = diversifyBookQuizPraise(composeGroundedStoryPraise(cur));
-      }
-      if (cur._lockedPraiseLine) lines.push(cur._lockedPraiseLine);
-      var preHintLine = buildNaturalFirstMissHintLine(cur);
-      if (preHintLine) lines.push(preHintLine);
-    }
-    var nxt = qList[idx + 1];
-    if (nxt) {
-      if (typeof ensureDisplayChoicesInitialized === "function") {
-        ensureDisplayChoicesInitialized(nxt, idx + 2);
-      }
-      if (nxt.q) lines.push(nxt.q);
     }
     if (lines.length) {
-      try { window.KidsDeskOrb.prefetchPhrases(lines.slice(0, 10), true); } catch (_ep) {}
+      try { window.KidsDeskOrb.prefetchPhrases(lines.slice(0, 12), true); } catch (_ep) {}
     }
   }
 
@@ -64484,11 +64554,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         var secretWords = rightTxt.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) {
           return w.length >= 5 && !CONVERSATIONAL_FILLER_WORDS.has(w) && qLow.indexOf(w) === -1 && otherChoicesLow.indexOf(w) === -1;
         });
-        var leakedSecret = secretWords.length > 0 && secretWords.some(function (sw) {
-          return sw.length >= 5 && new RegExp("\\b" + sw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(hLow);
+        var hitSecrets = secretWords.filter(function (sw) {
+          return new RegExp("\\b" + sw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i").test(hLow);
         });
-        if (leakedSecret) {
-          h = "Look closely at the highlighted clue words on this page to see what happened here.";
+        // Only scrub a hint if it truly gives away the answer (>=2 unique answer words, or 100% of a short noun answer like 'crown')!
+        var headNoun = secretWords.length ? secretWords[secretWords.length - 1] : "";
+        var leakedShortHeadNoun = Boolean(headNoun && rightTxt.trim().split(/\s+/).length <= 5 && hitSecrets.indexOf(headNoun) !== -1);
+        var isTrueGiveaway = leakedShortHeadNoun
+          || (secretWords.length === 1 && rightTxt.trim().split(/\s+/).length <= 5 && hitSecrets.length === 1)
+          || (secretWords.length >= 2 && hitSecrets.length >= Math.max(2, Math.ceil(secretWords.length * 0.5)));
+        if (isTrueGiveaway) {
+          h = composeSocraticPageHint(pageProse || "", qItem.highlightWords || [], "", "event", "");
         }
       }
       if (h && !/[.!?]$/.test(h)) h += ".";
@@ -64503,11 +64579,69 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return qItem;
   }
 
+  function alignQuizPageIndexToClueEvidence(qItem, pages) {
+    if (!qItem || !Array.isArray(pages) || pages.length <= 1) return;
+    var curIdx = Math.max(0, Math.min(pages.length - 1, Number(qItem.pageIndex) || 0));
+    var qWords = new Set(String(qItem.q || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) { return w.length >= 4; }));
+    var rightStr = (Array.isArray(qItem.choices) && qItem.choices[qItem.correctIndex || 0]) ? String(qItem.choices[qItem.correctIndex || 0]) : "";
+    var cluePool = (rightStr + " " + String(qItem.hint || "") + " " + String(qItem.explainOneSentence || ""))
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(function (w) { return w.length >= 4 && !CONVERSATIONAL_FILLER_WORDS.has(w) && !qWords.has(w); });
+    var uniqueClues = Array.from(new Set(cluePool));
+    if (!uniqueClues.length) return;
+
+    var scorePage = function (pText) {
+      var low = String(pText || "").toLowerCase();
+      var hits = 0;
+      uniqueClues.forEach(function (cw) {
+        if (low.indexOf(cw) !== -1) hits += 1;
+      });
+      return hits;
+    };
+    var curScore = scorePage(pages[curIdx]);
+    var bestIdx = curIdx;
+    var bestScore = curScore;
+    for (var pi = 0; pi < pages.length; pi++) {
+      var sc = scorePage(pages[pi]);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestIdx = pi;
+      }
+    }
+    if (bestIdx !== curIdx && ((curScore === 0 && bestScore >= 1) || (bestScore >= curScore + 2))) {
+      qItem.pageIndex = bestIdx;
+      var refreshedHi = uniqueClues.filter(function (cw) {
+        return String(pages[bestIdx] || "").toLowerCase().indexOf(cw) !== -1;
+      }).slice(0, 5);
+      if (refreshedHi.length >= 2) {
+        qItem.highlightWords = refreshedHi;
+      } else {
+        qItem.highlightWords = extractContentKeywords(pages[bestIdx] || "").slice(0, 5);
+      }
+    }
+  }
+
   function buildNaturalFirstMissHintLine(qObj) {
-    var clueTxt = String((qObj && qObj.hint) || "Look closely at the highlighted clue words right here on this page.").trim();
+    var clueTxt = String((qObj && qObj.hint) || "Read the highlighted words on this page to see what happened.").trim();
     clueTxt = cleanNaturalQuizEnglishText(clueTxt, { isChoice: false }).replace(/[.!?]+$/, "");
     if (clueTxt) clueTxt = clueTxt.charAt(0).toUpperCase() + clueTxt.slice(1);
-    return "Let's check this page together! " + clueTxt + ". Tap Back to Choices when you spot it, or say your answer!";
+    return "Let's check this page! " + clueTxt + ".";
+  }
+
+  function resolveActiveBookHeroGenderForQuiz(bk) {
+    try {
+      if (typeof window !== "undefined" && typeof window.__KD_GET_ACTIVE_BOOK_HERO_GENDER__ === "function") {
+        var g = String(window.__KD_GET_ACTIVE_BOOK_HERO_GENDER__(bk) || "").trim().toLowerCase();
+        if (g === "boy" || g === "girl") return g;
+        return "";
+      }
+    } catch (_eg) {}
+    if (bk && (bk.heroGender === "boy" || bk.heroGender === "girl")) return bk.heroGender;
+    var d = typeof window !== "undefined" ? window.kidsDesk : null;
+    var pg = (d && d.state && d.state.profile && d.state.profile.gender) || "";
+    return (pg === "boy" || pg === "girl") ? pg : "";
   }
 
   function fastQuizContentHash(bk, pages) {
@@ -64518,12 +64652,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     } catch (_eh) {}
     if (!heroNm && bk) heroNm = String(bk.customHeroName || bk.heroName || "").trim();
+    var heroGen = resolveActiveBookHeroGenderForQuiz(bk) || "neutral";
     var swappedArr = (Array.isArray(pages) ? pages : []).map(function (t) {
       return (typeof window !== "undefined" && window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens)
         ? window.KidsDeskHDReader.swapHeroAndFriendTokens(String(t || ""))
         : String(t || "");
     });
-    var raw = heroNm + "|" + String((bk && bk.title) || "") + "|" + swappedArr.join("\n");
+    var raw = heroNm + "|" + heroGen + "|" + String((bk && bk.title) || "") + "|" + swappedArr.join("\n");
     var h = 2166136261;
     for (var i = 0; i < raw.length; i++) {
       h ^= raw.charCodeAt(i);
@@ -64534,7 +64669,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function buildV181QuizCacheKey(bk, pages, tierInfo, hist) {
     var sig = fastQuizContentHash(bk, pages);
-    return "quiz_v181_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length + "_" + sig;
+    return "quiz_v183_" + hist.key + "_age" + tierInfo.age + "_r" + hist.nextReadNumber + "_p" + pages.length + "_" + sig;
   }
 
   function normalizeLiveQuestionsList(rawList, pages) {
@@ -64612,6 +64747,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (!copy.hint || copy.hint.length < 8) {
         copy.hint = composeSocraticPageHint(pages[copy.pageIndex] || "", copy.highlightWords, "", "event", "");
       }
+      alignQuizPageIndexToClueEvidence(copy, pages);
       polishNaturalQuizQuestionItem(copy, pages[copy.pageIndex] || "");
       return copy;
     }).filter(function (q) { return q.q && q.q.length >= 6; });
@@ -64642,6 +64778,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     var tierInfo = getKidTierInfo(swappedPages.length || 6);
     var hist = getBookReadHistoryRecord(book);
     var minNeeded = swappedPages.length <= 1 ? 2 : 3;
+    var activeQuizHeroName = tierInfo.heroName;
+    try {
+      if (typeof window !== "undefined" && typeof window.__KD_GET_ACTIVE_BOOK_HERO_NAME__ === "function") {
+        var bHero = String(window.__KD_GET_ACTIVE_BOOK_HERO_NAME__() || "").trim();
+        if (bHero) activeQuizHeroName = bHero;
+      }
+    } catch (_ebh) {}
+    var activeQuizHeroGender = resolveActiveBookHeroGenderForQuiz(book);
     var payloadStr = JSON.stringify({
       bookId: book.id || "book",
       title: cleanSpokenBookTitle(book.title || "Storybook"),
@@ -64650,7 +64794,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       text: joined,
       childAge: tierInfo.age,
       childGrade: String(tierInfo.grade),
-      childName: tierInfo.heroName,
+      childName: activeQuizHeroName,
+      childGender: activeQuizHeroGender,
       readNumber: hist.nextReadNumber,
       previousQuestions: hist.askedQuestions
     });
@@ -66001,7 +66146,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (state.penultimateChapterPromises[chKey]) return state.penultimateChapterPromises[chKey];
 
     var chSlice = allPages.slice(chapterObj.startPage, chapterObj.endPage + 1);
-    var chCacheId = "quiz_v181_ch_" + String(bk.id || "bk") + "_c" + chapterObj.num + "_" + fastQuizContentHash(bk, chSlice);
+    var chCacheId = "quiz_v183_ch_" + String(bk.id || "bk") + "_c" + chapterObj.num + "_" + fastQuizContentHash(bk, chSlice);
     var chProxyBk = Object.assign({}, bk, {
       id: chCacheId,
       title: cleanSpokenBookTitle(bk.title || "Book") + " — " + chapterObj.title
@@ -66622,6 +66767,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (upgradedQuiz && upgradedQuiz._isLiveAiGenerated) {
           if (state.activeBook === bk && state.mode !== "quiz") {
             state.cachedQuiz = upgradedQuiz;
+            var warmList = upgradedQuiz[tierInfo.tier] || upgradedQuiz.explorer || upgradedQuiz.sprout || [];
+            if (warmList.length && window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+              try {
+                var qStems = warmList.map(function (qq) { return qq && qq.q; }).filter(Boolean);
+                if (qStems.length) window.KidsDeskOrb.prefetchPhrases(qStems, false);
+              } catch (_wq) {}
+            }
           }
           done(upgradedQuiz);
           return;
@@ -66715,6 +66867,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           }
           var listenMoralChoiceAttempt = function (retriesLeft) {
             if (!state.activeBook || !state.activeBook.isInteractiveBook || state.mode !== "orbie_read") return;
+            var deskRefIa = window.kidsDesk;
+            var hasMicPermIa = Boolean(
+              (deskRefIa && typeof deskRefIa.hasAppMicPermission === "function" && deskRefIa.hasAppMicPermission()) ||
+              (window.KidsDeskMic && typeof window.KidsDeskMic.isUnlocked === "function" && window.KidsDeskMic.isUnlocked())
+            );
+            if (!hasMicPermIa) return;
             var curIa = state.bridge && state.bridge.getInteractiveState ? state.bridge.getInteractiveState() : null;
             if (!curIa || !curIa.waitingForChoice || curIa.nodeId !== ia.nodeId) return;
             if (!window.KidsDeskMic || typeof window.KidsDeskMic.listenOnce !== "function") return;
@@ -66791,7 +66949,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         var wasOrbieReadingScorecard = (state.mode === "orbie_read");
         state.mode = "self_read";
         syncSelfReadDockUi();
-        if (wasOrbieReadingScorecard && window.KidsDeskMic && typeof window.KidsDeskMic.listenOnce === "function") {
+        var deskRefSc = window.kidsDesk;
+        var hasMicPermSc = Boolean(
+          (deskRefSc && typeof deskRefSc.hasAppMicPermission === "function" && deskRefSc.hasAppMicPermission()) ||
+          (window.KidsDeskMic && typeof window.KidsDeskMic.isUnlocked === "function" && window.KidsDeskMic.isUnlocked())
+        );
+        if (wasOrbieReadingScorecard && hasMicPermSc && window.KidsDeskMic && typeof window.KidsDeskMic.listenOnce === "function") {
           window.KidsDeskMic.listenOnce({
             expectOpenSpeech: true,
             hint: "read again, back to shelf, another book, talk story",
@@ -68168,13 +68331,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       });
     });
 
-    // STEP 2: Pressing Lock In Answer submits the highlighted choice!
+    // STEP 2: Pressing Lock In Answer unlocks iOS audio for auto-advance, pre-warms next question stem, and submits!
     if (lockInBtn) {
       lockInBtn.addEventListener("click", function (ev) {
         ev.preventDefault();
         ev.stopPropagation();
         if (state.mode !== "quiz" || state.quizTransitionLock) return;
         if (typeof qObj._pendingChoiceIdx !== "number") return;
+        if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+          window.KidsDeskOrb.unlockAudioNow();
+        }
+        var nxtQ = state.quizQuestions && state.quizQuestions[(state.quizIndex || 0) + 1];
+        if (nxtQ && nxtQ.q && window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+          try { window.KidsDeskOrb.prefetchPhrases([nxtQ.q], true); } catch (_nq) {}
+        }
         evaluateSelectedChoiceIndex(qObj._pendingChoiceIdx);
       });
     }
@@ -72992,6 +73162,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const interBooks = (window.KidsDeskAnthology && typeof window.KidsDeskAnthology.getStandaloneInteractiveBooks === "function")
       ? window.KidsDeskAnthology.getStandaloneInteractiveBooks()
       : [];
+    interBooks.forEach(function (ib) {
+      if (ib) syncBookToActiveCharacterName(ib);
+    });
     return anth.concat(created).concat(interBooks).concat(realList);
   }
 
@@ -73622,6 +73795,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function pullBookFromShelf(bk) {
     if (!bk || readerState.openingCover) return;
+    syncBookToActiveCharacterName(bk);
     readerState.pulledBook = bk;
     readerState.step = "pulled";
     desk.playSoftPaperRustle();
@@ -73930,6 +74104,61 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
 
   const KD_BOOK_CHAR_NAME_LS_KEY = "kd_book_char_names_v1";
+  const KD_BOOK_CHAR_GENDER_LS_KEY = "kd_book_char_genders_v1";
+
+  function normalizeHeroGenderToken(rawG) {
+    const g = String(rawG || "").trim().toLowerCase();
+    if (g === "boy" || g === "girl") return g;
+    return "";
+  }
+
+  function loadBookCharGendersMap() {
+    try {
+      const raw = localStorage.getItem(KD_BOOK_CHAR_GENDER_LS_KEY);
+      return raw ? (JSON.parse(raw) || {}) : {};
+    } catch (_e) { return {}; }
+  }
+
+  // Returns "boy", "girl", "none" (explicitly unchecked on this book), or "" (no book override -> inherit Name Card)
+  function getSavedBookCharGenderOverride(bookId) {
+    if (!bookId) return "";
+    const map = loadBookCharGendersMap();
+    const v = String(map[String(bookId).trim()] || "").trim().toLowerCase();
+    if (v === "boy" || v === "girl" || v === "none") return v;
+    return "";
+  }
+
+  function setSavedBookCharGenderOverride(bookId, genderOrNoneOrEmpty) {
+    if (!bookId) return;
+    try {
+      const map = loadBookCharGendersMap();
+      const k = String(bookId).trim();
+      const v = String(genderOrNoneOrEmpty || "").trim().toLowerCase();
+      if (v === "boy" || v === "girl" || v === "none") map[k] = v;
+      else delete map[k];
+      localStorage.setItem(KD_BOOK_CHAR_GENDER_LS_KEY, JSON.stringify(map));
+    } catch (_e) {}
+  }
+
+  function getDeskProfileDefaultGender() {
+    const raw = (desk && desk.state && desk.state.profile && desk.state.profile.gender) || "";
+    return normalizeHeroGenderToken(raw);
+  }
+
+  function detectCurrentBookCharacterGender(bk) {
+    if (bk && bk.id) {
+      const ov = getSavedBookCharGenderOverride(bk.id);
+      if (ov === "none") return "";
+      if (ov === "boy" || ov === "girl") return ov;
+    }
+    if (bk && (bk.heroGender === "boy" || bk.heroGender === "girl")) {
+      return bk.heroGender;
+    }
+    if (bk && bk.characterDNA && (bk.characterDNA.gender === "boy" || bk.characterDNA.gender === "girl")) {
+      return bk.characterDNA.gender;
+    }
+    return getDeskProfileDefaultGender();
+  }
 
   function loadBookCharNamesMap() {
     try {
@@ -74024,6 +74253,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return "";
   };
 
+  window.__KD_GET_ACTIVE_BOOK_HERO_GENDER__ = function (optBk) {
+    const targetBk = optBk || (readerState && readerState.activeBook) || null;
+    if (targetBk && canEditCharacterNameOnBook(targetBk)) {
+      return detectCurrentBookCharacterGender(targetBk);
+    }
+    return getDeskProfileDefaultGender();
+  };
+
   function replaceWholeCharacterNameInString(str, oldName, newName) {
     if (!str || !oldName || !newName) return str;
     const cleanOld = String(oldName).trim();
@@ -74046,6 +74283,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const deskName = getDeskProfileDefaultName();
     const targetName = savedOv || deskName;
     if (!targetName) return bk;
+
+    if (bk.isInteractiveBook) {
+      const prevHero = bk._lastSyncedHeroName || bk.customHeroName || bk.heroName || deskName;
+      if (bk.titleTemplate) {
+        bk.title = String(bk.titleTemplate).replace(/\{HERO\}|\[HERO\]/gi, targetName);
+      } else if (bk.title && prevHero && prevHero.toLowerCase() !== targetName.toLowerCase()) {
+        bk.title = replaceWholeCharacterNameInString(bk.title, prevHero, targetName);
+      }
+      if (bk.hookTemplate) {
+        bk.desc = String(bk.hookTemplate).replace(/\{HERO\}|\[HERO\]/gi, targetName);
+      } else if (bk.teaserQuestion) {
+        bk.desc = String(bk.teaserQuestion).replace(/\{HERO\}|\[HERO\]/gi, targetName);
+      } else if (bk.desc && prevHero && prevHero.toLowerCase() !== targetName.toLowerCase()) {
+        bk.desc = replaceWholeCharacterNameInString(bk.desc, prevHero, targetName);
+      }
+      bk.heroName = targetName;
+      bk.customHeroName = savedOv || "";
+      bk._lastSyncedHeroName = targetName;
+      return bk;
+    }
 
     if (bk.isCreatedByKid || isBookmakerFullEditableBook(bk)) {
       const seed = extractBakedBookCharacterSeed(bk);
@@ -74121,9 +74378,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return bk;
   }
 
-  function applyCharacterNameChangeToBook(bk, rawNewName, resetToNameCard) {
+  function applyCharacterNameChangeToBook(bk, rawNewName, resetToNameCard, pickedGenderArg) {
     if (!bk || !canEditCharacterNameOnBook(bk)) return false;
     const deskDefault = getDeskProfileDefaultName();
+    const deskDefaultGender = getDeskProfileDefaultGender();
     let cleanNew = "";
     if (resetToNameCard) {
       cleanNew = deskDefault;
@@ -74144,6 +74402,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     } else {
       setSavedBookCharNameOverride(bk.id, cleanNew);
       bk.customHeroName = cleanNew;
+    }
+
+    if (resetToNameCard) {
+      setSavedBookCharGenderOverride(bk.id, "");
+      bk.heroGender = deskDefaultGender;
+    } else if (pickedGenderArg !== undefined) {
+      const cleanG = normalizeHeroGenderToken(pickedGenderArg);
+      if (cleanG === deskDefaultGender) {
+        setSavedBookCharGenderOverride(bk.id, "");
+      } else {
+        setSavedBookCharGenderOverride(bk.id, cleanG || "none");
+      }
+      bk.heroGender = cleanG;
+      if (bk.characterDNA && typeof bk.characterDNA === "object") {
+        bk.characterDNA.gender = cleanG;
+      }
     }
 
     if (oldName && !bk.origBakedHeroName) {
@@ -74256,8 +74530,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!bk || !canEditCharacterNameOnBook(bk)) return;
     stopReaderNarration();
     const curName = detectCurrentBookCharacterName(bk);
+    const curGender = detectCurrentBookCharacterGender(bk);
     const deskDefault = getDeskNameCardDisplayLabel();
-    const hasCustomBookOverride = Boolean(getSavedBookCharNameOverride(bk.id));
+    const hasCustomBookOverride = Boolean(getSavedBookCharNameOverride(bk.id) || getSavedBookCharGenderOverride(bk.id));
     const oldM = document.getElementById("kdEditCharNameModal");
     if (oldM) oldM.remove();
 
@@ -74275,13 +74550,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     m.innerHTML =
       '<div class="parchment-card narrow" style="max-width:400px;width:92vw;">' +
         '<div class="card-header">' +
-          '<h2>&#9998; Character Name</h2>' +
+          '<h2>&#9998; Character</h2>' +
           '<button type="button" class="close-card-btn" id="kdCloseCharNameM">&times;</button>' +
         '</div>' +
-        '<p style="margin:2px 0 8px;font-size:0.83rem;color:#4b3620;font-weight:600;line-height:1.35;">Defaults to your Name Card (<strong>' + escapeHtml(deskDefault) + '</strong>). Pick another name just for this book if you want:</p>' +
-        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:9px;">' +
+        '<p style="margin:2px 0 8px;font-size:0.83rem;color:#4b3620;font-weight:600;line-height:1.35;">Defaults to your Name Card (<strong>' + escapeHtml(deskDefault) + '</strong>). Pick a name and optional Boy / Girl pronouns:</p>' +
+        '<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">' +
           '<input type="text" id="kdCharNameInp" maxlength="24" value="' + escapeHtml(curName) + '" placeholder="Type character name..." style="flex:1;padding:9px 11px;border-radius:10px;border:1.5px solid #bfa57a;font-size:0.98rem;font-weight:800;background:#fffdf8;color:#1b1209;" />' +
           '<button type="button" class="studio-action-pill" id="kdCharNameMicBtn" title="Say Name">&#127908;</button>' +
+        '</div>' +
+        '<div class="kd-gender-check-row" style="margin:0 0 10px;" role="group" aria-label="Boy or Girl (Optional)">' +
+          '<label class="kd-gender-check-pill' + (curGender === 'boy' ? ' is-checked' : '') + '">' +
+            '<input type="checkbox" id="kdBookCharGenderBoy" value="boy"' + (curGender === 'boy' ? ' checked' : '') + ' />' +
+            '<span>Boy</span>' +
+          '</label>' +
+          '<label class="kd-gender-check-pill' + (curGender === 'girl' ? ' is-checked' : '') + '">' +
+            '<input type="checkbox" id="kdBookCharGenderGirl" value="girl"' + (curGender === 'girl' ? ' checked' : '') + ' />' +
+            '<span>Girl</span>' +
+          '</label>' +
+          '<span style="font-size:0.74rem;color:#6b5235;font-weight:700;">(Leave unchecked for neutral)</span>' +
         '</div>' +
         '<div class="kd-char-name-chips-wrap">' +
           SUGGESTED_NAMES.slice(0, 9).map(function (nm) {
@@ -74315,6 +74601,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         try { inp.focus(); inp.select(); } catch (_f) {}
       }
     }, 60);
+
+    const modalBoyChk = document.getElementById("kdBookCharGenderBoy");
+    const modalGirlChk = document.getElementById("kdBookCharGenderGirl");
+    if (modalBoyChk && modalGirlChk) {
+      const syncModalGender = function (which) {
+        if (which === modalBoyChk && modalBoyChk.checked) modalGirlChk.checked = false;
+        if (which === modalGirlChk && modalGirlChk.checked) modalBoyChk.checked = false;
+        if (modalBoyChk.parentElement) modalBoyChk.parentElement.classList.toggle("is-checked", modalBoyChk.checked);
+        if (modalGirlChk.parentElement) modalGirlChk.parentElement.classList.toggle("is-checked", modalGirlChk.checked);
+      };
+      modalBoyChk.addEventListener("change", function () { syncModalGender(modalBoyChk); });
+      modalGirlChk.addEventListener("change", function () { syncModalGender(modalGirlChk); });
+    }
 
     Array.from(m.querySelectorAll("[data-pick-cname]")).forEach(function (chip) {
       chip.addEventListener("click", function () {
@@ -74387,8 +74686,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
         typed = san;
       }
-      const isCardDefault = (typed.toLowerCase() === deskDefault.toLowerCase());
-      if (!applyCharacterNameChangeToBook(bk, typed, isCardDefault)) {
+      const boyBox = document.getElementById("kdBookCharGenderBoy");
+      const girlBox = document.getElementById("kdBookCharGenderGirl");
+      const chosenModalGender = (boyBox && boyBox.checked) ? "boy" : ((girlBox && girlBox.checked) ? "girl" : "");
+      const isCardDefault = (typed.toLowerCase() === deskDefault.toLowerCase() && chosenModalGender === getDeskProfileDefaultGender());
+      if (!applyCharacterNameChangeToBook(bk, typed, isCardDefault, chosenModalGender)) {
         if (errEl) errEl.textContent = "Please enter a valid name.";
         return;
       }
@@ -74464,7 +74766,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (readerState.viewMode !== "full_image" && readerState.viewMode !== "full_words") return "";
     const isDD = isDrDirtLockedBook(bk);
     const isBM = isBookmakerFullEditableBook(bk);
-    const allowEdit = !isDD && (modeKind === "image" ? true : (modeKind === "words" && isBM));
+    const allowEdit = !isDD && !Boolean(bk && bk.isInteractiveBook) && (modeKind === "image" ? true : (modeKind === "words" && isBM));
     return (
       '<div class="kd-fp-corner-capsule" role="group" aria-label="Full Page Controls">' +
         '<button type="button" class="kd-fp-pill-btn" data-kd-fp-return-2page="1" title="Return to 2-Page Book View">2 Page</button>' +
@@ -78158,7 +78460,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       const takeawayText = HDR.swapHeroAndFriendTokens(bk.scorecardTakeaway || bk.whyLesson || "");
       pageCounterEl.textContent = "Scorecard";
-      readerState._activeInteractiveSpeech = "Story Scorecard. " + starHeading.replace(/&mdash;/g, ", ") + " " + takeawayText;
+      readerState._activeInteractiveSpeech = "Story Scorecard! " + starHeading.replace(/&mdash;/g, " — ") + " " + takeawayText;
       readerState._activeInteractivePromptSpeech = "";
 
       const reviewCardsHtml = (sess.choiceLog || []).map(function (entry, idx) {
@@ -78750,8 +79052,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           (getAccurateBookDisplayDesc(bk) ? '<p class="hd-dedicated-book-desc">' + escapeHtml(getAccurateBookDisplayDesc(bk)) + '</p>' : '') +
           (canEditCharHere
             ? ('<div class="kd-title-charname-row">' +
-                 '<button type="button" class="kd-title-charname-pill" id="bsTitleEditCharNameBtn" title="Tap to change character name">' +
-                   'Character: <strong>' + escapeHtml(curCharNameHere) + '</strong> <span class="kd-cname-pen" aria-hidden="true">&#9998;</span>' +
+                 '<button type="button" class="kd-title-charname-pill" id="bsTitleEditCharNameBtn" title="Tap to change character name or Boy / Girl pronouns">' +
+                   'Character: <strong>' + escapeHtml(curCharNameHere) + '</strong>' +
+                   (detectCurrentBookCharacterGender(bk) === 'boy' ? ' &bull; Boy' : (detectCurrentBookCharacterGender(bk) === 'girl' ? ' &bull; Girl' : '')) +
+                   ' <span class="kd-cname-pen" aria-hidden="true">&#9998;</span>' +
                  '</button>' +
                '</div>')
             : '') +
@@ -79146,6 +79450,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const c1 = swapIa(nd.choices[1].label || "");
           const exactAutoPrompt = pr + " Say one for: " + c0 + ". Or say two for: " + c1 + ".";
           iaPhrases.push(exactAutoPrompt);
+        }
+        if (nd.isEnding) {
+          const heroNow = detectCurrentBookCharacterName(bk);
+          const estStars = (typeof nd.stars === "number") ? nd.stars : Math.max(0, 3 - (sess.wrongCount || 0));
+          let scHead = "Ready for a Fresh Start!";
+          if (estStars === 3) scHead = "3 Gold Stars — Great Choices, " + heroNow + "!";
+          else if (estStars === 2) scHead = "2 Gold Stars — Strong Recovery, " + heroNow + "!";
+          else if (estStars === 1) scHead = "1 Gold Star — You Never Gave Up!";
+          const scTake = swapIa(bk.scorecardTakeaway || bk.whyLesson || "");
+          iaPhrases.push("Story Scorecard! " + scHead + " " + scTake);
         }
       };
       if (!readerState.readingNow) pushNodeText(curNode);
@@ -79879,6 +80193,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       readerState.openedDirectlyFromRoom = false;
     }
     readerState.step = "reading";
+    syncBookToActiveCharacterName(bk);
 
     if (bk && bk.isInteractiveBook && !(readerOpts && readerOpts.keepInteractiveSession) && window.KidsDeskHDReader && typeof window.KidsDeskHDReader.resetInteractiveSession === "function") {
       window.KidsDeskHDReader.resetInteractiveSession(bk.id, bk);
@@ -80157,8 +80472,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const bkNow = readerState.activeBook;
       if (!bkNow || bkNow.isMasterAnthology || bkNow.isComicBook || isMultiPanelComicBook(bkNow)) return;
       if (readerState.viewMode !== "spread") return;
-      if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, label, .kd-2l-word, .kd-2l-help-btn, .kd-fp-corner-capsule, [data-ia-choice-idx], [data-ia-speak-idx], .kd-ia-decision-zone")) {
+      if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, label, .kd-2l-word, .kd-2l-help-btn, .kd-fp-corner-capsule, [data-ia-choice-idx], [data-ia-speak-idx], .kd-ia-decision-zone, .kd-ia-book-scorecard-scroll")) {
         return;
+      }
+      if (bkNow.isInteractiveBook && window.KidsDeskHDReader && typeof window.KidsDeskHDReader.getInteractiveSession === "function") {
+        const iaSessNow = window.KidsDeskHDReader.getInteractiveSession(bkNow.id, bkNow);
+        if (iaSessNow && (iaSessNow.view === "scorecard" || iaSessNow._peekNodeId)) return;
       }
       ev.stopImmediatePropagation();
       readerState.viewMode = "full_words";
@@ -80548,14 +80867,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           sess._peekNodeId = targetNodeId;
           sess.view = "story";
           readerState.onTitleSpread = false;
-          if (readerState.viewMode === "full_image") readerState.viewMode = "spread";
+          readerState.viewMode = "spread";
           renderHdReaderSpread();
           return;
         }
         const pages = getActiveBookPages(readerState.activeBook);
         readerState.onTitleSpread = false;
         readerState.pageIndex = Art.clamp(Number(targetIdx) || 0, 0, Math.max(0, pages.length - 1));
-        /* preserve active spread / full_image / full_words viewMode across auto-read turns */
+        if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.isQuizActive === "function" && window.KidsDeskComprehension.isQuizActive()) {
+          readerState.viewMode = "spread";
+        }
         renderHdReaderSpread();
       },
       clearInteractivePeek: function () {
@@ -83298,15 +83619,35 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   }
 
+  function getActiveBmHeroGender() {
+    if (bmState && (bmState.bookHeroGenderOverride === "boy" || bmState.bookHeroGenderOverride === "girl")) {
+      return bmState.bookHeroGenderOverride;
+    }
+    if (bmState && bmState.bookHeroGenderOverride === "none") {
+      return "";
+    }
+    const p = (desk && desk.state && desk.state.profile) || {};
+    return (p.gender === "boy" || p.gender === "girl") ? p.gender : "";
+  }
+
   function buildUpfrontHeroNameBarHtml() {
     const curHero = getHeroName();
     const cardName = getDeskCardName();
+    const curBmGender = getActiveBmHeroGender();
     const isDiffFromCard = curHero.toLowerCase() !== cardName.toLowerCase();
     return (
       '<div class="kd-bm-hero-name-bar" style="margin-bottom:8px;">' +
         '<div class="kd-bm-hero-name-edit-row" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
           '<label for="kdBmHeroNameDirectInp" class="kd-bm-hero-tag" style="font-weight:800;white-space:nowrap;">&#129464; Main Character Name:</label>' +
-          '<input type="text" id="kdBmHeroNameDirectInp" class="kd-bm-clean-input" maxlength="22" placeholder="' + esc(cardName) + ' (or any character name)" value="' + esc(curHero) + '" autocomplete="off" style="flex:1 1 155px;min-width:135px;max-width:240px;padding:6px 10px;font-weight:800;" />' +
+          '<input type="text" id="kdBmHeroNameDirectInp" class="kd-bm-clean-input" maxlength="22" placeholder="' + esc(cardName) + ' (or any character name)" value="' + esc(curHero) + '" autocomplete="off" style="flex:1 1 155px;min-width:135px;max-width:225px;padding:6px 10px;font-weight:800;" />' +
+          '<label class="kd-gender-check-pill' + (curBmGender === 'boy' ? ' is-checked' : '') + '" style="padding:4px 10px;font-size:0.82rem;">' +
+            '<input type="checkbox" id="kdBmHeroGenderBoy" value="boy"' + (curBmGender === 'boy' ? ' checked' : '') + ' />' +
+            '<span>Boy</span>' +
+          '</label>' +
+          '<label class="kd-gender-check-pill' + (curBmGender === 'girl' ? ' is-checked' : '') + '" style="padding:4px 10px;font-size:0.82rem;">' +
+            '<input type="checkbox" id="kdBmHeroGenderGirl" value="girl"' + (curBmGender === 'girl' ? ' checked' : '') + ' />' +
+            '<span>Girl</span>' +
+          '</label>' +
           '<button type="button" class="studio-action-pill" id="kdBmHeroNameMicBtn" title="Say main character name">&#127908; Say</button>' +
           '<button type="button" class="studio-action-pill" id="kdBmResetHeroToTagBtn" style="' + (isDiffFromCard ? '' : 'display:none;') + '">&#8634; Name Tag (' + esc(cardName) + ')</button>' +
           '<small id="kdBmHeroNameNote" style="color:#4b5563;font-size:0.76rem;font-weight:700;">' +
@@ -85481,10 +85822,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
       };
     }
+    const bmBoyChk = document.getElementById("kdBmHeroGenderBoy");
+    const bmGirlChk = document.getElementById("kdBmHeroGenderGirl");
+    if (bmBoyChk && bmGirlChk) {
+      const onBmGenderChange = function (which) {
+        if (which === bmBoyChk && bmBoyChk.checked) bmGirlChk.checked = false;
+        if (which === bmGirlChk && bmGirlChk.checked) bmBoyChk.checked = false;
+        if (bmBoyChk.parentElement) bmBoyChk.parentElement.classList.toggle("is-checked", bmBoyChk.checked);
+        if (bmGirlChk.parentElement) bmGirlChk.parentElement.classList.toggle("is-checked", bmGirlChk.checked);
+        const pickedG = bmBoyChk.checked ? "boy" : (bmGirlChk.checked ? "girl" : "");
+        bmState.bookHeroGenderOverride = pickedG || "none";
+        if (desk && desk.state && desk.state.profile && (!bmState.bookHeroNameOverride || getHeroName().toLowerCase() === getDeskCardName().toLowerCase())) {
+          desk.state.profile.gender = pickedG;
+          if (typeof desk.saveState === "function") desk.saveState({ propsOnly: true });
+        }
+        saveActivePaidBookSession();
+      };
+      bmBoyChk.onchange = function () { onBmGenderChange(bmBoyChk); };
+      bmGirlChk.onchange = function () { onBmGenderChange(bmGirlChk); };
+    }
     const resetHeroTagBtn = document.getElementById("kdBmResetHeroToTagBtn");
     if (resetHeroTagBtn) {
       resetHeroTagBtn.onclick = function () {
         bmState.bookHeroNameOverride = "";
+        bmState.bookHeroGenderOverride = "";
         bmState.heroNameErr = "";
         if (heroDirectInp) heroDirectInp.value = getDeskCardName();
         syncLiveMainCharacterNameInDom("", true);
@@ -88049,6 +88410,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         signal: freeFetchCtrl ? freeFetchCtrl.signal : undefined,
         body: JSON.stringify({
           kid1Name: k1.name,
+          kid1Gender: getActiveBmHeroGender(),
           kid2Name: k2 ? k2.name : "",
           sidekickName: sk ? sk.name : "",
           sidekickCustomName: String(bmState.freeSidekickCustomName || "").trim(),
@@ -88322,6 +88684,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       includeColoringTrace: Boolean(bmState.paidTier === "tier2_699" && styleObj.allowColoring !== false),
       formatKind: effectiveFormatKind,
       heroName: hero,
+      heroGender: getActiveBmHeroGender(),
       friendName: customSibPayload ? customSibPayload.name : whoTxt.slice(0, 28),
       orbName: orb,
       heroAge: prof.age || "8",
@@ -88470,8 +88833,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         hasColoringEdition: incCol,
         artStyle: styleObj.id,
         artStyleLabel: styleObj.label,
+        heroGender: getActiveBmHeroGender(),
         heroAnchorUrl: bestAnchorUrl,
-        characterDNA: plan.dna || prof.characterDNA || {},
+        characterDNA: Object.assign({}, plan.dna || prof.characterDNA || {}, getActiveBmHeroGender() ? { gender: getActiveBmHeroGender() } : {}),
         customSibling: customSibPayload ? {
           id: customSibPayload.id || "",
           name: customSibPayload.name || "",
@@ -95187,9 +95551,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     { id: "local_el",  url: "/api/tts", free: false, local: true },
     { id: "wy_el",     url: "https://alongwithyou.app/api/tts", free: false, local: false },
     { id: "chs_el",    url: "https://can-help-studio.pages.dev/api/tts", free: false, local: false },
-    { id: "kd_el",     url: "https://kidsdesk.alongwithyou.app/api/free-tts", free: true, local: false },
-    { id: "wy_free",   url: "https://alongwithyou.app/api/free-tts", free: true, local: false },
-    { id: "chs_free",  url: "https://can-help-studio.pages.dev/api/free-tts", free: true, local: false }
+    { id: "kd_el",     url: "https://kidsdesk.alongwithyou.app/api/tts", free: false, local: false }
   ];
 
   function normalizeTtsPhonetics(str) {
@@ -144110,7 +144472,7 @@ window.NintendoGames = {
         mapcatapult: "orbie-map.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=181";
+      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=184";
       var targetSrc = targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam + "&v=160";
       if (frame.getAttribute("data-active-src") !== targetSrc) {
         frame.style.opacity = "0";
@@ -144776,7 +145138,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=181";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "/orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=184";
         frame.setAttribute("data-loaded", "1");
       } else {
         postToFrame(msg);
@@ -149774,8 +150136,17 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     justify-content: space-between !important;
     padding: 3px 9px !important;
     min-height: 40px !important;
-    max-height: 76px !important;
+    max-height: 88px !important;
     gap: 8px !important;
+  }
+  body.is-native-portrait #bsReaderView .bs-reader-orbie-dock.is-quiz-coaching-dock {
+    max-height: 132px !important;
+    padding: 5px 9px !important;
+  }
+  body.is-native-portrait #bsReaderView .bs-reader-orbie-dock.is-quiz-coaching-dock .bs-reader-orbie-bubble:not(.hidden) {
+    max-height: 120px !important;
+    font-size: 11.8px !important;
+    line-height: 1.28 !important;
   }
   body.is-native-portrait #bsReaderView .bs-reader-orbie-dock:has(.bs-reader-orbie-bubble.hidden) {
     max-height: 44px !important;
