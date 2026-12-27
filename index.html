@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "184";
+        var TARGET_VER = "185";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
         (function captureEarlySharedDeskNameInHead() {
           try {
@@ -75,19 +75,53 @@
               var cm = document.cookie.match(/(?:^|;\s*)kd_shared_name=([^;]+)/);
               if (cm && cm[1]) rawCandidate = cm[1];
             }
+            var rawAgeCand = "";
+            if (typeof window.__KD_SERVER_SHARED_AGE__ === "string" && window.__KD_SERVER_SHARED_AGE__) {
+              rawAgeCand = window.__KD_SERVER_SHARED_AGE__;
+            }
+            if (!rawAgeCand && window.location) {
+              var spA = new URLSearchParams(window.location.search || "");
+              rawAgeCand = spA.get("age") || spA.get("a") || "";
+              if (!rawAgeCand && window.location.hash && window.location.hash.length > 1) {
+                var hpA = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+                rawAgeCand = hpA.get("age") || hpA.get("a") || "";
+              }
+            }
+            if (!rawAgeCand && typeof document !== "undefined" && document.cookie) {
+              var cma = document.cookie.match(/(?:^|;\s*)kd_shared_age=([^;]+)/);
+              if (cma && cma[1]) rawAgeCand = cma[1];
+            }
+            var parsedEarlyAge = parseInt(String(rawAgeCand || "").replace(/[^0-9]/g, ""), 10);
+            var cleanEarlyAge = (!isNaN(parsedEarlyAge) && parsedEarlyAge >= 3 && parsedEarlyAge <= 18)
+              ? String(Math.max(4, Math.min(14, parsedEarlyAge)))
+              : "";
+            var headAgeToGrade = { "4": "-1", "5": "0", "6": "1", "7": "2", "8": "3", "9": "4", "10": "5", "11": "6", "12": "7", "13": "8", "14": "8" };
+
             var cleanEarly = cleanHeadSharedName(rawCandidate);
-            if (!cleanEarly) return;
-            window.__KD_BOOT_SHARED_NAME__ = cleanEarly;
+            if (!cleanEarly && !cleanEarlyAge) return;
+            if (cleanEarly) {
+              window.__KD_BOOT_SHARED_NAME__ = cleanEarly;
+              try { sessionStorage.setItem("kd_incoming_shared_name_v1", cleanEarly); } catch (_ssE) {}
+            }
+            if (cleanEarlyAge) {
+              window.__KD_BOOT_SHARED_AGE__ = cleanEarlyAge;
+              try { sessionStorage.setItem("kd_incoming_shared_age_v1", cleanEarlyAge); } catch (_ssEA) {}
+            }
             var tsNow = Date.now();
-            try { sessionStorage.setItem("kd_incoming_shared_name_v1", cleanEarly); } catch (_ssE) {}
             try {
               var prevIdRaw = localStorage.getItem("kd_identity_profile_orb_v1");
               var prevIdObj = prevIdRaw ? (JSON.parse(prevIdRaw) || {}) : {};
+              var patchFields = { updatedAt: tsNow, _fromSharedNameLink: true };
+              if (cleanEarly) patchFields.name = cleanEarly;
+              if (cleanEarlyAge) {
+                patchFields.age = cleanEarlyAge;
+                patchFields.grade = headAgeToGrade[cleanEarlyAge] || "3";
+              }
               var nextIdProf = Object.assign({
-                name: cleanEarly,
+                name: cleanEarly || "Leo",
                 friendName: "",
-                grade: "3",
-                age: "8",
+                grade: patchFields.grade || "3",
+                age: patchFields.age || "8",
                 skin: "#f1c29b",
                 hairStyle: "tousled",
                 hairColor: "#5c381c",
@@ -96,11 +130,7 @@
                 voiceBuddy: "KCQ1wApH6YWfIiTbVTjf",
                 sidekickName: "Orbie",
                 hobby: "Skateboarding and exploring nature"
-              }, (prevIdObj && prevIdObj.profile) || {}, {
-                name: cleanEarly,
-                updatedAt: tsNow,
-                _fromSharedNameLink: true
-              });
+              }, (prevIdObj && prevIdObj.profile) || {}, patchFields);
               localStorage.setItem("kd_identity_profile_orb_v1", JSON.stringify({
                 profile: nextIdProf,
                 orbFace: (prevIdObj && prevIdObj.orbFace) || null,
@@ -113,16 +143,18 @@
               var prevMainRaw = localStorage.getItem("withYou_kidsDesk_v1");
               if (prevMainRaw) {
                 var prevMainObj = JSON.parse(prevMainRaw) || {};
-                prevMainObj.profile = Object.assign({}, prevMainObj.profile || {}, {
-                  name: cleanEarly,
-                  updatedAt: tsNow,
-                  _fromSharedNameLink: true
-                });
+                var mainPatch = { updatedAt: tsNow, _fromSharedNameLink: true };
+                if (cleanEarly) mainPatch.name = cleanEarly;
+                if (cleanEarlyAge) {
+                  mainPatch.age = cleanEarlyAge;
+                  mainPatch.grade = headAgeToGrade[cleanEarlyAge] || "3";
+                }
+                prevMainObj.profile = Object.assign({}, prevMainObj.profile || {}, mainPatch);
                 localStorage.setItem("withYou_kidsDesk_v1", JSON.stringify(prevMainObj));
               }
             } catch (_lsMainE) {}
             try {
-              if (cleanEarly !== "Leo") {
+              if (cleanEarly && cleanEarly !== "Leo") {
                 document.title = cleanEarly + "'s Desk — kidsDesk";
                 var am = document.querySelector('meta[name="apple-mobile-web-app-title"]');
                 if (am) am.setAttribute("content", cleanEarly + "'s Desk");
@@ -27523,7 +27555,10 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
       <div class="card-form-grid">
                 <div class="field-block">
           <span>Your Name</span>
-          <input id="inputHeroName" type="text" maxlength="16" placeholder="Type your name" />
+          <div class="inline-pair" style="gap:6px;">
+            <input id="inputHeroName" type="text" maxlength="16" placeholder="Type or say your name" style="flex:1;min-width:0;" />
+            <button id="ntMicNameBtn" class="studio-action-pill gold" type="button" title="Say Your Name Out Loud" data-orbie-what="Microphone button! Tap this and say your name out loud.">&#127908;</button>
+          </div>
           <div class="kd-gender-check-row" style="margin-top:6px;" role="group" aria-label="Boy or Girl (Optional)">
             <label class="kd-gender-check-pill" id="lblHeroGenderBoy">
               <input type="checkbox" id="inputHeroGenderBoy" value="boy" />
@@ -27542,7 +27577,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <label class="field-block">
           <span>Grade &amp; Age <span id="ntGradeLockedBadge" class="kd-grade-lock-pill hidden">&#128274; Set by Parent</span></span>
           <div class="inline-pair">
-            <select id="inputHeroGrade">
+            <select id="inputHeroGrade" data-orbie-what="Your school grade! Pick Pre-K up to eighth grade.">
               <option value="-1">Pre-K</option>
               <option value="0">Kindergarten</option>
               <option value="1">1st Grade</option>
@@ -27550,8 +27585,11 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <option value="3" selected>3rd Grade</option>
               <option value="4">4th Grade</option>
               <option value="5">5th Grade</option>
+              <option value="6">6th Grade</option>
+              <option value="7">7th Grade</option>
+              <option value="8">8th Grade+</option>
             </select>
-            <select id="inputHeroAge">
+            <select id="inputHeroAge" data-orbie-what="Your age! Setting your age tunes games and help to fit you.">
               <option value="4">4y</option>
               <option value="5">5y</option>
               <option value="6">6y</option>
@@ -27561,6 +27599,8 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <option value="10">10y</option>
               <option value="11">11y</option>
               <option value="12">12y</option>
+              <option value="13">13y</option>
+              <option value="14">14y+</option>
             </select>
           </div>
         </label>
@@ -27644,6 +27684,25 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <div class="kd-share-input-row">
           <input id="kdShareKidNameInput" type="text" maxlength="22" autocomplete="off" spellcheck="false" placeholder="Type a name..." />
           <button id="kdShareClearNameBtn" class="kd-share-clear-btn hidden" type="button" aria-label="Clear name">&times;</button>
+        </div>
+      </div>
+      <div class="kd-share-input-wrap" style="margin-top:8px;">
+        <label class="kd-share-label" for="kdShareKidAgeSelect">Starting Age (Sets Their Age Path &amp; Settings Automatically)</label>
+        <div class="kd-share-input-row">
+          <select id="kdShareKidAgeSelect" style="width:100%;padding:9px 12px;border-radius:11px;border:2px solid #b89463;background:#fffdf8;color:#2b1708;font-weight:800;font-size:14px;">
+            <option value="">Default (8y &bull; 3rd Grade)</option>
+            <option value="4">Age 4 (Pre-K &bull; Early / Non-Reader Path)</option>
+            <option value="5">Age 5 (Kindergarten &bull; Early / Non-Reader Path)</option>
+            <option value="6">Age 6 (1st Grade &bull; Guided Reader Path)</option>
+            <option value="7">Age 7 (2nd Grade &bull; Guided Reader Path)</option>
+            <option value="8">Age 8 (3rd Grade &bull; Guided Reader Path)</option>
+            <option value="9">Age 9 (4th Grade &bull; Guided Reader Path)</option>
+            <option value="10">Age 10 (5th Grade &bull; Older Kid Path)</option>
+            <option value="11">Age 11 (6th Grade &bull; Older Kid Path)</option>
+            <option value="12">Age 12 (7th Grade &bull; Older Kid Path)</option>
+            <option value="13">Age 13 (8th Grade &bull; Older Kid Path)</option>
+            <option value="14">Age 14+ (8th Grade+ &bull; Older Kid Path)</option>
+          </select>
         </div>
       </div>
       <div id="kdShareUrlPreviewBox" class="kd-share-url-pill">https://kidsdesk.alongwithyou.app/</div>
@@ -28137,11 +28196,27 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <button type="button" class="kd-ptab-btn" role="tab" aria-selected="false" data-ptab-btn="account">&#128273; Account</button>
       </div>
       <div class="parent-body" data-active-ptab="now">
+        <div id="kdParentNowRecommendationBanner" class="parent-max-usage-card hidden" data-parent-tab="now" style="background:linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%);border:2px solid #d97706;"></div>
         <div id="kdParentGamesLimitsSection" class="parent-max-usage-card" data-parent-tab="limits">
-          <label class="toggle-row" style="margin-top:0;">
+          <div id="kdParentAgeAndModeNotes" class="hidden" style="margin-bottom:12px;display:flex;flex-direction:column;gap:8px;"></div>
+          <label id="rowToggleNonReaderMode" class="toggle-row" style="margin-top:0;">
             <div>
-              <strong>Older Kid / Quiet Mode (Ages 9&ndash;12+)</strong>
-              <p>Hides floating Orbie smiley helpers, turns off background listening, and skips step-by-step voice coaching while keeping all games, books, and Play buttons active.</p>
+              <strong>Non-Reader Mode (Immediate Spoken Help &amp; Early Reader Library)</strong>
+              <p>Gives extra spoken cues right away without waiting for inactivity, reads tapped chips and menu items out loud, and opens the Small Book straight to the playRug Library.</p>
+            </div>
+            <input id="toggleNonReaderMode" type="checkbox" />
+          </label>
+          <label id="rowToggleMagnifyingGlassEntry" class="toggle-row">
+            <div>
+              <strong>Magnifying Glass Entry Mode</strong>
+              <p>Require dragging the desk magnifying glass over items before tapping inside the lens to open them.</p>
+            </div>
+            <input id="toggleMagnifyingGlassEntry" type="checkbox" />
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Older Kid / Quiet Mode (Ages 10+)</strong>
+              <p>Skips preschool step-by-step voice coaching and background chatter while keeping all games, books, Play buttons, and desk discovery active.</p>
             </div>
             <input id="toggleOlderKidQuietMode" type="checkbox" />
           </label>
@@ -33735,13 +33810,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function clearActiveSharedDeskLinkOverrides(clearUrlNameParam) {
     try { delete window.__KD_BOOT_SHARED_NAME__; } catch (_e0) { window.__KD_BOOT_SHARED_NAME__ = ""; }
     try { delete window.__KD_SERVER_SHARED_NAME__; } catch (_e1) { window.__KD_SERVER_SHARED_NAME__ = ""; }
+    try { delete window.__KD_BOOT_SHARED_AGE__; } catch (_ea0) { window.__KD_BOOT_SHARED_AGE__ = ""; }
+    try { delete window.__KD_SERVER_SHARED_AGE__; } catch (_ea1) { window.__KD_SERVER_SHARED_AGE__ = ""; }
     try { sessionStorage.removeItem("kd_incoming_shared_name_v1"); } catch (_e2) {}
+    try { sessionStorage.removeItem("kd_incoming_shared_age_v1"); } catch (_e2a) {}
     try { document.cookie = "kd_shared_name=; Path=/; Max-Age=0; SameSite=Lax"; } catch (_e3) {}
+    try { document.cookie = "kd_shared_age=; Path=/; Max-Age=0; SameSite=Lax"; } catch (_e3a) {}
     if (clearUrlNameParam && typeof window !== "undefined" && window.location && window.history && typeof window.history.replaceState === "function") {
       try {
         const sp = new URLSearchParams(window.location.search || "");
         let changed = false;
-        ["name", "kid", "n", "for", "desk"].forEach(function (k) {
+        ["name", "kid", "n", "for", "desk", "age", "a"].forEach(function (k) {
           if (sp.has(k)) { sp.delete(k); changed = true; }
         });
         let nextPath = window.location.pathname || "/";
@@ -33794,7 +33873,43 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   }
 
+  function extractBootSharedAgeFromUrl() {
+    if (typeof window === "undefined") return "";
+    try {
+      let rawAge = "";
+      if (typeof window.__KD_BOOT_SHARED_AGE__ === "string" && window.__KD_BOOT_SHARED_AGE__) {
+        rawAge = window.__KD_BOOT_SHARED_AGE__;
+      } else if (typeof window.__KD_SERVER_SHARED_AGE__ === "string" && window.__KD_SERVER_SHARED_AGE__) {
+        rawAge = window.__KD_SERVER_SHARED_AGE__;
+      }
+      if (!rawAge && window.location) {
+        const sp = new URLSearchParams(window.location.search || "");
+        rawAge = sp.get("age") || sp.get("a") || "";
+        if (!rawAge && window.location.hash && window.location.hash.length > 1) {
+          const hp = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+          rawAge = hp.get("age") || hp.get("a") || "";
+        }
+      }
+      if (!rawAge) {
+        try { rawAge = sessionStorage.getItem("kd_incoming_shared_age_v1") || ""; } catch (_ssA) {}
+      }
+      if (!rawAge && typeof document !== "undefined" && document.cookie) {
+        const cma = document.cookie.match(/(?:^|;\s*)kd_shared_age=([^;]+)/);
+        if (cma && cma[1]) rawAge = cma[1];
+      }
+      const n = parseInt(String(rawAge || "").replace(/[^0-9]/g, ""), 10);
+      if (isNaN(n) || n < 3 || n > 18) return "";
+      const clamped = String(Math.max(4, Math.min(14, n)));
+      window.__KD_BOOT_SHARED_AGE__ = clamped;
+      return clamped;
+    } catch (_e) {
+      return "";
+    }
+  }
+
   const BOOT_SHARED_LINK_NAME = extractBootSharedNameFromUrl();
+  const BOOT_SHARED_LINK_AGE  = extractBootSharedAgeFromUrl();
+  const BOOT_AGE_TO_GRADE_MAP = { "4": "-1", "5": "0", "6": "1", "7": "2", "8": "3", "9": "4", "10": "5", "11": "6", "12": "7", "13": "8", "14": "8" };
 
   function syncDeskBrowserTitlesForKid(kidName) {
     const clean = String(kidName || "").trim();
@@ -34003,6 +34118,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     parent: {
       showGameBox: true,
       showOrbieMunch: true,
+      nonReaderMode: false,
+      magGlassUnder1: null,
+      magGlassGrade1: null,
+      nonReaderManualByTier: {},
+      olderQuietManualByTier: {},
       olderKidQuietMode: false,
       hidePaidStuff: false,
       lockGradeLevel: false,
@@ -34042,6 +34162,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           freshSt.profile.updatedAt = Date.now() + 50;
           freshSt.profile._fromSharedNameLink = true;
         }
+        if (BOOT_SHARED_LINK_AGE) {
+          freshSt.profile.age = BOOT_SHARED_LINK_AGE;
+          freshSt.profile.grade = BOOT_AGE_TO_GRADE_MAP[BOOT_SHARED_LINK_AGE] || "3";
+          freshSt.profile.updatedAt = Date.now() + 55;
+          freshSt.profile._fromSharedNameLink = true;
+        }
         return freshSt;
       }
       const parsed = raw ? (JSON.parse(raw) || {}) : {};
@@ -34061,6 +34187,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (BOOT_SHARED_LINK_NAME) {
         prof.name = BOOT_SHARED_LINK_NAME;
         prof.updatedAt = Date.now() + 50;
+        prof._fromSharedNameLink = true;
+      }
+      if (BOOT_SHARED_LINK_AGE) {
+        prof.age = BOOT_SHARED_LINK_AGE;
+        prof.grade = BOOT_AGE_TO_GRADE_MAP[BOOT_SHARED_LINK_AGE] || prof.grade || "3";
+        prof.updatedAt = Date.now() + 55;
         prof._fromSharedNameLink = true;
       }
       const normalizeSavedVoice = function (v) {
@@ -34952,17 +35084,38 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   };
 
-  if (BOOT_SHARED_LINK_NAME) {
+  if (BOOT_SHARED_LINK_NAME || BOOT_SHARED_LINK_AGE) {
     try {
-      state.profile.name = BOOT_SHARED_LINK_NAME;
+      if (BOOT_SHARED_LINK_NAME) {
+        state.profile.name = BOOT_SHARED_LINK_NAME;
+      }
+      if (BOOT_SHARED_LINK_AGE) {
+        state.profile.age = BOOT_SHARED_LINK_AGE;
+        state.profile.grade = BOOT_AGE_TO_GRADE_MAP[BOOT_SHARED_LINK_AGE] || state.profile.grade || "3";
+        const gBootNum = parseInt(state.profile.grade, 10);
+        if (state.parent) {
+          state.parent.nonReaderMode = (gBootNum <= 0);
+          state.parent.olderKidQuietMode = (gBootNum >= 5 || parseInt(BOOT_SHARED_LINK_AGE, 10) >= 10);
+        }
+        try {
+          const rawGb = JSON.parse(localStorage.getItem("kd_gamebox_smart_v1") || "{}");
+          if (rawGb && !rawGb.userPlayedOnce) {
+            delete rawGb.lastPlayedGameId;
+            localStorage.setItem("kd_gamebox_smart_v1", JSON.stringify(rawGb));
+          }
+        } catch (_gbR) {}
+      }
       state.profile.updatedAt = Math.max(Date.now(), Number(state.profile.updatedAt || 0) + 1);
       state.profile._fromSharedNameLink = true;
       writeDedicatedIdentitySnapshotSync(state.profile, state.orbFace || null);
-      saveState({ propsOnly: true });
+      saveState();
       persistProfileAssetsToIDB(undefined, undefined);
-      syncDeskBrowserTitlesForKid(BOOT_SHARED_LINK_NAME);
-      const earlyHeroInp = document.getElementById("inputHeroName");
-      if (earlyHeroInp) earlyHeroInp.value = BOOT_SHARED_LINK_NAME;
+      if (BOOT_SHARED_LINK_NAME) {
+        syncDeskBrowserTitlesForKid(BOOT_SHARED_LINK_NAME);
+        const earlyHeroInp = document.getElementById("inputHeroName");
+        if (earlyHeroInp) earlyHeroInp.value = BOOT_SHARED_LINK_NAME;
+      }
+      clearActiveSharedDeskLinkOverrides(true);
     } catch (_bsSaveErr) {}
   } else if (state.profile && state.profile.name && state.profile.name !== "Leo") {
     syncDeskBrowserTitlesForKid(state.profile.name);
@@ -36302,7 +36455,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
       const hitProp = hitTestAnyProp(wpt.x, wpt.y);
       const discProp = hitProp || getDiscoveryPropUnderPoint(wpt.x, wpt.y);
-      if (discProp && discProp !== "glassRest" && discProp !== "chalkboardCrossword") {
+      if (discProp && discProp !== "glassRest" && discProp !== "chalkboardCrossword" && isMagnifyingGlassEntryModeActive()) {
         state.glass.glintStart = performance.now();
         state.glass.glintUntil = state.glass.glintStart + 1850;
       }
@@ -36506,11 +36659,29 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       return;
     }
 
-    // Every other desk object (Name Tag, Crayons, Calculator, Small Library Book, gameBox, Hacky Sack) glints the Magnifying Glass!
+    // Magnifying Glass Entry Mode check:
+    // - Under 1st Grade (Pre-K, K): defaults OFF (1-tap direct open!), parent can turn ON
+    // - 1st Grade: defaults ON, parent can turn OFF
+    // - 2nd Grade and up: ALWAYS ON (no choice to turn off)
     const tappedProp = draggedProp || hitTestAnyProp(wpt.x, wpt.y) || getDiscoveryPropUnderPoint(wpt.x, wpt.y);
     if (tappedProp && tappedProp !== "glassRest" && tappedProp !== "chalkboardCrossword") {
+      if (!isMagnifyingGlassEntryModeActive()) {
+        launchMagnifiedPropStudio(tappedProp);
+        return;
+      }
       state.glass.glintStart = performance.now();
       state.glass.glintUntil = state.glass.glintStart + 1850;
+      state.glass._missedDirectTapCount = (state.glass._missedDirectTapCount || 0) + 1;
+      const nowTapMs = performance.now();
+      const nonReaderNow = isNonReaderModeActive();
+      const needTapCoach = nonReaderNow ? (state.glass._missedDirectTapCount >= 1) : (state.glass._missedDirectTapCount >= 2);
+      if (needTapCoach && !isOlderKidQuietModeActive() && (!state.glass._lastGlassCoachAt || nowTapMs - state.glass._lastGlassCoachAt > 9000)) {
+        if (!(window.KidsDeskOrb && window.KidsDeskOrb.isSpeaking && window.KidsDeskOrb.isSpeaking())) {
+          state.glass._lastGlassCoachAt = nowTapMs;
+          state.glass._missedDirectTapCount = 0;
+          speakText("Drag the magnifying glass over it, then tap inside!", { forceSound: false });
+        }
+      }
     }
   });
 
@@ -37128,9 +37299,79 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function clampElementaryGradeStr(rawG) {
     const n = parseInt(rawG, 10);
     if (isNaN(n)) return "3";
-    return String(Math.max(-1, Math.min(5, n)));
+    return String(Math.max(-1, Math.min(8, n)));
   }
-  const GRADE_TO_TYPICAL_AGE_BOOT = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10" };
+  const GRADE_TO_TYPICAL_AGE_BOOT = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10", "6": "11", "7": "12", "8": "13" };
+  const AGE_TO_TYPICAL_GRADE_MAP = { "4": "-1", "5": "0", "6": "1", "7": "2", "8": "3", "9": "4", "10": "5", "11": "6", "12": "7", "13": "8", "14": "8" };
+  const GRADE_DISPLAY_LABELS = {
+    "-1": "Pre-K", "0": "Kindergarten", "1": "1st Grade", "2": "2nd Grade",
+    "3": "3rd Grade", "4": "4th Grade", "5": "5th Grade", "6": "6th Grade",
+    "7": "7th Grade", "8": "8th Grade+"
+  };
+
+  function getActiveProfileGradeNum() {
+    const n = parseInt(state.profile && state.profile.grade, 10);
+    return isNaN(n) ? 3 : n;
+  }
+  function getActiveProfileAgeNum() {
+    const n = parseInt(state.profile && state.profile.age, 10);
+    return isNaN(n) ? 8 : n;
+  }
+  function getAgeTierKey(gradeNum, ageNum) {
+    if (gradeNum <= 0 || ageNum <= 5) return "early";
+    if (gradeNum >= 5 || ageNum >= 10) return "older";
+    return "guided";
+  }
+  function isNonReaderModeActive() {
+    return Boolean(state.parent && state.parent.nonReaderMode);
+  }
+  function isMagnifyingGlassEntryModeActive() {
+    const gNum = getActiveProfileGradeNum();
+    // After 1st grade (2nd grade and up): NO choice, Magnifying Glass is ALWAYS ON!
+    if (gNum >= 2) return true;
+    // 1st Grade: defaults ON, parent can turn OFF
+    if (gNum === 1) {
+      return (state.parent && typeof state.parent.magGlassGrade1 === "boolean")
+        ? state.parent.magGlassGrade1
+        : true;
+    }
+    // Younger than 1st Grade (Pre-K & Kindergarten): defaults OFF, parent can turn ON
+    return (state.parent && typeof state.parent.magGlassUnder1 === "boolean")
+      ? state.parent.magGlassUnder1
+      : false;
+  }
+  function applyOverallAgePathForProfile(reason) {
+    if (!state.parent || !state.profile) return;
+    const gNum = getActiveProfileGradeNum();
+    const aNum = getActiveProfileAgeNum();
+    const tier = getAgeTierKey(gNum, aNum);
+    const nrMap = (state.parent.nonReaderManualByTier && typeof state.parent.nonReaderManualByTier === "object")
+      ? state.parent.nonReaderManualByTier : (state.parent.nonReaderManualByTier = {});
+    const oqMap = (state.parent.olderQuietManualByTier && typeof state.parent.olderQuietManualByTier === "object")
+      ? state.parent.olderQuietManualByTier : (state.parent.olderQuietManualByTier = {});
+
+    if (typeof nrMap[tier] === "boolean") {
+      state.parent.nonReaderMode = nrMap[tier];
+    } else {
+      state.parent.nonReaderMode = (tier === "early");
+    }
+
+    if (typeof oqMap[tier] === "boolean") {
+      state.parent.olderKidQuietMode = oqMap[tier];
+    } else {
+      state.parent.olderKidQuietMode = (tier === "older");
+    }
+
+    if (gNum > 5 && reason === "kid_nametag") {
+      state.profile._childSetHigherThan5th = {
+        age: String(state.profile.age || aNum),
+        grade: String(state.profile.grade || gNum),
+        at: Date.now()
+      };
+    } else if (gNum <= 5 && state.profile._childSetHigherThan5th) {
+      delete state.profile._childSetHigherThan5th;
+    }
+  }
   if (state.profile) {
     state.profile.grade = clampElementaryGradeStr(state.profile.grade);
     if (String(state.profile.grade) !== "3" && String(state.profile.age || "8") === "8" && GRADE_TO_TYPICAL_AGE_BOOT[String(state.profile.grade)]) {
@@ -37194,9 +37435,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     delete snap._fromSharedNameLink;
     clearActiveSharedDeskLinkOverrides(true);
     snap.updatedAt = Math.max(Date.now(), Number((state.profile && state.profile.updatedAt) || 0) + 5);
+    const prevGradeBeforeSnap = state.profile ? String(state.profile.grade || "") : "";
+    const prevAgeBeforeSnap = state.profile ? String(state.profile.age || "") : "";
     state.profile = snap;
+    if (String(state.profile.grade || "") !== prevGradeBeforeSnap || String(state.profile.age || "") !== prevAgeBeforeSnap) {
+      applyOverallAgePathForProfile("kid_nametag");
+      applyParentModeBodyFlags();
+      if (typeof syncParentCreditsUI === "function") syncParentCreditsUI();
+    }
     syncDeskBrowserTitlesForKid(state.profile.name);
-    saveState({ propsOnly: true });
+    saveState();
     persistProfileAssetsToIDB(undefined, undefined);
     syncCompanionNameUI();
     try {
@@ -37205,7 +37453,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (triggerCloud !== false) scheduleCloudIdentityPush();
   }
 
-  const GRADE_TO_TYPICAL_AGE = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10" };
+  const GRADE_TO_TYPICAL_AGE = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10", "6": "11", "7": "12", "8": "13" };
   (function wireNameTagGenderCheckboxes() {
     const bEl = document.getElementById("inputHeroGenderBoy");
     const gEl = document.getElementById("inputHeroGenderGirl");
@@ -37236,6 +37484,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         const ageEl = document.getElementById("inputHeroAge");
         const mappedAge = GRADE_TO_TYPICAL_AGE[String(el.value)];
         if (ageEl && mappedAge) ageEl.value = mappedAge;
+      } else if (id === "inputHeroAge") {
+        const gradeEl = document.getElementById("inputHeroGrade");
+        const mappedGrade = AGE_TO_TYPICAL_GRADE_MAP[String(el.value)];
+        if (gradeEl && mappedGrade !== undefined) gradeEl.value = mappedGrade;
       }
     };
     el.addEventListener("input", function () {
@@ -37290,6 +37542,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   const toggleAllowPaidAi = document.getElementById("toggleAllowPaidAi");
   const toggleHidePaidStuff = document.getElementById("toggleHidePaidStuff");
   const toggleOlderKidQuietMode = document.getElementById("toggleOlderKidQuietMode");
+  const toggleNonReaderMode = document.getElementById("toggleNonReaderMode");
+  const toggleMagnifyingGlassEntry = document.getElementById("toggleMagnifyingGlassEntry");
+  const rowToggleMagnifyingGlassEntry = document.getElementById("rowToggleMagnifyingGlassEntry");
 
   function isHidePaidStuffActive() {
     return Boolean(state.parent && state.parent.hidePaidStuff);
@@ -37297,15 +37552,85 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function isOlderKidQuietModeActive() {
     return Boolean(state.parent && state.parent.olderKidQuietMode);
   }
+  function syncParentRecommendationNotesUI() {
+    const notesBox = document.getElementById("kdParentAgeAndModeNotes");
+    const nowBanner = document.getElementById("kdParentNowRecommendationBanner");
+    const gNum = getActiveProfileGradeNum();
+    const aNum = getActiveProfileAgeNum();
+    const gLabel = GRADE_DISPLAY_LABELS[String(gNum)] || (gNum + "th Grade");
+    const ageLabel = (aNum >= 14 ? "14+" : String(aNum)) + "y";
+    const cards = [];
+
+    if (gNum > 5) {
+      cards.push(
+        '<div style="padding:10px 13px;border-radius:12px;background:#eff6ff;border:2px solid #2563eb;color:#1e3a8a;font-size:13.5px;line-height:1.45;font-weight:700;">' +
+          '&#127891; Your child set their age and grade at <strong>' + ageLabel + ' (' + gLabel + ')</strong>. Check out ' +
+          '<a href="#coming-soon" data-kd-coming-soon="backRoom" style="color:#1d4ed8;font-weight:900;text-decoration:underline;cursor:pointer;">backRoom</a>' +
+          '<span class="kd-coming-soon-inline hidden" style="margin-left:7px;padding:2px 9px;border-radius:999px;background:#1d4ed8;color:#ffffff;font-size:11.5px;font-weight:900;">Coming Soon!</span>.' +
+        '</div>'
+      );
+    }
+    if (isNonReaderModeActive()) {
+      cards.push(
+        '<div style="padding:10px 13px;border-radius:12px;background:#ecfdf5;border:2px solid #16a34a;color:#14532d;font-size:13.5px;line-height:1.45;font-weight:700;">' +
+          '&#129528; Non-Reader Mode is on! For younger learners and hands-on rug &amp; tumbling games, try ' +
+          '<a href="#coming-soon" data-kd-coming-soon="playRug" style="color:#15803d;font-weight:900;text-decoration:underline;cursor:pointer;">playRug</a>' +
+          '<span class="kd-coming-soon-inline hidden" style="margin-left:7px;padding:2px 9px;border-radius:999px;background:#15803d;color:#ffffff;font-size:11.5px;font-weight:900;">Coming Soon!</span>.' +
+        '</div>'
+      );
+    }
+
+    if (notesBox) {
+      notesBox.innerHTML = cards.join("");
+      notesBox.classList.toggle("hidden", cards.length === 0);
+    }
+    if (nowBanner) {
+      nowBanner.innerHTML = cards.join("<div style=\"height:8px;\"></div>");
+      nowBanner.classList.toggle("hidden", cards.length === 0);
+    }
+  }
+  document.addEventListener("click", function (ev) {
+    const link = ev.target && ev.target.closest ? ev.target.closest("a[data-kd-coming-soon]") : null;
+    if (!link) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const appName = link.getAttribute("data-kd-coming-soon") || "App";
+    const badge = link.parentElement ? link.parentElement.querySelector(".kd-coming-soon-inline") : null;
+    if (badge) {
+      badge.textContent = appName + " — Coming Soon!";
+      badge.classList.remove("hidden");
+    }
+    let modalToast = document.getElementById("kdComingSoonModalToast");
+    if (modalToast) modalToast.remove();
+    modalToast = document.createElement("div");
+    modalToast.id = "kdComingSoonModalToast";
+    modalToast.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(20,12,5,0.48);display:flex;align-items:center;justify-content:center;padding:18px;";
+    modalToast.innerHTML =
+      '<div style="background:#fffdf7;border:3px solid #d97706;border-radius:18px;padding:20px 24px;max-width:340px;width:100%;text-align:center;box-shadow:0 16px 38px rgba(0,0,0,0.42);font-family:Nunito,system-ui,sans-serif;">' +
+        '<div style="font-size:28px;margin-bottom:6px;">&#10024;</div>' +
+        '<h3 style="margin:0 0 6px;font-size:20px;font-weight:900;color:#2b1505;">' + appName + ' &mdash; Coming Soon!</h3>' +
+        '<p style="margin:0 0 14px;font-size:14px;font-weight:700;color:#5c3310;line-height:1.4;">' + appName + ' is coming soon!</p>' +
+        '<button type="button" id="kdCloseComingSoonToastBtn" style="padding:8px 22px;border-radius:999px;border:2px solid #14532d;background:linear-gradient(180deg,#275d3b 0%,#173d25 100%);color:#fff;font-weight:900;font-size:14px;cursor:pointer;">Got It</button>' +
+      '</div>';
+    document.body.appendChild(modalToast);
+    const closeToast = function () { if (modalToast.isConnected) modalToast.remove(); };
+    modalToast.addEventListener("click", function (e2) {
+      if (e2.target === modalToast || (e2.target && e2.target.id === "kdCloseComingSoonToastBtn")) closeToast();
+    });
+  }, true);
   function applyParentModeBodyFlags() {
     const hidePaid = isHidePaidStuffActive();
     const quietMode = isOlderKidQuietModeActive();
+    const nonReader = isNonReaderModeActive();
     window.__KD_HIDE_PAID_STUFF__ = hidePaid;
     window.__KD_QUIET_OLDER_MODE__ = quietMode;
+    window.__KD_NON_READER_MODE__ = nonReader;
     if (document.body) {
       document.body.classList.toggle("kd-hide-paid-stuff", hidePaid);
       document.body.classList.toggle("kd-older-quiet-mode", quietMode);
+      document.body.classList.toggle("kd-non-reader-mode", nonReader);
     }
+    syncParentRecommendationNotesUI();
     const menuPacksBtn = document.getElementById("menuHeaderPacksBtn");
     if (menuPacksBtn) {
       menuPacksBtn.innerHTML = hidePaid ? "&#127890; Free Lesson Packs" : "&#127890; Free & Lesson Packs";
@@ -37332,6 +37657,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (toggleAllowPaidAi) toggleAllowPaidAi.checked = Boolean(state.parent.allowPaidAi);
     if (toggleHidePaidStuff) toggleHidePaidStuff.checked = Boolean(state.parent.hidePaidStuff);
     if (toggleOlderKidQuietMode) toggleOlderKidQuietMode.checked = Boolean(state.parent.olderKidQuietMode);
+    if (toggleNonReaderMode) toggleNonReaderMode.checked = Boolean(state.parent.nonReaderMode);
+    const curGNum = getActiveProfileGradeNum();
+    if (rowToggleMagnifyingGlassEntry) {
+      // Silently hide Magnifying Glass toggle after 1st Grade (2nd Grade+ gets no choice; never display a message saying why)
+      rowToggleMagnifyingGlassEntry.style.display = (curGNum >= 2) ? "none" : "";
+    }
+    if (toggleMagnifyingGlassEntry) {
+      toggleMagnifyingGlassEntry.checked = isMagnifyingGlassEntryModeActive();
+    }
+    if (!isMagnifyingGlassEntryModeActive() && state.glass && state.glass.grabbed) {
+      state.glass.grabbed = false;
+      state.glass.parkedProp = null;
+    }
     applyParentModeBodyFlags();
     const used = getUsedVoiceCredits();
     const maxCap = getMaxVoiceUsage();
@@ -37377,8 +37715,59 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
   if (toggleOlderKidQuietMode) {
     toggleOlderKidQuietMode.addEventListener("change", function () {
-      state.parent.olderKidQuietMode = Boolean(toggleOlderKidQuietMode.checked);
+      const checked = Boolean(toggleOlderKidQuietMode.checked);
+      state.parent.olderKidQuietMode = checked;
+      const tier = getAgeTierKey(getActiveProfileGradeNum(), getActiveProfileAgeNum());
+      state.parent.olderQuietManualByTier = state.parent.olderQuietManualByTier || {};
+      state.parent.olderQuietManualByTier[tier] = checked;
+      if (checked && state.parent.nonReaderMode) {
+        state.parent.nonReaderMode = false;
+        if (toggleNonReaderMode) toggleNonReaderMode.checked = false;
+      }
+      saveState();
       applyParentModeBodyFlags();
+      markParentLimitsEditedByUser();
+      window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
+    });
+  }
+  if (toggleNonReaderMode) {
+    toggleNonReaderMode.addEventListener("change", function () {
+      const checked = Boolean(toggleNonReaderMode.checked);
+      state.parent.nonReaderMode = checked;
+      const tier = getAgeTierKey(getActiveProfileGradeNum(), getActiveProfileAgeNum());
+      state.parent.nonReaderManualByTier = state.parent.nonReaderManualByTier || {};
+      state.parent.nonReaderManualByTier[tier] = checked;
+      if (checked && state.parent.olderKidQuietMode) {
+        state.parent.olderKidQuietMode = false;
+        if (toggleOlderKidQuietMode) toggleOlderKidQuietMode.checked = false;
+      }
+      if (checked && window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.ensureArt === "function") {
+        window.KidsDeskPlayRugLibrary.ensureArt();
+      }
+      saveState();
+      applyParentModeBodyFlags();
+      markParentLimitsEditedByUser();
+      window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
+    });
+  }
+  if (toggleMagnifyingGlassEntry) {
+    toggleMagnifyingGlassEntry.addEventListener("change", function () {
+      const gNum = getActiveProfileGradeNum();
+      if (gNum >= 2) {
+        toggleMagnifyingGlassEntry.checked = true;
+        return;
+      }
+      const checked = Boolean(toggleMagnifyingGlassEntry.checked);
+      if (gNum === 1) {
+        state.parent.magGlassGrade1 = checked;
+      } else {
+        state.parent.magGlassUnder1 = checked;
+      }
+      if (!checked && state.glass) {
+        state.glass.grabbed = false;
+        state.glass.parkedProp = null;
+      }
+      saveState();
       markParentLimitsEditedByUser();
       window.dispatchEvent(new CustomEvent("kidsDesk:parentUpdated"));
     });
@@ -38482,6 +38871,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     openParentModal: openParentModal,
     isHidePaidStuff: isHidePaidStuffActive,
     isOlderKidQuietMode: isOlderKidQuietModeActive,
+    isNonReaderMode: isNonReaderModeActive,
+    isMagnifyingGlassEntryMode: isMagnifyingGlassEntryModeActive,
+    applyOverallAgePathForProfile: applyOverallAgePathForProfile,
+    inspectDeskPointAtClient: function (clientX, clientY) {
+      if (!canvas) return "";
+      const fakeEv = { clientX: clientX, clientY: clientY };
+      const pt = getCanvasPoint(fakeEv);
+      const wpt = screenToWorld(pt.x, pt.y);
+      if (!state.camera.zoomed) {
+        if (hitTestRestingGlass(wpt.x, wpt.y)) return "glassRest";
+        if (hitTestChalkboardBoard(wpt.x, wpt.y)) return "chalkboardCrossword";
+        if (hitTestOpenBook(wpt.x, wpt.y)) return "openBookMaker";
+        const hp = hitTestAnyProp(wpt.x, wpt.y) || getDiscoveryPropUnderPoint(wpt.x, wpt.y);
+        return hp || "";
+      }
+      return hitTestOpenBook(wpt.x, wpt.y) ? "openBookMaker" : "";
+    },
     requireParentPin: requireParentPin,
     lockParentPinSession: lockParentPinSession,
     launchStudio: launchStudio,
@@ -68320,12 +68726,36 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
 
         var spokenOpt = isTf ? item.txt : (letters[idx] + ". " + item.txt);
-        state.quizTurnSeq = (state.quizTurnSeq || 0) + 1;
+        var myOptSeq = (state.quizTurnSeq = (state.quizTurnSeq || 0) + 1);
         clearTimeout(state.quizSilenceTimer);
+        clearTimeout(state.lockInNudgeTimer);
         shutMicCompletelyOff();
+        var isNonReaderQuiz = Boolean(window.__KD_NON_READER_MODE__ || (window.kidsDesk && window.kidsDesk.isNonReaderMode && window.kidsDesk.isNonReaderMode()));
+        var shouldCoachLockIn = Boolean(!window.__KD_QUIET_OLDER_MODE__ && (isNonReaderQuiz || !state._hasLockedInOnceThisSession));
+        var triggerLockInPromptNow = function () {
+          if (state.mode !== "quiz" || state.quizTransitionLock || state.quizTurnSeq !== myOptSeq) return;
+          if (typeof qObj._pendingChoiceIdx !== "number") return;
+          var lb = quizCoverCardEl ? quizCoverCardEl.querySelector("#bsQuizLockInBtn") : null;
+          if (lb) {
+            lb.classList.add("kd-lockin-pulse-cue");
+            setTimeout(function () { lb.classList.remove("kd-lockin-pulse-cue"); }, 2600);
+          }
+          if (window.kidsDesk && typeof window.kidsDesk.speakText === "function") {
+            window.kidsDesk.speakText("Tap the big green button to lock in your answer!", { forceSound: true });
+          }
+        };
         if (window.kidsDesk && typeof window.kidsDesk.speakText === "function") {
           window.kidsDesk.speakText(spokenOpt, {
-            forceSound: true
+            forceSound: true,
+            onEnd: function () {
+              if (!shouldCoachLockIn || state.mode !== "quiz" || state.quizTransitionLock || state.quizTurnSeq !== myOptSeq) return;
+              clearTimeout(state.lockInNudgeTimer);
+              if (isNonReaderQuiz) {
+                state.lockInNudgeTimer = setTimeout(triggerLockInPromptNow, 180);
+              } else {
+                state.lockInNudgeTimer = setTimeout(triggerLockInPromptNow, 6000);
+              }
+            }
           });
         }
       });
@@ -68338,6 +68768,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         ev.stopPropagation();
         if (state.mode !== "quiz" || state.quizTransitionLock) return;
         if (typeof qObj._pendingChoiceIdx !== "number") return;
+        clearTimeout(state.lockInNudgeTimer);
+        state._hasLockedInOnceThisSession = true;
         if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
           window.KidsDeskOrb.unlockAudioNow();
         }
@@ -68416,7 +68848,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     ]);
 
     var curPrewarmIdx = state.quizIndex;
-    speakAndListenInQuiz(qObj.q, 0, null, function () {
+    var dispQ = qObj._displayChoices || [];
+    var isTfQ = (qObj.kind === "tf" || (dispQ.length === 2 && /^true$/i.test(dispQ[0].txt)));
+    var isNonReaderQ = Boolean(window.__KD_NON_READER_MODE__ || (window.kidsDesk && window.kidsDesk.isNonReaderMode && window.kidsDesk.isNonReaderMode()));
+    var profGradeNum = (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile) ? parseInt(window.kidsDesk.state.profile.grade, 10) : 3;
+    var needsTapAbcdCue = Boolean(
+      qNum === 1 &&
+      !isTfQ &&
+      !window.__KD_QUIET_OLDER_MODE__ &&
+      (isNonReaderQ || (!state._heardAbcdCueOnce && (isNaN(profGradeNum) || profGradeNum <= 2)))
+    );
+    var spokenQuestionStem = qObj.q;
+    if (needsTapAbcdCue) {
+      state._heardAbcdCueOnce = true;
+      spokenQuestionStem = String(qObj.q || "").trim() + " Tap A, B, C, or D to hear them!";
+    }
+    speakAndListenInQuiz(spokenQuestionStem, 0, null, function () {
       prewarmQuizVoiceLinesForIndex(state.quizQuestions, curPrewarmIdx);
     });
   }
@@ -73003,7 +73450,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function isDeletableCustomBook(bk) {
-    if (!bk || !bk.id || bk.isMasterAnthology || bk.isInteractiveBook || (bk.isAnthologyStory && !bk.isPickedFreeCopy && !bk.isPaidStoryCopy)) return false;
+    if (!bk || !bk.id || bk.isLibraryPortalBook || bk.isMasterAnthology || bk.isInteractiveBook || (bk.isAnthologyStory && !bk.isPickedFreeCopy && !bk.isPaidStoryCopy)) return false;
     if (bk.isTestBook || bk.isCreatedByKid || bk.isParentUploaded || bk.isPickedFreeCopy || bk.isPaidStoryCopy) return true;
     if (isAuthenticDrDirtBook(bk) || bk.isPublicDomain) return false;
     if (bk.shelf === "mybooks" || bk.category === "mybooks") return true;
@@ -73165,7 +73612,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     interBooks.forEach(function (ib) {
       if (ib) syncBookToActiveCharacterName(ib);
     });
-    return anth.concat(created).concat(interBooks).concat(realList);
+    const playRugPortalBook = {
+      id: "portal-playrug-library",
+      isLibraryPortalBook: true,
+      portalTarget: "playrug",
+      title: "playRug Library",
+      author: "60 Early Reader Books",
+      desc: "Open this book and tap the page inside to visit the playRug Early Reader Library!",
+      shelf: "mybooks",
+      category: "portal",
+      icon: "\uD83E\uDDF8",
+      spineColor: "#173d25",
+      spineTrim: "#fde047",
+      pages: ["playRug Library"]
+    };
+    return [playRugPortalBook].concat(anth).concat(created).concat(interBooks).concat(realList);
   }
 
   window.addEventListener("kidsdesk-books-hydrated", function () {
@@ -73229,6 +73690,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const sh = btn.getAttribute("data-pr-shelf");
           if (levelSelect) levelSelect.value = sh || "all";
           zoomIntoSingleShelfBookcase(sh !== "all" ? sh : null);
+          if (desk && desk.isNonReaderMode && desk.isNonReaderMode() && !window.__KD_QUIET_OLDER_MODE__) {
+            const lbl = (btn.textContent || "").replace(/[^A-Za-z0-9 .&-]/g, "").trim();
+            if (lbl) desk.speakText(lbl + " shelf! Tap any book to pull it out.", { forceSound: true });
+          }
         });
       });
       const iaBtn = strip.querySelector("[data-pr-interactive]");
@@ -73237,6 +73702,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           e.stopPropagation();
           if (levelSelect) levelSelect.value = "interactive";
           zoomIntoSingleShelfBookcase("interactive", null);
+          if (desk && desk.isNonReaderMode && desk.isNonReaderMode() && !window.__KD_QUIET_OLDER_MODE__) {
+            desk.speakText("Interactive Moral Stories! Tap any book to pull it out.", { forceSound: true });
+          }
         });
       }
     }
@@ -73349,6 +73817,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     readerState.parentAnthologyBook = null;
     if (desk && typeof desk.playSoftPaperRustle === "function") desk.playSoftPaperRustle();
     openBookInHdReader(linearMaster);
+    if (!window.__KD_QUIET_OLDER_MODE__ && desk && typeof desk.speakText === "function") {
+      const waitWheelMs = (desk.isNonReaderMode && desk.isNonReaderMode()) ? 260 : 2200;
+      setTimeout(function () {
+        if (readerState.step !== "reading" || !readerState.activeBook || !readerState.activeBook.isMasterAnthology) return;
+        if (window.KidsDeskOrb && window.KidsDeskOrb.isSpeaking && window.KidsDeskOrb.isSpeaking()) return;
+        desk.speakText("Spin the story wheel, or tap the microphone to ask for a story about anything!", { forceSound: false });
+      }, waitWheelMs);
+    }
   }
 
   const floorGameBoxBtn = document.getElementById("bsFloorGameBoxBtn");
@@ -73362,7 +73838,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function renderClassroomMiniatureSpines() {
     const all = getCatalogBooks();
-    const drDirtRow = all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(0, 12);
+    const prPortalBk = all.find(function (b) { return b && b.isLibraryPortalBook; });
+    const drDirtRow = (prPortalBk ? [prPortalBk] : []).concat(all.filter(function (b) { return b.shelf === "dr-dirt"; }).slice(0, 11));
     const fablesRow = all.filter(function (b) { return b.shelf === "illustrated-kids"; }).slice(0, 12);
     const classicsRow = all.filter(function (b) { return b.shelf === "classics"; }).slice(0, 12);
     const rowGroups = [
@@ -73745,6 +74222,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       tryNext();
     };
 
+    if (bk && bk.isLibraryPortalBook) {
+      const prSrc = window.PLAYRUG_NURSERY_PREVIEW_DATAURL || "";
+      if (prSrc) mountVerifiedCoverPlate([prSrc]);
+      return;
+    }
     if (bk && window.kdScrubFakeGreenBoxBook) window.kdScrubFakeGreenBoxBook(bk);
     if (bk && bk.isInteractiveBook) {
       const iaCov = bk.coverImageUrl || (bk.coverPlate && window.__KD_MORAL_PLATES__ && window.__KD_MORAL_PLATES__[bk.coverPlate]) || "";
@@ -73849,8 +74331,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
+    if (bk && bk.isLibraryPortalBook) {
+      if (pulloutLevelEl) pulloutLevelEl.textContent = "60 First Stories & Rhymes";
+      if (editPulledBtn) editPulledBtn.classList.add("hidden");
+      if (delPulledBtn) delPulledBtn.classList.add("hidden");
+      if (buyPulledLink) buyPulledLink.classList.add("hidden");
+    }
     updatePulledBookAuthenticCover(bk);
     syncLibraryStepUI();
+
+    if (!window.__KD_QUIET_OLDER_MODE__ && desk && typeof desk.speakText === "function") {
+      const cleanPulledTitle = (pulloutTitleEl && pulloutTitleEl.textContent)
+        ? String(pulloutTitleEl.textContent).trim()
+        : String((bk && bk.title) || "Storybook").trim();
+      if (cleanPulledTitle) {
+        const nonR = Boolean(desk.isNonReaderMode && desk.isNonReaderMode());
+        const pullLine = bk.isLibraryPortalBook
+          ? (nonR ? "playRug Library! Tap Open Book to see sixty early reader stories." : "playRug Library")
+          : (nonR ? (cleanPulledTitle + "! Tap Open Book to read it!") : cleanPulledTitle);
+        desk.speakText(pullLine, { forceSound: true });
+      }
+    }
   }
 
   function putPulledBookBack() {
@@ -78785,9 +79286,68 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   }
 
+  function renderPlayRugPortalBookSpread(bk) {
+    if (!hdLeftLeaf || !hdRightLeaf || !hdBookFrame) return;
+    hdBookFrame.classList.remove("hidden", "single-page-mode", "is-interactive-card-mode");
+    hdBookFrame.classList.add("is-typography-two-page");
+    hdBookFrame.style.setProperty("--book-cloth", "#173d25");
+    hdBookFrame.style.setProperty("--book-gold", "#fde047");
+    if (bsEdgePrevBtn) bsEdgePrevBtn.classList.add("hidden");
+    if (bsEdgeNextBtn) bsEdgeNextBtn.classList.add("hidden");
+    if (editFreePageBtn) editFreePageBtn.classList.add("hidden");
+    if (addFreePageBtn) addFreePageBtn.classList.add("hidden");
+    if (colorKidPageBtn) colorKidPageBtn.classList.add("hidden");
+    if (pageCounterEl) pageCounterEl.textContent = "playRug";
+
+    const prRoomImg = window.PLAYRUG_NURSERY_PREVIEW_DATAURL || "";
+    const enterPlayRugNow = function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      stopReaderNarration();
+      modal.classList.add("hidden");
+      if (window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.open === "function") {
+        window.KidsDeskPlayRugLibrary.open();
+      }
+    };
+
+    hdLeftLeaf.classList.remove("hidden");
+    hdRightLeaf.classList.remove("hidden");
+    hdLeftLeaf.innerHTML =
+      '<div class="kd-portal-book-leaf" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;cursor:pointer;background:linear-gradient(180deg,#fffdf7 0%,#f7ebd2 100%);" data-orbie-what="playRug Library preview page! Tap anywhere on this page to open the playRug Early Reader Library.">' +
+        (prRoomImg
+          ? '<img src="' + prRoomImg + '" alt="playRug Nursery Reading Room" style="max-width:100%;max-height:74%;object-fit:contain;border-radius:14px;border:3px solid #c89658;box-shadow:0 8px 22px rgba(45,23,5,0.22);" />'
+          : '') +
+        '<div style="font-weight:900;font-size:14px;color:#5c3310;text-align:center;">Cozy Nursery Reading Room &bull; 60 Illustrated First Readers</div>' +
+      '</div>';
+
+    hdRightLeaf.innerHTML =
+      '<div class="kd-portal-book-leaf" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;text-align:center;cursor:pointer;background:linear-gradient(180deg,#fffdf7 0%,#f7ebd2 100%);" data-orbie-what="Tap anywhere on this page to step into the playRug Early Reader Library!">' +
+        '<span style="font-size:12.5px;font-weight:900;color:#14532d;background:#dcfce7;border:2px solid #16a34a;border-radius:999px;padding:4px 14px;">&#129528; EARLY READER LIBRARY</span>' +
+        '<h2 style="margin:0;font-family:Georgia,serif;font-size:clamp(23px,3.2vw,33px);color:#2b1505;">playRug Library</h2>' +
+        '<p style="margin:0;font-size:15px;font-weight:700;color:#4a3016;line-height:1.48;max-width:340px;">30 Short-Vowel Story Books, 30 Silly Rhyming Books, and 222 Tap-to-Spell Words read aloud by Orbie!</p>' +
+        '<div style="margin-top:6px;padding:12px 22px;border-radius:999px;background:linear-gradient(180deg,#4ade80 0%,#16a34a 100%);border:3px solid #052e16;color:#ffffff;font-weight:900;font-size:16px;box-shadow:0 4px 0 #052e16;">&#128214; Tap This Page to Open playRug Library &#8594;</div>' +
+      '</div>';
+
+    hdLeftLeaf.onclick = enterPlayRugNow;
+    hdRightLeaf.onclick = enterPlayRugNow;
+
+    if (!bk._spokenPortalPreviewOnce && !window.__KD_QUIET_OLDER_MODE__ && desk && typeof desk.speakText === "function") {
+      bk._spokenPortalPreviewOnce = true;
+      setTimeout(function () { bk._spokenPortalPreviewOnce = false; }, 1800);
+      desk.speakText("playRug Library! Tap this page to open all sixty early reader books!", { forceSound: true });
+    }
+  }
+
   function renderHdReaderSpread() {
     const bk = readerState.activeBook;
     if (!bk || !hdLeftLeaf || !hdRightLeaf || !hdBookFrame) return;
+    hdLeftLeaf.onclick = null;
+    hdRightLeaf.onclick = null;
+    if (bk.isLibraryPortalBook) {
+      if (bsSundayViewport) bsSundayViewport.classList.add("hidden");
+      if (bsFoldedComicWrap) bsFoldedComicWrap.classList.add("hidden");
+      renderPlayRugPortalBookSpread(bk);
+      return;
+    }
     if (window.kdScrubFakeGreenBoxBook) window.kdScrubFakeGreenBoxBook(bk);
     if (bk.isMasterAnthology) {
       if (bsSundayViewport) bsSundayViewport.classList.add("hidden");
@@ -81148,7 +81708,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   });
 
-  desk.studios.bookshelf = function () {
+  function openKidsDeskClassroomLibraryDirect() {
+    if (window.KidsDeskPlayRugLibrary && window.KidsDeskPlayRugLibrary.isOpen && window.KidsDeskPlayRugLibrary.isOpen()) {
+      window.KidsDeskPlayRugLibrary.close();
+    }
     if (window.KidsDeskRealLibrary && typeof window.KidsDeskRealLibrary.prewarmPriorityDrDirtArt === "function") {
       window.KidsDeskRealLibrary.prewarmPriorityDrDirtArt();
     }
@@ -81162,6 +81725,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     syncLibraryStepUI();
     fitClassroomSceneBox();
     requestAnimationFrame(fitClassroomSceneBox);
+
+    if (!window.__KD_QUIET_OLDER_MODE__ && !window.__KD_TOUR_ACTIVE__ && desk && typeof desk.speakText === "function") {
+      const isNonR = Boolean(desk.isNonReaderMode && desk.isNonReaderMode());
+      const waitRoomMs = isNonR ? 280 : 2200;
+      clearTimeout(readerState._roomEntryPromptTimer);
+      readerState._roomEntryPromptTimer = setTimeout(function () {
+        if (modal.classList.contains("hidden") || readerState.step !== "room") return;
+        if (window.KidsDeskOrb && window.KidsDeskOrb.isSpeaking && window.KidsDeskOrb.isSpeaking()) return;
+        desk.speakText("Tap the bookcase to pick a story!", { forceSound: isNonR });
+      }, waitRoomMs);
+    }
+  }
+
+  desk.openKidsDeskClassroomLibrary = openKidsDeskClassroomLibraryDirect;
+
+  desk.studios.bookshelf = function () {
+    const inTour = Boolean(window.__KD_TOUR_ACTIVE__ || (window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning()));
+    if (!inTour && desk.isNonReaderMode && desk.isNonReaderMode() && window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.open === "function") {
+      window.KidsDeskPlayRugLibrary.open();
+      return;
+    }
+    openKidsDeskClassroomLibraryDirect();
   };
 
 
@@ -143230,6 +143815,76 @@ window.NintendoGames = {
     winTimer: null
   };
 
+  const GB_SMART_STORAGE_KEY = "kd_gamebox_smart_v1";
+  const gbSmartMemory = {
+    lastPlayedGameId: "",
+    userPlayedOnce: false,
+    highScores: {},
+    lastScores: {}
+  };
+  function loadGameBoxSmartMemory() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(GB_SMART_STORAGE_KEY) || "null");
+      if (raw && typeof raw === "object") {
+        if (typeof raw.lastPlayedGameId === "string") gbSmartMemory.lastPlayedGameId = raw.lastPlayedGameId;
+        gbSmartMemory.userPlayedOnce = Boolean(raw.userPlayedOnce);
+        if (raw.highScores && typeof raw.highScores === "object") gbSmartMemory.highScores = Object.assign({}, raw.highScores);
+        if (raw.lastScores && typeof raw.lastScores === "object") gbSmartMemory.lastScores = Object.assign({}, raw.lastScores);
+      }
+      if (window.HIGH_SCORES && gbSmartMemory.highScores) {
+        Object.keys(gbSmartMemory.highScores).forEach(function (gid) {
+          const val = Number(gbSmartMemory.highScores[gid] || 0);
+          if (val > Number(window.HIGH_SCORES[gid] || 0)) {
+            window.HIGH_SCORES[gid] = val;
+          }
+        });
+      }
+    } catch (_e) {}
+  }
+  function saveGameBoxSmartMemory() {
+    try {
+      localStorage.setItem(GB_SMART_STORAGE_KEY, JSON.stringify(gbSmartMemory));
+    } catch (_e) {}
+  }
+  function recordSmartGameScore(gameId, numericScore) {
+    if (!gameId || !isFinite(numericScore) || numericScore < 0) return;
+    const sc = Math.round(numericScore);
+    gbSmartMemory.lastScores[gameId] = sc;
+    const prevBest = Number(gbSmartMemory.highScores[gameId] || 0);
+    if (sc > prevBest) {
+      gbSmartMemory.highScores[gameId] = sc;
+      if (window.HIGH_SCORES) {
+        window.HIGH_SCORES[gameId] = Math.max(sc, Number(window.HIGH_SCORES[gameId] || 0));
+      }
+    }
+    saveGameBoxSmartMemory();
+  }
+  function pickFirstTimeAgeMatchedGame() {
+    const prof = (desk && desk.state && desk.state.profile) || {};
+    const aNum = parseInt(prof.age, 10);
+    const gNum = parseInt(prof.grade, 10);
+    const age = isNaN(aNum) ? 8 : aNum;
+    const grade = isNaN(gNum) ? 3 : gNum;
+    const nonReader = Boolean(desk && desk.isNonReaderMode && desk.isNonReaderMode());
+
+    let preferredIds = [];
+    if (nonReader || grade <= 0 || age <= 5) {
+      preferredIds = ["edu_scout", "edu_rovers", "edu_pipes", "edu_blocks"];
+    } else if (grade <= 2 || age <= 7) {
+      preferredIds = ["edu_rovers", "edu_pipes", "edu_cannon", "edu_blocks"];
+    } else if (grade <= 4 || age <= 9) {
+      preferredIds = ["edu_cannon", "edu_bridge", "edu_kart", "invaders"];
+    } else {
+      preferredIds = ["invaders", "pacman", "tetris", "digdug", "edu_kart"];
+    }
+    for (let i = 0; i < preferredIds.length; i++) {
+      const hit = ALL_GAMES.find(function (g) { return g.id === preferredIds[i] && isGameAllowedByParent(g); });
+      if (hit) return hit;
+    }
+    return findFirstAllowedGame((grade >= 5 || age >= 10) ? "retro" : "learning");
+  }
+  loadGameBoxSmartMemory();
+
   try {
     const savedTix = parseInt(localStorage.getItem("kidsDesk_arcade_tickets") || "0", 10);
     if (!isNaN(savedTix) && savedTix >= 0) gbState.tickets = savedTix;
@@ -143268,6 +143923,10 @@ window.NintendoGames = {
     const n = Math.max(0, Math.round(Number(amount) || 0));
     if (!n) return;
     gbState.tickets += n;
+    if (gbState.activeId) {
+      const curLearnPts = Number(gbSmartMemory.lastScores[gbState.activeId] || 0) + n;
+      recordSmartGameScore(gbState.activeId, curLearnPts);
+    }
     try { localStorage.setItem("kidsDesk_arcade_tickets", String(gbState.tickets)); } catch (_e) {}
     updateTicketsUI();
     if (window.KidsDeskRewards && typeof window.KidsDeskRewards.recordGameBoxTickets === "function") {
@@ -143278,7 +143937,21 @@ window.NintendoGames = {
   }
 
   function setActiveHud(txt) {
-    if (hudBadge) hudBadge.textContent = txt || "READY";
+    const str = String(txt || "READY");
+    if (gbState.activeId) {
+      const mScore = str.match(/(?:score|pts|points|hi)[:\s]*([0-9]{1,7})/i) || str.match(/^([0-9]{2,7})\s*(?:pts|points)\b/i);
+      if (mScore && mScore[1]) {
+        recordSmartGameScore(gbState.activeId, parseInt(mScore[1], 10));
+      }
+    }
+    const savedBest = gbState.activeId ? Number(gbSmartMemory.highScores[gbState.activeId] || 0) : 0;
+    if (hudBadge) {
+      if (savedBest > 0 && str.indexOf("BEST") === -1 && str.indexOf("HI:") === -1 && str !== "LOCKED") {
+        hudBadge.textContent = str + " • ★ " + savedBest;
+      } else {
+        hudBadge.textContent = str;
+      }
+    }
   }
 
   function hideWinBanner() {
@@ -143665,7 +144338,9 @@ window.NintendoGames = {
         const pill = document.createElement("button");
         pill.type = "button";
         pill.className = "gb-cart-pill" + (g.id === gbState.activeId ? " active" : "");
-        pill.textContent = g.icon + " " + g.title;
+        const bestForG = Number(gbSmartMemory.highScores[g.id] || 0);
+        pill.textContent = g.icon + " " + g.title + (bestForG > 0 ? (" ★" + bestForG) : "");
+        pill.setAttribute("data-orbie-what", g.title.replace(/^\d+\.\s*/, "") + (bestForG > 0 ? (". Your best score is " + bestForG + "!") : ". Tap to play!"));
         pill.addEventListener("click", function () {
           setCartDrawerOpen(false);
           launchSelectedGame(g.id);
@@ -143739,6 +144414,11 @@ window.NintendoGames = {
 
     gbState.activeId = item.id;
     gbState.shelf = item.shelf;
+    if (!window.__KD_TOUR_ACTIVE__) {
+      gbSmartMemory.lastPlayedGameId = item.id;
+      gbSmartMemory.userPlayedOnce = true;
+      saveGameBoxSmartMemory();
+    }
     stopAllRunningGames(isSwitchingWithin3dLearning);
     rebuildShelfUI();
 
@@ -143976,14 +144656,26 @@ window.NintendoGames = {
     let target = requestedId;
     if (target === "space_invaders") target = "invaders";
     if (target === "dig_dug") target = "digdug";
-    const found = typeof target === "string" && target && ALL_GAMES.find(function (g) { return g.id === target && isGameAllowedByParent(g); });
-    if (found) {
-      launchSelectedGame(found.id);
+    const foundExplicit = typeof target === "string" && target && ALL_GAMES.find(function (g) { return g.id === target && isGameAllowedByParent(g); });
+    if (foundExplicit) {
+      launchSelectedGame(foundExplicit.id);
     } else {
-      const defaultGame = findFirstAllowedGame("learning");
-      if (defaultGame) {
-        gbState.shelf = defaultGame.shelf;
-        launchSelectedGame(defaultGame.id);
+      const remembered = (!inTourNow && gbSmartMemory.userPlayedOnce && gbSmartMemory.lastPlayedGameId)
+        ? ALL_GAMES.find(function (g) { return g.id === gbSmartMemory.lastPlayedGameId && isGameAllowedByParent(g); })
+        : null;
+      const isVeryFirstOpen = !remembered;
+      const chosenBootGame = remembered || pickFirstTimeAgeMatchedGame();
+      if (chosenBootGame) {
+        gbState.shelf = chosenBootGame.shelf;
+        if (isVeryFirstOpen && chosenBootGame.id === "edu_scout" && desk.isNonReaderMode && desk.isNonReaderMode()) {
+          gbState.userManualTouch = true;
+          gbState.learningPlayMode = "touch";
+        }
+        launchSelectedGame(chosenBootGame.id);
+        const profAge = parseInt((desk.state && desk.state.profile && desk.state.profile.age) || "8", 10);
+        if (isVeryFirstOpen && !inTourNow && profAge >= 10) {
+          setCartDrawerOpen(true);
+        }
       } else {
         rebuildShelfUI();
         renderParentLockedStageNotice();
@@ -144694,11 +145386,21 @@ window.NintendoGames = {
       return String(val || "").replace(/[^A-Za-z0-9 '\-\.]/g, " ").replace(/\s+/g, " ").trim().slice(0, 22);
     }
 
-    function buildPersonalizedUrl(rawVal) {
+    var ageSel = document.getElementById("kdShareKidAgeSelect");
+    function cleanShareAge(val) {
+      var n = parseInt(String(val || "").replace(/[^0-9]/g, ""), 10);
+      if (isNaN(n) || n < 4 || n > 14) return "";
+      return String(n);
+    }
+    function buildPersonalizedUrl(rawVal, rawAge) {
       var base = getShareBaseOrigin() + "/";
       var clean = cleanShareName(rawVal);
-      if (!clean) return base;
-      return base + "?name=" + encodeURIComponent(clean);
+      var ageVal = cleanShareAge(rawAge !== undefined ? rawAge : (ageSel ? ageSel.value : ""));
+      var params = [];
+      if (clean) params.push("name=" + encodeURIComponent(clean));
+      if (ageVal) params.push("age=" + encodeURIComponent(ageVal));
+      if (!params.length) return base;
+      return base + "?" + params.join("&");
     }
 
     function drawMiniSharePreview(displayName) {
@@ -144855,9 +145557,11 @@ window.NintendoGames = {
       ctx.arc(ox, oy + 5.5, 10.5, 0.16 * Math.PI, 0.84 * Math.PI);
       ctx.stroke();
 
-      var capLabel = displayName
-        ? ('Message preview & desk will open with "' + displayName + '"')
-        : "Type a child's name below to personalize their link";
+      var pickedAge = ageSel ? cleanShareAge(ageSel.value) : "";
+      var ageTag = pickedAge ? (" (Age " + (pickedAge === "14" ? "14+" : pickedAge) + ")") : "";
+      var capLabel = (displayName || pickedAge)
+        ? ('Opens set to ' + (displayName ? ('"' + displayName + '"') : 'their desk') + ageTag)
+        : "Type a name & pick an age below to personalize their link";
       ctx.fillStyle = "rgba(28, 16, 5, 0.62)";
       if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(24, H - 34, W - 48, 24, 12); ctx.fill(); }
       else ctx.fillRect(24, H - 34, W - 48, 24);
@@ -144878,9 +145582,13 @@ window.NintendoGames = {
     function refreshShareModalUi() {
       var raw = nameInp.value || "";
       var clean = cleanShareName(raw);
+      var ageVal = ageSel ? cleanShareAge(ageSel.value) : "";
       if (clearBtn) clearBtn.classList.toggle("hidden", !raw.length);
-      if (urlBox) urlBox.textContent = buildPersonalizedUrl(clean);
+      if (urlBox) urlBox.textContent = buildPersonalizedUrl(clean, ageVal);
       drawMiniSharePreview(clean);
+    }
+    if (ageSel) {
+      ageSel.addEventListener("change", function () { showToast(""); refreshShareModalUi(); });
     }
 
     function openShareModal(skipFocus) {
@@ -148505,7 +149213,10 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         { v: "2",  l: "2nd Grade (Age 7)" },
         { v: "3",  l: "3rd Grade (Age 8)" },
         { v: "4",  l: "4th Grade (Age 9)" },
-        { v: "5",  l: "5th Grade (Age 10)" }
+        { v: "5",  l: "5th Grade (Age 10)" },
+        { v: "6",  l: "6th Grade (Age 11)" },
+        { v: "7",  l: "7th Grade (Age 12)" },
+        { v: "8",  l: "8th Grade+ (Age 13+)" }
       ];
       gradeCard.innerHTML =
         '<div class="parent-max-usage-top">' +
@@ -148532,7 +149243,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         masterGradeSel.addEventListener("change", function () {
           if (!d || !d.state || !d.state.profile) return;
           var nextG = String(masterGradeSel.value);
-          var ageMap = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10" };
+          var ageMap = { "-1": "4", "0": "5", "1": "6", "2": "7", "3": "8", "4": "9", "5": "10", "6": "11", "7": "12", "8": "13" };
           d.state.profile.grade = nextG;
           if (ageMap[nextG]) d.state.profile.age = ageMap[nextG];
           d.state.profile.updatedAt = Date.now();
@@ -148540,6 +149251,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
           var ntAge = document.getElementById("inputHeroAge");
           if (ntGrade) ntGrade.value = nextG;
           if (ntAge && ageMap[nextG]) ntAge.value = ageMap[nextG];
+          if (typeof d.applyOverallAgePathForProfile === "function") d.applyOverallAgePathForProfile("parent_grade");
+          if (typeof d.syncParentCreditsUI === "function") d.syncParentCreditsUI();
           if (typeof d.saveState === "function") d.saveState();
           if (typeof d.scheduleCloudIdentityPush === "function") d.scheduleCloudIdentityPush();
           if (window.KidsDeskAuth && typeof window.KidsDeskAuth.syncIdentityToCloud === "function") {
@@ -148685,7 +149398,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     // ---------------- 4-TAB ASSIGNMENT & ORDERING ----------------
     var TAB_ORDER_MAP = [
       // Tab 1: NOW
-      { id: "kdParentSessionTimerCard",    tab: "now" },
+      { id: "kdParentNowRecommendationBanner", tab: "now" },
+      { id: "kdParentSessionTimerCard",        tab: "now" },
       { id: "kdParentOrbieRemoteCard",     tab: "now" },
       { id: "kdParentNowRewardsQuickCard", tab: "now" },
       // Tab 2: LIMITS
@@ -150507,5 +151221,814 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   }
 
 </style>
+
+<style id="kdV185ProactiveUxStyles">
+  /* Universal Floating Animated Scroll-Down Arrow (↓) */
+  .kd-scroll-down-cue-btn {
+    position: fixed;
+    z-index: 13200;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2.5px solid #fde047;
+    background: linear-gradient(180deg, #1f5c3a 0%, #123822 100%);
+    color: #fffdf5;
+    font-size: 21px;
+    font-weight: 900;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), 0 0 0 3px rgba(250, 204, 21, 0.25);
+    cursor: pointer;
+    padding: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    animation: kdScrollArrowBounce 1.35s ease-in-out infinite;
+    pointer-events: auto;
+  }
+  .kd-scroll-down-cue-btn.is-hidden {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  @keyframes kdScrollArrowBounce {
+    0%, 100% { transform: translate(-50%, 0); }
+    50% { transform: translate(-50%, 6px); }
+  }
+
+  /* Comprehension Lock-In Green Pulse */
+  .kd-lockin-pulse-cue {
+    animation: kdLockInBigPulse 0.85s ease-in-out 3 !important;
+    box-shadow: 0 0 0 5px rgba(250, 204, 21, 0.65), 0 10px 24px rgba(22, 163, 74, 0.55) !important;
+  }
+  @keyframes kdLockInBigPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.045); }
+  }
+
+  /* Draggable "What's This?" Orbie Ghost & Target Highlight */
+  .global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn {
+    touch-action: none;
+    cursor: grab;
+  }
+  #kdOrbieDragGhost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 62px;
+    height: 62px;
+    z-index: 99998;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+    transition: none;
+  }
+  #kdOrbieDragGhost.is-returning {
+    transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1), top 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s ease, opacity 0.28s ease;
+  }
+  #kdOrbieDragGhost.hidden { display: none !important; }
+  #kdOrbieDragLabel {
+    position: fixed;
+    z-index: 99999;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    background: rgba(20, 48, 30, 0.95);
+    color: #fef9c3;
+    border: 2px solid #facc15;
+    border-radius: 999px;
+    padding: 5px 13px;
+    font-family: Nunito, system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    max-width: min(300px, 84vw);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  #kdOrbieDragLabel.hidden { display: none !important; }
+  .kd-orbie-inspect-hover {
+    outline: 3px solid #facc15 !important;
+    outline-offset: 2px !important;
+  }
+</style>
+<script src="./playrug-library.js?v=185"></script>
+<script id="kdV185ProactiveUxEngine">
+(function () {
+  "use strict";
+
+  var desk = window.kidsDesk;
+
+  // =========================================================================
+  // 1. UNIVERSAL ANIMATED SCROLL-DOWN ARROW (↓) EVERYWHERE CONTENT SCROLLS
+  // =========================================================================
+  var SCROLL_SELECTORS = [
+    ".kd-bm-style-gallery-scroll",
+    ".kd-bm-walkthrough-scroll",
+    ".kd-bm-choices-body",
+    ".kd-bm-upfront-pay-wrap",
+    "#bmWizardBody",
+    "#zoomedBookcaseScroller",
+    "#bsZoomedBookcaseScroller",
+    "#frShelfScroll",
+    ".fr-text-pane",
+    "#omMenuStage",
+    "#nameTagModal .parchment-card",
+    "#parentModal .parent-body",
+    "#quizCoverCard",
+    "#packMyDeskModal .parchment-card",
+    "#rewardClipboardModal .parchment-card",
+    "#kdPacksStudioModal .studio-shell"
+  ];
+
+  var arrowBtn = document.createElement("button");
+  arrowBtn.type = "button";
+  arrowBtn.id = "kdUniversalScrollDownBtn";
+  arrowBtn.className = "kd-scroll-down-cue-btn is-hidden";
+  arrowBtn.setAttribute("aria-label", "Scroll down for more");
+  arrowBtn.setAttribute("data-orbie-what", "Down arrow! Tap this or scroll down to see more choices below.");
+  arrowBtn.innerHTML = "&#8595;";
+  document.body.appendChild(arrowBtn);
+
+  var activeScroller = null;
+
+  function isElementTrulyVisible(el) {
+    if (!el || !el.isConnected) return false;
+    var cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.classList && cur.classList.contains("hidden")) return false;
+      var st = window.getComputedStyle(cur);
+      if (st.display === "none" || st.visibility === "hidden" || parseFloat(st.opacity || "1") < 0.05) return false;
+      cur = cur.parentElement;
+    }
+    var r = el.getBoundingClientRect();
+    return r.width > 80 && r.height > 80;
+  }
+
+  function findTopmostActiveScrollable() {
+    var candidates = [];
+    var seen = new Set();
+    SCROLL_SELECTORS.forEach(function (sel) {
+      document.querySelectorAll(sel).forEach(function (el) {
+        if (!seen.has(el)) { seen.add(el); candidates.push(el); }
+      });
+    });
+    document.querySelectorAll(".studio-fullscreen:not(.hidden) div, .modal-backdrop:not(.hidden) div").forEach(function (el) {
+      if (seen.has(el)) return;
+      if (el.scrollHeight > el.clientHeight + 28 && el.clientHeight >= 130) {
+        var oy = window.getComputedStyle(el).overflowY;
+        if (oy === "auto" || oy === "scroll") {
+          seen.add(el);
+          candidates.push(el);
+        }
+      }
+    });
+
+    var best = null;
+    var bestArea = 0;
+    for (var i = 0; i < candidates.length; i++) {
+      var c = candidates[i];
+      if (!isElementTrulyVisible(c)) continue;
+      var extra = c.scrollHeight - c.clientHeight;
+      if (extra <= 22) continue;
+      var r = c.getBoundingClientRect();
+      var probeX = Math.min(window.innerWidth - 10, Math.max(10, r.left + r.width * 0.5));
+      var probeY = Math.min(window.innerHeight - 10, Math.max(10, r.top + r.height * 0.5));
+      var topHit = document.elementFromPoint(probeX, probeY);
+      if (topHit && topHit !== arrowBtn && !c.contains(topHit) && !topHit.contains(c)) continue;
+      var area = r.width * r.height;
+      if (area >= bestArea) {
+        bestArea = area;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  function refreshScrollDownCue() {
+    var sc = findTopmostActiveScrollable();
+    if (!sc) {
+      activeScroller = null;
+      arrowBtn.classList.add("is-hidden");
+      return;
+    }
+    activeScroller = sc;
+    var remaining = sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+    if (remaining <= 18) {
+      arrowBtn.classList.add("is-hidden");
+      return;
+    }
+    var r = sc.getBoundingClientRect();
+    var cx = Math.round(r.left + r.width * 0.5);
+    var by = Math.round(Math.min(window.innerHeight - 14, r.bottom - 10) - 40);
+    arrowBtn.style.left = cx + "px";
+    arrowBtn.style.top = Math.max(54, by) + "px";
+    arrowBtn.classList.remove("is-hidden");
+  }
+
+  arrowBtn.addEventListener("click", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (activeScroller) {
+      var step = Math.max(160, Math.round(activeScroller.clientHeight * 0.68));
+      activeScroller.scrollBy({ top: step, behavior: "smooth" });
+      setTimeout(refreshScrollDownCue, 360);
+    }
+  });
+
+  document.addEventListener("scroll", function () {
+    requestAnimationFrame(refreshScrollDownCue);
+  }, true);
+  window.addEventListener("resize", function () {
+    requestAnimationFrame(refreshScrollDownCue);
+  });
+  document.addEventListener("click", function () {
+    setTimeout(refreshScrollDownCue, 140);
+    setTimeout(refreshScrollDownCue, 460);
+  }, true);
+
+  if (typeof MutationObserver !== "undefined") {
+    var mo = new MutationObserver(function () {
+      requestAnimationFrame(refreshScrollDownCue);
+    });
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  }
+  setInterval(refreshScrollDownCue, 900);
+
+  window.KidsDeskScrollCue = { refresh: refreshScrollDownCue };
+
+  // =========================================================================
+  // 2. STRICTLY NON-INTERRUPTING ACTIVITY & SPEECH GUARD
+  // =========================================================================
+  var lastUserActionAt = performance.now();
+  var activePointersDown = 0;
+  var idleSpeechInFlight = false;
+
+  function isAnySpeechOrAudioBusy() {
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.isSpeaking === "function" && window.KidsDeskOrb.isSpeaking()) return true;
+    if (window.KidsDeskMic && typeof window.KidsDeskMic.isActive === "function" && window.KidsDeskMic.isActive()) return true;
+    if (window.__KD_TOUR_ACTIVE__ || (window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning())) return true;
+    var hud = document.getElementById("globalOrbieSpotlightHud");
+    if (hud && !hud.classList.contains("hidden")) return true;
+    var perm = document.getElementById("orbieVoicePermissionGate");
+    if (perm && !perm.classList.contains("hidden")) return true;
+    var sleepEl = document.getElementById("kdSleepyNightlightScreen");
+    if (sleepEl && !sleepEl.classList.contains("hidden")) return true;
+    var audios = document.querySelectorAll("audio, video");
+    for (var i = 0; i < audios.length; i++) {
+      if (!audios[i].paused && !audios[i].ended && audios[i].currentTime > 0) return true;
+    }
+    return false;
+  }
+
+  function noteUserActivity(cancelIdleSpeechNow) {
+    lastUserActionAt = performance.now();
+    if (cancelIdleSpeechNow && idleSpeechInFlight && desk && typeof desk.stopSpeech === "function") {
+      idleSpeechInFlight = false;
+      try { desk.stopSpeech(); } catch (_e) {}
+    }
+  }
+
+  ["pointerdown", "touchstart", "keydown", "wheel"].forEach(function (evName) {
+    window.addEventListener(evName, function () {
+      if (evName === "pointerdown") activePointersDown++;
+      noteUserActivity(true);
+    }, { capture: true, passive: true });
+  });
+  window.addEventListener("pointerup", function () {
+    activePointersDown = Math.max(0, activePointersDown - 1);
+    noteUserActivity(false);
+  }, { capture: true, passive: true });
+  window.addEventListener("pointercancel", function () {
+    activePointersDown = 0;
+  }, { capture: true, passive: true });
+  document.addEventListener("scroll", function () {
+    noteUserActivity(false);
+  }, { capture: true, passive: true });
+
+  function speakNonInterruptingIdleLine(line) {
+    if (!line || !desk || typeof desk.speakText !== "function") return false;
+    if (window.__KD_QUIET_OLDER_MODE__) return false;
+    if (activePointersDown > 0 || isAnySpeechOrAudioBusy()) return false;
+    if (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return false;
+
+    idleSpeechInFlight = true;
+    var vid = (desk.state && desk.state.orbFace && desk.state.orbFace.voiceId) || "KCQ1wApH6YWfIiTbVTjf";
+    desk.speakText(line, {
+      forceSound: false,
+      voiceId: vid,
+      onEnd: function () { idleSpeechInFlight = false; }
+    });
+    setTimeout(function () { idleSpeechInFlight = false; }, 7500);
+    return true;
+  }
+
+  // =========================================================================
+  // 3. NAME CARD MIC BUTTON, CLASSROOM GLOBE -> MAP CATAPULT, & NON-READER TAP-TO-HEAR CHIPS/MENUS
+  // =========================================================================
+  var ntMicBtn = document.getElementById("ntMicNameBtn");
+  if (ntMicBtn) {
+    ntMicBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var inp = document.getElementById("inputHeroName");
+      if (!inp) return;
+      if (!window.KidsDeskMic || !window.KidsDeskMic.isSupported || !window.KidsDeskMic.isSupported()) {
+        if (desk && desk.speakText) desk.speakText("Type your name right in the box!", { forceSound: true });
+        inp.focus();
+        return;
+      }
+      if (desk && desk.setAppMicPermission) desk.setAppMicPermission(true);
+      ntMicBtn.innerHTML = "&#128308;";
+      if (desk && desk.speakText) {
+        desk.speakText("Say your first name!", {
+          forceSound: true,
+          onEnd: function () {
+            window.KidsDeskMic.startTurnLoop({
+              hint: "first name",
+              isActiveGuard: function () {
+                var m = document.getElementById("nameTagModal");
+                return Boolean(m && !m.classList.contains("hidden"));
+              },
+              onStatus: function (st) {
+                if (st === "idle" || st === "blocked") ntMicBtn.innerHTML = "&#127908;";
+              },
+              onResult: function (alts) {
+                window.KidsDeskMic.stop();
+                ntMicBtn.innerHTML = "&#127908;";
+                var raw = String((alts && alts[0]) || "").replace(/^(my name is|i am|i'm|call me|it is|it's)\s+/i, "").trim();
+                var clean = (desk && desk.sanitizeIncomingSharedDeskName) ? desk.sanitizeIncomingSharedDeskName(raw) : raw.slice(0, 16);
+                if (clean) {
+                  inp.value = clean;
+                  inp.dispatchEvent(new Event("change", { bubbles: true }));
+                  if (desk && desk.speakText) desk.speakText("Hi " + clean + "!", { forceSound: true });
+                }
+              }
+            });
+          }
+        });
+      }
+    });
+  }
+
+  (function mountVisibleMapCatapultAccess() {
+    var roomBox = document.getElementById("bsRoomSceneBox");
+    if (roomBox && !document.getElementById("bsClassroomGlobeMapBtn")) {
+      var globeBtn = document.createElement("button");
+      globeBtn.type = "button";
+      globeBtn.id = "bsClassroomGlobeMapBtn";
+      globeBtn.title = "Open Orbie's Map Catapult";
+      globeBtn.setAttribute("aria-label", "Open Orbie Map Catapult");
+      globeBtn.setAttribute("data-orbie-what", "The Classroom Globe! Tap it to play Orbie's Map Catapult geography game.");
+      globeBtn.style.cssText = "position:absolute;right:3.5%;bottom:24%;width:12%;height:26%;background:transparent;border:2px solid transparent;border-radius:50%;cursor:pointer;z-index:14;";
+      globeBtn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var bsModal = document.getElementById("bookshelfModal");
+        if (bsModal) bsModal.classList.add("hidden");
+        if (desk && typeof desk.launchStudio === "function") {
+          desk.launchStudio("mapcatapult");
+        }
+      });
+      roomBox.appendChild(globeBtn);
+    }
+  })();
+
+  document.addEventListener("click", function (ev) {
+    if (window.__KD_QUIET_OLDER_MODE__) return;
+    var nonReader = Boolean(window.__KD_NON_READER_MODE__ || (desk && desk.isNonReaderMode && desk.isNonReaderMode()));
+    var gradeNum = (desk && desk.state && desk.state.profile) ? parseInt(desk.state.profile.grade, 10) : 3;
+    if (!nonReader && gradeNum > 0) return;
+
+    var t = ev.target;
+    if (!t || !t.closest) return;
+
+    var bmChip = t.closest(
+      "#bookMakerModal .kd-bm-check-card, #bookMakerModal .kd-bm-adj-chip, #bookMakerModal .kd-bm-bp-chip, " +
+      "#bookMakerModal .kd-free-rig-chip, #bookMakerModal .kd-bm-world-card, #bookMakerModal .kd-bm-trait-box"
+    );
+    if (bmChip && desk && typeof desk.speakText === "function") {
+      var chipTxt = String(bmChip.textContent || "").replace(/\s+/g, " ").replace(/^[^\w]+/, "").trim().slice(0, 70);
+      if (chipTxt && !(window.KidsDeskOrb && window.KidsDeskOrb.isSpeaking && window.KidsDeskOrb.isSpeaking())) {
+        desk.speakText(chipTxt, { forceSound: false });
+      }
+      return;
+    }
+
+    var omHdr = t.closest("#omMenuStage [data-om-cat], #omMenuStage .om-cat-header, #omMenuStage .om-dropdown-toggle");
+    if (omHdr && desk && typeof desk.speakText === "function") {
+      var hdrTxt = String(omHdr.textContent || "").replace(/\s+/g, " ").trim().slice(0, 65);
+      if (hdrTxt) {
+        desk.speakText(hdrTxt, { forceSound: false });
+      }
+    }
+  }, false);
+
+  // =========================================================================
+  // 4. DRAGGABLE "WHAT'S THIS?" ORBIE INSPECTOR + DEEP MISSED-SPOT IDLE PROMPTS
+  // =========================================================================
+  var DESK_PROP_SPEECH = {
+    crayons: "Crayons and Paint Studio! Open this to color, paint, or ask me to draw anything.",
+    smallBook: function () {
+      var nonR = Boolean(window.__KD_NON_READER_MODE__ || (desk && desk.isNonReaderMode && desk.isNonReaderMode()));
+      return nonR
+        ? "Your playRug Early Reader Library! Open this for first stories and silly rhymes."
+        : "Your Story Library! Open this to read Dr. Dirt books, classics, comics, and moral adventures.";
+    },
+    openBookMaker: "Book Maker! Open this to create your own illustrated storybook or comic book.",
+    chalkboardCrossword: "The Word and Math Search Chalkboard!",
+    letterBlocks: "Spelling Blocks! Build and sound out words letter by letter.",
+    hackySack: "Orbie's Learning Games! Open this for the Math Catapult, Fraction Slicer, and Sound Blending Slide.",
+    gameBox: "GameBox Arcade! Play 3D learning games and retro arcade cabinets.",
+    digitalWatch: "Orbie's Clock Machine! Practice reading clocks and telling time.",
+    calculator: "Your Solar Calculator!",
+    compBook: "Curiosity and Homework Notebook! Ask any big question and explore it together.",
+    nameTag: "Your Desk Name Card! Change your name, age, grade, and character look.",
+    glassRest: "The Magnifying Glass! Drag it over things on your desk, then tap inside to open them.",
+    hiddenOrbie: "Secret Orbie Chomp maze game!"
+  };
+
+  var ghostEl = document.createElement("canvas");
+  ghostEl.id = "kdOrbieDragGhost";
+  ghostEl.width = 76;
+  ghostEl.height = 76;
+  ghostEl.className = "hidden";
+  document.body.appendChild(ghostEl);
+
+  var ghostLabelEl = document.createElement("div");
+  ghostLabelEl.id = "kdOrbieDragLabel";
+  ghostLabelEl.className = "hidden";
+  document.body.appendChild(ghostLabelEl);
+
+  var dragInspect = {
+    tracking: false,
+    dragging: false,
+    pointerId: null,
+    originBtn: null,
+    startX: 0,
+    startY: 0,
+    curX: 0,
+    curY: 0,
+    hoverKey: "",
+    hoverSpeech: "",
+    hoverDomEl: null,
+    hoverSpeakTimer: 0,
+    spokenDuringDragKey: ""
+  };
+
+  function drawOrbieGhostLoop() {
+    if (!ghostEl.classList.contains("hidden") && window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
+      var gctx = ghostEl.getContext("2d");
+      gctx.clearRect(0, 0, ghostEl.width, ghostEl.height);
+      window.KidsDeskOrb.renderLivingOrb(gctx, 38, 39, 30);
+    }
+    requestAnimationFrame(drawOrbieGhostLoop);
+  }
+  requestAnimationFrame(drawOrbieGhostLoop);
+
+  function clearHoverHighlight() {
+    if (dragInspect.hoverDomEl && dragInspect.hoverDomEl.classList) {
+      dragInspect.hoverDomEl.classList.remove("kd-orbie-inspect-hover");
+    }
+    dragInspect.hoverDomEl = null;
+  }
+
+  function cleanSemanticText(str) {
+    return String(str || "")
+      .replace(/[\u2190-\u21FF\u25A0-\u27BF\uE000-\uF8FF]/g, " ")
+      .replace(/[^\w\s'.,!?&:-]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function resolveWhatIsUnderPoint(clientX, clientY) {
+    ghostEl.style.visibility = "hidden";
+    ghostLabelEl.style.visibility = "hidden";
+    var hit = document.elementFromPoint(clientX, clientY);
+    ghostEl.style.visibility = "";
+    ghostLabelEl.style.visibility = "";
+    if (!hit) return null;
+
+    if (hit.closest && hit.closest(".global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn")) {
+      return null;
+    }
+
+    var explicitEl = hit.closest ? hit.closest("[data-orbie-what]") : null;
+    if (explicitEl) {
+      var msg = explicitEl.getAttribute("data-orbie-what") || "";
+      if (msg) return { key: "dom:" + msg, label: cleanSemanticText(msg).slice(0, 44), speech: msg, el: explicitEl };
+    }
+
+    if (hit.id === "deskCanvas" && desk && typeof desk.inspectDeskPointAtClient === "function") {
+      var propId = desk.inspectDeskPointAtClient(clientX, clientY);
+      if (propId && DESK_PROP_SPEECH[propId]) {
+        var spk = typeof DESK_PROP_SPEECH[propId] === "function" ? DESK_PROP_SPEECH[propId]() : DESK_PROP_SPEECH[propId];
+        var shortLbl = spk.split("!")[0];
+        return { key: "prop:" + propId, label: shortLbl, speech: spk, el: null };
+      }
+      return null;
+    }
+
+    var spine = hit.closest ? hit.closest(".wy-fulltitle-spine, .wy-faceout-tiedye-book") : null;
+    if (spine) {
+      var tEl = spine.querySelector(".wy-ft-title, .wy-td-cover-title");
+      var bTitle = cleanSemanticText(tEl ? tEl.textContent : spine.textContent);
+      if (bTitle) {
+        return {
+          key: "book:" + bTitle,
+          label: bTitle,
+          speech: "Storybook: " + bTitle + "! Tap it to pull it off the shelf.",
+          el: spine
+        };
+      }
+    }
+
+    if (hit.closest && hit.closest("#bsFloorGameBoxBtn")) {
+      return {
+        key: "bs:wheel",
+        label: "A Story for Everything Wheel",
+        speech: "A Story for Everything! Tap this box to spin the wheel of two hundred stories.",
+        el: hit.closest("#bsFloorGameBoxBtn")
+      };
+    }
+    if (hit.closest && hit.closest("#bsWallBookcaseBtn, #bsRoomSceneBox .classroom-book-spine, #bsRoomSceneBox")) {
+      return {
+        key: "bs:bookcase",
+        label: "Classroom Bookcase",
+        speech: "The Classroom Bookcase! Tap it to zoom into all the story shelves.",
+        el: hit.closest("#bsRoomSceneBox")
+      };
+    }
+
+    var bmStyle = hit.closest ? hit.closest(".kd-bm-style-card, .kd-bm-world-card, .kd-bm-char-card, .kd-bm-check-card, .kd-bm-adj-chip, .kd-free-rig-chip") : null;
+    if (bmStyle) {
+      var heading = bmStyle.querySelector("h3, h4, strong, .kd-bm-style-title-row");
+      var cardName = cleanSemanticText(heading ? heading.textContent : bmStyle.textContent).slice(0, 68);
+      if (cardName) {
+        return {
+          key: "bm:" + cardName,
+          label: cardName.slice(0, 42),
+          speech: cardName,
+          el: bmStyle
+        };
+      }
+    }
+
+    var ctrl = hit.closest ? hit.closest("button, a, select, label, [role='button']") : null;
+    if (ctrl) {
+      var aria = ctrl.getAttribute("aria-label") || ctrl.getAttribute("title") || "";
+      var txt = cleanSemanticText(aria || ctrl.textContent).slice(0, 72);
+      if (txt && txt.length >= 2) {
+        return {
+          key: "ctrl:" + txt,
+          label: txt.slice(0, 42),
+          speech: txt,
+          el: ctrl
+        };
+      }
+    }
+    return null;
+  }
+
+  function speakInspectedItem(info) {
+    if (!info || !info.speech || !desk || typeof desk.speakText !== "function") return;
+    dragInspect.spokenDuringDragKey = info.key;
+    var vid = (desk.state && desk.state.orbFace && desk.state.orbFace.voiceId) || "KCQ1wApH6YWfIiTbVTjf";
+    desk.speakText(info.speech, { forceSound: true, voiceId: vid });
+  }
+
+  document.addEventListener("pointerdown", function (e) {
+    var orbBtn = e.target && e.target.closest
+      ? e.target.closest(".global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn")
+      : null;
+    if (!orbBtn) return;
+    dragInspect.tracking = true;
+    dragInspect.dragging = false;
+    dragInspect.pointerId = e.pointerId;
+    dragInspect.originBtn = orbBtn;
+    dragInspect.startX = e.clientX;
+    dragInspect.startY = e.clientY;
+    dragInspect.curX = e.clientX;
+    dragInspect.curY = e.clientY;
+    dragInspect.hoverKey = "";
+    dragInspect.hoverSpeech = "";
+    dragInspect.spokenDuringDragKey = "";
+  }, true);
+
+  window.addEventListener("pointermove", function (e) {
+    if (!dragInspect.tracking || e.pointerId !== dragInspect.pointerId) return;
+    var dist = Math.hypot(e.clientX - dragInspect.startX, e.clientY - dragInspect.startY);
+    if (!dragInspect.dragging && dist > 10) {
+      dragInspect.dragging = true;
+      if (dragInspect.originBtn) {
+        dragInspect.originBtn.style.opacity = "0.28";
+        dragInspect.originBtn.dataset.justDragged = "1";
+      }
+      ghostEl.classList.remove("hidden", "is-returning");
+    }
+    if (!dragInspect.dragging) return;
+    e.preventDefault();
+
+    dragInspect.curX = e.clientX;
+    dragInspect.curY = e.clientY;
+    ghostEl.style.left = e.clientX + "px";
+    ghostEl.style.top = e.clientY + "px";
+
+    var info = resolveWhatIsUnderPoint(e.clientX, e.clientY);
+    clearHoverHighlight();
+    if (info) {
+      if (info.el && info.el.classList) info.el.classList.add("kd-orbie-inspect-hover");
+      dragInspect.hoverDomEl = info.el || null;
+      ghostLabelEl.textContent = info.label || "What's this?";
+      ghostLabelEl.style.left = Math.min(window.innerWidth - 90, Math.max(90, e.clientX)) + "px";
+      ghostLabelEl.style.top = Math.max(44, e.clientY - 38) + "px";
+      ghostLabelEl.classList.remove("hidden");
+
+      if (info.key !== dragInspect.hoverKey) {
+        dragInspect.hoverKey = info.key;
+        dragInspect.hoverSpeech = info.speech;
+        clearTimeout(dragInspect.hoverSpeakTimer);
+        dragInspect.hoverSpeakTimer = setTimeout(function () {
+          if (dragInspect.dragging && dragInspect.hoverKey === info.key && dragInspect.spokenDuringDragKey !== info.key) {
+            speakInspectedItem(info);
+          }
+        }, 520);
+      }
+    } else {
+      dragInspect.hoverKey = "";
+      dragInspect.hoverSpeech = "";
+      clearTimeout(dragInspect.hoverSpeakTimer);
+      ghostLabelEl.classList.add("hidden");
+    }
+  }, { passive: false, capture: true });
+
+  function finishOrbieDrag(e) {
+    if (!dragInspect.tracking || (e && e.pointerId !== undefined && e.pointerId !== dragInspect.pointerId)) return;
+    clearTimeout(dragInspect.hoverSpeakTimer);
+    var wasDragging = dragInspect.dragging;
+    var btn = dragInspect.originBtn;
+    dragInspect.tracking = false;
+    dragInspect.dragging = false;
+    dragInspect.pointerId = null;
+
+    if (!wasDragging) {
+      clearHoverHighlight();
+      return;
+    }
+
+    var suppressClickOnce = function (ce) {
+      ce.preventDefault();
+      ce.stopPropagation();
+      ce.stopImmediatePropagation();
+    };
+    window.addEventListener("click", suppressClickOnce, true);
+    setTimeout(function () {
+      window.removeEventListener("click", suppressClickOnce, true);
+      if (btn) btn.dataset.justDragged = "0";
+    }, 240);
+
+    var dropInfo = resolveWhatIsUnderPoint(dragInspect.curX, dragInspect.curY);
+    clearHoverHighlight();
+    ghostLabelEl.classList.add("hidden");
+
+    if (dropInfo && dropInfo.key !== dragInspect.spokenDuringDragKey) {
+      speakInspectedItem(dropInfo);
+    }
+
+    if (btn && btn.isConnected) {
+      var r = btn.getBoundingClientRect();
+      ghostEl.classList.add("is-returning");
+      ghostEl.style.left = Math.round(r.left + r.width * 0.5) + "px";
+      ghostEl.style.top = Math.round(r.top + r.height * 0.5) + "px";
+      setTimeout(function () {
+        ghostEl.classList.add("hidden");
+        ghostEl.classList.remove("is-returning");
+        btn.style.opacity = "";
+      }, 310);
+    } else {
+      ghostEl.classList.add("hidden");
+      if (btn) btn.style.opacity = "";
+    }
+  }
+
+  window.addEventListener("pointerup", finishOrbieDrag, true);
+  window.addEventListener("pointercancel", finishOrbieDrag, true);
+
+  // =========================================================================
+  // 5. DEEP MISSED-SPOT IDLE PROMPTS & "DRAG ME OVER ANYTHING" HINT (ZERO INTERRUPTION)
+  // =========================================================================
+  var spokenIdleByScreen = {};
+  var lastDetectedScreenKey = "";
+
+  function detectCurrentExplorationScreen() {
+    var openVisible = function (id) {
+      var el = document.getElementById(id);
+      return Boolean(el && !el.classList.contains("hidden"));
+    };
+    if (openVisible("parentModal")) return "";
+    if (openVisible("kdOrbieGameCartridgeModal")) return "";
+    if (openVisible("firstReadersModal")) {
+      var prSt = (window.KidsDeskPlayRugLibrary && window.KidsDeskPlayRugLibrary.getState) ? window.KidsDeskPlayRugLibrary.getState() : null;
+      if (prSt && prSt.step === "reading") return "";
+      return "playrug:" + ((prSt && prSt.step) || "room");
+    }
+    if (openVisible("bookshelfModal")) {
+      var rv = document.getElementById("bsReaderView");
+      if (rv && !rv.classList.contains("hidden")) return "";
+      var zs = document.getElementById("bsZoomedBookcaseScroller") || document.getElementById("zoomedBookcaseScroller");
+      if (zs && !zs.classList.contains("hidden")) return "bookshelf:shelves";
+      return "bookshelf:room";
+    }
+    if (openVisible("bookMakerModal")) return "bookmaker";
+    if (openVisible("orbiesMathModal")) {
+      var menuSt = document.getElementById("omMenuStage");
+      return (menuSt && !menuSt.classList.contains("hidden")) ? "orbiesmath:menu" : "";
+    }
+    if (openVisible("freeDrawModal")) return "freedraw";
+    if (openVisible("nameTagModal")) return "nametag";
+    if (openVisible("orbFaceModal")) return "orbeditor";
+    if (openVisible("rewardClipboardModal")) return "rewards";
+    if (openVisible("packMyDeskModal")) return "packmydesk";
+    if (openVisible("gameBoxModal")) {
+      var drw = document.getElementById("gbCartridgeDrawer");
+      return (drw && !drw.classList.contains("hidden")) ? "gamebox:drawer" : "";
+    }
+    if (openVisible("homeworkModal") || openVisible("orbieSpellerCalcModal")) return "";
+    return "desk";
+  }
+
+  var SCREEN_IDLE_PROMPTS = {
+    "desk": [
+      "Drag me over anything and I'll tell you what it is!",
+      "Tap the open book to make your own story, or drag me onto anything on your desk!"
+    ],
+    "bookshelf:room": [
+      "Tap the bookcase to pick a story, or drag me over anything and I'll tell you what it is!"
+    ],
+    "bookshelf:shelves": [
+      "Drag me over any book and I'll tell you what it is, or tap a book to pull it out!"
+    ],
+    "playrug:room": [
+      "Tap the wooden bookcase to pick a story, or drag me over anything and I'll tell you what it is!"
+    ],
+    "playrug:shelves": [
+      "Drag me over any book to hear its title, or tap a book to open it!"
+    ],
+    "bookmaker": [
+      "Scroll down with the arrow to see more styles, or drag me over any card and I'll tell you what it is!"
+    ],
+    "orbiesmath:menu": [
+      "Pick Math, Fraction Slicing, or Spelling—or drag me over any button and I'll tell you what it is!"
+    ],
+    "freedraw": [
+      "Pick a crayon or brush to draw, tap me to ask for a sketch, or drag me over any tool to hear what it does!"
+    ],
+    "nametag": [
+      "Tap the microphone to say your name, or drag me over anything and I'll tell you what it is!"
+    ],
+    "orbeditor": [
+      "Draw eyes or a mouth on the pad to design my face!"
+    ],
+    "rewards": [
+      "Here is your Reward Chart! Check your stars and prizes."
+    ],
+    "packmydesk": [
+      "Save books and voices here so your desk works offline anywhere!"
+    ],
+    "gamebox:drawer": [
+      "Tap any game cartridge to play, or drag me over a game to hear your best score!"
+    ]
+  };
+
+  setInterval(function () {
+    if (window.__KD_QUIET_OLDER_MODE__) return;
+    var scr = detectCurrentExplorationScreen();
+    if (scr !== lastDetectedScreenKey) {
+      lastDetectedScreenKey = scr;
+      if (scr) spokenIdleByScreen[scr] = 0;
+      return;
+    }
+    if (!scr || !SCREEN_IDLE_PROMPTS[scr]) return;
+    if ((spokenIdleByScreen[scr] || 0) >= 1) return;
+    if (activePointersDown > 0 || dragInspect.tracking || isAnySpeechOrAudioBusy()) return;
+
+    var nonReader = Boolean(window.__KD_NON_READER_MODE__ || (desk && desk.isNonReaderMode && desk.isNonReaderMode()));
+    var idleThresholdMs = nonReader ? 5200 : 11500;
+    var idleElapsed = performance.now() - lastUserActionAt;
+    if (idleElapsed < idleThresholdMs) return;
+
+    var pool = SCREEN_IDLE_PROMPTS[scr];
+    var chosen = pool[0];
+    if (speakNonInterruptingIdleLine(chosen)) {
+      spokenIdleByScreen[scr] = (spokenIdleByScreen[scr] || 0) + 1;
+      lastUserActionAt = performance.now();
+    }
+  }, 1100);
+
+  window.KidsDeskOrbieInspector = {
+    resolveAt: resolveWhatIsUnderPoint
+  };
+})();
+</script>
+
 </body>
 </html>

@@ -1,8 +1,9 @@
 // === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v184-stable";
+const CACHE_NAME = "kidsdesk-pwa-v185-stable";
 const BASE_SHELL_ASSETS = [
   "/",
   "/index.html",
+  "/playrug-library.js",
   "/meet-josh.html",
   "/orbie-calculator.html",
   "/orbie-munch.html",
@@ -84,7 +85,7 @@ self.addEventListener("fetch", (event) => {
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;
 
-  const isMedia = u.pathname.startsWith("/api/kids/r2-media/") || u.pathname === "/api/book-art";
+  const isMedia = u.pathname.startsWith("/api/kids/r2-media/") || u.pathname === "/api/book-art" || u.pathname === "/playrug-art.bin" || u.pathname === "/core-art.bin";
   if (u.pathname.startsWith("/api/") && !isMedia) return;
   if (u.pathname === "/r" || u.pathname.startsWith("/r/") || u.pathname === "/parent-remote" || u.pathname.startsWith("/parent-remote/") || u.pathname.startsWith("/p/")) return;
 
