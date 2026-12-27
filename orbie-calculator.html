@@ -1614,10 +1614,10 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   };
 
   var ORBIE_OCEAN_THEME = {
-    core: "#38b6e8",
-    mid: "#1d6fa3",
-    deep: "#103754",
-    glow: "rgba(56, 182, 232, 0.46)"
+    core: "#36a862",
+    mid: "#1f6e3f",
+    deep: "#123822",
+    glow: "rgba(54, 168, 98, 0.44)"
   };
 
   // Authentic Orbie's Show Color Themes for Block Groups & Metaball Convergence!
@@ -7397,6 +7397,44 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
           cancelSpellerWalkthrough(false);
         }
       }, 90);
+    } else if (d.type === "kidsDesk:demoSpellWord") {
+      panelPaused = false;
+      quietEverythingInCalcStudio();
+      cancelSpellerWalkthrough(false);
+      kickCalcAnimLoop();
+      activeViewMode = "speller";
+      applyLockedSingleModeClass("speller");
+      syncInitialModeVisibility();
+      applyLandscapeViewportLock();
+      var letters = String(d.word || "CAT").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 8).split("");
+      if (!letters.length) letters = ["C", "A", "T"];
+      if (window.__kdSpellerDemoTimers) {
+        window.__kdSpellerDemoTimers.forEach(function (t) { clearTimeout(t); });
+      }
+      window.__kdSpellerDemoTimers = [];
+      appState.chars = [];
+      appState.wholeWordGlow = false;
+      appState.spotlitIndex = -1;
+      appState.blendWaveUpToIndex = -1;
+      renderSpellingBoard();
+      recomputeMaxLetterSizes();
+      letters.forEach(function (ch, idx) {
+        var t1 = setTimeout(function () {
+          appState.chars = letters.slice(0, idx + 1);
+          appState.spotlitIndex = idx;
+          appState.wholeWordGlow = false;
+          renderSpellingBoard();
+          recomputeMaxLetterSizes();
+        }, idx * 620);
+        window.__kdSpellerDemoTimers.push(t1);
+      });
+      var tGlow = setTimeout(function () {
+        appState.spotlitIndex = -1;
+        appState.blendWaveUpToIndex = letters.length - 1;
+        appState.wholeWordGlow = true;
+        renderSpellingBoard();
+      }, letters.length * 620 + 420);
+      window.__kdSpellerDemoTimers.push(tGlow);
     } else if (d.type === "kidsDesk:demoCalcEquation") {
       panelPaused = false;
       quietEverythingInCalcStudio();
@@ -7456,8 +7494,14 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     getState: function () { return { mode: activeViewMode, chars: appState.chars.slice(), micPhase: appState.micPhase, calcMicListening: calcMicListening, calc: Object.assign({}, calcState), voiceId: voice.getVoiceId() }; }
   };
 
-  voice.prewarmPhrases(["Zero.", "One.", "Two.", "Three.", "Four.", "Five.", "Six.", "Seven.", "Eight.", "Nine.", "Ten.", "Plus.", "Minus."]);
-  voice.prewarmLetters(ALPHABET);
+  var _kdParentTourNow = false;
+  try {
+    _kdParentTourNow = Boolean(window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_TOUR_PREWARMING__));
+  } catch (_pte) {}
+  if (!_kdParentTourNow) {
+    voice.prewarmPhrases(["Zero.", "One.", "Two.", "Three.", "Four.", "Five.", "Six.", "Seven.", "Eight.", "Nine.", "Ten.", "Plus.", "Minus."]);
+    voice.prewarmLetters(ALPHABET);
+  }
 })();
 </script>
 </body>

@@ -1766,7 +1766,7 @@
       if (!cwWalk.parentSpeaking && !forceStop) return;
       cwWalk.parentSpeaking = false;
       try {
-        if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === 'function') {
+        if (window.parent && window.parent !== window && !window.parent.__KD_TOUR_ACTIVE__ && window.parent.kidsDesk && typeof window.parent.kidsDesk.stopSpeech === 'function') {
           window.parent.kidsDesk.stopSpeech();
         }
       } catch (_e) {}
@@ -3046,6 +3046,10 @@
 
     let uiAudioPrewarmed = false;
     function prewarmCurrentBoardAudio() {
+      if (isCwWalkBlocked()) return;
+      try {
+        if (window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_TOUR_PREWARMING__)) return;
+      } catch (_tpe) {}
       const phrases = [];
       state.targets.forEach(t => {
         if (t.spoken) phrases.push(t.spoken);
@@ -4880,6 +4884,9 @@
       const d = ev && ev.data;
       if (!d || typeof d !== 'object') return;
       if (d.type === 'kidsDesk:tourCue') {
+        cwOrbiePaused = false;
+        syncIphoneDynamicIslandInset();
+        resizeFxCanvas();
         cwWalk.tourCueUntil = Date.now() + 12000;
         cancelCwWalkthrough(false);
         if (window.__cwTourTimers) {
