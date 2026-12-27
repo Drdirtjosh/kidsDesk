@@ -27945,7 +27945,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <path d="M 36 74 A 56 56 0 0 1 39 65" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
             <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Put Away Magnifying Glass" aria-label="Put Away Magnifying Glass">&times;</button>
-            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill">Tap glass to zoom in</span>
+            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill">Drag anywhere &bull; Tap lens to zoom</span>
           </div>
         </div>
 
@@ -53579,6 +53579,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   paintCanvas.addEventListener("pointerdown", function (e) {
+    if (fdState.magMode && typeof setMagnifierMode === "function") {
+      setMagnifierMode(false, true);
+    }
     const pt = getElementCanvasPoint(e, paintCanvas);
     beginBoardPaintAtPoint(pt, e, paintCanvas);
   });
@@ -55040,28 +55043,50 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function clampFocusForZoom(nx, ny, z) {
     if (z <= 1.01) return { nx: 0.5, ny: 0.5 };
-    const pad = Math.max(0.05, 0.43 / z);
+    // Allow zooming right into all 4 corners & edges while keeping paper comfortably framed!
+    const pad = Math.min(0.24, 0.22 / z);
     return {
       nx: Art.clamp(nx, pad, 1 - pad),
       ny: Art.clamp(ny, pad, 1 - pad)
     };
   }
 
-  function boardPointToCanvasCoords(bx, by) {
-    const bw = Math.max(1, boardWrap.clientWidth || 360);
-    const bh = Math.max(1, boardWrap.clientHeight || 360);
+  function getFdBoardAndCanvasBounds() {
+    const bsz = getLogicalBoardSize();
+    const bw = Math.max(1, bsz.w || boardWrap.clientWidth || 360);
+    const bh = Math.max(1, bsz.h || boardWrap.clientHeight || 360);
     const baseW = parseFloat(canvasStack.style.width) || canvasStack.offsetWidth || bw;
     const baseH = parseFloat(canvasStack.style.height) || canvasStack.offsetHeight || bh;
     const tx = fdZoom <= 1.005 ? 0 : (-(fdZoomFocus.nx - 0.5) * baseW * fdZoom);
     const ty = fdZoom <= 1.005 ? 0 : (-(fdZoomFocus.ny - 0.5) * baseH * fdZoom);
-    const cxBoard = bw * 0.5 + tx;
-    const cyBoard = bh * 0.5 + ty;
     const scaledW = Math.max(1, baseW * fdZoom);
     const scaledH = Math.max(1, baseH * fdZoom);
-    const leftEdge = cxBoard - scaledW * 0.5;
-    const topEdge = cyBoard - scaledH * 0.5;
-    const u = Art.clamp((bx - leftEdge) / scaledW, 0, 1);
-    const v = Art.clamp((by - topEdge) / scaledH, 0, 1);
+    const leftEdge = (bw * 0.5 + tx) - scaledW * 0.5;
+    const topEdge = (bh * 0.5 + ty) - scaledH * 0.5;
+    const visLeft = Math.max(2, leftEdge);
+    const visRight = Math.min(bw - 2, leftEdge + scaledW);
+    const visTop = Math.max(2, topEdge);
+    const visBot = Math.min(bh - 2, topEdge + scaledH);
+    return {
+      bw: bw,
+      bh: bh,
+      baseW: baseW,
+      baseH: baseH,
+      scaledW: scaledW,
+      scaledH: scaledH,
+      leftEdge: leftEdge,
+      topEdge: topEdge,
+      minBx: Math.min(visLeft, bw * 0.5),
+      maxBx: Math.max(visRight, bw * 0.5),
+      minBy: Math.min(visTop, bh * 0.5),
+      maxBy: Math.max(visBot, bh * 0.5)
+    };
+  }
+
+  function boardPointToCanvasCoords(bx, by) {
+    const b = getFdBoardAndCanvasBounds();
+    const u = Art.clamp((bx - b.leftEdge) / b.scaledW, 0, 1);
+    const v = Art.clamp((by - b.topEdge) / b.scaledH, 0, 1);
     return {
       cx: u * bgCanvas.width,
       cy: v * bgCanvas.height,
@@ -55071,46 +55096,34 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function canvasCoordsToBoardPoint(nx, ny) {
-    const bw = Math.max(1, boardWrap.clientWidth || 360);
-    const bh = Math.max(1, boardWrap.clientHeight || 360);
-    const baseW = parseFloat(canvasStack.style.width) || canvasStack.offsetWidth || bw;
-    const baseH = parseFloat(canvasStack.style.height) || canvasStack.offsetHeight || bh;
-    const tx = fdZoom <= 1.005 ? 0 : (-(fdZoomFocus.nx - 0.5) * baseW * fdZoom);
-    const ty = fdZoom <= 1.005 ? 0 : (-(fdZoomFocus.ny - 0.5) * baseH * fdZoom);
-    const scaledW = baseW * fdZoom;
-    const scaledH = baseH * fdZoom;
-    const leftEdge = (bw * 0.5 + tx) - scaledW * 0.5;
-    const topEdge = (bh * 0.5 + ty) - scaledH * 0.5;
+    const b = getFdBoardAndCanvasBounds();
     return {
-      bx: Art.clamp(leftEdge + nx * scaledW, 44, Math.max(45, bw - 44)),
-      by: Art.clamp(topEdge + ny * scaledH, 44, Math.max(45, bh - 54))
+      bx: Art.clamp(b.leftEdge + nx * b.scaledW, b.minBx, b.maxBx),
+      by: Art.clamp(b.topEdge + ny * b.scaledH, b.minBy, b.maxBy)
     };
   }
 
   function getParkedBrassHomeBoardPoint() {
-    const bw = Math.max(1, (boardWrap && boardWrap.clientWidth) || 360);
-    const bh = Math.max(1, (boardWrap && boardWrap.clientHeight) || 360);
+    const b = getFdBoardAndCanvasBounds();
+    const bw = b.bw;
+    const bh = b.bh;
     const isPort = Boolean(
       (document.body && document.body.classList.contains("is-native-portrait")) ||
       (window.innerHeight > window.innerWidth)
     );
-    const anyPropVisible = Boolean(
-      (boardWrap && boardWrap.classList.contains("fd-props-open-portrait")) ||
-      (holderEl && !holderEl.classList.contains("hidden")) ||
-      (paletteCardEl && !paletteCardEl.classList.contains("hidden"))
-    );
-    const portProps = Boolean(isPort && anyPropVisible);
+    const jarOpen = Boolean(holderEl && !holderEl.classList.contains("hidden"));
+    const palOpen = Boolean(paletteCardEl && !paletteCardEl.classList.contains("hidden"));
+    const portBothOpen = Boolean(isPort && (jarOpen || palOpen));
     return {
-      bx: Math.round(bw * 0.485),
-      by: Math.round(portProps ? Math.max(82, bh - 194) : Math.max(70, bh - 74))
+      bx: Math.round(bw * 0.50),
+      by: Math.round(portBothOpen ? Math.max(76, bh - 166) : Math.max(54, bh - 48))
     };
   }
 
   function refreshBrassMagnifierLens() {
     if (!fdBrassOverlay || !fdBrassLensCanvas || !fdBrassLensCtx) return;
     if (!modal || modal.classList.contains("hidden")) return;
-    const bw = Math.max(1, boardWrap.clientWidth || 360);
-    const bh = Math.max(1, boardWrap.clientHeight || 360);
+    const b = getFdBoardAndCanvasBounds();
     if (!fdState.magMode) {
       const homePt = getParkedBrassHomeBoardPoint();
       brassGlassState.bx = homePt.bx;
@@ -55122,12 +55135,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         brassGlassState.by = initPt.by;
         brassGlassState.initialized = true;
       }
-      const padLeft = bw < 520 ? 68 : 78;
-      const padRight = bw < 520 ? 84 : 96;
-      const padTop = bh < 520 ? 68 : 76;
-      const padBot = bh < 520 ? 84 : 96;
-      brassGlassState.bx = Art.clamp(brassGlassState.bx, padLeft, Math.max(padLeft + 1, bw - padRight));
-      brassGlassState.by = Art.clamp(brassGlassState.by, padTop, Math.max(padTop + 1, bh - padBot));
+      // Allow lens center (bx, by) across 100% of the visible drawing canvas — every edge and all 4 corners!
+      brassGlassState.bx = Art.clamp(brassGlassState.bx, b.minBx, Math.max(b.minBx + 1, b.maxBx));
+      brassGlassState.by = Art.clamp(brassGlassState.by, b.minBy, Math.max(b.minBy + 1, b.maxBy));
     }
     fdBrassOverlay.style.left = Math.round(brassGlassState.bx) + "px";
     fdBrassOverlay.style.top = Math.round(brassGlassState.by) + "px";
@@ -55139,10 +55149,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const LW = fdBrassLensCanvas.width;
     const LH = fdBrassLensCanvas.height;
     const lctx = fdBrassLensCtx;
-    const baseW = Math.max(1, parseFloat(canvasStack.style.width) || canvasStack.offsetWidth || bw);
     const cssLensDiam = Math.max(96, fdBrassLensCanvas.offsetWidth || 124);
-    const canvasPxPerBoardPx = bgCanvas.width / Math.max(1, baseW * fdZoom);
-    const srcSpanW = Math.max(32, (cssLensDiam * canvasPxPerBoardPx) / brassGlassState.lensMagnification);
+    const canvasPxPerBoardPx = bgCanvas.width / Math.max(1, b.scaledW);
+    const srcSpanW = Math.max(24, (cssLensDiam * canvasPxPerBoardPx) / brassGlassState.lensMagnification);
     const srcSpanH = srcSpanW;
     brassGlassState.srcSpanW = srcSpanW;
     brassGlassState.srcSpanH = srcSpanH;
@@ -55173,26 +55182,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     lctx.drawImage(paintCanvas, dx, dy, dw, dh);
     lctx.drawImage(lineCanvas, dx, dy, dw, dh);
 
-    // Subtle warm optical glass vignette + center crosshair dot
+    // Subtle warm optical glass vignette + gentle center focus ring so kids see exact zoom target
     const vig = lctx.createRadialGradient(LW * 0.5, LH * 0.5, LW * 0.34, LW * 0.5, LH * 0.5, LW * 0.5);
     vig.addColorStop(0, "rgba(255, 252, 240, 0)");
     vig.addColorStop(0.82, "rgba(180, 130, 42, 0.06)");
     vig.addColorStop(1, "rgba(68, 40, 8, 0.24)");
     lctx.fillStyle = vig;
     lctx.fillRect(0, 0, LW, LH);
+    lctx.strokeStyle = "rgba(156, 103, 24, 0.30)";
+    lctx.lineWidth = 2;
+    lctx.beginPath();
+    lctx.arc(LW * 0.5, LH * 0.5, 8, 0, Math.PI * 2);
+    lctx.stroke();
     lctx.restore();
   }
 
   function moveBrassMagnifierToBoardPoint(bx, by) {
     if (!boardWrap) return;
-    const bw = Math.max(1, boardWrap.clientWidth || 360);
-    const bh = Math.max(1, boardWrap.clientHeight || 360);
-    const padLeft = bw < 520 ? 68 : 78;
-    const padRight = bw < 520 ? 84 : 96;
-    const padTop = bh < 520 ? 68 : 76;
-    const padBot = bh < 520 ? 84 : 96;
-    brassGlassState.bx = Art.clamp(bx, padLeft, Math.max(padLeft + 1, bw - padRight));
-    brassGlassState.by = Art.clamp(by, padTop, Math.max(padTop + 1, bh - padBot));
+    const b = getFdBoardAndCanvasBounds();
+    brassGlassState.bx = Art.clamp(bx, b.minBx, Math.max(b.minBx + 1, b.maxBx));
+    brassGlassState.by = Art.clamp(by, b.minBy, Math.max(b.minBy + 1, b.maxBy));
     brassGlassState.initialized = true;
     refreshBrassMagnifierLens();
   }
@@ -55205,7 +55214,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const r = boardWrap.getBoundingClientRect();
           return { x: clientX - r.left, y: clientY - r.top };
         })();
-    const liftY = liftSlightlyForTouch ? -26 : 0;
+    const liftY = liftSlightlyForTouch ? -24 : 0;
     moveBrassMagnifierToBoardPoint(p.x, p.y + liftY);
   }
 
@@ -55214,17 +55223,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const pctText = Math.round(fdZoom * 100) + "%";
     if (fdZoomLabel) fdZoomLabel.textContent = pctText;
     if (fdMagGlassBtn) {
-      fdMagGlassBtn.classList.toggle("active", Boolean(fdState.magMode || zoomed));
-      fdMagGlassBtn.classList.toggle("is-zoom-step-visible", Boolean(zoomed && fdZoom < 5.9 && !fdState.magMode));
+      fdMagGlassBtn.classList.toggle("active", Boolean(fdState.magMode));
+      // Always keep the dock Brass Magnifying Glass button available whenever zoomed in (so kids can bring the movable glass out anytime!)
+      fdMagGlassBtn.classList.toggle("is-zoom-step-visible", Boolean(zoomed));
     }
     if (fdBrassOverlay) {
+      // At 100%, show parked mini Brass Magnifying Glass (or active full-size glass).
+      // While zoomed in, dock shows `[<- Zoom Out] [Magnifying Glass] [100%]`, and tapping/dragging that Magnifying Glass brings `#fdBrassOverlay` right out!
       const hideBrass = Boolean(zoomed && !fdState.magMode);
       fdBrassOverlay.classList.toggle("hidden", hideBrass);
       fdBrassOverlay.classList.toggle("is-parked", !fdState.magMode);
       if (!hideBrass) refreshBrassMagnifierLens();
     }
     if (fdMagZoomBadge) {
-      fdMagZoomBadge.textContent = zoomed ? (pctText + " +") : "2.4x";
+      fdMagZoomBadge.textContent = zoomed ? pctText : "2.4x";
       fdMagZoomBadge.classList.toggle("hidden", !zoomed && !fdState.magMode);
     }
     if (fdZoomBackBtn) {
@@ -55234,7 +55246,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       fdZoomDrawModeBtn.classList.add("hidden");
     }
     if (fdZoomFullBtn) {
-      fdZoomFullBtn.classList.toggle("hidden", fdZoomStack.length < 2);
+      fdZoomFullBtn.classList.toggle("hidden", !zoomed);
     }
     if (canvasStack) {
       canvasStack.classList.remove("fd-mag-cursor");
@@ -55281,14 +55293,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 460);
   }
 
-  function flashBrassDragHintPill() {
+  function flashBrassDragHintPill(customText) {
     const hp = document.getElementById("fdBrassDragHintPill");
     if (!hp) return;
+    if (customText) {
+      hp.textContent = customText;
+    } else {
+      hp.textContent = fdZoom >= 5.9 ? "Drag anywhere \u2022 Tap lens to move here" : "Drag anywhere \u2022 Tap lens to zoom";
+    }
     hp.classList.remove("is-faded");
     clearTimeout(fdState._brassPillTimer);
     fdState._brassPillTimer = setTimeout(function () {
       if (hp) hp.classList.add("is-faded");
-    }, 2400);
+    }, 2600);
   }
 
   function setMagnifierMode(on, silentToast, preservePlacement) {
@@ -55302,12 +55319,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       brassGlassState.initialized = true;
       flashBrassDragHintPill();
       if (!silentToast && stickerHintEl) {
-        stickerHintEl.textContent = "\uD83D\uDD0D Drag the magnifying glass over any spot, then click or tap it to zoom right in!";
+        stickerHintEl.textContent = "\uD83D\uDD0D Drag the magnifying glass over any spot, then tap inside the glass lens to zoom right in!";
         stickerHintEl.classList.remove("hidden");
         clearTimeout(fdState._magHintTimer);
         fdState._magHintTimer = setTimeout(function () {
           if (stickerHintEl) stickerHintEl.classList.add("hidden");
-        }, 2800);
+        }, 2600);
       }
     } else {
       brassGlassState.hasCustomPlacement = false;
@@ -55319,16 +55336,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function zoomStepTowardNormalized(clickNx, clickNy, evRef) {
-    const cleanNx = Art.clamp(Number(clickNx) || 0.5, 0, 1);
-    const cleanNy = Art.clamp(Number(clickNy) || 0.5, 0, 1);
+    const cleanNx = Art.clamp(Number(clickNx), 0, 1);
+    const cleanNy = Art.clamp(Number(clickNy), 0, 1);
+    const safeNx = isFinite(cleanNx) ? cleanNx : 0.5;
+    const safeNy = isFinite(cleanNy) ? cleanNy : 0.5;
     if (fdZoom < 5.95) {
       fdZoomStack.push({ zoom: fdZoom, nx: fdZoomFocus.nx, ny: fdZoomFocus.ny });
       if (fdZoomStack.length > 10) fdZoomStack.shift();
       const mult = fdZoom < 1.05 ? 2.15 : 1.65;
       fdZoom = Art.clamp(+(fdZoom * mult).toFixed(2), 2.15, 6.0);
     }
-    fdZoomFocus = clampFocusForZoom(cleanNx, cleanNy, fdZoom);
-    spawnZoomClickRipple(evRef, cleanNx, cleanNy);
+    // Even at max zoom (600%), tapping inside the magnifying glass re-centers smoothly onto the newly chosen detail!
+    fdZoomFocus = clampFocusForZoom(safeNx, safeNy, fdZoom);
+    spawnZoomClickRipple(evRef, safeNx, safeNy);
     applyFdZoom(true);
     desk.playSoftPaperRustle();
   }
@@ -55341,16 +55361,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function zoomFromBrassGlassClick(cx, cy, evRef) {
     zoomStepTowardCanvasPoint(cx, cy, evRef);
-    // Once clicked to zoom in, tuck the floating brass glass away so the child can immediately draw/color in the zoomed view,
-    // while keeping the prominent <- Back button (#fdZoomBackBtn) right in the bottom dock!
+    // Step 2 complete: tuck the floating brass glass away so the child can immediately draw/color in the zoomed view,
+    // while keeping `[<- Zoom Out]`, `[Brass Magnifying Glass]`, and `[100%]` ready in the bottom dock!
     setMagnifierMode(false, true);
   }
 
   function zoomStepBack() {
-    if (fdZoom <= 1.02 && fdState.magMode) {
-      setMagnifierMode(false, false);
-      desk.playSoftPaperRustle();
-      return;
+    if (fdState.magMode) {
+      setMagnifierMode(false, true);
+      if (fdZoom <= 1.02) {
+        desk.playSoftPaperRustle();
+        return;
+      }
     }
     if (fdZoomStack.length > 0) {
       const prev = fdZoomStack.pop();
@@ -55376,9 +55398,32 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     fdZoomFocus = { nx: 0.5, ny: 0.5 };
     fdZoomStack = [];
     fdState.magMode = false;
+    brassGlassState.hasCustomPlacement = false;
     if (stickerHintEl) stickerHintEl.classList.add("hidden");
     applyFdZoom(true);
     desk.playSoftPaperRustle();
+  }
+
+  function classifyBrassOverlayHit(e) {
+    if (!fdBrassOverlay) return "lens";
+    const p = (desk && typeof desk.pointerInElement === "function")
+      ? desk.pointerInElement(e, fdBrassOverlay)
+      : (function () {
+          const r = fdBrassOverlay.getBoundingClientRect();
+          return { x: e.clientX - r.left, y: e.clientY - r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
+        })();
+    // Normalize to 196x196 coordinate space (handles both full-size, 172px mobile, and 0.54x parked scale!)
+    const ux = (p.x / Math.max(1, p.w)) * 196;
+    const uy = (p.y / Math.max(1, p.h)) * 196;
+    const distLens = Math.hypot(ux - 78, uy - 78);
+    if (distLens <= 76) return "lens";
+    // Angled mahogany handle runs along (78,78) -> (182,182)
+    const vx = 104, vy = 104;
+    const t = Art.clamp(((ux - 78) * vx + (uy - 78) * vy) / (vx * vx + vy * vy), 0, 1);
+    const px = 78 + t * vx;
+    const py = 78 + t * vy;
+    if (Math.hypot(ux - px, uy - py) <= 26) return "handle";
+    return "outside";
   }
 
   function mapBrassLensEventToCanvasPt(e) {
@@ -55415,28 +55460,91 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
   }
 
-  // Movable & Click-to-Zoom Brass Magnifying Glass Prop:
-  // - Drag anywhere on the magnifying glass (lens, brass rim, or handle) to slide it smoothly over any part of the page!
-  // - Click or tap the magnifying glass to immediately zoom the canvas into that exact spot (2.15x -> 3.55x -> 5.85x)!
+  // True 2-Step kidsDesk Brass Magnifying Glass Prop:
+  // - Step 1: Tap or drag the resting/parked glass to bring it out & slide across 100% of the canvas (edges + corners!).
+  //           Release finger to leave the magnifying glass parked over that exact spot showing live 2.35x detail.
+  // - Step 2: Tap inside the circular glass lens to zoom the canvas right into that exact spot so you can draw/color!
   if (fdBrassOverlay) {
     let lensDrag = null;
     let lastBrassZoomMs = 0;
+    let edgePanRaf = 0;
+
+    function stopBrassEdgePan() {
+      if (edgePanRaf) {
+        cancelAnimationFrame(edgePanRaf);
+        edgePanRaf = 0;
+      }
+    }
+
+    function tickBrassEdgePan() {
+      edgePanRaf = 0;
+      if (!lensDrag || !lensDrag.moved || !fdState.magMode || fdZoom <= 1.02) return;
+      const b = getFdBoardAndCanvasBounds();
+      const edgeZone = Math.min(44, Math.max(24, Math.min(b.bw, b.bh) * 0.11));
+      let panDx = 0;
+      let panDy = 0;
+      if (brassGlassState.bx < edgeZone) {
+        panDx = -((edgeZone - brassGlassState.bx) / edgeZone);
+      } else if (brassGlassState.bx > b.bw - edgeZone) {
+        panDx = ((brassGlassState.bx - (b.bw - edgeZone)) / edgeZone);
+      }
+      if (brassGlassState.by < edgeZone) {
+        panDy = -((edgeZone - brassGlassState.by) / edgeZone);
+      } else if (brassGlassState.by > b.bh - edgeZone) {
+        panDy = ((brassGlassState.by - (b.bh - edgeZone)) / edgeZone);
+      }
+      if (Math.abs(panDx) > 0.02 || Math.abs(panDy) > 0.02) {
+        const stepRate = 0.011 / Math.max(1, fdZoom * 0.55);
+        const nextFocus = clampFocusForZoom(
+          fdZoomFocus.nx + panDx * stepRate,
+          fdZoomFocus.ny + panDy * stepRate,
+          fdZoom
+        );
+        if (Math.abs(nextFocus.nx - fdZoomFocus.nx) > 0.0002 || Math.abs(nextFocus.ny - fdZoomFocus.ny) > 0.0002) {
+          fdZoomFocus = nextFocus;
+          applyFdZoom(false);
+          refreshBrassMagnifierLens();
+        }
+        edgePanRaf = requestAnimationFrame(tickBrassEdgePan);
+      }
+    }
 
     fdBrassOverlay.addEventListener("pointerdown", function (e) {
       if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn")) return;
       if (e.button !== undefined && e.button !== 0) return;
+
+      const hitZone = fdState.magMode ? classifyBrassOverlayHit(e) : "lens";
+      if (fdState.magMode && hitZone === "outside") {
+        // Transparent corner of the 196x196 div outside both brass rim & wooden handle -> tuck glass & draw straight on canvas!
+        setMagnifierMode(false, true);
+        const pt = getElementCanvasPoint(e, paintCanvas);
+        beginBoardPaintAtPoint(pt, e, paintCanvas);
+        return;
+      }
+
       e.preventDefault();
       e.stopPropagation();
       closeFdPopovers();
       refreshBrassMagnifierLens();
 
+      const pBoard = (desk && typeof desk.pointerInElement === "function")
+        ? desk.pointerInElement(e, boardWrap)
+        : (function () {
+            const r = boardWrap.getBoundingClientRect();
+            return { x: e.clientX - r.left, y: e.clientY - r.top };
+          })();
+
       lensDrag = {
         pointerId: e.pointerId,
         startClientX: e.clientX,
         startClientY: e.clientY,
+        startBoardX: pBoard.x,
+        startBoardY: pBoard.y,
         origBx: brassGlassState.bx,
         origBy: brassGlassState.by,
         wasParked: !fdState.magMode,
+        hitZone: hitZone,
+        pointerType: e.pointerType || "mouse",
         moved: false
       };
       try { fdBrassOverlay.setPointerCapture(e.pointerId); } catch (_err) {}
@@ -55447,12 +55555,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       e.preventDefault();
       e.stopPropagation();
       const rawDist = Math.hypot(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY);
-      if (rawDist >= 7) {
+      if (!lensDrag.moved && rawDist >= 6) {
         lensDrag.moved = true;
-        if (!fdState.magMode) {
+        if (lensDrag.wasParked) {
           fdState.magMode = true;
           brassGlassState.initialized = true;
           fdBrassOverlay.classList.remove("is-parked");
+          // Anchor lens cleanly above finger/cursor when lifted out from parked rest so there's zero offset jump!
+          const pNow = (desk && typeof desk.pointerInElement === "function")
+            ? desk.pointerInElement(e, boardWrap)
+            : { x: lensDrag.origBx, y: lensDrag.origBy };
+          const liftY = lensDrag.pointerType === "touch" ? -24 : 0;
+          lensDrag.origBx = pNow.x;
+          lensDrag.origBy = pNow.y + liftY;
+          lensDrag.startClientX = e.clientX;
+          lensDrag.startClientY = e.clientY;
           flashBrassDragHintPill();
         }
       }
@@ -55462,33 +55579,53 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         : { dx: e.clientX - lensDrag.startClientX, dy: e.clientY - lensDrag.startClientY };
       brassGlassState.hasCustomPlacement = true;
       moveBrassMagnifierToBoardPoint(lensDrag.origBx + delta.dx, lensDrag.origBy + delta.dy);
+      if (fdZoom > 1.02 && !edgePanRaf) {
+        edgePanRaf = requestAnimationFrame(tickBrassEdgePan);
+      }
     });
 
     function finishBrassOverlayGesture(e) {
       if (!lensDrag) return;
+      stopBrassEdgePan();
       e.preventDefault();
       e.stopPropagation();
       const wasTap = !lensDrag.moved;
       const wasParked = lensDrag.wasParked;
+      const hitZone = lensDrag.hitZone;
       lensDrag = null;
+
       if (wasTap) {
-        lastBrassZoomMs = Date.now();
+        // STEP 1: Tapping the parked mini-glass brings out the full-size movable Brass Magnifying Glass (never blind-zooms & hides!)
         if (wasParked) {
-          const targetCx = fdZoomFocus.nx * Math.max(1, paintCanvas.width);
-          const targetCy = fdZoomFocus.ny * Math.max(1, paintCanvas.height);
-          zoomFromBrassGlassClick(targetCx, targetCy, null);
-        } else {
-          refreshBrassMagnifierLens();
-          zoomFromBrassGlassClick(brassGlassState.canvasX, brassGlassState.canvasY, e);
+          brassGlassState.hasCustomPlacement = false;
+          setMagnifierMode(true, false, false);
+          desk.playSoftPaperRustle();
+          return;
         }
+        // If user tapped the wooden handle while active (not the lens), keep glass open and guide them to tap inside the glass lens
+        if (hitZone === "handle") {
+          flashBrassDragHintPill("Tap inside the glass lens to zoom!");
+          return;
+        }
+        // STEP 2: Tapping inside the circular glass lens zooms the canvas into the exact spot under where they tapped in the lens!
+        lastBrassZoomMs = Date.now();
+        const lensPt = mapBrassLensEventToCanvasPt(e);
+        const targetCx = (lensPt && lensPt.normR <= 1.08) ? lensPt.x : brassGlassState.canvasX;
+        const targetCy = (lensPt && lensPt.normR <= 1.08) ? lensPt.y : brassGlassState.canvasY;
+        zoomFromBrassGlassClick(targetCx, targetCy, e);
         return;
       }
+
+      // STEP 1 COMPLETE (Released after dragging): Stay parked right over that spot on the canvas waiting for Step 2 tap!
       brassGlassState.hasCustomPlacement = true;
+      syncMagZoomDockUI();
       refreshBrassMagnifierLens();
       flashBrassDragHintPill();
     }
+
     fdBrassOverlay.addEventListener("pointerup", finishBrassOverlayGesture);
     fdBrassOverlay.addEventListener("pointercancel", function () {
+      stopBrassEdgePan();
       lensDrag = null;
     });
     fdBrassOverlay.addEventListener("keydown", function (e) {
@@ -55497,7 +55634,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (Date.now() - lastBrassZoomMs < 250) return;
         lastBrassZoomMs = Date.now();
         if (!fdState.magMode) {
-          zoomFromBrassGlassClick(fdZoomFocus.nx * paintCanvas.width, fdZoomFocus.ny * paintCanvas.height, null);
+          setMagnifierMode(true, false, false);
+          desk.playSoftPaperRustle();
         } else {
           refreshBrassMagnifierLens();
           zoomFromBrassGlassClick(brassGlassState.canvasX, brassGlassState.canvasY, null);
@@ -55506,7 +55644,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
   }
 
-  // Dock Magnifying Glass Button: tap to summon/put away, OR drag directly off the button onto the board to place it!
+  // Dock Magnifying Glass Button (visible while zoomed in): tap to summon/put away the movable Brass Magnifying Glass,
+  // OR drag directly off the dock button onto the zoomed board to place the lens anywhere!
   if (fdMagGlassBtn) {
     let dockDrag = null;
     let suppressNextDockClick = false;
@@ -55525,7 +55664,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     fdMagGlassBtn.addEventListener("pointermove", function (e) {
       if (!dockDrag) return;
       const dist = Math.hypot(e.clientX - dockDrag.startX, e.clientY - dockDrag.startY);
-      if (!dockDrag.draggedOut && dist >= 10) {
+      if (!dockDrag.draggedOut && dist >= 8) {
         dockDrag.draggedOut = true;
         suppressNextDockClick = true;
         brassGlassState.hasCustomPlacement = true;
@@ -55542,8 +55681,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (!dockDrag) return;
       if (dockDrag.draggedOut) {
         e.preventDefault();
+        flashBrassDragHintPill();
         desk.playSoftPaperRustle();
-        setTimeout(function () { suppressNextDockClick = false; }, 120);
+        setTimeout(function () { suppressNextDockClick = false; }, 140);
       }
       dockDrag = null;
     }
@@ -55560,11 +55700,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         return;
       }
       closeFdPopovers();
-      if (fdZoom > 1.01 && !fdState.magMode) {
-        zoomStepTowardNormalized(fdZoomFocus.nx, fdZoomFocus.ny, e);
-        return;
-      }
-      setMagnifierMode(!fdState.magMode, false, brassGlassState.hasCustomPlacement);
+      // ALWAYS toggle the movable Brass Magnifying Glass (even when already zoomed in!) instead of blind-zooming dead center!
+      setMagnifierMode(!fdState.magMode, false, false);
       desk.playSoftPaperRustle();
     });
   }
@@ -74106,8 +74243,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         topBackBtn.innerHTML = "&#8592; Room";
         topBackBtn.title = "Zoom Out to Classroom View";
       } else {
-        topBackBtn.innerHTML = "&#8592; Desk";
-        topBackBtn.title = "Return to Wooden Desk";
+        const hasPrevLib = Boolean(Array.isArray(window.__kdLibraryHistoryStack) && window.__kdLibraryHistoryStack.length > 0);
+        topBackBtn.innerHTML = hasPrevLib ? "&#8592; Library" : "&#8592; Desk";
+        topBackBtn.title = hasPrevLib ? "Return to playRug Library" : "Return to Wooden Desk";
       }
     }
 
@@ -74344,11 +74482,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const cleanPulledTitle = (pulloutTitleEl && pulloutTitleEl.textContent)
         ? String(pulloutTitleEl.textContent).trim()
         : String((bk && bk.title) || "Storybook").trim();
-      if (cleanPulledTitle) {
+      if (bk && bk.isLibraryPortalBook) {
+        bk._lastPortalPromptAt = Date.now();
+        desk.speakText("Tap this book to enter the playRug library.", { forceSound: true });
+      } else if (cleanPulledTitle) {
         const nonR = Boolean(desk.isNonReaderMode && desk.isNonReaderMode());
-        const pullLine = bk.isLibraryPortalBook
-          ? (nonR ? "playRug Library! Tap Open Book to see sixty early reader stories." : "playRug Library")
-          : (nonR ? (cleanPulledTitle + "! Tap Open Book to read it!") : cleanPulledTitle);
+        const pullLine = nonR ? (cleanPulledTitle + "! Tap Open Book to read it!") : cleanPulledTitle;
         desk.speakText(pullLine, { forceSound: true });
       }
     }
@@ -79298,21 +79437,36 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (addFreePageBtn) addFreePageBtn.classList.add("hidden");
     if (colorKidPageBtn) colorKidPageBtn.classList.add("hidden");
     if (pageCounterEl) pageCounterEl.textContent = "playRug";
+    const prevBtnP = document.getElementById("bsPrevPageBtn");
+    const nextBtnP = document.getElementById("bsNextPageBtn");
+    if (prevBtnP && prevBtnP.parentElement) prevBtnP.parentElement.classList.add("hidden");
+    const moreAnchP = document.getElementById("bsReaderMoreAnchor");
+    if (moreAnchP) moreAnchP.classList.add("hidden");
 
     const prRoomImg = window.PLAYRUG_NURSERY_PREVIEW_DATAURL || "";
     const enterPlayRugNow = function (ev) {
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
       stopReaderNarration();
+      if (!Array.isArray(window.__kdLibraryHistoryStack)) window.__kdLibraryHistoryStack = [];
+      const stk = window.__kdLibraryHistoryStack;
+      if (stk[stk.length - 1] !== "kidsdesk") {
+        stk.push("kidsdesk");
+        if (stk.length > 6) stk.shift();
+      }
+      readerState.parentAnthologyBook = null;
+      readerState.activeBook = null;
+      readerState.pulledBook = null;
+      readerState.step = "shelves";
       modal.classList.add("hidden");
       if (window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.open === "function") {
-        window.KidsDeskPlayRugLibrary.open();
+        window.KidsDeskPlayRugLibrary.open({ fromOtherLibrary: true });
       }
     };
 
     hdLeftLeaf.classList.remove("hidden");
     hdRightLeaf.classList.remove("hidden");
     hdLeftLeaf.innerHTML =
-      '<div class="kd-portal-book-leaf" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;cursor:pointer;background:linear-gradient(180deg,#fffdf7 0%,#f7ebd2 100%);" data-orbie-what="playRug Library preview page! Tap anywhere on this page to open the playRug Early Reader Library.">' +
+      '<div class="kd-portal-book-leaf" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px;cursor:pointer;background:linear-gradient(180deg,#fffdf7 0%,#f7ebd2 100%);" data-orbie-what="Tap this book to enter the playRug library.">' +
         (prRoomImg
           ? '<img src="' + prRoomImg + '" alt="playRug Nursery Reading Room" style="max-width:100%;max-height:74%;object-fit:contain;border-radius:14px;border:3px solid #c89658;box-shadow:0 8px 22px rgba(45,23,5,0.22);" />'
           : '') +
@@ -79320,20 +79474,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       '</div>';
 
     hdRightLeaf.innerHTML =
-      '<div class="kd-portal-book-leaf" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;text-align:center;cursor:pointer;background:linear-gradient(180deg,#fffdf7 0%,#f7ebd2 100%);" data-orbie-what="Tap anywhere on this page to step into the playRug Early Reader Library!">' +
+      '<div class="kd-portal-book-leaf" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;text-align:center;cursor:pointer;background:linear-gradient(180deg,#fffdf7 0%,#f7ebd2 100%);" data-orbie-what="Tap this book to enter the playRug library.">' +
         '<span style="font-size:12.5px;font-weight:900;color:#14532d;background:#dcfce7;border:2px solid #16a34a;border-radius:999px;padding:4px 14px;">&#129528; EARLY READER LIBRARY</span>' +
         '<h2 style="margin:0;font-family:Georgia,serif;font-size:clamp(23px,3.2vw,33px);color:#2b1505;">playRug Library</h2>' +
         '<p style="margin:0;font-size:15px;font-weight:700;color:#4a3016;line-height:1.48;max-width:340px;">30 Short-Vowel Story Books, 30 Silly Rhyming Books, and 222 Tap-to-Spell Words read aloud by Orbie!</p>' +
-        '<div style="margin-top:6px;padding:12px 22px;border-radius:999px;background:linear-gradient(180deg,#4ade80 0%,#16a34a 100%);border:3px solid #052e16;color:#ffffff;font-weight:900;font-size:16px;box-shadow:0 4px 0 #052e16;">&#128214; Tap This Page to Open playRug Library &#8594;</div>' +
+        '<div style="margin-top:6px;padding:12px 22px;border-radius:999px;background:linear-gradient(180deg,#4ade80 0%,#16a34a 100%);border:3px solid #052e16;color:#ffffff;font-weight:900;font-size:16px;box-shadow:0 4px 0 #052e16;">&#128214; Tap This Book to Enter playRug Library &#8594;</div>' +
       '</div>';
 
     hdLeftLeaf.onclick = enterPlayRugNow;
     hdRightLeaf.onclick = enterPlayRugNow;
 
-    if (!bk._spokenPortalPreviewOnce && !window.__KD_QUIET_OLDER_MODE__ && desk && typeof desk.speakText === "function") {
-      bk._spokenPortalPreviewOnce = true;
-      setTimeout(function () { bk._spokenPortalPreviewOnce = false; }, 1800);
-      desk.speakText("playRug Library! Tap this page to open all sixty early reader books!", { forceSound: true });
+    const sincePullMs = Date.now() - ((bk && bk._lastPortalPromptAt) || 0);
+    if (sincePullMs >= 3600 && !window.__KD_QUIET_OLDER_MODE__ && desk && typeof desk.speakText === "function") {
+      if (bk) bk._lastPortalPromptAt = Date.now();
+      desk.speakText("Tap this book to enter the playRug library.", { forceSound: true });
     }
   }
 
@@ -79405,6 +79559,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (viewModeBtn) {
       viewModeBtn.classList.toggle("hidden", isComicPlate);
     }
+    const moreAnchNorm = document.getElementById("bsReaderMoreAnchor");
+    if (moreAnchNorm) moreAnchNorm.classList.remove("hidden");
     if (prevBtn) prevBtn.classList.remove("hidden");
     if (nextBtn) nextBtn.classList.remove("hidden");
     if (prevBtn && prevBtn.parentElement) {
@@ -80092,6 +80248,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       window.KidsDeskComprehension.promptUnmuteToRead();
       return;
     }
+    if (bk.isLibraryPortalBook) {
+      if (desk && typeof desk.speakText === "function") {
+        bk._lastPortalPromptAt = Date.now();
+        desk.speakText("Tap this book to enter the playRug library.", { forceSound: true });
+      }
+      return;
+    }
     if (bk.isMasterAnthology) {
       if (desk && typeof desk.speakText === "function") {
         desk.speakText("Tap any story below to open it and read!", { forceSound: true });
@@ -80656,7 +80819,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   async function openBookInHdReader(bk, readerOpts) {
-    stopReaderNarration();
+    const keepPortalSpeech = Boolean(
+      bk && bk.isLibraryPortalBook &&
+      (Date.now() - (bk._lastPortalPromptAt || 0) < 3600)
+    );
+    if (!keepPortalSpeech) {
+      stopReaderNarration();
+    }
     readerState.pageCornerToolsOpen = false;
     if (bk) syncBookToActiveCharacterName(bk);
     if (bk && window.kdScrubFakeGreenBoxBook && window.kdScrubFakeGreenBoxBook(bk)) {
@@ -80759,7 +80928,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       window.KidsDeskHDReader.resetInteractiveSession(bk.id, bk);
     }
     const initPages = getActiveBookPages(bk);
-    readerState.hasVirtualTitleSpread = Boolean(!isSavedComic && !bk.isMasterAnthology && (bk.isInteractiveBook || !hasBuiltInTitlePage(bk, initPages)));
+    readerState.hasVirtualTitleSpread = Boolean(!isSavedComic && !bk.isMasterAnthology && !(bk && bk.isLibraryPortalBook) && (bk.isInteractiveBook || !hasBuiltInTitlePage(bk, initPages)));
     readerState.onTitleSpread = Boolean(readerState.hasVirtualTitleSpread);
     if (bk && Array.isArray(bk.pageArtSpecs)) {
       bk.pageArtSpecs.forEach(function (sp) {
@@ -80821,7 +80990,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         renderZoomedFullTitleShelves();
       });
     }
-    if (window.KidsDeskComprehension) {
+    if (window.KidsDeskComprehension && !(bk && bk.isLibraryPortalBook)) {
       const freshPages = getActiveBookPages(bk);
       const swappedPages = freshPages.map(function (p) {
         return (window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens) ? window.KidsDeskHDReader.swapHeroAndFriendTokens(p) : p;
@@ -81326,6 +81495,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         zoomOutToClassroom();
         return;
       }
+      if (Array.isArray(window.__kdLibraryHistoryStack) && window.__kdLibraryHistoryStack.length > 0) {
+        const prevLib = window.__kdLibraryHistoryStack.pop();
+        stopAnthologyWheelLoops();
+        stopReaderNarration();
+        if (window.KidsDeskComprehension) window.KidsDeskComprehension.onBookClosed();
+        readerState.activeBook = null;
+        readerState.pulledBook = null;
+        readerState.step = "room";
+        modal.classList.add("hidden");
+        if (prevLib === "playrug" && window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.open === "function") {
+          window.KidsDeskPlayRugLibrary.open({ startOnShelves: true, returningFromLibrary: true });
+          return;
+        }
+      }
       exitLibraryToDesk();
     });
   }
@@ -81708,7 +81891,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   });
 
-  function openKidsDeskClassroomLibraryDirect() {
+  function openKidsDeskClassroomLibraryDirect(openOpts) {
+    const opts = openOpts || {};
+    if (!opts.fromOtherLibrary && !opts.returnToShelves) {
+      window.__kdLibraryHistoryStack = [];
+    }
     if (window.KidsDeskPlayRugLibrary && window.KidsDeskPlayRugLibrary.isOpen && window.KidsDeskPlayRugLibrary.isOpen()) {
       window.KidsDeskPlayRugLibrary.close();
     }
@@ -81719,14 +81906,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     stopReaderNarration();
     readerState.activeBook = null;
     readerState.pulledBook = null;
-    readerState.step = "room";
+    readerState.step = opts.returnToShelves ? "shelves" : "room";
     renderClassroomMiniatureSpines();
     renderZoomedFullTitleShelves();
     syncLibraryStepUI();
     fitClassroomSceneBox();
     requestAnimationFrame(fitClassroomSceneBox);
 
-    if (!window.__KD_QUIET_OLDER_MODE__ && !window.__KD_TOUR_ACTIVE__ && desk && typeof desk.speakText === "function") {
+    if (!opts.returnToShelves && !window.__KD_QUIET_OLDER_MODE__ && !window.__KD_TOUR_ACTIVE__ && desk && typeof desk.speakText === "function") {
       const isNonR = Boolean(desk.isNonReaderMode && desk.isNonReaderMode());
       const waitRoomMs = isNonR ? 280 : 2200;
       clearTimeout(readerState._roomEntryPromptTimer);
@@ -81741,6 +81928,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   desk.openKidsDeskClassroomLibrary = openKidsDeskClassroomLibraryDirect;
 
   desk.studios.bookshelf = function () {
+    window.__kdLibraryHistoryStack = [];
     const inTour = Boolean(window.__KD_TOUR_ACTIVE__ || (window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning()));
     if (!inTour && desk.isNonReaderMode && desk.isNonReaderMode() && window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.open === "function") {
       window.KidsDeskPlayRugLibrary.open();
@@ -149824,14 +150012,21 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       }
     }, true);
 
-    // When Bookshelf closes completely to Desk (e.g. after previewing an uploaded book from Book Uploader), restore Book Uploader if it launched Bookshelf!
+    // When Bookshelf closes completely to Desk (not when jumping across to playRug Library!), restore origin if one launched Bookshelf!
     var bsElWatch = document.getElementById("bookshelfModal");
     if (bsElWatch && typeof MutationObserver !== "undefined") {
       var bsWasHidden = bsElWatch.classList.contains("hidden");
       var bsObs = new MutationObserver(function () {
         var bsNowHidden = bsElWatch.classList.contains("hidden");
         if (!bsWasHidden && bsNowHidden) {
-          window.KidsDeskNavOrigin.restoreAfterClose("bookshelfModal");
+          var prModalEl = document.getElementById("firstReadersModal");
+          var prOpenNow = Boolean(
+            (prModalEl && !prModalEl.classList.contains("hidden")) ||
+            (window.KidsDeskPlayRugLibrary && window.KidsDeskPlayRugLibrary.isOpen && window.KidsDeskPlayRugLibrary.isOpen())
+          );
+          if (!prOpenNow) {
+            window.KidsDeskNavOrigin.restoreAfterClose("bookshelfModal");
+          }
         }
         bsWasHidden = bsNowHidden;
       });
@@ -151311,7 +151506,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=185"></script>
+<script src="./playrug-library.js?v=186"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";

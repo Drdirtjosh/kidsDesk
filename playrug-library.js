@@ -121,6 +121,7 @@
     pulledBook: null,
     activeBook: null,
     pageIdx: -1,
+    lastPortalPromptAt: 0,
     readRunId: 0,
     progTimer: 0,
     idlePromptTimer: 0,
@@ -677,7 +678,8 @@
     var bk = frState.activeBook;
     if (!bk) return;
     if (bk.isKidsDeskPortal) {
-      speakFrOrbie("kidsDesk Library! Tap this page to explore big-kid storybooks, classics, Dr. Dirt, and interactive adventures!");
+      frState.lastPortalPromptAt = Date.now();
+      speakFrOrbie("Tap this book to enter the kidsDesk library.");
       return;
     }
     stopFrSpeech();
@@ -737,11 +739,21 @@
     });
 
     var backLbl = document.getElementById("frBackLabel");
+    var backBtnEl = document.getElementById("frBackBtn");
+    var hasPrevLibrary = Boolean(Array.isArray(window.__kdLibraryHistoryStack) && window.__kdLibraryHistoryStack.length > 0);
     if (backLbl) {
       if (st === "reading") backLbl.textContent = "Shelf";
       else if (st === "pulled") backLbl.textContent = "Put Back";
       else if (st === "shelves") backLbl.textContent = "Room";
-      else backLbl.textContent = "Desk";
+      else backLbl.textContent = hasPrevLibrary ? "Library" : "Desk";
+    }
+    if (backBtnEl) {
+      backBtnEl.setAttribute(
+        "data-orbie-what",
+        (st === "room" && hasPrevLibrary)
+          ? "Back button! Return to the kidsDesk Library."
+          : "Back button! Go back one step or return to your desk."
+      );
     }
     if (window.KidsDeskScrollCue && typeof window.KidsDeskScrollCue.refresh === "function") {
       setTimeout(window.KidsDeskScrollCue.refresh, 60);
@@ -806,10 +818,13 @@
 
     if (!isQuietOlderActive()) {
       frState.readRunId++;
-      var spokenPull = bk.isKidsDeskPortal
-        ? (isNonReaderActive() ? "kidsDesk Library! Tap Open Book to see the big classroom library." : "kidsDesk Library")
-        : (isNonReaderActive() ? (bk.title + "! Tap Open Book to read it!") : bk.title);
-      speakFrOrbie(spokenPull, null, { forceSound: true });
+      if (bk.isKidsDeskPortal) {
+        frState.lastPortalPromptAt = Date.now();
+        speakFrOrbie("Tap this book to enter the kidsDesk library.", null, { forceSound: true });
+      } else {
+        var spokenPull = isNonReaderActive() ? (bk.title + "! Tap Open Book to read it!") : bk.title;
+        speakFrOrbie(spokenPull, null, { forceSound: true });
+      }
     }
   }
 
@@ -824,7 +839,10 @@
   function swingOpenPulledBook() {
     var bk = frState.pulledBook;
     if (!bk) return;
-    stopFrSpeech();
+    var keepPortalPrompt = Boolean(bk.isKidsDeskPortal && (Date.now() - (frState.lastPortalPromptAt || 0) < 3600));
+    if (!keepPortalPrompt) {
+      stopFrSpeech();
+    }
     var book3d = document.getElementById("frPulloutBook3D");
     book3d.classList.add("cover-swinging-open");
     playWoodClack();
@@ -836,9 +854,22 @@
 
   function jumpFromPortalSpreadToKidsDeskLibrary() {
     stopFrSpeech();
-    closeFirstReadersModal();
+    if (!Array.isArray(window.__kdLibraryHistoryStack)) window.__kdLibraryHistoryStack = [];
+    var stk = window.__kdLibraryHistoryStack;
+    if (stk[stk.length - 1] !== "playrug") {
+      stk.push("playrug");
+      if (stk.length > 6) stk.shift();
+    }
+    frState.readRunId++;
+    frState.isOpen = false;
+    frState.activeBook = null;
+    frState.pulledBook = null;
+    frState.step = "shelves";
+    var m = document.getElementById("firstReadersModal");
+    if (m) m.classList.add("hidden");
+    playWoodClack();
     if (window.kidsDesk && typeof window.kidsDesk.openKidsDeskClassroomLibrary === "function") {
-      window.kidsDesk.openKidsDeskClassroomLibrary();
+      window.kidsDesk.openKidsDeskClassroomLibrary({ fromOtherLibrary: true });
     }
   }
 
@@ -988,7 +1019,7 @@
         spBtn.style.setProperty("--tilt", bk.isKidsDeskPortal ? "0deg" : ((BOOK_TILT_ANGLES[idx % BOOK_TILT_ANGLES.length] * 0.75).toFixed(2) + "deg"));
 
         if (bk.isKidsDeskPortal) {
-          spBtn.setAttribute("data-orbie-what", "kidsDesk Library! Pull this book to jump into the main kidsDesk Classroom Library.");
+          spBtn.setAttribute("data-orbie-what", "Tap this book to enter the kidsDesk library.");
           spBtn.innerHTML =
             '<span class="wy-ft-rib"></span>' +
             '<span class="wy-ft-top-badge" style="color:#fde047;">&#127979;</span>' +
@@ -1025,8 +1056,11 @@
   function renderFrActiveBookPage(autoSpeak) {
     var bk = frState.activeBook;
     if (!bk) return;
-    stopFrSpeech();
-    frState.readRunId++;
+    var keepPortalPrompt = Boolean(bk.isKidsDeskPortal && (Date.now() - (frState.lastPortalPromptAt || 0) < 3600));
+    if (!keepPortalPrompt) {
+      stopFrSpeech();
+      frState.readRunId++;
+    }
     clearFrWordHighlights();
 
     var spreadCard = document.getElementById("frSpreadCard");
@@ -1037,12 +1071,12 @@
     if (bk.isKidsDeskPortal) {
       spreadCard.classList.add("is-portal-spread");
       spreadCard.onclick = function () { jumpFromPortalSpreadToKidsDeskLibrary(); };
-      spreadCard.setAttribute("data-orbie-what", "kidsDesk Library preview page! Tap anywhere on this page to enter the kidsDesk Classroom Library.");
+      spreadCard.setAttribute("data-orbie-what", "Tap this book to enter the kidsDesk library.");
       if (bottomControls) bottomControls.style.display = "none";
       imgEl.src = getKidsDeskClassroomPreviewSrc();
       imgEl.alt = "kidsDesk Classroom Reading Corner";
       document.getElementById("frBookMetaSpan").textContent = "Classroom Reading Corner";
-      document.getElementById("frPageNumSpan").textContent = "Tap Page to Enter →";
+      document.getElementById("frPageNumSpan").textContent = "Tap Book to Enter →";
       mount.innerHTML = "";
       mount.classList.add("is-cover");
       var portalBox = document.createElement("div");
@@ -1051,10 +1085,10 @@
         '<div style="font-size:13px;font-weight:900;color:#173d25;background:#dcfce7;border:2px solid #16a34a;border-radius:999px;padding:4px 14px;">&#127979; FULL CLASSROOM LIBRARY</div>' +
         '<h2 style="margin:0;font-family:Georgia,serif;font-size:clamp(24px,3.6vw,34px);color:#2b1505;">kidsDesk Library</h2>' +
         '<p style="margin:0;font-size:15.5px;font-weight:800;color:#5c3310;line-height:1.45;max-width:360px;">Explore 200+ Storybooks, Dr. Dirt Adventures, Illustrated Fables, Classics &amp; Interactive Moral Stories!</p>' +
-        '<div style="margin-top:4px;padding:12px 22px;border-radius:999px;background:linear-gradient(180deg,#4ade80 0%,#16a34a 100%);border:3px solid #052e16;color:#fff;font-weight:900;font-size:17px;box-shadow:0 4px 0 #052e16;">&#128214; Tap This Page to Open kidsDesk Library &#8594;</div>';
+        '<div style="margin-top:4px;padding:12px 22px;border-radius:999px;background:linear-gradient(180deg,#4ade80 0%,#16a34a 100%);border:3px solid #052e16;color:#fff;font-weight:900;font-size:17px;box-shadow:0 4px 0 #052e16;">&#128214; Tap This Book to Enter kidsDesk Library &#8594;</div>';
       mount.appendChild(portalBox);
       renderFrSpellIdleHint();
-      if (autoSpeak && !isQuietOlderActive()) {
+      if (autoSpeak && !keepPortalPrompt && !isQuietOlderActive()) {
         readCurrentBookPageAloud();
       }
       return;
@@ -1123,7 +1157,7 @@
   function openFrBook(bk) {
     frState.activeBook = bk;
     frState.pulledBook = null;
-    frState.pageIdx = -1;
+    frState.pageIdx = (bk && bk.isKidsDeskPortal) ? 0 : -1;
     frState.step = "reading";
     syncFrStepUI();
     renderFrActiveBookPage(true);
@@ -1167,6 +1201,9 @@
     injectPlayRugStylesAndDom();
     ensurePlayRugArtUnpacked();
     var options = opts || {};
+    if (!options.fromOtherLibrary && !options.returningFromLibrary) {
+      window.__kdLibraryHistoryStack = [];
+    }
 
     var bsModal = document.getElementById("bookshelfModal");
     if (bsModal && !bsModal.classList.contains("hidden")) {
@@ -1197,7 +1234,9 @@
       frState.step = "shelves";
       renderFrShelf();
       syncFrStepUI();
-      scheduleFrStepPrompt("Welcome to the playRug Library! Tap any book on the shelf to pull it out!", true);
+      if (!options.returningFromLibrary) {
+        scheduleFrStepPrompt("Welcome to the playRug Library! Tap any book on the shelf to pull it out!", true);
+      }
       return;
     }
 
@@ -1241,6 +1280,12 @@
         playWoodClack();
         syncFrStepUI();
         requestAnimationFrame(layoutNurseryRoomScene);
+      } else if (Array.isArray(window.__kdLibraryHistoryStack) && window.__kdLibraryHistoryStack.length > 0) {
+        var prevLib = window.__kdLibraryHistoryStack.pop();
+        closeFirstReadersModal();
+        if (prevLib === "kidsdesk" && window.kidsDesk && typeof window.kidsDesk.openKidsDeskClassroomLibrary === "function") {
+          window.kidsDesk.openKidsDeskClassroomLibrary({ returnToShelves: true });
+        }
       } else {
         closeFirstReadersModal();
       }
