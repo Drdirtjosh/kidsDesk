@@ -3419,5 +3419,31 @@
       };
     })();
   </script>
+
+<script id="kdV206CartridgeMouthReporter">
+(function () {
+  "use strict";
+  if (!window.parent || window.parent === window) return;
+  var lastSentActive = false;
+  setInterval(function () {
+    var activeAud = false;
+    var els = document.querySelectorAll("audio");
+    for (var i = 0; i < els.length; i++) {
+      if (!els[i].paused && !els[i].ended && els[i].currentTime > 0) { activeAud = true; break; }
+    }
+    if (!activeAud && window.speechSynthesis && window.speechSynthesis.speaking) activeAud = true;
+    if (!activeAud && (window.__ORBIE_SPEAKING__ || window._orbieSpeakingNow)) activeAud = true;
+    if (activeAud || lastSentActive) {
+      lastSentActive = activeAud;
+      var t = performance.now() * 0.0165;
+      var jaw = activeAud ? Math.max(0, Math.min(0.95, Math.sin(t) * 0.55 + Math.sin(t * 2.21) * 0.35 + 0.24)) : 0;
+      try {
+        window.parent.postMessage({ type: "kd_orbie_cartridge_speech", speaking: activeAud, jaw: jaw }, "*");
+      } catch (_e) {}
+    }
+  }, 45);
+})();
+</script>
+
 </body>
 </html>

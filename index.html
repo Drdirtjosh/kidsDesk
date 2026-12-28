@@ -27761,8 +27761,8 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <button class="drawer-jump-btn" data-jump="herocreator" type="button">
             <span class="jump-ico">&#127912;</span>
             <span>
-              <strong>Hero Creator</strong>
-              <small>Name Tag &amp; Talking Orb</small>
+              <strong>Name Card</strong>
+              <small>Your Name &amp; Draw Orbie</small>
             </span>
           </button>
           <button class="drawer-jump-btn" data-jump="bookcreator" type="button">
@@ -27854,12 +27854,12 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 
       </div>
 
-  <!-- STATIONARY TOP NAME TAG / HERO CREATOR MODAL (includes Grade + Companion Buddy!) -->
+  <!-- STATIONARY TOP NAME CARD MODAL (Clean & Essential Only!) -->
   <div id="nameTagModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="nameTagTitle">
     <div class="parchment-card">
       <div class="card-header kd-has-left-back">
         <button id="kdBackNameTagBtn" class="studio-back-btn fd-prominent-back-btn close-card-btn kd-card-back-btn" data-close="nameTagModal" type="button" aria-label="Back">&#8592; Back</button>
-        <h2 id="nameTagTitle">Hero Creator &amp; Name Tag</h2>
+        <h2 id="nameTagTitle">Your Name Card</h2>
         <div class="header-btn-group"><button class="fs-inline-btn" type="button" title="Fullscreen" aria-label="Toggle Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="display:inline-block;vertical-align:middle;pointer-events:none;"><path d="M2.2 6V2.2H6M10 2.2h3.8V6M13.8 10v3.8H10M6 13.8H2.2V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="close-card-btn" data-close="nameTagModal" type="button" aria-label="Close">&times;</button></div>
       </div>
       <div class="name-tag-preview-wrap">
@@ -27867,20 +27867,18 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
       </div>
       <div class="card-form-grid">
         <div class="field-block full-span" style="background:linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%);border:2px solid #d97706;border-radius:14px;padding:9px 12px;margin-bottom:2px;" data-orbie-what="Draw Orbie! Tap Draw Orbie to draw my eyes, nose, hair, and talking mouth, or give me a nickname.">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 170px;">
-              <button class="studio-action-pill gold" data-open-orb-editor="mouth" type="button" style="font-size:14.5px;padding:8px 14px;font-weight:900;white-space:nowrap;">&#9999;&#65039; Draw Orbie</button>
-              <input id="inputSidekickName" type="text" maxlength="14" placeholder="Orbie" aria-label="Talking Orb Name" style="flex:1;min-width:88px;" />
-            </div>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <button class="studio-action-pill gold" data-open-orb-editor="mouth" type="button" style="font-size:14.5px;padding:8px 14px;font-weight:900;white-space:nowrap;">&#9999;&#65039; Draw Orbie</button>
+            <input id="inputSidekickName" type="text" maxlength="14" placeholder="Orbie" aria-label="Talking Orb Name" style="flex:1;min-width:88px;" />
           </div>
         </div>
-                <div class="field-block">
+        <div class="field-block">
           <span>Your Name</span>
           <div class="inline-pair" style="gap:6px;">
             <input id="inputHeroName" type="text" maxlength="16" placeholder="Type or say your name" style="flex:1;min-width:0;" />
             <button id="ntMicNameBtn" class="studio-action-pill gold" type="button" title="Say Your Name Out Loud" data-orbie-what="Microphone button! Tap this and say your name out loud.">&#127908;</button>
           </div>
-          <div class="kd-gender-check-row" style="margin-top:6px;" role="group" aria-label="Boy or Girl (Optional)">
+          <div class="kd-gender-check-row" style="margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;" role="group" aria-label="Boy or Girl (leave unchecked for they/them)">
             <label class="kd-gender-check-pill" id="lblHeroGenderBoy">
               <input type="checkbox" id="inputHeroGenderBoy" value="boy" />
               <span>Boy</span>
@@ -27889,15 +27887,29 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <input type="checkbox" id="inputHeroGenderGirl" value="girl" />
               <span>Girl</span>
             </label>
+            <small id="kdNameCardPronounHint" style="font-size:11.5px;color:#5c3d1e;font-weight:700;">Unchecked = they / them</small>
           </div>
         </div>
         <label class="field-block">
-          <span>Friend's Name (Optional)</span>
-          <input id="inputFriendName" type="text" maxlength="16" placeholder="Optional" />
+          <span>Friend's Name</span>
+          <input id="inputFriendName" type="text" maxlength="16" placeholder="Best friend's name" />
         </label>
         <label class="field-block">
-          <span>Grade &amp; Age <span id="ntGradeLockedBadge" class="kd-grade-lock-pill hidden">&#128274; Set by Parent</span></span>
+          <span>Age &amp; Grade <span id="ntGradeLockedBadge" class="kd-grade-lock-pill hidden">&#128274; Set by Parent</span></span>
           <div class="inline-pair">
+            <select id="inputHeroAge" data-orbie-what="Your age! Setting your age tunes games and help to fit you.">
+              <option value="4">Age 4</option>
+              <option value="5">Age 5</option>
+              <option value="6">Age 6</option>
+              <option value="7">Age 7</option>
+              <option value="8" selected>Age 8</option>
+              <option value="9">Age 9</option>
+              <option value="10">Age 10</option>
+              <option value="11">Age 11</option>
+              <option value="12">Age 12</option>
+              <option value="13">Age 13</option>
+              <option value="14">Age 14+</option>
+            </select>
             <select id="inputHeroGrade" data-orbie-what="Your school grade! Pick Pre-K up to eighth grade.">
               <option value="-1">Pre-K</option>
               <option value="0">Kindergarten</option>
@@ -27910,70 +27922,19 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <option value="7">7th Grade</option>
               <option value="8">8th Grade+</option>
             </select>
-            <select id="inputHeroAge" data-orbie-what="Your age! Setting your age tunes games and help to fit you.">
-              <option value="4">4y</option>
-              <option value="5">5y</option>
-              <option value="6">6y</option>
-              <option value="7">7y</option>
-              <option value="8" selected>8y</option>
-              <option value="9">9y</option>
-              <option value="10">10y</option>
-              <option value="11">11y</option>
-              <option value="12">12y</option>
-              <option value="13">13y</option>
-              <option value="14">14y+</option>
-            </select>
           </div>
-        </label>
-
-        <label class="field-block">
-          <span>Hair Color &amp; Style</span>
-          <div class="inline-pair">
-            <select id="inputHairStyle">
-              <option value="tousled">Tousled</option>
-              <option value="curls">Curly</option>
-              <option value="bob">Bob Cut</option>
-              <option value="spiky">Spiky</option>
-              <option value="wavy">Long Wavy</option>
-            </select>
-            <div id="hairSwatches" class="swatch-row compact"></div>
-          </div>
-        </label>
-        <label class="field-block">
-          <span>Favorite Shirt Color</span>
-          <div id="shirtSwatches" class="swatch-row"></div>
-        </label>
-        <label class="field-block">
-          <span>Hat or Accessory</span>
-          <select id="inputAccessory">
-            <option value="none">None</option>
-            <option value="cap">Explorer Cap</option>
-            <option value="crown">Gold Paper Crown</option>
-            <option value="glasses">Round Glasses</option>
-            <option value="headband">Star Headband</option>
-          </select>
         </label>
         <div class="field-block">
-          <span>Companion Voice</span>
-          <div id="ntDefaultVoiceNote" class="default-orbie-voice-note">Active Voice: <strong>Orbie</strong></div>
-          <div id="ntVoiceSelectRow" class="inline-pair hidden">
-            <select id="inputVoiceBuddy">
-              <option value="KCQ1wApH6YWfIiTbVTjf" selected>Orbie (Official Voice)</option>
-            </select>
-            <button class="studio-action-pill" data-preview-orb-voice="true" type="button" title="Hear Voice">&#128266; Hear</button>
-          </div>
-          <button class="studio-action-pill gold cv-open-builder-btn hidden" style="margin-top:6px;display:none !important;" data-open-custom-voice-builder="1" type="button" aria-hidden="true">&#127897;&#65039; Build Family Voice (Mom, Dad, Grandparent, You — Paid)</button>
+          <span>Hair Color</span>
+          <div id="hairSwatches" class="swatch-row" style="margin-top:4px;"></div>
         </div>
-
         <label class="field-block full-span">
-          <span>Favorite Thing to Do (used in stories &amp; comics)</span>
-          <input id="inputFavoriteHobby" type="text" maxlength="40" placeholder="Skateboarding and exploring nature" />
+          <span>Favorite Hobby (used in stories &amp; comics)</span>
+          <input id="inputFavoriteHobby" type="text" maxlength="40" placeholder="Skateboarding, drawing, exploring nature..." />
         </label>
       </div>
       <div class="card-footer">
-        <button id="resetPropsBtn" class="secondary-wood-btn" type="button">&#10024; Tidy Up Desk</button>
-        <button id="openShareNameLinkFromTagBtn" class="secondary-wood-btn kd-share-tag-footer-btn hidden" style="display:none !important;" type="button" aria-hidden="true">&#128140; Send Link w/ Name</button>
-        <button id="saveNameTagBtn" class="primary-forest-btn" type="button">Save Hero &amp; Name Tag</button>
+        <button id="saveNameTagBtn" class="primary-forest-btn" type="button" style="width:100%;">Save Name Card</button>
       </div>
     </div>
   </div>
@@ -29037,7 +28998,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         <div id="omSoundsView" class="om-workshop-stage hidden">
           <div id="omSoundsSubtitle" class="workshop-subtitle" aria-live="polite"></div>
           <div id="omQuickAskBar" class="om-quick-ask-bar hidden">
-            <input id="omAskWordInput" class="om-quick-ask-input" type="text" maxlength="24" placeholder="Ask Orbie a word (e.g. shark, sight, frog)..." autocomplete="off" />
+            <input id="omAskWordInput" class="om-quick-ask-input" type="text" maxlength="24" placeholder="Type a spelling word (e.g. shark, frog)..." autocomplete="off" />
             <button id="omBtnGoAsk" class="om-quick-ask-go" type="button">Build</button>
             <button id="omBtnCloseQuickAsk" class="om-quick-ask-close" type="button" aria-label="Close">&#10005;</button>
           </div>
@@ -30495,12 +30456,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       cubbyBottomY = Math.min(H * 0.86, bullnoseBottomY + lockedCubbyH);
       wallBaseY = Math.max(118, Math.round(deskTopY - clamp(maxSpan * 0.048, 14, 24)));
     } else {
-      deskTopY = H * 0.085;
-      deskFrontY = H * 0.685;
-      bullnoseH = clamp(H * 0.052, 18, 38);
+      deskTopY = Math.max(96, H * 0.148);
+      deskFrontY = H * 0.705;
+      bullnoseH = clamp(H * 0.050, 18, 36);
       bullnoseBottomY = deskFrontY + bullnoseH;
-      cubbyBottomY = Math.min(H * 0.895, bullnoseBottomY + clamp(H * 0.122, 52, 82));
-      wallBaseY = 0;
+      cubbyBottomY = Math.min(H * 0.905, bullnoseBottomY + clamp(H * 0.118, 50, 80));
+      wallBaseY = Math.max(76, Math.round(deskTopY - 12));
     }
 
     const grooveT = 0.105;
@@ -30589,8 +30550,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (wallH <= 40) return null;
     const wainH = clamp(wallH * 0.25, 42, 68);
     const wainTop = wallH - wainH;
-    const decorTop = clamp(wallH * 0.39, 86, 108);
-    const decorBot = Math.max(decorTop + 56, wainTop - 10);
+    const decorTop = clamp(wallH * 0.43, 98, 120);
+    const decorBot = Math.max(decorTop + 54, wainTop - 10);
     const decorH = decorBot - decorTop;
     const cbX = W * 0.315;
     const cbW = W * 0.37;
@@ -30674,8 +30635,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     ctx.lineTo(W, wallH);
     ctx.stroke();
 
-    const decorTop = clamp(wallH * 0.39, 86, 108);
-    const decorBot = Math.max(decorTop + 56, wainTop - 10);
+    const decorTop = clamp(wallH * 0.43, 98, 120);
+    const decorBot = Math.max(decorTop + 54, wainTop - 10);
     const decorH = decorBot - decorTop;
 
     // 3. Left Sunlit Classroom Window + Potted Green Fern
@@ -31048,15 +31009,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
     ctx.restore();
 
-    // In Native Portrait Mode, paint the crisp Sunlit Classroom Wall Header above floorTopY!
+    // In Native Portrait Mode, paint the full Sunlit Classroom Wall Header; in Landscape, paint the upper classroom clock-wall molding strip!
     if (m.isPortrait) {
       drawPortraitClassroomWall(ctx, m, litPropId);
-      // Soft floor shadow directly beneath baseboard molding
       const baseSh = ctx.createLinearGradient(0, floorTopY, 0, floorTopY + 11);
       baseSh.addColorStop(0, "rgba(58, 34, 12, 0.24)");
       baseSh.addColorStop(1, "rgba(58, 34, 12, 0)");
       ctx.fillStyle = baseSh;
       ctx.fillRect(0, floorTopY, W, 11);
+    } else if (m.wallBaseY > 40) {
+      const lWallH = m.wallBaseY;
+      const wgL = ctx.createLinearGradient(0, 0, 0, lWallH);
+      wgL.addColorStop(0, "#fdf6e4");
+      wgL.addColorStop(0.72, "#f5e6c5");
+      wgL.addColorStop(1, "#e7d0a3");
+      ctx.fillStyle = wgL;
+      ctx.fillRect(0, 0, W, lWallH);
+      const railGL = ctx.createLinearGradient(0, lWallH - 9, 0, lWallH);
+      railGL.addColorStop(0, "#d49b58");
+      railGL.addColorStop(0.5, "#b57b3a");
+      railGL.addColorStop(1, "#7d4f20");
+      ctx.fillStyle = railGL;
+      ctx.fillRect(0, lWallH - 8, W, 8);
     }
 
     // Exact pixel-accurate stationary play mat & light painted kid bookshelf extracted from user reference
@@ -31786,10 +31760,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
       ctx.save();
       ctx.translate(31, 8);
-      window.KidsDeskOrb.renderLivingOrb(ctx, 0, 0, 12.5, {
+      window.KidsDeskOrb.renderLivingOrb(ctx, 0, 0, 13.5, {
         lineArtOnly: lineArtOnly,
         noAura: true,
-        freezeMotion: true
+        freezeMotion: Boolean(lineArtOnly)
       });
       ctx.restore();
     }
@@ -38219,7 +38193,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function getFormProfileSnapshot() {
-    const pickedVoice = document.getElementById("inputVoiceBuddy").value || "KCQ1wApH6YWfIiTbVTjf";
+    const voiceEl = document.getElementById("inputVoiceBuddy");
+    const pickedVoice = (voiceEl && voiceEl.value) || (state.orbFace && state.orbFace.voiceId) || (state.profile && state.profile.voiceBuddy) || "KCQ1wApH6YWfIiTbVTjf";
     if (state.orbFace) state.orbFace.voiceId = pickedVoice;
     const cleanField = function (val, fb) {
       const s = String(val || "").trim();
@@ -38228,11 +38203,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         ? (window.KidSafeShield.sanitizeInputText(s, fb) || fb)
         : s;
     };
-    const rawTypedHero = String(document.getElementById("inputHeroName").value || "").trim();
+    const heroInp = document.getElementById("inputHeroName");
+    const rawTypedHero = String((heroInp && heroInp.value) || "").trim();
     const isCustomNamedNow = Boolean(rawTypedHero);
     const boyChk = document.getElementById("inputHeroGenderBoy");
     const girlChk = document.getElementById("inputHeroGenderGirl");
     const pickedGender = (boyChk && boyChk.checked) ? "boy" : ((girlChk && girlChk.checked) ? "girl" : "");
+    const hairStyleEl = document.getElementById("inputHairStyle");
+    const accEl = document.getElementById("inputAccessory");
+    const gradeEl = document.getElementById("inputHeroGrade");
+    const ageEl = document.getElementById("inputHeroAge");
+    const sideEl = document.getElementById("inputSidekickName");
+    const hobbyEl = document.getElementById("inputFavoriteHobby");
     return {
       name: cleanField(rawTypedHero, "Leo"),
       gender: pickedGender,
@@ -38242,16 +38224,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       heroAnchorUrl: state.profile.heroAnchorUrl || "",
       heroAnchorStyle: state.profile.heroAnchorStyle || "",
       heroAnchorRerollsUsed: state.profile.heroAnchorRerollsUsed || 0,
-      grade: (state.parent && state.parent.lockGradeLevel) ? String(state.profile.grade || "3") : document.getElementById("inputHeroGrade").value,
-      age: (state.parent && state.parent.lockGradeLevel) ? String(state.profile.age || "8") : document.getElementById("inputHeroAge").value,
-      skin: state.profile.skin,
-      hairStyle: document.getElementById("inputHairStyle").value,
-      hairColor: state.profile.hairColor,
-      shirtColor: state.profile.shirtColor,
-      accessory: document.getElementById("inputAccessory").value,
+      grade: (state.parent && state.parent.lockGradeLevel) ? String(state.profile.grade || "3") : ((gradeEl && gradeEl.value) || String(state.profile.grade || "3")),
+      age: (state.parent && state.parent.lockGradeLevel) ? String(state.profile.age || "8") : ((ageEl && ageEl.value) || String(state.profile.age || "8")),
+      skin: state.profile.skin || "#f3c7a0",
+      hairStyle: (hairStyleEl && hairStyleEl.value) || state.profile.hairStyle || "tousled",
+      hairColor: state.profile.hairColor || "#5b3a20",
+      shirtColor: state.profile.shirtColor || "#2a6f4e",
+      accessory: (accEl && accEl.value) || state.profile.accessory || "none",
       voiceBuddy: pickedVoice,
-      sidekickName: cleanField(document.getElementById("inputSidekickName").value, "Orbie"),
-      hobby: cleanField(document.getElementById("inputFavoriteHobby").value, "Exploring outside")
+      sidekickName: cleanField(sideEl ? sideEl.value : state.profile.sidekickName, "Orbie"),
+      hobby: cleanField(hobbyEl ? hobbyEl.value : state.profile.hobby, "Exploring outside")
     };
   }
 
@@ -38370,18 +38352,38 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       ageSelEl.disabled = isGradeLocked;
     }
     if (lockBadgeEl) lockBadgeEl.classList.toggle("hidden", !isGradeLocked);
-    document.getElementById("inputHairStyle").value = state.profile.hairStyle;
-    document.getElementById("inputAccessory").value = state.profile.accessory === "hood" ? "headband" : state.profile.accessory;
+    const hsEl = document.getElementById("inputHairStyle");
+    if (hsEl) hsEl.value = state.profile.hairStyle || "tousled";
+    const acEl = document.getElementById("inputAccessory");
+    if (acEl) acEl.value = state.profile.accessory === "hood" ? "headband" : (state.profile.accessory || "none");
     const curVoice = (state.orbFace && state.orbFace.voiceId) || state.profile.voiceBuddy || "KCQ1wApH6YWfIiTbVTjf";
-    document.getElementById("inputVoiceBuddy").value = curVoice;
-    document.getElementById("inputSidekickName").value = state.profile.sidekickName || "Orbie";
-    document.getElementById("inputFavoriteHobby").value = state.profile.hobby;
+    const vbEl = document.getElementById("inputVoiceBuddy");
+    if (vbEl) vbEl.value = curVoice;
+    const skEl = document.getElementById("inputSidekickName");
+    if (skEl) skEl.value = state.profile.sidekickName || "Orbie";
+    const hbEl = document.getElementById("inputFavoriteHobby");
+    if (hbEl) hbEl.value = state.profile.hobby || "";
+    const pHint = document.getElementById("kdNameCardPronounHint");
+    if (pHint) {
+      pHint.textContent = curProfGender === "boy" ? "Using he / him" : (curProfGender === "girl" ? "Using she / her" : "Unchecked = they / them");
+    }
 
-    buildSwatches("skinSwatches", SKIN_TONES, "skin");
     buildSwatches("hairSwatches", HAIR_COLORS, "hairColor");
-    buildSwatches("shirtSwatches", SHIRT_COLORS, "shirtColor");
     renderHeroPreviewCard();
     nameTagModal.classList.remove("hidden");
+    startNameCardLiveOrbLoop();
+  }
+
+  let _nameCardOrbRaf = 0;
+  function startNameCardLiveOrbLoop() {
+    if (_nameCardOrbRaf) return;
+    function tickNameCard() {
+      _nameCardOrbRaf = 0;
+      if (!nameTagModal || nameTagModal.classList.contains("hidden")) return;
+      renderHeroPreviewCard();
+      _nameCardOrbRaf = requestAnimationFrame(tickNameCard);
+    }
+    _nameCardOrbRaf = requestAnimationFrame(tickNameCard);
   }
 
   let _nameTagLiveSaveTimer = 0;
@@ -38422,6 +38424,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (changedEl === gEl && gEl.checked) bEl.checked = false;
       if (bEl.parentElement) bEl.parentElement.classList.toggle("is-checked", bEl.checked);
       if (gEl.parentElement) gEl.parentElement.classList.toggle("is-checked", gEl.checked);
+      const pHint = document.getElementById("kdNameCardPronounHint");
+      if (pHint) {
+        pHint.textContent = bEl.checked ? "Using he / him" : (gEl.checked ? "Using she / her" : "Unchecked = they / them");
+      }
       renderHeroPreviewCard();
       clearTimeout(_nameTagLiveSaveTimer);
       _nameTagLiveSaveTimer = setTimeout(function () {
@@ -38488,11 +38494,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   });
 
-  document.getElementById("resetPropsBtn").addEventListener("click", function () {
-    state.props = JSON.parse(JSON.stringify(DEFAULT_PROPS));
-    saveState();
-    nameTagModal.classList.add("hidden");
-  });
+  const resetPropsBtnEl = document.getElementById("resetPropsBtn");
+  if (resetPropsBtnEl) {
+    resetPropsBtnEl.addEventListener("click", function () {
+      state.props = JSON.parse(JSON.stringify(DEFAULT_PROPS));
+      saveState();
+      nameTagModal.classList.add("hidden");
+    });
+  }
 
   // ---------------- PARENT CONTROLS MODAL ----------------
   const parentModal = document.getElementById("parentModal");
@@ -43842,21 +43851,32 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function sharpenSyllableEnvelope(rawEnv) {
     if (!rawEnv || rawEnv.length < 3) return rawEnv;
     const n = rawEnv.length;
+    const activeVals = [];
+    for (let i = 0; i < n; i++) {
+      if (rawEnv[i] > 0.015) activeVals.push(rawEnv[i]);
+    }
+    let normGain = 1.0;
+    if (activeVals.length >= 3) {
+      activeVals.sort(function (a, b) { return a - b; });
+      const p92 = activeVals[Math.min(activeVals.length - 1, Math.floor(activeVals.length * 0.92))] || 0.5;
+      if (p92 > 0.02 && p92 < 0.88) {
+        normGain = Math.min(4.2, 0.92 / p92);
+      }
+    }
     const out = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const v = rawEnv[i];
+      const v = Art.clamp(rawEnv[i] * normGain, 0, 1);
       if (v < 0.03) { out[i] = 0; continue; }
-      // Local 140ms (7-frame) sliding floor & peak for syllable contrast
       let locMin = v, locMax = v;
       const w0 = Math.max(0, i - 3), w1 = Math.min(n - 1, i + 3);
       for (let k = w0; k <= w1; k++) {
-        if (rawEnv[k] < locMin) locMin = rawEnv[k];
-        if (rawEnv[k] > locMax) locMax = rawEnv[k];
+        const vk = Art.clamp(rawEnv[k] * normGain, 0, 1);
+        if (vk < locMin) locMin = vk;
+        if (vk > locMax) locMax = vk;
       }
-      // Pull consonant valleys down cleanly toward 0 while boosting vowel peaks!
-      const valleyDip = (locMax - locMin > 0.08) ? ((v - locMin * 0.78) / Math.max(0.14, locMax - locMin * 0.62)) : v;
-      const blended = v * 0.42 + Art.clamp(valleyDip, 0, 1) * 0.72;
-      out[i] = blended < 0.055 ? 0 : Art.clamp(blended, 0, 1);
+      const valleyDip = (locMax - locMin > 0.07) ? ((v - locMin * 0.82) / Math.max(0.12, locMax - locMin * 0.65)) : v;
+      const blended = v * 0.36 + Art.clamp(valleyDip, 0, 1) * 0.80;
+      out[i] = blended < 0.05 ? 0 : Art.clamp(blended, 0, 1);
     }
     return out;
   }
@@ -46086,33 +46106,48 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
     let rawJaw = 0;
     let rawRound = 0;
-    if (puppet.speaking && !puppet.paused && !puppet.drawingActive) {
-      if (!puppet.usingFallbackSynth && activeClipEnv && activeClipEnv.length > 0 && (activeWebAudioSrc || activeAudioEl)) {
+    const extSpeakingActive = Boolean(puppet.externalSpeakingUntil && now < puppet.externalSpeakingUntil);
+    const isActivelyTalking = Boolean((puppet.speaking || extSpeakingActive) && !puppet.paused && !puppet.drawingActive);
+    if (isActivelyTalking) {
+      let usedRealEnv = false;
+      if (puppet.speaking && !puppet.usingFallbackSynth && activeClipEnv && activeClipEnv.length > 0 && (activeWebAudioSrc || activeAudioEl)) {
         const elapsedSec = (activeWebAudioSrc && activeWebAudioAc)
           ? Math.max(0, (activeWebAudioAc.currentTime - activeWebAudioStartAcTime) * (activeWebAudioRate || 1))
           : ((activeAudioEl && activeAudioEl.currentTime) || 0);
-        const frameIdx = Math.min(activeClipEnv.length - 1, Math.max(0, Math.floor(elapsedSec * 50)));
-        rawJaw = activeClipEnv[frameIdx] || 0;
-        if (activeClipRoundEnv && activeClipRoundEnv.length > 0) {
-          rawRound = activeClipRoundEnv[Math.min(activeClipRoundEnv.length - 1, frameIdx)] || 0;
-        } else {
-          rawRound = Math.sin(elapsedSec * 11.5) * 0.55;
+        const frameIdx = Math.floor(elapsedSec * 50);
+        if (frameIdx >= 0 && frameIdx < activeClipEnv.length) {
+          let winPeak = 0;
+          const wStart = Math.max(0, frameIdx - 6);
+          const wEnd = Math.min(activeClipEnv.length - 1, frameIdx + 6);
+          for (let wi = wStart; wi <= wEnd; wi++) {
+            if (activeClipEnv[wi] > winPeak) winPeak = activeClipEnv[wi];
+          }
+          if (winPeak > 0.04) {
+            usedRealEnv = true;
+            rawJaw = activeClipEnv[frameIdx] || 0;
+            if (activeClipRoundEnv && activeClipRoundEnv.length > 0) {
+              rawRound = activeClipRoundEnv[Math.min(activeClipRoundEnv.length - 1, frameIdx)] || 0;
+            } else {
+              rawRound = Math.sin(elapsedSec * 11.5) * 0.55;
+            }
+          }
         }
-      } else if (puppet.usingFallbackSynth) {
-        if (activeFallbackTextTrack && activeFallbackTextTrack.jaw && activeFallbackTextTrack.jaw.length) {
+      }
+      if (!usedRealEnv) {
+        if (extSpeakingActive && typeof puppet.externalJawVal === "number" && puppet.externalJawVal > 0.03) {
+          rawJaw = Art.clamp(puppet.externalJawVal, 0, 0.96);
+          rawRound = Math.sin(now * 0.011) * 0.55;
+        } else if (puppet.speaking && activeFallbackTextTrack && activeFallbackTextTrack.jaw && activeFallbackTextTrack.jaw.length) {
           const elapF = Math.max(0, (now - (puppet.fallbackTrackStartedAt || now)) / 1000);
           const fIdx = Math.floor(elapF * 50) % activeFallbackTextTrack.jaw.length;
           rawJaw = activeFallbackTextTrack.jaw[fIdx] || 0;
           rawRound = activeFallbackTextTrack.round[fIdx] || 0;
         } else {
-          puppet.fallbackJawPhase += dt * 15.0;
-          const syllWave = Math.sin(puppet.fallbackJawPhase) * 0.55 + Math.sin(puppet.fallbackJawPhase * 2.17) * 0.35;
-          rawJaw = syllWave < -0.05 ? 0 : Art.clamp(syllWave + 0.16, 0, 0.92);
-          rawRound = Math.sin(puppet.fallbackJawPhase * 0.72) * 0.65;
+          puppet.fallbackJawPhase = (puppet.fallbackJawPhase || 0) + dt * 16.5;
+          const syllWave = Math.sin(puppet.fallbackJawPhase) * 0.56 + Math.sin(puppet.fallbackJawPhase * 2.23) * 0.36;
+          rawJaw = syllWave < -0.04 ? 0 : Art.clamp(syllWave + 0.22, 0, 0.95);
+          rawRound = Math.sin(puppet.fallbackJawPhase * 0.74) * 0.65;
         }
-      } else {
-        rawJaw = 0;
-        rawRound = 0;
       }
     }
     const prevJaw = puppet.jawOpen;
@@ -47018,23 +47053,35 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     ctx.save();
     ctx.beginPath();
     pathDrawerFn();
-    // Rich warm pink mouth interior
-    const grad = ctx.createLinearGradient(bounds.cx, bounds.minY, bounds.cx, bounds.maxY);
-    grad.addColorStop(0, "#b83b5e");
-    grad.addColorStop(0.52, "#e85d88");
-    grad.addColorStop(1, "#f78fb3");
-    ctx.fillStyle = grad;
-    ctx.fill();
+    ctx.clip();
 
-    // Soft bright pink tongue cushion clipped cleanly inside the kid's drawn shape!
-    if (openDrive > 0.14) {
-      ctx.clip();
-      const tw = Math.max(8, bounds.spanX * 0.44);
-      const th = Math.max(5, bounds.spanY * (0.38 + openDrive * 0.22));
+    // Deep warm berry-plum inner mouth background for crystal-clear contrast even at small sizes
+    const grad = ctx.createLinearGradient(bounds.cx, bounds.minY, bounds.cx, bounds.maxY);
+    grad.addColorStop(0, "#5c1127");
+    grad.addColorStop(0.45, "#9d2248");
+    grad.addColorStop(1, "#d64572");
+    ctx.fillStyle = grad;
+    ctx.fillRect(bounds.cx - bounds.spanX - 24, bounds.minY - 14, bounds.spanX * 2 + 48, bounds.spanY + 32);
+
+    // Bright rosy-pink double-lobed cartoon tongue rising from lower jaw!
+    if (openDrive > 0.08) {
+      const tw = Math.max(9.5, bounds.spanX * 0.48);
+      const th = Math.max(6.5, bounds.spanY * (0.44 + openDrive * 0.22));
       ctx.beginPath();
-      ctx.ellipse(bounds.cx, bounds.maxY - th * 0.18, tw, th, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#ff9ebb";
+      ctx.ellipse(bounds.cx, bounds.maxY - th * 0.12, tw, th, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#ff85ad";
       ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(bounds.cx, bounds.maxY - th * 0.22, tw * 0.68, th * 0.56, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffb3cc";
+      ctx.fill();
+    }
+
+    // Gleaming white cartoon upper teeth strip tucked cleanly under the top lip!
+    if (openDrive > 0.16 && bounds.spanY >= 7) {
+      const teethH = Math.min(6.2, Math.max(2.6, bounds.spanY * 0.23));
+      ctx.fillStyle = "#fffdf9";
+      ctx.fillRect(bounds.cx - bounds.spanX * 0.46, bounds.minY - 1, bounds.spanX * 0.92, teethH + 1.2);
     }
     ctx.restore();
   }
@@ -47051,7 +47098,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const inEditorCanvas = Boolean(o.isEditorPreview);
     const jawAmt = Art.clamp(Number(jaw) || 0, 0, 1);
     const vRound = Art.clamp(Number(visemeRound) || 0, -0.65, 1.0);
-    const openDrive = freezeMotion ? 0 : Math.pow(Art.clamp((jawAmt - 0.015) / 0.76, 0, 1), 0.62);
+    const openDrive = freezeMotion ? 0 : Math.pow(Art.clamp((jawAmt - 0.012) / 0.60, 0, 1), 0.54);
 
     const items = [];
     for (let i = 0; i < valid.length; i++) {
@@ -47060,16 +47107,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     if (!items.length) return;
 
-    // Animate EVERY stroke the child drew (lines part open showing pink; circles close at rest & open+fill pink when talking; both together do both!)
     for (let idx = 0; idx < items.length; idx++) {
       const it = items[idx];
       const inkCol = strokeOverride || it.color || "#141414";
       const lw = it.size;
+      const talkLipLw = Math.min(lw, Math.max(2.9, lw * 0.72));
 
       if (it.kind === "loop") {
-        // CIRCLE / CLOSED LOOP MOUTH:
-        // - While actively drawing/previewing in Draw Orbie editor (not talking yet): keep their exact drawn circle visible (with a soft pink hint) so lifting their finger NEVER erases or flattens their circle!
-        // - During live Orbie speech & idle: closes vertically toward its midline when quiet (openDrive = 0), and opens out to their drawn circle + fills with bright pink mouth when talking (openDrive > 0)!
         const editingIdle = Boolean((inEditorCanvas || puppet.drawingActive) && openDrive <= 0.03);
         if (editingIdle || freezeMotion) {
           if (!lineArtOnly && editingIdle) {
@@ -47092,9 +47136,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           continue;
         }
 
-        // Closed at rest (scaleY -> 0.08 line at midline); opens & fills pink as Orbie speaks!
-        const scaleY = Art.lerp(0.08, 1.0 + Math.max(0, vRound) * 0.14, openDrive);
-        const scaleX = Art.lerp(1.02, 1.0 - Math.max(0, vRound) * 0.10, openDrive);
+        const minOpenH = Math.max(it.spanY, 22);
+        const targetSpanY = Art.lerp(1.4, minOpenH * (1.06 + Math.max(0, vRound) * 0.16), openDrive);
+        const scaleY = targetSpanY / Math.max(4, it.spanY);
+        const scaleX = Art.lerp(1.03, 1.0 - Math.max(0, vRound) * 0.12, openDrive);
         const transformed = it.pts.map(function (p) {
           return [
             it.cx + (p[0] - it.cx) * scaleX,
@@ -47102,13 +47147,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           ];
         });
 
-        if (openDrive > 0.035) {
+        if (openDrive > 0.03) {
           const liveBounds = {
             cx: it.cx,
             minY: it.cy - (it.spanY * 0.5) * scaleY,
             maxY: it.cy + (it.spanY * 0.5) * scaleY,
-            spanX: it.spanX * scaleX,
-            spanY: Math.max(3, it.spanY * scaleY)
+            spanX: Math.max(14, it.spanX * scaleX),
+            spanY: Math.max(5, it.spanY * scaleY)
           };
           fillPinkInnerMouthCavity(ctx, function () {
             traceSmoothPathOnCtx(ctx, transformed, true);
@@ -47117,24 +47162,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
         ctx.save();
         ctx.strokeStyle = inkCol;
-        ctx.lineWidth = lw;
+        ctx.lineWidth = openDrive > 0.03 ? talkLipLw : lw;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
-        if (openDrive <= 0.035) {
-          // Closed crisp horizontal/curved lip seam across the circle's midline
+        if (openDrive <= 0.03) {
           ctx.moveTo(it.minX, it.cy);
-          ctx.quadraticCurveTo(it.cx, it.cy + 1.2, it.maxX, it.cy);
+          ctx.quadraticCurveTo(it.cx, it.cy + 1.4, it.maxX, it.cy);
         } else {
           traceSmoothPathOnCtx(ctx, transformed, true);
         }
         ctx.stroke();
         ctx.restore();
       } else {
-        // STRAIGHT LINE / SMILE / WAVY LINE MOUTH:
-        // - When quiet (openDrive <= 0.025): 100% the child's exact hand-drawn line!
-        // - When talking (openDrive > 0.025): parts smoothly into upper & lower copies of their drawn line (pinned at both corners) and fills the opening with the pink of the mouth!
-        if (openDrive <= 0.025 || freezeMotion) {
+        // KID-DRAWN LINE / SMILE / SQUIGGLE (~^~) MOUTH:
+        // Quiet -> 100% their exact hand-drawn line; Talking -> parts wide open with white teeth & bright pink tongue while keeping every wiggle of their ~^~ curve on upper & lower lips!
+        if (openDrive <= 0.022 || freezeMotion) {
           ctx.save();
           ctx.strokeStyle = inkCol;
           ctx.lineWidth = lw;
@@ -47147,8 +47190,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           continue;
         }
 
-        // Resample their exact drawn line to M evenly spaced arc-length points so ANY wavy, diagonal, vertical, or curved line parts cleanly!
-        const M = Math.max(11, Math.min(29, it.pts.length * 2));
+        const M = Math.max(13, Math.min(31, it.pts.length * 2));
         const cum = [0];
         for (let i = 1; i < it.pts.length; i++) {
           cum.push(cum[i - 1] + Math.hypot(it.pts[i][0] - it.pts[i - 1][0], it.pts[i][1] - it.pts[i - 1][1]));
@@ -47168,9 +47210,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           ]);
         }
 
-        const openSpan = Math.max(14, Math.min(44, totalL));
-        const maxPart = openDrive * Art.clamp(openSpan * 0.42, 6.5, 17.5) * (1 + Math.max(0, vRound) * 0.16);
-        // Normal direction perpendicular to overall chord (always oriented so "down" opens the jaw downward)
+        const openSpan = Math.max(20, Math.min(48, totalL));
+        const maxPart = openDrive * Math.max(21 + lw * 1.1, Art.clamp(openSpan * 0.78, 21, 33)) * (1 + Math.max(0, vRound) * 0.14);
         let chordDx = sampled[M - 1][0] - sampled[0][0];
         let chordDy = sampled[M - 1][1] - sampled[0][1];
         const chordLen = Math.hypot(chordDx, chordDy);
@@ -47187,15 +47228,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         const upper = new Array(M);
         const lower = new Array(M);
         let minYOpen = Infinity, maxYOpen = -Infinity;
+        const roundPinchX = 1 - Math.max(0, vRound) * 0.14 * openDrive;
         for (let k = 0; k < M; k++) {
           const u = k / (M - 1);
-          const env = Math.pow(Math.sin(Math.PI * u), 0.68);
-          const upAmt = maxPart * 0.34 * env;
-          const dnAmt = maxPart * 0.76 * env;
-          const ux = sampled[k][0] - nx * upAmt;
-          const uy = Art.clamp(sampled[k][1] - ny * upAmt, 6, 62);
-          const lx = sampled[k][0] + nx * dnAmt;
-          const ly = Art.clamp(sampled[k][1] + ny * dnAmt, 8, 66);
+          const env = Math.pow(Math.sin(Math.PI * u), 0.58);
+          const upAmt = maxPart * 0.36 * env;
+          const dnAmt = maxPart * 0.84 * env;
+          const px = it.cx + (sampled[k][0] - it.cx) * roundPinchX;
+          const py = sampled[k][1];
+          const ux = px - nx * upAmt;
+          const uy = Art.clamp(py - ny * upAmt, 2, 66);
+          const lx = px + nx * dnAmt;
+          const ly = Art.clamp(py + ny * dnAmt, 6, 74);
           upper[k] = [ux, uy];
           lower[k] = [lx, ly];
           if (uy < minYOpen) minYOpen = uy;
@@ -47211,13 +47255,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           cx: it.cx,
           minY: minYOpen,
           maxY: maxYOpen,
-          spanX: Math.max(12, it.spanX),
-          spanY: Math.max(4, maxYOpen - minYOpen)
+          spanX: Math.max(15, it.spanX * roundPinchX),
+          spanY: Math.max(6, maxYOpen - minYOpen)
         }, openDrive, lineArtOnly);
 
         ctx.save();
         ctx.strokeStyle = inkCol;
-        ctx.lineWidth = lw;
+        ctx.lineWidth = talkLipLw;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
         ctx.beginPath();
@@ -47288,8 +47332,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const fRot = funnyState ? funnyState.bodyRot : 0;
 
     ctx.save();
-    ctx.translate(cx + (celebSwayX + fDx) * scale, cy + (-celebHop + fDy) * scale);
-    ctx.scale(scale * breath * celebSquashX * fSx, scale * breath * celebSquashY * fSy);
+    const talkJaw = (!freezeMotion && !funnyState) ? Art.clamp(puppet.jawOpen || 0, 0, 1) : 0;
+    const talkSx = 1 - talkJaw * 0.036;
+    const talkSy = 1 + talkJaw * 0.062;
+    ctx.translate(cx + (celebSwayX + fDx) * scale, cy + (-celebHop + fDy + talkJaw * 1.8) * scale);
+    ctx.scale(scale * breath * celebSquashX * fSx * talkSx, scale * breath * celebSquashY * fSy * talkSy);
     if (!freezeMotion) ctx.rotate(puppet.headTilt + celebRot + fRot);
     else if (funnyState) ctx.rotate(fRot);
 
@@ -50707,7 +50754,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     getActiveTheme: getActiveOrbThemeLive,
     renderCustomFaceFeatures: renderCustomFaceFeatures,
     renderElasticCustomMouth: renderElasticCustomMouth,
-    getJawOpen: function () { return puppet.speaking ? (Number(puppet.jawOpen) || 0) : 0; },
+    getJawOpen: function () { return (puppet.speaking || (puppet.externalSpeakingUntil && performance.now() < puppet.externalSpeakingUntil)) ? (Number(puppet.jawOpen) || 0) : 0; },
+    isAnimatingActive: function () {
+      const nowP = performance.now();
+      return Boolean(puppet.speaking || puppet.listening || nowP < puppet.celebrateUntil || (puppet.externalSpeakingUntil && nowP < puppet.externalSpeakingUntil) || puppet.jawOpen > 0.02);
+    },
+    setExternalSpeaking: function (active, optJaw) {
+      puppet.externalSpeakingUntil = active ? (performance.now() + 380) : 0;
+      puppet.externalJawVal = (active && typeof optJaw === "number") ? optJaw : 0;
+    },
     getVisemeRound: function () { return Number(puppet.visemeRound) || 0; },
     isSpeaking: function () { return Boolean(puppet.speaking); },
     computeWordTimestamps: computeWordTimestampsForText,
@@ -50733,9 +50788,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     pause: pauseOrbSpeech,
     resume: resumeOrbSpeech,
     isPaused: function () { return Boolean(puppet.paused); },
-    isSpeaking: function () { return Boolean(puppet.speaking || inflightSpeakPending); },
+    isSpeaking: function () { return Boolean(puppet.speaking || inflightSpeakPending || (puppet.externalSpeakingUntil && performance.now() < puppet.externalSpeakingUntil)); },
     isAudioPlaying: function () { return Boolean(puppet.speaking); },
-    getJawOpen: function () { return puppet.speaking ? (Number(puppet.jawOpen) || 0) : 0; },
+    getJawOpen: function () { return (puppet.speaking || (puppet.externalSpeakingUntil && performance.now() < puppet.externalSpeakingUntil)) ? (Number(puppet.jawOpen) || 0) : 0; },
+    isAnimatingActive: function () {
+      const nowP = performance.now();
+      return Boolean(puppet.speaking || puppet.listening || nowP < puppet.celebrateUntil || (puppet.externalSpeakingUntil && nowP < puppet.externalSpeakingUntil) || puppet.jawOpen > 0.02);
+    },
+    setExternalSpeaking: function (active, optJaw) {
+      puppet.externalSpeakingUntil = active ? (performance.now() + 380) : 0;
+      puppet.externalJawVal = (active && typeof optJaw === "number") ? optJaw : 0;
+    },
     getVisemeRound: function () { return Number(puppet.visemeRound) || 0; },
     blinkNow: triggerInstantBlink,
     prefetchPhrases: prefetchPhrases,
@@ -71266,11 +71329,48 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return clean;
   }
 
+  function getActivePronounSet(optGender) {
+    var g = optGender;
+    if (g === undefined) {
+      if (typeof window !== "undefined" && typeof window.__KD_GET_ACTIVE_BOOK_HERO_GENDER__ === "function") {
+        g = window.__KD_GET_ACTIVE_BOOK_HERO_GENDER__();
+      } else {
+        var d = getDesk();
+        g = (d && d.state && d.state.profile && d.state.profile.gender) || "";
+      }
+    }
+    var clean = String(g || "").trim().toLowerCase();
+    if (clean === "boy") {
+      return { gender: "boy", subj: "he", obj: "him", possAdj: "his", possPro: "his", refl: "himself", isAre: "he is", wasWere: "he was", hasHave: "he has", kidNoun: "boy", label: "he/him/his" };
+    }
+    if (clean === "girl") {
+      return { gender: "girl", subj: "she", obj: "her", possAdj: "her", possPro: "hers", refl: "herself", isAre: "she is", wasWere: "she was", hasHave: "she has", kidNoun: "girl", label: "she/her/hers" };
+    }
+    return { gender: "", subj: "they", obj: "them", possAdj: "their", possPro: "theirs", refl: "themself", isAre: "they are", wasWere: "they were", hasHave: "they have", kidNoun: "kid", label: "they/them/their" };
+  }
+  window.KidsDeskPronouns = { getForGender: getActivePronounSet };
+
+  function matchTokenCase(matchedToken, replacement) {
+    var inner = String(matchedToken || "").replace(/^[\[\{]|[\]\}]$/g, "");
+    if (inner.length > 1 && inner === inner.toUpperCase()) return replacement;
+    if (/^[A-Z]/.test(inner)) return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+    return replacement;
+  }
+
+  function capitalizeSentenceStartsForPronouns(str) {
+    return String(str || "").replace(/(^|[.!?\n]["'\u201C\u2018\s]*)\b(they|them|their|theirs|themself|he|him|his|himself|she|her|hers|herself)\b/g, function (m, pre, word) {
+      return pre + word.charAt(0).toUpperCase() + word.slice(1);
+    });
+  }
+
   function swapHeroAndFriendTokens(rawText) {
     if (!rawText) return "";
     var hero = getHeroName();
     var friend = getFriendName();
-    return String(rawText)
+    var d = getDesk();
+    var hobby = String((d && d.state && d.state.profile && d.state.profile.hobby) || "exploring outside").trim() || "exploring outside";
+    var pr = getActivePronounSet();
+    var out = String(rawText)
       .replace(/\[HERO\]['\u2019]s/gi, hero + "'s")
       .replace(/\{HERO\}['\u2019]s/gi, hero + "'s")
       .replace(/\[HERO\]/gi, hero)
@@ -71278,7 +71378,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       .replace(/\[FRIEND\]['\u2019]s/gi, friend + "'s")
       .replace(/\{FRIEND\}['\u2019]s/gi, friend + "'s")
       .replace(/\[FRIEND\]/gi, friend)
-      .replace(/\{FRIEND\}/gi, friend);
+      .replace(/\{FRIEND\}/gi, friend)
+      .replace(/[\[\{]HOBBY[\]\}]/gi, hobby)
+      .replace(/[\[\{](?:THEY_ARE|HE_IS|SHE_IS)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.isAre); })
+      .replace(/[\[\{](?:THEY_WERE|HE_WAS|SHE_WAS)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.wasWere); })
+      .replace(/[\[\{](?:THEY_HAVE|HE_HAS|SHE_HAS)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.hasHave); })
+      .replace(/[\[\{](?:THEY|HE_SHE|PRONOUN_SUBJ)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.subj); })
+      .replace(/[\[\{](?:THEM|HIM_HER|PRONOUN_OBJ)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.obj); })
+      .replace(/[\[\{](?:THEIR|HIS_HER|PRONOUN_POSS)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.possAdj); })
+      .replace(/[\[\{](?:THEIRS|HIS_HERS)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.possPro); })
+      .replace(/[\[\{](?:THEMSELF|HIMSELF_HERSELF)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.refl); })
+      .replace(/[\[\{](?:KID_WORD|BOY_GIRL)[\]\}]/gi, function (m) { return matchTokenCase(m, pr.kidNoun); });
+    if (/\[(?:THEY|HE_SHE|PRONOUN)|\{(?:THEY|HE_SHE|PRONOUN)/i.test(String(rawText))) {
+      out = capitalizeSentenceStartsForPronouns(out);
+    }
+    return out;
   }
 
   // -------------------------------------------------------------------------
@@ -86032,6 +86146,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             '<input type="checkbox" id="kdBmHeroGenderGirl" value="girl"' + (curBmGender === 'girl' ? ' checked' : '') + ' />' +
             '<span>Girl</span>' +
           '</label>' +
+          '<small style="font-size:0.74rem;color:#5c3d1e;font-weight:700;">(Unchecked = they/them)</small>' +
           '<button type="button" class="studio-action-pill" id="kdBmHeroNameMicBtn" title="Say main character name">&#127908; Say</button>' +
           '<button type="button" class="studio-action-pill" id="kdBmResetHeroToTagBtn" style="' + (isDiffFromCard ? '' : 'display:none;') + '">&#8634; Name Tag (' + esc(cardName) + ')</button>' +
           '<small id="kdBmHeroNameNote" style="color:#4b5563;font-size:0.76rem;font-weight:700;">' +
@@ -90808,6 +90923,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         body: JSON.stringify({
           kid1Name: k1.name,
           kid1Gender: getActiveBmHeroGender(),
+          kid1Pronouns: getActiveBmHeroGender() === "boy" ? "he/him/his" : (getActiveBmHeroGender() === "girl" ? "she/her/hers" : "they/them/their"),
+          kid1Hobby: String((desk && desk.state && desk.state.profile && desk.state.profile.hobby) || "").trim(),
           kid2Name: k2 ? k2.name : "",
           sidekickName: sk ? sk.name : "",
           sidekickCustomName: String(bmState.freeSidekickCustomName || "").trim(),
@@ -91062,8 +91179,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const effectiveFormatLabel = styleObj.isComic
       ? ((bmState.comicPanelsPref === 8 ? "8-Panel " : "6-Panel ") + "Comic Book")
       : "5-Page Illustrated Picture Book";
+    const activeHeroG = getActiveBmHeroGender();
+    const pronounRuleForPrompt = activeHeroG === "boy"
+      ? ("Use he/him/his pronouns for " + hero + ".")
+      : (activeHeroG === "girl"
+        ? ("Use she/her/hers pronouns for " + hero + ".")
+        : ("IMPORTANT PRONOUN RULE: Use strictly singular they/them/their pronouns for " + hero + " throughout the entire story (never he or she)."));
+    const kidHobbyClean = String(prof.hobby || "").trim();
     const richStoryIdea =
       "Tone & Mood: " + moodObj.vibe + " (" + effectiveFormatLabel + "). " +
+      "Pronouns for " + hero + ": " + pronounRuleForPrompt + " " +
+      (kidHobbyClean ? ("Favorite Hobby of " + hero + ": " + kidHobbyClean + ". ") : "") +
       "Setting & Sky Mood: " + whereTxt + ". " +
       "Characters joining " + hero + " and " + orb + ": " + whoTxt + ". " +
       "Signature Pocket Gear carried by " + hero + ": " + propTxt + ". " +
@@ -91081,7 +91207,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       includeColoringTrace: Boolean(bmState.paidTier === "tier2_699" && styleObj.allowColoring !== false),
       formatKind: effectiveFormatKind,
       heroName: hero,
-      heroGender: getActiveBmHeroGender(),
+      heroGender: activeHeroG,
+      heroPronouns: activeHeroG === "boy" ? "he/him/his" : (activeHeroG === "girl" ? "she/her/hers" : "they/them/their"),
+      heroHobby: kidHobbyClean,
+      heroHairColor: prof.hairColor || "#5b3a20",
       friendName: customSibPayload ? customSibPayload.name : whoTxt.slice(0, 28),
       orbName: orb,
       heroAge: prof.age || "8",
@@ -92451,8 +92580,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     var picked = cleanIds.map(function (id) { return OPTION_BY_ID[id]; }).filter(Boolean);
     var slots = {};
     var pickedLabels = [];
+    var profGender = (prof.gender === "boy" || prof.gender === "girl") ? prof.gender : "";
     var hasLongHair = false;
-    var isBoy = true;
+    var isBoy = (profGender === "boy");
     var lightBrow = false;
 
     picked.forEach(function (opt) {
@@ -92470,8 +92600,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       : (ageNum <= 8 ? OPTION_BY_ID.age_7_8.clause
       : (ageNum <= 10 ? OPTION_BY_ID.age_9_10.clause : OPTION_BY_ID.age_11_12.clause)));
 
+    var mapProfileHairColorToDna = function (hexStr) {
+      var h = String(hexStr || "").toLowerCase();
+      if (h === "#23170f" || h === "#17171c") return OPTION_BY_ID.hc_black;
+      if (h === "#5b3a20") return OPTION_BY_ID.hc_med_brown;
+      if (h === "#9e5b2e") return OPTION_BY_ID.hc_caramel;
+      if (h === "#d4a243") return OPTION_BY_ID.hc_sunblonde;
+      if (h === "#b33b24") return OPTION_BY_ID.hc_true_red;
+      return OPTION_BY_ID.hc_caramel;
+    };
+    var mappedHairOpt = mapProfileHairColorToDna(prof.hairColor);
+    if (!slots.hairColor && mappedHairOpt && mappedHairOpt.lightBrow) lightBrow = true;
+
     if (!slots.ageRatio) slots.ageRatio = defaultAgeClause;
-    if (!slots.presentation) slots.presentation = OPTION_BY_ID.pres_boy.clause;
+    if (!slots.presentation) {
+      if (profGender === "boy" && OPTION_BY_ID.pres_boy) slots.presentation = OPTION_BY_ID.pres_boy.clause;
+      else if (profGender === "girl" && OPTION_BY_ID.pres_girl) slots.presentation = OPTION_BY_ID.pres_girl.clause;
+      else slots.presentation = "expressive young child protagonist (they/them pronouns) with warm curious storybook energy and natural kid proportions";
+    }
     if (!slots.build) slots.build = OPTION_BY_ID.build_lean.clause;
     if (!slots.faceShape) slots.faceShape = OPTION_BY_ID.face_heart.clause;
     if (!slots.skinTone) slots.skinTone = OPTION_BY_ID.skin_peach.clause;
@@ -92485,7 +92631,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!slots.smile) slots.smile = OPTION_BY_ID.sm_wide.clause;
     if (!slots.hairLength) slots.hairLength = OPTION_BY_ID.hl_taper.clause;
     if (!slots.hairTexture) slots.hairTexture = OPTION_BY_ID.ht_2ab.clause;
-    if (!slots.hairColor) slots.hairColor = OPTION_BY_ID.hc_caramel.clause;
+    if (!slots.hairColor) slots.hairColor = (mappedHairOpt && mappedHairOpt.clause) || OPTION_BY_ID.hc_caramel.clause;
     if (!slots.top) slots.top = OPTION_BY_ID.top_camp.clause;
     if (!slots.bottom) slots.bottom = OPTION_BY_ID.bot_cargo.clause;
     if (!slots.footwear) slots.footwear = OPTION_BY_ID.shoe_sneak.clause;
@@ -125711,25 +125857,20 @@ window.ORBIE_MATH_BGS = {
     return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  // Compact floating voice-spotlight toast so user sees what companion heard without blocking any buttons!
+  // Compact floating voice-only spotlight toast (ZERO text box — pure voice & drag-for-help!)
   const spotlightHud = document.createElement("div");
   spotlightHud.id = "globalOrbieSpotlightHud";
   spotlightHud.className = "global-orbie-hud hidden";
   spotlightHud.innerHTML =
     '<div class="kd-orbie-hud-toprow">' +
-      '<canvas id="globalOrbieHudCanvas" width="50" height="50" title="Tap to talk" style="cursor:pointer;flex-shrink:0;"></canvas>' +
+      '<canvas id="globalOrbieHudCanvas" width="120" height="120" title="Tap to talk" style="cursor:pointer;flex-shrink:0;"></canvas>' +
       '<div class="global-orbie-hud-body">' +
         '<strong id="globalOrbieHudTitle"></strong>' +
-        '<span id="globalOrbieHudSub">Ask anything about this page or search the whole desk!</span>' +
+        '<span id="globalOrbieHudSub">&#127908; Listening &mdash; talk to me, or drag me onto anything!</span>' +
       '</div>' +
       '<button id="globalOrbieHudRetryBtn" type="button" class="global-orbie-hud-retry hidden">&#127908; Talk</button>' +
       '<button id="globalOrbieHudClose" type="button" class="global-orbie-hud-x" aria-label="Close">&times;</button>' +
-    '</div>' +
-    '<form id="kdOrbieOmniSearchForm" class="kd-orbie-omni-form" autocomplete="off">' +
-      '<input id="kdOrbieOmniSearchInput" type="search" maxlength="90" placeholder="Ask about this page or find any book, game, or tool..." aria-label="Ask Orbie or search kidsDesk" />' +
-      '<button id="kdOrbieOmniSearchGoBtn" type="submit">Go</button>' +
-    '</form>' +
-    '<div id="kdOrbieOmniQuickChips" class="kd-orbie-omni-chips"></div>';
+    '</div>';
 
   const appRoot = document.getElementById("appLandscapeRoot") || document.body;
   appRoot.appendChild(spotlightHud);
@@ -125745,14 +125886,15 @@ window.ORBIE_MATH_BGS = {
 
   function createMiniOrbieHeaderButton(extraClass) {
     const cName = getOrbName();
+    const isDeskClockOrb = Boolean(extraClass && extraClass.indexOf("desk-corner-orbie-btn") !== -1);
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "global-orbie-header-btn pure-floating-orbie-btn" + (extraClass ? (" " + extraClass) : "");
     btn.title = cName;
     btn.setAttribute("aria-label", cName);
     const cv = document.createElement("canvas");
-    cv.width = 46;
-    cv.height = 46;
+    cv.width = isDeskClockOrb ? 184 : 120;
+    cv.height = isDeskClockOrb ? 184 : 120;
     cv.className = "global-orbie-mini-cv";
     btn.appendChild(cv);
     miniCanvases.push(cv);
@@ -125781,7 +125923,7 @@ window.ORBIE_MATH_BGS = {
       fdBtn.innerHTML = "";
       fdBtn.className = "global-orbie-header-btn pure-floating-orbie-btn";
       const cv = document.createElement("canvas");
-      cv.width = 44; cv.height = 44; cv.className = "global-orbie-mini-cv";
+      cv.width = 120; cv.height = 120; cv.className = "global-orbie-mini-cv";
       fdBtn.appendChild(cv);
       miniCanvases.push(cv);
       fdBtn.addEventListener("click", function (e) {
@@ -125838,7 +125980,13 @@ window.ORBIE_MATH_BGS = {
       }
     }
     if (document.hidden) { setTimeout(function () { requestAnimationFrame(animateMiniOrbiesLoop); }, 350); return; }
-    if (nowTs && nowTs - lastMiniDrawMs < 85) {
+    const needsFull60Fps = Boolean(
+      orbSpeakingNow ||
+      helperState.listening ||
+      (window.KidsDeskOrb && typeof window.KidsDeskOrb.isAnimatingActive === "function" && window.KidsDeskOrb.isAnimatingActive())
+    );
+    const minFrameGap = needsFull60Fps ? 14 : 65;
+    if (nowTs && nowTs - lastMiniDrawMs < minFrameGap) {
       requestAnimationFrame(animateMiniOrbiesLoop);
       return;
     }
@@ -125859,7 +126007,19 @@ window.ORBIE_MATH_BGS = {
         }
         const c = cv.getContext("2d");
         c.clearRect(0, 0, cv.width, cv.height);
-        window.KidsDeskOrb.renderLivingOrb(c, cv.width * 0.5, cv.height * 0.52, cv.width * 0.39, { noAura: true });
+        const isClockWallOrb = Boolean(cv.parentElement && cv.parentElement.id === "deskGlobalOrbieBtn");
+        if (isClockWallOrb) {
+          c.save();
+          c.beginPath();
+          c.arc(cv.width * 0.5, cv.height * 0.52, cv.width * 0.455, 0, Math.PI * 2);
+          c.fillStyle = "rgba(124, 78, 32, 0.16)";
+          c.fill();
+          c.lineWidth = Math.max(2.5, cv.width * 0.022);
+          c.strokeStyle = "rgba(161, 104, 46, 0.45)";
+          c.stroke();
+          c.restore();
+        }
+        window.KidsDeskOrb.renderLivingOrb(c, cv.width * 0.5, cv.height * 0.52, cv.width * (isClockWallOrb ? 0.425 : 0.40), { noAura: !isClockWallOrb });
         paintedAnyMini++;
       }
       if (!spotlightHud.classList.contains("hidden") && hudCanvas && hudCtx) {
@@ -131551,11 +131711,11 @@ window.ORBIE_MATH_BGS = {
           17, myRun,
           [
             { atMs: 1800, fn: function () {
-              const sw = document.querySelector("#shirtSwatches button:nth-child(3)");
+              const sw = document.querySelector("#hairSwatches button:nth-child(3)");
               if (sw) sw.click();
             } },
             { atMs: 3400, fn: function () {
-              const sw1 = document.querySelector("#shirtSwatches button:nth-child(1)");
+              const sw1 = document.querySelector("#hairSwatches button:nth-child(2)");
               if (sw1) sw1.click();
             } }
           ],
@@ -154597,7 +154757,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=205"></script>
+<script src="./playrug-library.js?v=206"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";
@@ -155195,7 +155355,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       if (zText.length >= 3) return { key: "z:" + zText.slice(0, 24), label: zText.slice(0, 34), speech: zText, el: richZone };
     }
     if (hit.id === "kidsDeskCanvas") {
-      return { key: "desk:wood", label: "Your Wooden Desk", speech: "Your Wooden Desk! Drag me onto any item on your desk to hear what it does, or tap me to search for anything.", el: null };
+      return { key: "desk:wood", label: "Your Wooden Desk", speech: "Your Wooden Desk! Drag me onto any item on your desk to hear what it does, or tap me to talk.", el: null };
     }
     return null;
   }
@@ -155325,8 +155485,26 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     }
   }
 
+  function emergencyClearOrbieDragGhost() {
+    clearTimeout(dragInspect.hoverSpeakTimer);
+    if (dragInspect.originBtn) {
+      dragInspect.originBtn.style.opacity = "";
+      dragInspect.originBtn.dataset.justDragged = "0";
+    }
+    dragInspect.tracking = false;
+    dragInspect.dragging = false;
+    dragInspect.pointerId = null;
+    clearHoverHighlight();
+    ghostEl.classList.add("hidden");
+    ghostEl.classList.remove("is-returning");
+    ghostLabelEl.classList.add("hidden");
+  }
   window.addEventListener("pointerup", finishOrbieDrag, true);
   window.addEventListener("pointercancel", finishOrbieDrag, true);
+  window.addEventListener("touchend", function () { if (dragInspect.dragging || !ghostEl.classList.contains("hidden")) setTimeout(function () { if (!dragInspect.dragging) ghostEl.classList.add("hidden"); }, 340); }, true);
+  window.addEventListener("touchcancel", emergencyClearOrbieDragGhost, true);
+  window.addEventListener("blur", emergencyClearOrbieDragGhost);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) emergencyClearOrbieDragGhost(); });
 
   // =========================================================================
   // 5. DEEP MISSED-SPOT IDLE PROMPTS & "DRAG ME OVER ANYTHING" HINT (ZERO INTERRUPTION)
@@ -157882,6 +158060,82 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       return true;
     }
   };
+})();
+</script>
+
+
+<style id="kd-v206-centered-clock-orbie-and-clean-hud-css">
+  /* 1. Big Centered Classroom-Clock Orbie on Main Desk Wall (12 o'clock right above the chalkboard!) */
+  #deskStage #deskGlobalOrbieBtn,
+  html.kd-ios-no-fs #deskStage #deskGlobalOrbieBtn,
+  body.is-native-portrait #deskStage #deskGlobalOrbieBtn {
+    position: absolute !important;
+    left: calc(50% - 38px) !important;
+    right: auto !important;
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 4px) !important;
+    width: 76px !important;
+    height: 76px !important;
+    min-width: 76px !important;
+    min-height: 76px !important;
+    margin: 0 !important;
+    z-index: 98 !important;
+    transform-origin: center center !important;
+  }
+  #deskStage #deskGlobalOrbieBtn canvas.global-orbie-mini-cv {
+    width: 76px !important;
+    height: 76px !important;
+    filter: drop-shadow(0 5px 11px rgba(28, 52, 34, 0.34)) !important;
+  }
+  #deskStage #deskGlobalOrbieBtn:active,
+  body.kd-orbie-spotlight-growing #deskStage #deskGlobalOrbieBtn,
+  body.kd-orbie-speaking-active #deskStage #deskGlobalOrbieBtn {
+    transform: scale(1.14) !important;
+  }
+
+  /* 2. Centered Compact Voice-Only Bubble Below Orbie (ZERO text input box!) */
+  #globalOrbieSpotlightHud.global-orbie-hud,
+  #appLandscapeRoot #globalOrbieSpotlightHud.global-orbie-hud {
+    position: fixed !important;
+    top: calc(max(8px, env(safe-area-inset-top, 0px)) + 84px) !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    width: auto !important;
+    min-width: min(270px, 86vw) !important;
+    max-width: min(370px, 92vw) !important;
+    padding: 8px 12px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #fffef9 0%, #f6ead1 100%) !important;
+    border: 2.5px solid #2d6a4f !important;
+    box-shadow: 0 10px 26px rgba(15, 28, 18, 0.30) !important;
+    z-index: 9650 !important;
+  }
+  #globalOrbieSpotlightHud.hidden {
+    display: none !important;
+  }
+  #kdOrbieOmniSearchForm,
+  #kdOrbieOmniQuickChips {
+    display: none !important;
+  }
+
+  /* 3. Clean Compact Name Card Grid */
+  #nameTagModal .parchment-card {
+    max-width: 520px;
+  }
+  #nameTagModal .name-tag-preview-wrap {
+    margin-bottom: 8px;
+  }
+</style>
+<script id="kdV206MouthSyncBridge">
+(function () {
+  "use strict";
+  window.addEventListener("message", function (ev) {
+    var d = ev && ev.data;
+    if (!d || d.type !== "kd_orbie_cartridge_speech") return;
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.setExternalSpeaking === "function") {
+      window.KidsDeskOrb.setExternalSpeaking(Boolean(d.speaking), typeof d.jaw === "number" ? d.jaw : undefined);
+    }
+  });
 })();
 </script>
 
