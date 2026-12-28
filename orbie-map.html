@@ -955,12 +955,11 @@ document.title = "Orbie's Map Catapult";
         var _mh = (typeof window !== "undefined" && window.location && String(window.location.hostname || "").toLowerCase()) || "";
         if (typeof window !== "undefined" && window.location && (window.location.protocol === "http:" || window.location.protocol === "https:") &&
             _mh && _mh.indexOf("github.io") === -1 && _mh.indexOf("usercontent.goog") === -1 && _mh.indexOf("gstatic.com") === -1) {
-          endpoints.push("/api/free-tts");
+          endpoints.push("/api/tts");
         }
         endpoints.push(
-          "https://kidsdesk.alongwithyou.app/api/free-tts",
-          "https://thekidsdesk.cryptobotman.workers.dev/api/free-tts",
-          "https://alongwithyou.app/api/free-tts"
+          "https://kidsdesk.alongwithyou.app/api/tts",
+          "https://thekidsdesk.cryptobotman.workers.dev/api/tts"
         );
 
         for (var i = 0; i < endpoints.length; i++) {

@@ -2573,7 +2573,7 @@
       const clean = cleanKidsDeskTtsText(rawText);
       if (!clean) return null;
       const voiceId = getActiveKidsDeskVoiceId();
-      const cKey = `${voiceId}::v87::${clean.toLowerCase()}`;
+      const cKey = `${voiceId}::v205::${clean.toLowerCase()}`;
 
       if (memBytesCache.has(cKey)) return memBytesCache.get(cKey);
       const idbHit = await idbGetClip(cKey);
@@ -2594,15 +2594,10 @@
         const endpoints = [];
         if (canCallSameOriginKidsDeskApi()) {
           const base = String(window.location.origin || '').replace(/\/$/, '');
-          endpoints.push(`${base}/api/free-tts`);
           endpoints.push(`${base}/api/tts`);
         }
         endpoints.push('https://kidsdesk.alongwithyou.app/api/tts');
-        endpoints.push('https://kidsdesk.alongwithyou.app/api/free-tts');
-        endpoints.push('https://alongwithyou.app/api/tts');
-        endpoints.push('https://can-help-studio.pages.dev/api/tts');
-        endpoints.push('https://alongwithyou.app/api/free-tts');
-        endpoints.push('https://can-help-studio.pages.dev/api/free-tts');
+        endpoints.push('https://thekidsdesk.cryptobotman.workers.dev/api/tts');
 
         const payload = { text: clean, voiceId, cachePhrase: true };
         for (let i = 0; i < endpoints.length; i++) {

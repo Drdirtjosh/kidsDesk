@@ -137,7 +137,7 @@
     width: 100%;
     height: 100%;
     display: grid;
-    grid-template-rows: 31fr 54fr 15fr;
+    grid-template-rows: 28fr auto 57fr 15fr;
     gap: var(--stage-gap, 7px);
     padding: var(--pad-v, 7px) var(--pad-h, 12px);
     overflow: hidden;
@@ -519,7 +519,7 @@
     grid-column: 2 / span 2;
   }
   body.is-portrait-layout #appStage {
-    grid-template-rows: 24fr 62fr 14fr;
+    grid-template-rows: 22fr auto 64fr 14fr;
   }
   body.is-portrait-layout #topSection {
     gap: 7px;
@@ -544,8 +544,10 @@
     font-size: clamp(12px, calc(var(--ctrl-font-px, 18px) * 0.82), 20px);
   }
   body.is-portrait-layout #calcStage {
-    grid-template-columns: 1fr;
-    grid-template-rows: 41fr 59fr;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 42fr 58fr !important;
+    padding: 6px 8px !important;
+    box-sizing: border-box !important;
   }
   body.is-portrait-layout #calcBlockBoard {
     order: 1;
@@ -1254,6 +1256,33 @@
     grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
   }
 
+
+  /* v205: Strict portrait width containment + zero redundant button glows */
+  #appStage, #calcStage, #calcBlockBoard, #solarCalcUnit,
+  .calc-top-eq-bar, .solar-lcd-screen, .solar-keys-grid, #spellerModeHeaderRow {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  body.is-portrait-layout #calcStage {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: 42fr 58fr !important;
+  }
+  body.is-portrait-layout .solar-lcd-screen {
+    padding: 4px 8px !important;
+    font-size: clamp(16px, 5.2vw, 24px) !important;
+  }
+  body.is-portrait-layout #calcBlockBoard {
+    padding: 6px !important;
+  }
+  #appStage #orbieMicBtn.kd-walk-gold-speller,
+  #appStage #alphaGridWrap.kd-walk-gold-speller,
+  #appStage #micConfirmOkBtn.kd-walk-gold-speller,
+  #appStage #micConfirmRetryBtn.kd-walk-gold-speller,
+  #appStage #enterMainBtn.kd-walk-gold-speller {
+    animation: none !important;
+    box-shadow: none !important;
+  }
 </style>
 </head>
 <body>
@@ -2295,7 +2324,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
 
     function cacheKeyFor(text) {
-      return activeVoiceId + "::v125::" + cleanTtsText(text).toLowerCase();
+      return activeVoiceId + "::v205::" + cleanTtsText(text).toLowerCase();
     }
 
     function canCallSameOriginApi() {
@@ -2401,13 +2430,10 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var job = (async function () {
         var endpoints = [];
         if (canCallSameOriginApi()) {
-          endpoints.push(sameOriginApiUrl("free-tts"));
           endpoints.push(sameOriginApiUrl("tts"));
         }
-        endpoints.push("https://kidsdesk.alongwithyou.app/api/free-tts");
         endpoints.push("https://kidsdesk.alongwithyou.app/api/tts");
         endpoints.push("https://thekidsdesk.cryptobotman.workers.dev/api/tts");
-        endpoints.push("https://alongwithyou.app/api/tts");
 
         var payload = { text: clean, voiceId: activeVoiceId, cachePhrase: true, allowAuraFallback: false };
         for (var i = 0; i < endpoints.length; i++) {
@@ -7008,101 +7034,240 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   // ==========================================================================
   // ALWAYS-VISUAL GRAPHIC ENGINE FOR MULTI-DIGIT BASE-10, ARRAYS, AREA & DIVISION
   // ==========================================================================
-  function drawBase10PlaceValueGroup(ctx, val, boxCx, boxCy, boxW, boxH, palette, popScale, timeSec) {
+  function drawIso3DThousandCube(ctx, cx, cy, sz, accentHex) {
+    var half = sz * 0.44;
+    var depth = sz * 0.22;
+    var x0 = cx - half - depth * 0.35;
+    var y0 = cy - half + depth * 0.35;
+    var w = half * 2;
+    var h = half * 2;
+
+    ctx.save();
+    // Drop shadow
+    ctx.fillStyle = "rgba(25, 16, 4, 0.22)";
+    roundedRectPath(ctx, x0 + 3, y0 + 4, w + depth * 0.7, h, 5);
+    ctx.fill();
+
+    // Top isometric face
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + depth, y0 - depth);
+    ctx.lineTo(x0 + w + depth, y0 - depth);
+    ctx.lineTo(x0 + w, y0);
+    ctx.closePath();
+    ctx.fillStyle = "#fef08a";
+    ctx.fill();
+    ctx.strokeStyle = "#854d0e";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    // Right isometric face
+    ctx.beginPath();
+    ctx.moveTo(x0 + w, y0);
+    ctx.lineTo(x0 + w + depth, y0 - depth);
+    ctx.lineTo(x0 + w + depth, y0 + h - depth);
+    ctx.lineTo(x0 + w, y0 + h);
+    ctx.closePath();
+    ctx.fillStyle = "#b45309";
+    ctx.fill();
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    // Front 10x10x10 block face
+    var fg = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
+    fg.addColorStop(0, accentHex || "#facc15");
+    fg.addColorStop(1, "#d97706");
+    ctx.fillStyle = fg;
+    ctx.fillRect(x0, y0, w, h);
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(x0, y0, w, h);
+
+    // Subtle 5x5 block sub-grid across front, top, and right faces so kids see it's a thick 1,000 cube of blocks!
+    ctx.strokeStyle = "rgba(120, 53, 15, 0.34)";
+    ctx.lineWidth = 0.9;
+    var divs = 5;
+    for (var g = 1; g < divs; g++) {
+      var u = g / divs;
+      var gx = x0 + w * u;
+      var gy = y0 + h * u;
+      ctx.beginPath();
+      ctx.moveTo(gx, y0); ctx.lineTo(gx, y0 + h);
+      ctx.moveTo(gx, y0); ctx.lineTo(gx + depth, y0 - depth);
+      ctx.moveTo(x0, gy); ctx.lineTo(x0 + w, gy);
+      ctx.moveTo(x0 + w, gy); ctx.lineTo(x0 + w + depth, gy - depth);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawIso3DHundredFlat(ctx, fx, fy, flatSz) {
+    var d = Math.max(3, flatSz * 0.11);
+    ctx.save();
+    ctx.fillStyle = "rgba(20, 40, 24, 0.22)";
+    roundedRectPath(ctx, fx + 2.5, fy + 3.5, flatSz + d * 0.6, flatSz, 4);
+    ctx.fill();
+
+    // Top 3D thickness lip
+    ctx.beginPath();
+    ctx.moveTo(fx, fy);
+    ctx.lineTo(fx + d, fy - d);
+    ctx.lineTo(fx + flatSz + d, fy - d);
+    ctx.lineTo(fx + flatSz, fy);
+    ctx.closePath();
+    ctx.fillStyle = "#fef9c3";
+    ctx.fill();
+    ctx.strokeStyle = "#854d0e";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Right 3D thickness lip
+    ctx.beginPath();
+    ctx.moveTo(fx + flatSz, fy);
+    ctx.lineTo(fx + flatSz + d, fy - d);
+    ctx.lineTo(fx + flatSz + d, fy + flatSz - d);
+    ctx.lineTo(fx + flatSz, fy + flatSz);
+    ctx.closePath();
+    ctx.fillStyle = "#a16207";
+    ctx.fill();
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    // Front 10x10 flat face
+    var fg = ctx.createLinearGradient(fx, fy, fx + flatSz, fy + flatSz);
+    fg.addColorStop(0, "#fde047");
+    fg.addColorStop(1, "#ca8a04");
+    ctx.fillStyle = fg;
+    ctx.fillRect(fx, fy, flatSz, flatSz);
+
+    ctx.strokeStyle = "rgba(120, 53, 15, 0.35)";
+    ctx.lineWidth = 0.95;
+    for (var gl = 1; gl < 5; gl++) {
+      var stepG = (flatSz / 5) * gl;
+      ctx.beginPath();
+      ctx.moveTo(fx + stepG, fy + 1); ctx.lineTo(fx + stepG, fy + flatSz - 1);
+      ctx.moveTo(fx + 1, fy + stepG); ctx.lineTo(fx + flatSz - 1, fy + stepG);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(fx, fy, flatSz, flatSz);
+    ctx.restore();
+  }
+
+  function drawBase10PlaceValueGroup(ctx, val, boxCx, boxCy, boxW, boxH, palette, popScale, timeSec, opts) {
+    var options = opts || {};
     var absV = Math.max(0, Math.abs(val));
     var intPart = Math.floor(absV + 1e-6);
-    var tenths = Math.round((absV - intPart) * 10);
-    var hundreds = Math.min(9, Math.floor(intPart / 100));
+    var decRem = Math.max(0, absV - intPart);
+    var totalHundredths = Math.round(decRem * 100);
+    if (totalHundredths >= 100) {
+      intPart += 1;
+      totalHundredths -= 100;
+    }
+    var tenths = Math.floor(totalHundredths / 10);
+    var hundredths = totalHundredths % 10;
+
+    var thousandsTotal = Math.floor(intPart / 1000);
+    var hundreds = Math.floor((intPart % 1000) / 100);
     var tens = Math.floor((intPart % 100) / 10);
     var ones = intPart % 10;
     var sc = clamp(popScale || 1, 0.25, 1.08);
+    var hideLabels = Boolean(options.compactNoLabels);
 
     ctx.save();
     ctx.translate(boxCx, boxCy);
     ctx.scale(sc, sc);
 
-    if (absV === 0) {
-      ctx.strokeStyle = "rgba(120, 74, 24, 0.35)";
-      ctx.lineWidth = 2.2;
-      ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      ctx.arc(0, 0, Math.min(boxW, boxH) * 0.22, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = "rgba(92, 58, 24, 0.55)";
-      ctx.font = "900 18px 'Avenir Next', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("0", 0, 1);
+    if (absV < 0.004) {
+      // Ghost 3D empty block outline so even 0 uses a block silhouette!
+      var gSz = clamp(Math.min(boxW, boxH) * 0.34, 22, 54);
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      drawSolar3DBlock(ctx, 0, -4, gSz, "#94a3b8");
+      ctx.restore();
+      if (!hideLabels) {
+        ctx.fillStyle = "rgba(74, 44, 14, 0.72)";
+        ctx.font = "900 13px 'Avenir Next', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("0 blocks", 0, boxH * 0.46);
+      }
       ctx.restore();
       return;
     }
 
-    // Count active columns among [Hundreds, Tens, Ones, Tenths]
+    // Build active 3D block columns: [Thousands, Hundreds, Tens, Ones, Tenths, Hundredths]
     var cols = [];
+    if (thousandsTotal > 0) cols.push({ kind: "1000s", count: thousandsTotal });
     if (hundreds > 0) cols.push({ kind: "100s", count: hundreds });
     if (tens > 0) cols.push({ kind: "10s", count: tens });
     if (ones > 0) cols.push({ kind: "1s", count: ones });
     if (tenths > 0) cols.push({ kind: "0.1s", count: tenths });
+    if (hundredths > 0) cols.push({ kind: "0.01s", count: hundredths });
 
-    var colW = (boxW * 0.92) / Math.max(1, cols.length);
+    var colW = (boxW * 0.94) / Math.max(1, cols.length);
     var startX = -((cols.length - 1) * colW) * 0.5;
-    var usableH = boxH * 0.78;
+    var usableH = boxH * (hideLabels ? 0.88 : 0.76);
 
     for (var c = 0; c < cols.length; c++) {
       var col = cols[c];
       var cx = startX + c * colW;
 
-      // Place-value column badge at bottom
-      ctx.fillStyle = "rgba(74, 44, 14, 0.78)";
-      ctx.font = "800 " + clamp(Math.round(boxH * 0.068), 10, 14) + "px 'Avenir Next', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillText(col.count + " × " + col.kind.replace("s", ""), cx, boxH * 0.46);
+      if (!hideLabels) {
+        ctx.fillStyle = "rgba(74, 44, 14, 0.86)";
+        ctx.font = "800 " + clamp(Math.round(boxH * 0.066), 9, 13) + "px 'Avenir Next', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(col.count + " × " + col.kind.replace("s", ""), cx, boxH * 0.47);
+      }
 
-      if (col.kind === "100s") {
-        // 3D Stacked 10x10 Golden-Emerald Flats!
-        var flatSz = clamp(Math.min(colW * 0.72, usableH * 0.56), 26, 74);
-        var stackStep = Math.min(8, (usableH - flatSz) / Math.max(1, col.count));
+      if (col.kind === "1000s") {
+        // 3D Isometric 10x10x10 Thousand-Block Cubes (draws up to 9 distinct 3D cubes; bundles larger counts cleanly!)
+        var visK = Math.min(9, col.count);
+        var kCols = visK > 4 ? 3 : (visK > 2 ? 2 : 1);
+        var kRows = Math.ceil(visK / kCols);
+        var kSz = clamp(Math.min((colW * 0.78) / kCols, (usableH * 0.74) / Math.max(1, kRows)), 20, 56);
+        var kGapX = kSz * 0.92;
+        var kGapY = kSz * 0.88;
+        for (var k = 0; k < visK; k++) {
+          var kc = k % kCols;
+          var kr = Math.floor(k / kCols);
+          var rowCnt = (kr === kRows - 1) ? (visK - kr * kCols) : kCols;
+          var kx = cx + (kc - (rowCnt - 1) * 0.5) * kGapX;
+          var ky = -boxH * 0.05 + (kr - (kRows - 1) * 0.5) * kGapY;
+          drawIso3DThousandCube(ctx, kx, ky, kSz, "#facc15");
+        }
+        if (col.count > 9 && !hideLabels) {
+          ctx.fillStyle = "#78350f";
+          ctx.font = "900 11px 'Avenir Next', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("(" + col.count.toLocaleString() + " thousand-cubes)", cx, -usableH * 0.44);
+        }
+      } else if (col.kind === "100s") {
+        // 3D Isometric Stacked 10x10 Hundred-Flats!
+        var flatSz = clamp(Math.min(colW * 0.68, usableH * 0.52), 20, 66);
+        var stackStep = Math.min(7.5, Math.max(2.8, (usableH - flatSz) / Math.max(1, col.count)));
         for (var h = 0; h < col.count; h++) {
-          var fx = cx - flatSz * 0.5 + (h - (col.count - 1) * 0.5) * (stackStep * 0.55);
-          var fy = -flatSz * 0.52 - (h - (col.count - 1) * 0.5) * (stackStep * 0.65);
-          ctx.fillStyle = "rgba(20, 40, 24, 0.22)";
-          roundedRectPath(ctx, fx + 2, fy + 3, flatSz, flatSz, 5);
-          ctx.fill();
-          var fg = ctx.createLinearGradient(fx, fy, fx + flatSz, fy + flatSz);
-          fg.addColorStop(0, "#fde047");
-          fg.addColorStop(1, "#ca8a04");
-          ctx.fillStyle = fg;
-          roundedRectPath(ctx, fx, fy, flatSz, flatSz, 5);
-          ctx.fill();
-          ctx.strokeStyle = "rgba(120, 53, 15, 0.35)";
-          ctx.lineWidth = 1;
-          for (var gl = 1; gl < 5; gl++) {
-            var stepG = (flatSz / 5) * gl;
-            ctx.beginPath();
-            ctx.moveTo(fx + stepG, fy + 2); ctx.lineTo(fx + stepG, fy + flatSz - 2);
-            ctx.moveTo(fx + 2, fy + stepG); ctx.lineTo(fx + flatSz - 2, fy + stepG);
-            ctx.stroke();
-          }
-          ctx.strokeStyle = "#78350f";
-          ctx.lineWidth = 1.8;
-          roundedRectPath(ctx, fx, fy, flatSz, flatSz, 5);
-          ctx.stroke();
+          var fx = cx - flatSz * 0.5 + (h - (col.count - 1) * 0.5) * (stackStep * 0.52);
+          var fy = -flatSz * 0.52 - (h - (col.count - 1) * 0.5) * (stackStep * 0.58) - (hideLabels ? 0 : boxH * 0.03);
+          drawIso3DHundredFlat(ctx, fx, fy, flatSz);
         }
       } else if (col.kind === "10s") {
-        // 3D Vertical 10-Unit Teal/Emerald Rods!
+        // 3D Segmented 10-Unit Rods!
         var rodRows = col.count > 5 ? 2 : 1;
         var perRow = Math.ceil(col.count / rodRows);
-        var rodH = clamp((usableH / rodRows) * 0.80, 28, 86);
-        var rodW = clamp(Math.min((colW * 0.82) / Math.max(1, perRow), rodH * 0.22), 7, 17);
-        var rGap = Math.max(2.5, rodW * 0.26);
+        var rodH = clamp((usableH / rodRows) * 0.78, 22, 82);
+        var rodW = clamp(Math.min((colW * 0.80) / Math.max(1, perRow), rodH * 0.22), 6, 16);
+        var rGap = Math.max(2, rodW * 0.25);
         for (var t = 0; t < col.count; t++) {
           var rr = Math.floor(t / perRow);
           var rc = t % perRow;
           var cntInRow = rr === rodRows - 1 ? (col.count - rr * perRow) : perRow;
           var rx = cx - ((cntInRow * rodW + (cntInRow - 1) * rGap) * 0.5) + rc * (rodW + rGap);
-          var ry = (rodRows === 1 ? -rodH * 0.55 : (-usableH * 0.44 + rr * (rodH + 7)));
+          var ry = (rodRows === 1 ? -rodH * 0.54 : (-usableH * 0.44 + rr * (rodH + 6)));
           ctx.fillStyle = "rgba(15, 35, 25, 0.20)";
           roundedRectPath(ctx, rx + 1.5, ry + 2.5, rodW, rodH, 3);
           ctx.fill();
@@ -7112,14 +7277,14 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
           ctx.fillStyle = rg;
           roundedRectPath(ctx, rx, ry, rodW, rodH, 3);
           ctx.fill();
-          ctx.strokeStyle = "rgba(255,255,255,0.38)";
+          ctx.strokeStyle = "rgba(255,255,255,0.40)";
           ctx.lineWidth = 1;
           for (var seg = 1; seg < 10; seg++) {
             var sy = ry + (rodH / 10) * seg;
             ctx.beginPath(); ctx.moveTo(rx + 1, sy); ctx.lineTo(rx + rodW - 1, sy); ctx.stroke();
           }
           ctx.strokeStyle = "#143322";
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.3;
           roundedRectPath(ctx, rx, ry, rodW, rodH, 3);
           ctx.stroke();
         }
@@ -7127,29 +7292,53 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         // 3D Solar Unit Cubes in a neat 2-column ten-frame tower!
         var uCols = col.count > 4 ? 2 : 1;
         var uRows = Math.ceil(col.count / uCols);
-        var uSz = clamp(Math.min((colW * 0.72) / uCols, (usableH * 0.78) / Math.max(1, uRows)), 10, 24);
+        var uSz = clamp(Math.min((colW * 0.72) / uCols, (usableH * 0.76) / Math.max(1, uRows)), 9, 24);
         var uGap = Math.max(2, uSz * 0.20);
         for (var u = 0; u < col.count; u++) {
           var uc = u % uCols;
           var ur = Math.floor(u / uCols);
           var ux = cx + (uCols === 1 ? 0 : (uc - 0.5) * (uSz + uGap));
-          var uy = (uRows - 1) * 0.5 * (uSz + uGap) - ur * (uSz + uGap) - boxH * 0.06;
+          var uy = (uRows - 1) * 0.5 * (uSz + uGap) - ur * (uSz + uGap) - (hideLabels ? 0 : boxH * 0.05);
           drawSolar3DBlock(ctx, ux, uy, uSz, palette);
         }
       } else if (col.kind === "0.1s") {
-        // Glowing Amber 1/10th Fraction Strips!
-        var sH = clamp((usableH * 0.72) / 10, 4, 9);
-        var sW = clamp(colW * 0.68, 20, 52);
+        // 3D Mini Tenth-Blocks stacked inside a 1-Unit Frame!
+        var sH = clamp((usableH * 0.70) / 10, 4, 9);
+        var sW = clamp(colW * 0.64, 18, 46);
         var totSH = 10 * sH + 9 * 1.5;
-        var topSY = -totSH * 0.5 - boxH * 0.05;
+        var topSY = -totSH * 0.5 - (hideLabels ? 0 : boxH * 0.05);
         for (var ti = 0; ti < 10; ti++) {
           var sy2 = topSY + (9 - ti) * (sH + 1.5);
-          ctx.fillStyle = ti < col.count ? "#f59e0b" : "rgba(180, 140, 90, 0.16)";
-          ctx.strokeStyle = ti < col.count ? "#92400e" : "rgba(120, 80, 40, 0.28)";
-          ctx.lineWidth = 1;
-          roundedRectPath(ctx, cx - sW * 0.5, sy2, sW, sH, 2);
+          if (ti < col.count) {
+            ctx.fillStyle = "rgba(120, 53, 15, 0.22)";
+            roundedRectPath(ctx, cx - sW * 0.5 + 1.5, sy2 + 1.5, sW, sH, 2.5);
+            ctx.fill();
+            var tg = ctx.createLinearGradient(cx - sW * 0.5, sy2, cx + sW * 0.5, sy2 + sH);
+            tg.addColorStop(0, "#fcd34d");
+            tg.addColorStop(1, "#d97706");
+            ctx.fillStyle = tg;
+            ctx.strokeStyle = "#78350f";
+          } else {
+            ctx.fillStyle = "rgba(180, 140, 90, 0.14)";
+            ctx.strokeStyle = "rgba(120, 80, 40, 0.26)";
+          }
+          ctx.lineWidth = 1.1;
+          roundedRectPath(ctx, cx - sW * 0.5, sy2, sW, sH, 2.5);
           ctx.fill();
           ctx.stroke();
+        }
+      } else if (col.kind === "0.01s") {
+        // 3D Mini Hundredth Solar Block Cubes!
+        var hCols = col.count > 4 ? 2 : 1;
+        var hRows = Math.ceil(col.count / hCols);
+        var hSz = clamp(Math.min((colW * 0.66) / hCols, (usableH * 0.68) / Math.max(1, hRows)), 7, 15);
+        var hGap = Math.max(1.5, hSz * 0.22);
+        for (var hi = 0; hi < col.count; hi++) {
+          var hc = hi % hCols;
+          var hr = Math.floor(hi / hCols);
+          var hx2 = cx + (hCols === 1 ? 0 : (hc - 0.5) * (hSz + hGap));
+          var hy2 = (hRows - 1) * 0.5 * (hSz + hGap) - hr * (hSz + hGap) - (hideLabels ? 0 : boxH * 0.05);
+          drawSolar3DBlock(ctx, hx2, hy2, hSz, "#d97706");
         }
       }
     }
@@ -7161,49 +7350,49 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var animU = calcState.animKind === "visual_solve" ? clamp(calcState.animT / Math.max(0.2, calcState.animDur), 0, 1) : 1;
     var bloom = easeOutBack(animU);
 
-    // 1) Solo multi-digit / decimal number before operator
+    // 1) Solo multi-digit / decimal number before operator -> 3D Base-10 Blocks!
     if (!op) {
       var popSolo = calcState.animKind === "pop_a" ? easeOutBack(clamp(calcState.animT / 0.26, 0, 1)) : 1;
-      drawBase10PlaceValueGroup(ctx, a, cw * 0.5, midY, cw * 0.84, ch * 0.84, "#2d8653", popSolo, timeSec);
+      drawBase10PlaceValueGroup(ctx, a, cw * 0.5, midY, cw * 0.88, ch * 0.86, "#2d8653", popSolo, timeSec);
       return;
     }
 
-    // 2) Divide-by-zero playful graphic
+    // 2) Divide-by-zero: keep blocks visible with clear block explanation!
     if (calcState.solved && calcState.divByZero) {
+      drawBase10PlaceValueGroup(ctx, a, cw * 0.5, midY - ch * 0.08, cw * 0.76, ch * 0.62, "#2d8653", 0.92, timeSec, { compactNoLabels: true });
       ctx.fillStyle = "#7c2d12";
-      ctx.font = "900 " + clamp(Math.round(ch * 0.11), 15, 24) + "px 'Avenir Next', sans-serif";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.085), 12, 18) + "px 'Avenir Next', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("0 baskets means nowhere to deal " + a + " blocks!", cw * 0.5, midY);
+      ctx.fillText("0 groups — " + a + " blocks stay right here!", cw * 0.5, ch * 0.88);
       return;
     }
 
-    // 3) MULTIPLICATION VISUALS (3D Equal-Groups Array up to 12x12, or Partial-Products Area Box for larger/decimals!)
+    // 3) MULTIPLICATION — STRICTLY 3D BLOCKS ALWAYS (3D Cube Array up to 12x12, or 3D Base-10 Block Build for larger/decimals!)
     if (op === "*") {
       if (!calcState.solved) {
-        drawBase10PlaceValueGroup(ctx, a, cw * 0.26, midY, cw * 0.40, ch * 0.80, "#2d8653", 1, timeSec);
+        drawBase10PlaceValueGroup(ctx, a, cw * 0.26, midY, cw * 0.42, ch * 0.82, "#2d8653", 1, timeSec);
         ctx.fillStyle = "#2b1706";
-        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 26, 50) + "px 'Avenir Next', sans-serif";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.18), 22, 44) + "px 'Avenir Next', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("×", cw * 0.5, midY);
         if (hasB) {
           var popMB = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
-          drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.40, ch * 0.80, "#e87a24", popMB, timeSec);
+          drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.42, ch * 0.82, "#e87a24", popMB, timeSec);
         }
         return;
       }
 
       var prod = calcState.result;
       if (prod === 0 || a === 0 || b === 0) {
-        drawBase10PlaceValueGroup(ctx, 0, cw * 0.5, midY, cw * 0.5, ch * 0.5, "#2d8653", bloom, timeSec);
+        drawBase10PlaceValueGroup(ctx, 0, cw * 0.5, midY, cw * 0.5, ch * 0.6, "#2d8653", bloom, timeSec);
         return;
       }
       if (Math.floor(a) === a && Math.floor(b) === b && a >= 1 && a <= 12 && b >= 1 && b <= 12) {
-        // Animated 3D Rows x Columns Array Grid!
         var rows = a, cols = b;
-        var availW = cw * 0.76, availH = ch * 0.72;
-        var cellSz = clamp(Math.floor(Math.min(availW / (cols + (cols - 1) * 0.22), availH / (rows + (rows - 1) * 0.22))), 10, 38);
+        var availW = cw * 0.78, availH = ch * 0.72;
+        var cellSz = clamp(Math.floor(Math.min(availW / (cols + (cols - 1) * 0.22), availH / (rows + (rows - 1) * 0.22))), 9, 36);
         var gap = Math.max(2, Math.round(cellSz * 0.20));
         var totW = cols * cellSz + (cols - 1) * gap;
         var totH = rows * cellSz + (rows - 1) * gap;
@@ -7221,187 +7410,144 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
             drawSolar3DBlock(ctx, bx, by, cellSz, rowCol, { scaleX: clamp(rEase, 0.2, 1.05), scaleY: clamp(rEase, 0.2, 1.05), glow: 0.25 });
           }
         }
-        // Dimension callout labels (rows & columns)
         ctx.fillStyle = "#422006";
-        ctx.font = "900 " + clamp(Math.round(ch * 0.08), 11, 16) + "px 'Avenir Next', sans-serif";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.075), 11, 15) + "px 'Avenir Next', sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(cols + " across", cw * 0.52, Math.max(14, y0 - cellSz * 0.5 - 8));
+        ctx.fillText(cols + " blocks across", cw * 0.52, Math.max(13, y0 - cellSz * 0.5 - 7));
         ctx.save();
-        ctx.translate(Math.max(14, x0 - cellSz * 0.5 - 12), midY + 6);
+        ctx.translate(Math.max(13, x0 - cellSz * 0.5 - 11), midY + 6);
         ctx.rotate(-Math.PI * 0.5);
         ctx.fillText(rows + " rows", 0, 0);
         ctx.restore();
         return;
       }
 
-      // Color-Coded Partial-Products Area-Model Diagram for larger / decimal multiplication!
-      var rectW = cw * 0.64 * clamp(bloom, 0.2, 1);
-      var rectH = ch * 0.58 * clamp(bloom, 0.2, 1);
-      var rx0 = cw * 0.53 - rectW * 0.5;
-      var ry0 = midY + 6 - rectH * 0.5;
-      var aTens = a >= 10 ? Math.floor(a / 10) * 10 : a;
-      var aOnes = a >= 10 ? Math.round((a - aTens) * 10) / 10 : 0;
-      var bTens = b >= 10 ? Math.floor(b / 10) * 10 : b;
-      var bOnes = b >= 10 ? Math.round((b - bTens) * 10) / 10 : 0;
-      var splitX = bOnes > 0 ? rectW * clamp(bTens / Math.max(1, b), 0.35, 0.72) : rectW;
-      var splitY = aOnes > 0 ? rectH * clamp(aTens / Math.max(1, a), 0.35, 0.72) : rectH;
-
-      var boxes = [
-        { x: rx0, y: ry0, w: splitX, h: splitY, val: Math.round(aTens * bTens * 100) / 100, fill: "#bbf7d0", stroke: "#15803d" }
-      ];
-      if (bOnes > 0) boxes.push({ x: rx0 + splitX, y: ry0, w: rectW - splitX, h: splitY, val: Math.round(aTens * bOnes * 100) / 100, fill: "#fef08a", stroke: "#ca8a04" });
-      if (aOnes > 0) boxes.push({ x: rx0, y: ry0 + splitY, w: splitX, h: rectH - splitY, val: Math.round(aOnes * bTens * 100) / 100, fill: "#bae6fd", stroke: "#0369a1" });
-      if (aOnes > 0 && bOnes > 0) boxes.push({ x: rx0 + splitX, y: ry0 + splitY, w: rectW - splitX, h: rectH - splitY, val: Math.round(aOnes * bOnes * 100) / 100, fill: "#fed7aa", stroke: "#c2410c" });
-
-      for (var qb = 0; qb < boxes.length; qb++) {
-        var bxObj = boxes[qb];
-        ctx.fillStyle = bxObj.fill;
-        ctx.strokeStyle = bxObj.stroke;
-        ctx.lineWidth = 2.2;
-        ctx.fillRect(bxObj.x, bxObj.y, bxObj.w, bxObj.h);
-        ctx.strokeRect(bxObj.x, bxObj.y, bxObj.w, bxObj.h);
-        ctx.fillStyle = "#14261a";
-        ctx.font = "900 " + clamp(Math.round(Math.min(bxObj.w, bxObj.h) * 0.34), 11, 20) + "px 'Avenir Next', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(String(bxObj.val), bxObj.x + bxObj.w * 0.5, bxObj.y + bxObj.h * 0.5);
-      }
+      // Larger / Multi-Digit / Decimal Multiplication (e.g. 325 × 12 = 3,900):
+      // ALWAYS render physical 3D Base-10 Blocks of the total product (3 × 1000 cubes + 9 × 100 flats)!
       ctx.fillStyle = "#422006";
-      ctx.font = "800 13px 'Avenir Next', sans-serif";
+      ctx.font = "800 " + clamp(Math.round(ch * 0.072), 11, 15) + "px 'Avenir Next', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(bOnes > 0 ? (bTens + " + " + bOnes) : String(b), rx0 + rectW * 0.5, Math.max(12, ry0 - 8));
-      ctx.textAlign = "right";
-      ctx.fillText(aOnes > 0 ? (aTens + "+" + aOnes) : String(a), Math.max(44, rx0 - 7), ry0 + rectH * 0.5);
+      ctx.textBaseline = "top";
+      ctx.fillText(formatCleanCalcResult(a) + " blocks × " + formatCleanCalcResult(b) + " groups = " + formatCleanCalcResult(prod) + " blocks", cw * 0.5, 6);
+      drawBase10PlaceValueGroup(ctx, Math.abs(prod), cw * 0.5, midY + 8, cw * 0.90, ch * 0.78, prod < 0 ? "#dc2626" : "#229958", bloom, timeSec);
       return;
     }
 
-    // 4) DIVISION VISUALS (Fair-Share Glowing Trays + Remainder Pod, or Proportional Partition Bar!)
+    // 4) DIVISION — STRICTLY 3D BLOCKS ALWAYS!
     if (op === "/") {
       if (!calcState.solved) {
-        drawBase10PlaceValueGroup(ctx, a, cw * 0.28, midY, cw * 0.44, ch * 0.80, "#2d8653", 1, timeSec);
+        drawBase10PlaceValueGroup(ctx, a, cw * 0.27, midY, cw * 0.42, ch * 0.82, "#2d8653", 1, timeSec);
         ctx.fillStyle = "#2b1706";
-        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 26, 50) + "px 'Avenir Next', sans-serif";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.18), 22, 44) + "px 'Avenir Next', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("÷", cw * 0.52, midY);
+        ctx.fillText("÷", cw * 0.50, midY);
         if (hasB && b > 0) {
-          var trayPreviewN = Math.min(12, Math.max(1, Math.round(b)));
-          ctx.fillStyle = "#78350f";
-          ctx.font = "900 " + clamp(Math.round(ch * 0.10), 14, 22) + "px 'Avenir Next', sans-serif";
-          ctx.fillText(b + (b === 1 ? " group" : " equal groups"), cw * 0.76, midY);
-          var miniCols = Math.min(4, trayPreviewN);
-          var miniRows = Math.ceil(trayPreviewN / miniCols);
-          for (var tp = 0; tp < trayPreviewN; tp++) {
-            var tc = tp % miniCols, tr = Math.floor(tp / miniCols);
-            drawDottedEmptySlot(ctx, cw * 0.76 + (tc - (miniCols - 1) * 0.5) * 26, midY + 28 + tr * 24, 18, timeSec);
-          }
+          var popDB = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
+          drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.42, ch * 0.82, "#e87a24", popDB, timeSec);
         }
         return;
       }
 
-      if (Math.floor(a) === a && Math.floor(b) === b && b >= 1 && b <= 12 && a <= 144) {
+      if (Math.floor(a) === a && Math.floor(b) === b && b >= 1 && b <= 12 && a >= 0) {
         var qInt = Math.floor(a / b);
         var rInt = a % b;
         var hasRemPod = rInt > 0;
-        var mainW = hasRemPod ? (cw * 0.72) : (cw * 0.88);
+        var mainW = hasRemPod ? (cw * 0.73) : (cw * 0.90);
         var tCols = Math.min(b, b <= 4 ? b : (b <= 6 ? 3 : 4));
         var tRows = Math.ceil(b / tCols);
         var trayW = (mainW / tCols) * 0.88;
-        var trayH = ((ch * 0.78) / tRows) * 0.84;
-        var startTX = (hasRemPod ? cw * 0.40 : cw * 0.50) - ((tCols - 1) * (mainW / tCols)) * 0.5;
-        var startTY = midY - ((tRows - 1) * ((ch * 0.78) / tRows)) * 0.5;
+        var trayH = ((ch * 0.80) / tRows) * 0.85;
+        var startTX = (hasRemPod ? cw * 0.39 : cw * 0.50) - ((tCols - 1) * (mainW / tCols)) * 0.5;
+        var startTY = midY - ((tRows - 1) * ((ch * 0.80) / tRows)) * 0.5;
 
         for (var g = 0; g < b; g++) {
           var gc = g % tCols, gr = Math.floor(g / tCols);
           var tcx = startTX + gc * (mainW / tCols);
-          var tcy = startTY + gr * ((ch * 0.78) / tRows);
+          var tcy = startTY + gr * ((ch * 0.80) / tRows);
           ctx.fillStyle = "rgba(220, 252, 231, 0.72)";
           ctx.strokeStyle = "#15803d";
-          ctx.lineWidth = 2;
-          roundedRectPath(ctx, tcx - trayW * 0.5, tcy - trayH * 0.5, trayW, trayH, 10);
+          ctx.lineWidth = 1.8;
+          roundedRectPath(ctx, tcx - trayW * 0.5, tcy - trayH * 0.5, trayW, trayH, 9);
           ctx.fill();
           ctx.stroke();
 
-          if (qInt > 0 && qInt <= 12) {
-            var subGrid = computeTenFrameCenters(qInt, tcx, tcy, trayW * 0.86, trayH * 0.82, null, 22);
-            for (var qi = 0; qi < subGrid.pts.length; qi++) {
-              var dealU = clamp((animU - g * 0.04) / 0.7, 0, 1);
-              drawSolar3DBlock(ctx, lerp(cw * 0.5, subGrid.pts[qi].x, easeOutBack(dealU)), lerp(midY, subGrid.pts[qi].y, easeOutBack(dealU)), subGrid.size, "#2d8653");
+          if (qInt >= 0 && qInt <= 12) {
+            if (qInt === 0) {
+              drawBase10PlaceValueGroup(ctx, 0, tcx, tcy, trayW * 0.7, trayH * 0.7, "#94a3b8", 1, timeSec, { compactNoLabels: true });
+            } else {
+              var subGrid = computeTenFrameCenters(qInt, tcx, tcy, trayW * 0.86, trayH * 0.82, null, 22);
+              for (var qi = 0; qi < subGrid.pts.length; qi++) {
+                var dealU = clamp((animU - g * 0.04) / 0.7, 0, 1);
+                drawSolar3DBlock(ctx, lerp(cw * 0.5, subGrid.pts[qi].x, easeOutBack(dealU)), lerp(midY, subGrid.pts[qi].y, easeOutBack(dealU)), subGrid.size, "#2d8653");
+              }
             }
           } else {
-            ctx.fillStyle = "#14532d";
-            ctx.font = "900 " + clamp(Math.round(trayH * 0.42), 13, 24) + "px 'Avenir Next', sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillText(String(qInt), tcx, tcy);
+            // Render genuine 3D Base-10 Flats/Rods/Cubes inside every Fair-Share Tray!
+            drawBase10PlaceValueGroup(ctx, qInt, tcx, tcy, trayW * 0.88, trayH * 0.86, "#2d8653", clamp(bloom, 0.3, 1), timeSec, { compactNoLabels: true });
           }
         }
 
         if (hasRemPod) {
-          var remX = cw * 0.86, remW = cw * 0.21, remH = ch * 0.56;
-          ctx.fillStyle = "rgba(254, 243, 199, 0.85)";
+          var remX = cw * 0.87, remW = cw * 0.21, remH = ch * 0.60;
+          ctx.fillStyle = "rgba(254, 243, 199, 0.88)";
           ctx.strokeStyle = "#d97706";
-          ctx.lineWidth = 2.2;
+          ctx.lineWidth = 2;
           ctx.setLineDash([5, 4]);
-          roundedRectPath(ctx, remX - remW * 0.5, midY - remH * 0.5, remW, remH, 10);
+          roundedRectPath(ctx, remX - remW * 0.5, midY - remH * 0.5, remW, remH, 9);
           ctx.fill();
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = "#92400e";
-          ctx.font = "900 12px 'Avenir Next', sans-serif";
+          ctx.font = "900 11px 'Avenir Next', sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("Left Over (R" + rInt + ")", remX, midY - remH * 0.5 - 6);
-          var rGrid = computeTenFrameCenters(Math.min(12, rInt), remX, midY, remW * 0.84, remH * 0.80, null, 20);
-          for (var rk = 0; rk < rGrid.pts.length; rk++) {
-            drawSolar3DBlock(ctx, rGrid.pts[rk].x, rGrid.pts[rk].y, rGrid.size, "#f59e0b");
+          ctx.fillText("Left Over (" + rInt + ")", remX, midY - remH * 0.5 - 5);
+          if (rInt <= 12) {
+            var rGrid = computeTenFrameCenters(rInt, remX, midY, remW * 0.84, remH * 0.80, null, 20);
+            for (var rk = 0; rk < rGrid.pts.length; rk++) {
+              drawSolar3DBlock(ctx, rGrid.pts[rk].x, rGrid.pts[rk].y, rGrid.size, "#f59e0b");
+            }
+          } else {
+            drawBase10PlaceValueGroup(ctx, rInt, remX, midY, remW * 0.86, remH * 0.82, "#d97706", 1, timeSec, { compactNoLabels: true });
           }
         }
         return;
       }
 
-      // Proportional Partition Tape / Bar Diagram for large or decimal division!
-      var barW = cw * 0.82 * clamp(bloom, 0.2, 1), barH = clamp(ch * 0.26, 36, 68);
-      var bx0 = cw * 0.5 - barW * 0.5, by0 = midY - barH * 0.5;
-      var visParts = Math.min(16, Math.max(1, Math.floor(b)));
-      var partW = barW / visParts;
-      for (var vp = 0; vp < visParts; vp++) {
-        ctx.fillStyle = vp % 2 === 0 ? "#86efac" : "#bbf7d0";
-        ctx.strokeStyle = "#166534";
-        ctx.lineWidth = 1.8;
-        ctx.fillRect(bx0 + vp * partW, by0, partW, barH);
-        ctx.strokeRect(bx0 + vp * partW, by0, partW, barH);
-      }
+      // Large Divisor (b > 12) or Decimal Division -> ALWAYS show real 3D Base-10 Blocks of one equal group share!
+      var qRes = Math.abs(calcState.result || 0);
       ctx.fillStyle = "#14532d";
-      ctx.font = "900 15px 'Avenir Next', sans-serif";
+      ctx.font = "800 " + clamp(Math.round(ch * 0.072), 11, 15) + "px 'Avenir Next', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(a + " split into " + b + " equal parts → " + formatCleanCalcResult(calcState.result) + " each", cw * 0.5, by0 - 12);
+      ctx.textBaseline = "top";
+      ctx.fillText("Each of " + formatCleanCalcResult(b) + " equal groups gets " + formatCleanCalcResult(calcState.result) + " blocks:", cw * 0.5, 6);
+      drawBase10PlaceValueGroup(ctx, qRes, cw * 0.5, midY + 8, cw * 0.88, ch * 0.78, "#229958", bloom, timeSec);
       return;
     }
 
-    // 5) MULTI-DIGIT / DECIMAL ADDITION & SUBTRACTION (3D Base-10 Place-Value Flats, Rods, Cubes & Tenths!)
+    // 5) MULTI-DIGIT / DECIMAL ADDITION & SUBTRACTION (3D Base-10 Thousand-Cubes, Hundred-Flats, Ten-Rods, Unit-Cubes & Tenths!)
     if (!calcState.solved) {
-      drawBase10PlaceValueGroup(ctx, a, cw * 0.26, midY, cw * 0.41, ch * 0.82, "#2d8653", 1, timeSec);
+      drawBase10PlaceValueGroup(ctx, a, cw * 0.26, midY, cw * 0.42, ch * 0.82, "#2d8653", 1, timeSec);
       ctx.fillStyle = "#2b1706";
-      ctx.font = "900 " + clamp(Math.round(ch * 0.20), 26, 52) + "px 'Avenir Next', sans-serif";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.18), 22, 46) + "px 'Avenir Next', sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(opDisplaySymbol(op), cw * 0.5, midY);
       if (hasB) {
         var popB2 = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
-        drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.41, ch * 0.82, op === "+" ? "#e87a24" : "#64748b", popB2, timeSec);
+        drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.42, ch * 0.82, op === "+" ? "#e87a24" : "#64748b", popB2, timeSec);
       }
       return;
     }
 
-    // Solved Multi-Digit / Decimal Addition or Subtraction: Unified Base-10 Place-Value Result!
     var resVal = calcState.result || 0;
     if (resVal < 0) {
       ctx.fillStyle = "#991b1b";
-      ctx.font = "900 14px 'Avenir Next', sans-serif";
+      ctx.font = "900 13px 'Avenir Next', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("Below Zero (Negative " + Math.abs(resVal) + ")", cw * 0.5, 18);
+      ctx.fillText("Below Zero (Negative " + formatCleanCalcResult(Math.abs(resVal)) + " blocks)", cw * 0.5, 16);
     }
-    drawBase10PlaceValueGroup(ctx, Math.abs(resVal), cw * 0.5, midY + 4, cw * 0.86, ch * 0.82, resVal < 0 ? "#dc2626" : "#229958", bloom, timeSec);
+    drawBase10PlaceValueGroup(ctx, Math.abs(resVal), cw * 0.5, midY + 4, cw * 0.88, ch * 0.82, resVal < 0 ? "#dc2626" : "#229958", bloom, timeSec);
   }
 
   function renderCalcBlocksStage(dt, timeSec) {

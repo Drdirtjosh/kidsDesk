@@ -1609,7 +1609,7 @@ document.title = "Orbie Chomp";
       var k = pKeys[i];
       try {
         memBytesCache.set(
-          UNIVERSAL_ORBIE_DEFAULT_VOICE_ID + "::v87::" + k.toLowerCase(),
+          UNIVERSAL_ORBIE_DEFAULT_VOICE_ID + "::v205::" + k.toLowerCase(),
           decodeBase64ToArrayBuffer(PREBAKED_ORBIE_PHRASE_MP3_B64[k])
         );
       } catch (_e) {}
@@ -1956,7 +1956,7 @@ document.title = "Orbie Chomp";
     var clean = cleanKidsDeskTtsText(rawText);
     if (!clean) return null;
     var voiceId = getActiveKidsDeskVoiceId();
-    var cKey = voiceId + "::v87::" + clean.toLowerCase();
+    var cKey = voiceId + "::v205::" + clean.toLowerCase();
 
     if (memBytesCache.has(cKey)) return memBytesCache.get(cKey);
     var idbHit = await idbGetClip(cKey);
@@ -1977,14 +1977,10 @@ document.title = "Orbie Chomp";
       var endpoints = [];
       if (canCallSameOriginKidsDeskApi()) {
         var base = String(window.location.origin || "").replace(/\/$/, "");
-        endpoints.push(base + "/api/free-tts");
         endpoints.push(base + "/api/tts");
       }
-      endpoints.push("https://kidsdesk.alongwithyou.app/api/free-tts");
-      endpoints.push("https://alongwithyou.app/api/tts");
-      endpoints.push("https://can-help-studio.pages.dev/api/tts");
-      endpoints.push("https://alongwithyou.app/api/free-tts");
-      endpoints.push("https://can-help-studio.pages.dev/api/free-tts");
+      endpoints.push("https://kidsdesk.alongwithyou.app/api/tts");
+      endpoints.push("https://thekidsdesk.cryptobotman.workers.dev/api/tts");
 
       var payload = { text: clean, voiceId: voiceId, cachePhrase: true };
       for (var i = 0; i < endpoints.length; i++) {
@@ -1999,7 +1995,7 @@ document.title = "Orbie Chomp";
         }
       }
       // Offline fallback to pre-seeded Universal Orbie clip if a custom voice failed offline
-      var defaultKey = UNIVERSAL_ORBIE_DEFAULT_VOICE_ID + "::v87::" + clean.toLowerCase();
+      var defaultKey = UNIVERSAL_ORBIE_DEFAULT_VOICE_ID + "::v205::" + clean.toLowerCase();
       if (memBytesCache.has(defaultKey)) return memBytesCache.get(defaultKey);
       return null;
     })();
