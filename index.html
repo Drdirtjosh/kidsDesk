@@ -28174,52 +28174,62 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
           <canvas id="fdLineCanvas" width="1088" height="608"></canvas>
         </div>
 
-        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay is-parked" role="button" tabindex="0" aria-label="Brass Magnifying Glass — Drag anywhere on page, click or tap to zoom in">
+        <div id="fdBrassMagnifierOverlay" class="fd-brass-magnifier-overlay is-parked" role="button" tabindex="0" aria-label="Brass Magnifying Glass — Drag anywhere on page, tap zoom button to zoom in">
           <div class="fd-brass-lens-shell">
             <canvas id="fdBrassLensCanvas" width="280" height="280" aria-hidden="true"></canvas>
             <svg class="fd-brass-frame-svg" viewBox="0 0 220 220" aria-hidden="true">
               <defs>
+                <!-- Desk-identical machined antique-brass bezel gradient (#fff2a8 -> #d4a03d -> #8c5e16 -> #efd67a) -->
                 <linearGradient id="kdBrassOuterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#fff3b0"/>
-                  <stop offset="22%" stop-color="#e5b84b"/>
-                  <stop offset="48%" stop-color="#9c6718"/>
-                  <stop offset="72%" stop-color="#f4cf6d"/>
-                  <stop offset="100%" stop-color="#6b420b"/>
+                  <stop offset="0%" stop-color="#fff2a8"/>
+                  <stop offset="32%" stop-color="#d4a03d"/>
+                  <stop offset="70%" stop-color="#8c5e16"/>
+                  <stop offset="100%" stop-color="#efd67a"/>
                 </linearGradient>
-                <linearGradient id="kdBrassInnerGrad" x1="100%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stop-color="#784b0d"/>
-                  <stop offset="38%" stop-color="#f8dc81"/>
-                  <stop offset="70%" stop-color="#b87e22"/>
-                  <stop offset="100%" stop-color="#fff0ad"/>
+                <linearGradient id="kdBrassCollarGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#fff0a6"/>
+                  <stop offset="50%" stop-color="#c99635"/>
+                  <stop offset="100%" stop-color="#6e4b10"/>
                 </linearGradient>
-                <linearGradient id="kdMahoganyHandleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#3b1908"/>
-                  <stop offset="32%" stop-color="#7c3616"/>
-                  <stop offset="55%" stop-color="#9a4620"/>
-                  <stop offset="82%" stop-color="#54230c"/>
-                  <stop offset="100%" stop-color="#2b1004"/>
+                <linearGradient id="kdWalnutHandleGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#5e3617"/>
+                  <stop offset="28%" stop-color="#b8763e"/>
+                  <stop offset="55%" stop-color="#8c5326"/>
+                  <stop offset="100%" stop-color="#381d0a"/>
+                </linearGradient>
+                <linearGradient id="kdLensDomeSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="rgba(255,252,238,0.22)"/>
+                  <stop offset="48%" stop-color="rgba(220,242,255,0.04)"/>
+                  <stop offset="100%" stop-color="rgba(255,232,175,0.14)"/>
                 </linearGradient>
               </defs>
-              <!-- Angled brass collar + carved mahogany handle -->
-              <g transform="translate(133, 133) rotate(-45)">
-                <rect x="-10" y="0" width="20" height="16" rx="3" fill="url(#kdBrassOuterGrad)" stroke="#5c3808" stroke-width="1.4"/>
-                <line x1="-9" y1="6" x2="9" y2="6" stroke="#5c3808" stroke-width="1.2"/>
-                <line x1="-9" y1="11" x2="9" y2="11" stroke="#fff3b0" stroke-width="1"/>
-                <path d="M -8.5 15 L 8.5 15 L 11.5 76 C 11.5 83, -11.5 83, -11.5 76 Z" fill="url(#kdMahoganyHandleGrad)" stroke="#260e03" stroke-width="1.5"/>
-                <path d="M -3.5 19 L -4.8 72" stroke="rgba(255,220,185,0.34)" stroke-width="2.3" stroke-linecap="round"/>
-                <ellipse cx="0" cy="77" rx="10.5" ry="4.5" fill="url(#kdBrassOuterGrad)" stroke="#5c3808" stroke-width="1.3"/>
+              <!-- Soft desk-style contact & handle drop shadow -->
+              <ellipse cx="92" cy="94" rx="76" ry="74" fill="none" stroke="rgba(32,16,4,0.26)" stroke-width="11"/>
+              <!-- Lathe-turned 3D Walnut Handle + Cylindrical Brass Ferrule & End-Cap Pommel at 42.4 deg (0.74 rad) matching Wooden Desk! -->
+              <g transform="translate(88, 88) rotate(42.4)">
+                <rect x="73" y="-6" width="84" height="20" rx="9.5" fill="rgba(22,10,2,0.34)"/>
+                <!-- Cylindrical brass ferrule collar -->
+                <rect x="70" y="-10" width="18" height="20" rx="3.5" fill="url(#kdBrassCollarGrad)" stroke="#5c3d0c" stroke-width="1.3"/>
+                <!-- Turned 3D walnut wood cylinder with warm specular ridge -->
+                <rect x="85" y="-11.5" width="72" height="23" rx="11" fill="url(#kdWalnutHandleGrad)" stroke="#321807" stroke-width="1.4"/>
+                <line x1="91" y1="-5.2" x2="150" y2="-5.2" stroke="rgba(255,228,192,0.38)" stroke-width="2.6" stroke-linecap="round"/>
+                <!-- Brass end-cap pommel -->
+                <path d="M 154 -10.2 A 10.2 10.2 0 0 1 154 10.2 Z" fill="url(#kdBrassCollarGrad)" stroke="#5c3d0c" stroke-width="1.3"/>
               </g>
-              <!-- Outer drop shadow & turned brass bezel rings -->
-              <circle cx="88" cy="88" r="76" fill="none" stroke="url(#kdBrassOuterGrad)" stroke-width="12"/>
-              <circle cx="88" cy="88" r="82" fill="none" stroke="#533207" stroke-width="1.6"/>
-              <circle cx="88" cy="88" r="70" fill="none" stroke="url(#kdBrassInnerGrad)" stroke-width="4.2"/>
-              <circle cx="88" cy="88" r="67.8" fill="none" stroke="rgba(42,24,4,0.55)" stroke-width="1.2"/>
-              <!-- Curved optical glass specular reflection -->
-              <path d="M 42 58 A 56 56 0 0 1 112 36" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="4.2" stroke-linecap="round"/>
-              <path d="M 36 74 A 56 56 0 0 1 39 65" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="3.2" stroke-linecap="round"/>
+              <!-- 3D Vertical Extruded Antique-Brass Cylinder Side-Wall (resting depth from Desk!) -->
+              <circle cx="88" cy="93.5" r="73" fill="none" stroke="#69460e" stroke-width="11.5"/>
+              <!-- Subtle convex glass dome sheen -->
+              <circle cx="88" cy="88" r="68.5" fill="url(#kdLensDomeSheen)"/>
+              <!-- Top Machined Antique-Brass Bezel Rim + Crisp Dark Inner Lip -->
+              <circle cx="88" cy="88" r="73" fill="none" stroke="url(#kdBrassOuterGrad)" stroke-width="11.5"/>
+              <circle cx="88" cy="88" r="78.8" fill="none" stroke="#533207" stroke-width="1.4"/>
+              <circle cx="88" cy="88" r="67.2" fill="none" stroke="#4d3209" stroke-width="2.0"/>
+              <!-- Desk-style clean white curved glass reflection arc -->
+              <path d="M 48 53 A 52 52 0 0 1 114 40" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="4.4" stroke-linecap="round"/>
             </svg>
-            <button type="button" id="fdBrassRewindBtn" class="fd-brass-rewind-btn" title="Rewind Zoom Step" aria-label="Rewind Zoom Step" data-orbie-what="Rewind button! Tap this to step back one zoom.">&#8634;</button>
-            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Reset Zoom and Put Magnifying Glass Back" aria-label="Reset Zoom and Put Magnifying Glass Back" data-orbie-what="Put Away button! Tap this to go back to normal size and put the magnifying glass in its spot.">&times;</button>
+            <button type="button" id="fdBrassRewindBtn" class="fd-brass-rewind-btn" title="Zoom Out Step" aria-label="Zoom Out Step" data-orbie-what="Zoom Out button! Tap this to step zoom back.">&#8722;</button>
+            <button type="button" id="fdBrassZoomBtn" class="fd-brass-zoom-btn" title="Zoom In Here" aria-label="Zoom In Here" data-orbie-what="Zoom In button! Tap this to zoom in right where the magnifying glass is.">+</button>
+            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Shrink Magnifying Glass" aria-label="Shrink Magnifying Glass" data-orbie-what="Shrink button! Tap this to shrink the magnifying glass right in place.">&times;</button>
             <span id="fdBrassDragHintPill" class="fd-brass-tap-pill hidden" aria-hidden="true"></span>
           </div>
         </div>
@@ -29172,76 +29182,65 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 
   <div id="orbFaceModal" class="studio-fullscreen hidden" role="dialog" aria-modal="true" aria-labelledby="orbFaceModalTitle">
     <div class="studio-shell orb-studio-shell">
-      <div class="studio-topbar condensed-zero-scroll">
-        <div class="topbar-cluster">
-          <button class="studio-back-btn fd-prominent-back-btn" data-close-orb="true" type="button">&#8592;<span class="kd-port-hide-xs"> Back</span></button>
-          <strong id="orbFaceModalTitle" class="bs-library-topbar-title">&#9999;&#65039;<span class="kd-port-hide-xs"> Draw Orbie</span></strong>
+      <div class="studio-topbar condensed-zero-scroll kd-orb-defrag-topbar">
+        <div class="topbar-cluster kd-orb-left-cluster">
+          <button class="studio-back-btn fd-prominent-back-btn" data-close-orb="true" type="button" aria-label="Back">&#8592;</button>
+          <strong id="orbFaceModalTitle" class="bs-library-topbar-title hidden">&#9999;&#65039; Draw Orbie</strong>
         </div>
-        <div class="topbar-cluster">
-          <button id="orbTestTalkBtn" class="studio-action-pill gold orb-hear-orbie-btn" type="button" title="Hear Orbie">&#128266; Hear Orbie</button>
-          <button id="orbBigCanvasToggleBtn" class="studio-action-pill orb-big-canvas-btn" type="button" title="Make Drawing Area Full Screen"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="display:inline-block;vertical-align:-2px;margin-right:4px;pointer-events:none;"><path d="M2.2 6V2.2H6M10 2.2h3.8V6M13.8 10v3.8H10M6 13.8H2.2V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>Full Screen</button>
-          <div class="seg-pill-group">
-            <button id="orbEraserBtn" class="seg-btn" type="button">&#129533;<span class="kd-port-hide-xs"> Erase</span></button>
-            <button id="orbUndoBtn" class="seg-btn" type="button">&#8630;<span class="kd-port-hide-xs"> Undo</span></button>
-            <button id="orbClearPartBtn" class="seg-btn" type="button">Clear</button>
-            <button id="orbResetHappyBtn" class="seg-btn" type="button">Reset</button>
-          </div>
-          <button id="orbSaveFaceBtn" class="studio-action-pill gold" type="button">&#10003; Save<span class="kd-port-hide-xs"> Orbie</span></button>
-          <button class="fs-inline-btn" type="button" title="Full Screen Drawing Area" aria-label="Toggle Full Screen Drawing Area"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="display:inline-block;vertical-align:middle;pointer-events:none;"><path d="M2.2 6V2.2H6M10 2.2h3.8V6M13.8 10v3.8H10M6 13.8H2.2V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="topbar-cluster kd-orb-center-tools" role="group" aria-label="Drawing Tools">
+          <button id="orbEraserBtn" class="seg-btn kd-orb-ico-tool" type="button" title="Eraser" aria-label="Eraser">&#129533;</button>
+          <button id="orbUndoBtn" class="seg-btn kd-orb-ico-tool" type="button" title="Undo" aria-label="Undo">&#8630;</button>
+          <button id="orbClearPartBtn" class="seg-btn kd-orb-ico-tool" type="button" title="Clear Part" aria-label="Clear Part">&#128465;&#65039;</button>
+          <button id="orbResetHappyBtn" class="seg-btn hidden" type="button" aria-hidden="true">Reset</button>
+        </div>
+        <div class="topbar-cluster kd-orb-right-cluster">
+          <button id="orbTestTalkBtn" class="studio-action-pill gold orb-hear-orbie-btn kd-orb-hear-ico" type="button" title="Hear Orbie Talk" aria-label="Hear Orbie Talk">&#128266;</button>
+          <button id="orbSaveFaceBtn" class="studio-action-pill primary-forest-btn kd-orb-save-ico" type="button" title="Save Orbie" aria-label="Save Orbie">&#10003;</button>
+          <button id="orbBigCanvasToggleBtn" class="studio-action-pill orb-big-canvas-btn hidden" type="button" aria-hidden="true">Full Screen</button>
+          <button class="fs-inline-btn hidden" type="button" aria-hidden="true"></button>
         </div>
       </div>
 
-      <div class="orb-fullscreen-workspace">
-        <div class="orb-giant-stage-col">
-          <div id="orbBigModeQuickBar" class="orb-bigmode-quickbar">
-            <button type="button" class="orb-quick-part-pill active" data-orb-quicklayer="mouth">&#128483;&#65039; Mouth</button>
-            <button type="button" class="orb-quick-part-pill" data-orb-quicklayer="eyes">&#128064; Eyes</button>
-            <button type="button" class="orb-quick-part-pill" data-orb-quicklayer="nose">&#128067; Nose</button>
-            <button type="button" class="orb-quick-part-pill" data-orb-quicklayer="hair">&#9999;&#65039; Hair</button>
-            <button type="button" id="orbExitBigCanvasBtn" class="orb-quick-tools-pill">&#127912; Parts &amp; Colors</button>
-          </div>
+      <div class="orb-fullscreen-workspace kd-orb-zeroscroll-workspace">
+        <div class="orb-giant-stage-col kd-orb-live-stage">
+          <div id="orbBigModeQuickBar" class="orb-bigmode-quickbar hidden"></div>
           <div class="orb-giant-paper-pad">
             <canvas id="orbEditorCanvas" width="480" height="480"></canvas>
           </div>
-          <div class="orb-bottom-thickness-bar">
-            <span class="orb-ink-badge">&#9899; Black Ink:</span>
-            <input id="orbBrushSize" type="range" min="3.5" max="14" step="0.5" value="6.5" aria-label="Black Ink Thickness" />
-            <span id="orbLayerHint" class="orb-hint-caption">Draw 1 black line or tap a premade style on the right!</span>
+          <div class="kd-orb-stage-controls-row">
+            <div id="orbBodySwatches" class="swatch-row kd-orb-body-dots" aria-label="Orbie Color"></div>
+            <div class="orb-bottom-thickness-bar kd-orb-visual-size-bar" aria-label="Line Size">
+              <span class="kd-ink-dot-sm" aria-hidden="true"></span>
+              <input id="orbBrushSize" type="range" min="3.5" max="14" step="0.5" value="6.5" aria-label="Line Thickness" />
+              <span class="kd-ink-dot-lg" aria-hidden="true"></span>
+            </div>
           </div>
+          <span id="orbLayerHint" class="orb-hint-caption hidden"></span>
           <div id="orbStrokeSwatches" class="hidden"></div>
         </div>
 
-        <aside class="orb-parts-drawer">
-          <div class="orb-drawer-block">
-            <span class="orb-drawer-label">1. Choose Face Part or Stickers</span>
-            <div class="orb-layer-tabs" role="tablist">
-              <button class="orb-layer-tab active" data-orblayer="mouth" type="button">&#128483;&#65039; Mouth</button>
-              <button class="orb-layer-tab" data-orblayer="eyes" type="button">&#128064; Eyes</button>
-              <button class="orb-layer-tab" data-orblayer="nose" type="button">&#128067; Nose</button>
-              <button class="orb-layer-tab" data-orblayer="hair" type="button">&#9999;&#65039; Hair</button>
-              <button class="orb-layer-tab" data-orblayer="glasses" type="button">&#128083; Glasses &amp; Gear</button>
-              <button class="orb-layer-tab" data-orblayer="stickers" type="button">&#11088; Stickers</button>
-            </div>
+        <aside class="orb-parts-drawer kd-orb-visual-deck">
+          <div class="orb-layer-tabs kd-orb-icon-tabs" role="tablist" aria-label="Orbie Parts">
+            <button class="orb-layer-tab active" data-orblayer="mouth" type="button" title="Mouth" aria-label="Mouth">&#128068;</button>
+            <button class="orb-layer-tab" data-orblayer="eyes" type="button" title="Eyes" aria-label="Eyes">&#128064;</button>
+            <button class="orb-layer-tab" data-orblayer="nose" type="button" title="Nose" aria-label="Nose">&#128067;</button>
+            <button class="orb-layer-tab" data-orblayer="hair" type="button" title="Hair" aria-label="Hair">&#12336;&#65039;</button>
+            <button class="orb-layer-tab" data-orblayer="glasses" type="button" title="Glasses" aria-label="Glasses">&#128083;</button>
+            <button class="orb-layer-tab" data-orblayer="hats" type="button" title="Hats &amp; Gear" aria-label="Hats and Gear">&#127913;</button>
+            <button class="orb-layer-tab" data-orblayer="stickers" type="button" title="Stickers" aria-label="Stickers">&#11088;</button>
           </div>
 
-          <div class="orb-drawer-block">
-            <span id="orbPresetSectionLabel" class="orb-drawer-label">2. Tap a Premade Style (Or Draw Directly on Orbie!)</span>
-            <div id="orbPresetButtonsGrid" class="orb-presets-grid"></div>
-          </div>
+          <span id="orbPresetSectionLabel" class="orb-drawer-label hidden"></span>
+          <div id="orbPresetButtonsGrid" class="orb-presets-grid kd-orb-visual-grid"></div>
 
-          <div class="orb-drawer-block">
-            <span id="orbGlowVoiceSectionLabel" class="orb-drawer-label">3. Orbie Glow Color &amp; Voice</span>
-            <div id="orbBodySwatches" class="swatch-row"></div>
-            <div class="orb-voice-hear-row">
-              <div id="orbDefaultVoiceNote" class="default-orbie-voice-note">Voice: <strong>Orbie</strong></div>
-              <button id="orbDrawerHearBtn" class="studio-action-pill gold orb-hear-orbie-btn" type="button">&#128266; Hear Orbie</button>
-            </div>
-            <div id="orbVoicePickerRow" class="inline-pair hidden" style="margin-top:6px;">
-              <select id="orbVoiceSelect"></select>
-              <button class="studio-action-pill" data-preview-orb-voice="true" type="button" title="Hear Voice">&#128266; Hear</button>
-            </div>
-            <button class="studio-action-pill gold cv-open-builder-btn hidden" style="margin-top:6px;display:none !important;" data-open-custom-voice-builder="1" type="button" aria-hidden="true">&#127897;&#65039; Build Own Family Voice (Paid)</button>
+          <div id="orbVoicePickerRow" class="inline-pair hidden" style="margin-top:2px;">
+            <select id="orbVoiceSelect"></select>
+            <button class="studio-action-pill" data-preview-orb-voice="true" type="button" title="Hear Voice">&#128266;</button>
           </div>
+          <span id="orbGlowVoiceSectionLabel" class="hidden"></span>
+          <div id="orbDefaultVoiceNote" class="hidden"></div>
+          <button id="orbDrawerHearBtn" class="hidden" type="button" aria-hidden="true"></button>
+          <button class="cv-open-builder-btn hidden" style="display:none !important;" data-open-custom-voice-builder="1" type="button" aria-hidden="true"></button>
         </aside>
       </div>
     </div>
@@ -30456,12 +30455,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       cubbyBottomY = Math.min(H * 0.86, bullnoseBottomY + lockedCubbyH);
       wallBaseY = Math.max(118, Math.round(deskTopY - clamp(maxSpan * 0.048, 14, 24)));
     } else {
-      deskTopY = Math.max(96, H * 0.148);
-      deskFrontY = H * 0.705;
-      bullnoseH = clamp(H * 0.050, 18, 36);
+      deskTopY = H * 0.085;
+      deskFrontY = H * 0.685;
+      bullnoseH = clamp(H * 0.052, 18, 38);
       bullnoseBottomY = deskFrontY + bullnoseH;
-      cubbyBottomY = Math.min(H * 0.905, bullnoseBottomY + clamp(H * 0.118, 50, 80));
-      wallBaseY = Math.max(76, Math.round(deskTopY - 12));
+      cubbyBottomY = Math.min(H * 0.895, bullnoseBottomY + clamp(H * 0.122, 52, 82));
+      wallBaseY = 0;
     }
 
     const grooveT = 0.105;
@@ -36927,12 +36926,36 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!metrics || !metrics.nameTag) return;
     const rec = (state.props && state.props.nameTag) ? state.props.nameTag : DEFAULT_PROPS.nameTag;
     const pos = propToScreen(rec, metrics);
-    const baseW = Art.clamp(metrics.maxSpan * (metrics.isPortrait ? 0.33 : 0.25), 120, 236) * (pos.inCubby ? 0.82 : 1.0);
+    const baseW = Art.clamp(metrics.maxSpan * (metrics.isPortrait ? 0.33 : 0.24), 118, 226) * (pos.inCubby ? 0.82 : 1.0);
     const baseH = Math.round(baseW * 0.34);
+    let cy = pos.y;
+    // In landscape, guarantee the top-center Name Tag always sits cleanly in the upper wooden groove ABOVE the open center book!
+    if (!metrics.isPortrait && !pos.inCubby && metrics.book && Math.abs(Number(rec.u || 0)) < 0.24 && Number(rec.v || 0) <= 0.20) {
+      const maxSafeCy = metrics.book.y - baseH * 0.54 - 7;
+      if (cy > maxSafeCy) cy = Math.max(baseH * 0.54 + 4, maxSafeCy);
+    }
     metrics.nameTag.cx = pos.x;
-    metrics.nameTag.cy = pos.y;
+    metrics.nameTag.cy = cy;
     metrics.nameTag.w = baseW;
     metrics.nameTag.h = baseH;
+    // Keep landscape #deskGlobalOrbieBtn docked neatly off to the right side of the Name Tag!
+    const dOrb = document.getElementById("deskGlobalOrbieBtn");
+    if (dOrb) {
+      if (!metrics.isPortrait) {
+        const orbSz = Math.round(Art.clamp(metrics.H * 0.145, 50, 66));
+        let leftPx = Math.round(metrics.nameTag.cx + baseW * 0.5 + 12);
+        const maxLeftPx = Math.max(leftPx, Math.round(metrics.W - 156 - orbSz));
+        if (leftPx > maxLeftPx) leftPx = maxLeftPx;
+        const topPx = Math.max(6, Math.round(metrics.nameTag.cy - orbSz * 0.5));
+        dOrb.style.setProperty("--kd-land-orb-left", leftPx + "px");
+        dOrb.style.setProperty("--kd-land-orb-top", topPx + "px");
+        dOrb.style.setProperty("--kd-land-orb-sz", orbSz + "px");
+      } else {
+        dOrb.style.removeProperty("--kd-land-orb-left");
+        dOrb.style.removeProperty("--kd-land-orb-top");
+        dOrb.style.removeProperty("--kd-land-orb-sz");
+      }
+    }
   }
 
   function hitTestAnyProp(wx, wy) {
@@ -49063,16 +49086,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     };
 
     const ORB_STICKER_LIST = [
-      { icon: "🎀", label: "Bow", x: 0, y: -74 },
       { icon: "👑", label: "Crown", x: 0, y: -82 },
+      { icon: "🎀", label: "Bow", x: 0, y: -74 },
       { icon: "🌸", label: "Flower", x: 44, y: -46 },
       { icon: "⚡", label: "Bolt", x: -48, y: -12 },
       { icon: "🦋", label: "Butterfly", x: 48, y: -44 },
       { icon: "❤️", label: "Heart", x: 46, y: 18 },
       { icon: "🌈", label: "Rainbow", x: -46, y: -46 },
-      { icon: "🎓", label: "Grad Cap", x: 0, y: -82 },
-      { icon: "🍀", label: "Clover", x: -46, y: 18 },
-      { icon: "🔥", label: "Flame", x: 0, y: -82 },
       { icon: "🎵", label: "Music", x: 50, y: -14 }
     ];
 
@@ -49770,26 +49790,59 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const presetGridEl = document.getElementById("orbPresetButtonsGrid");
     const presetLabelEl = document.getElementById("orbPresetSectionLabel");
 
+    function buildVisualStrokePreviewSvg(lyr, strokesList) {
+      if (!strokesList || !strokesList.length) {
+        // Visual "None / Empty" circle-slash icon for non-readers ("No Nose", "Smooth Bald")
+        return '<svg class="kd-orb-part-svg" viewBox="-24 -24 48 48" aria-hidden="true">' +
+          '<circle cx="0" cy="0" r="14" fill="none" stroke="#9ca3af" stroke-width="3.2"/>' +
+          '<line x1="-10" y1="10" x2="10" y2="-10" stroke="#9ca3af" stroke-width="3.2" stroke-linecap="round"/>' +
+        '</svg>';
+      }
+      // Compute Layer-tuned viewport so every mouth, eye pair, nose, or hair shape fills the visual tile crisply!
+      let vb = "-44 -10 88 56";
+      if (lyr === "mouth") vb = "-42 2 84 44";
+      else if (lyr === "eyes") vb = "-52 -36 104 38";
+      else if (lyr === "nose") vb = "-22 -18 44 36";
+      else if (lyr === "hair") vb = "-46 -120 92 54";
+
+      const paths = strokesList.map(function (st) {
+        const pts = st && st.pts;
+        if (!pts || !pts.length) return "";
+        if (pts.length === 1) {
+          return '<circle cx="' + pts[0][0].toFixed(1) + '" cy="' + pts[0][1].toFixed(1) + '" r="' + Math.max(2.5, (st.size || 6) * 0.55).toFixed(1) + '" fill="#141414"/>';
+        }
+        const d = pts.map(function (p, i) {
+          return (i === 0 ? "M" : "L") + p[0].toFixed(1) + " " + p[1].toFixed(1);
+        }).join(" ");
+        const sw = Math.max(3.6, Math.min(9.5, Number(st.size) || 6.2)).toFixed(1);
+        return '<path d="' + d + '" fill="none" stroke="#141414" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      }).join("");
+
+      const headArc = (lyr === "hair")
+        ? '<path d="M -38 -72 A 54 54 0 0 1 38 -72" fill="rgba(52,211,153,0.25)" stroke="#15803d" stroke-width="2.6" stroke-linecap="round"/>'
+        : '';
+      return '<svg class="kd-orb-part-svg" viewBox="' + vb + '" aria-hidden="true">' + headArc + paths + '</svg>';
+    }
+
     function renderPremadeChoicesForActiveLayer() {
       if (!presetGridEl) return;
       presetGridEl.innerHTML = "";
       const lyr = editor.activeLayer;
+      const is4ColIconGrid = (lyr === "glasses" || lyr === "hats" || lyr === "stickers");
+      presetGridEl.classList.toggle("is-4col-icons", is4ColIconGrid);
+      presetGridEl.classList.toggle("is-3col-parts", !is4ColIconGrid);
 
       if (lyr === "glasses") {
-        if (presetLabelEl) presetLabelEl.textContent = "2. Mix & Match Glasses + Fun Gear!";
         const curEye = (editor.workingFace && editor.workingFace.eyewear) || "none";
-        const curGear = (editor.workingFace && editor.workingFace.funGear) || "none";
-
-        const h1 = document.createElement("div");
-        h1.className = "orb-gear-subhead";
-        h1.textContent = "Glasses & Eyewear";
-        presetGridEl.appendChild(h1);
-
         ORB_EYEWEAR_LIST.forEach(function (item) {
           const b = document.createElement("button");
           b.type = "button";
-          b.className = "orb-preset-chip sticker-chip" + (curEye === item.id ? " active" : "");
-          b.innerHTML = '<span class="orb-st-ico">' + item.icon + '</span><span>' + item.label + '</span>';
+          b.className = "orb-preset-chip kd-orb-vis-tile" + (curEye === item.id ? " active" : "");
+          b.title = item.label;
+          b.setAttribute("aria-label", item.label);
+          b.innerHTML = item.id === "none"
+            ? '<span class="kd-orb-none-glyph">&#8856;</span>'
+            : '<span class="kd-orb-big-emo">' + item.icon + '</span>';
           b.addEventListener("click", function () {
             if (!editor.workingFace) return;
             editor.workingFace.eyewear = (editor.workingFace.eyewear === item.id && item.id !== "none") ? "none" : item.id;
@@ -49799,17 +49852,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           });
           presetGridEl.appendChild(b);
         });
+        return;
+      }
 
-        const h2 = document.createElement("div");
-        h2.className = "orb-gear-subhead";
-        h2.textContent = "Hats & Fun Flair";
-        presetGridEl.appendChild(h2);
-
+      if (lyr === "hats") {
+        const curGear = (editor.workingFace && editor.workingFace.funGear) || "none";
         ORB_FUNGEAR_LIST.forEach(function (item) {
           const b = document.createElement("button");
           b.type = "button";
-          b.className = "orb-preset-chip sticker-chip" + (curGear === item.id ? " active" : "");
-          b.innerHTML = '<span class="orb-st-ico">' + item.icon + '</span><span>' + item.label + '</span>';
+          b.className = "orb-preset-chip kd-orb-vis-tile" + (curGear === item.id ? " active" : "");
+          b.title = item.label;
+          b.setAttribute("aria-label", item.label);
+          b.innerHTML = item.id === "none"
+            ? '<span class="kd-orb-none-glyph">&#8856;</span>'
+            : '<span class="kd-orb-big-emo">' + item.icon + '</span>';
           b.addEventListener("click", function () {
             if (!editor.workingFace) return;
             editor.workingFace.funGear = (editor.workingFace.funGear === item.id && item.id !== "none") ? "none" : item.id;
@@ -49826,12 +49882,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
 
       if (lyr === "stickers") {
-        if (presetLabelEl) presetLabelEl.textContent = "2. Tap a Sticker to Add (Or Tap " + ((desk.getCompanionName && desk.getCompanionName()) || "Orbie") + " to Stamp!)";
         ORB_STICKER_LIST.forEach(function (st) {
           const b = document.createElement("button");
           b.type = "button";
-          b.className = "orb-preset-chip sticker-chip" + (editor.activeSticker === st.icon ? " active" : "");
-          b.innerHTML = '<span class="orb-st-ico">' + st.icon + '</span><span>' + st.label + '</span>';
+          b.className = "orb-preset-chip kd-orb-vis-tile" + (editor.activeSticker === st.icon ? " active" : "");
+          b.title = st.label;
+          b.setAttribute("aria-label", st.label);
+          b.innerHTML = '<span class="kd-orb-big-emo">' + st.icon + '</span>';
           b.addEventListener("click", function () {
             editor.activeSticker = st.icon;
             if (editor.workingFace) {
@@ -49848,13 +49905,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         return;
       }
 
-      if (presetLabelEl) presetLabelEl.textContent = "2. Tap a Premade " + (lyr.charAt(0).toUpperCase() + lyr.slice(1)) + " (Or Draw in Black Ink!)";
       const list = PREMADE_ORB_PARTS[lyr] || [];
       list.forEach(function (preset) {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "orb-preset-chip";
-        b.textContent = preset.label;
+        b.className = "orb-preset-chip kd-orb-vis-tile kd-orb-part-tile";
+        b.title = preset.label;
+        b.setAttribute("aria-label", preset.label);
+        const sampleStrokes = preset.strokes() || [];
+        b.innerHTML = buildVisualStrokePreviewSvg(lyr, sampleStrokes);
         b.addEventListener("click", function () {
           if (!editor.workingFace) return;
           if (!editor.workingFace.isStarterLayer || typeof editor.workingFace.isStarterLayer !== "object") {
@@ -49878,11 +49937,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
     function setActiveLayer(layerName) {
       editor.activeLayer = layerName || "mouth";
-      editor.showGuides = (editor.activeLayer !== "stickers" && editor.activeLayer !== "glasses");
+      editor.showGuides = (editor.activeLayer !== "stickers" && editor.activeLayer !== "glasses" && editor.activeLayer !== "hats");
       layerBtns.forEach(function (btn) {
         btn.classList.toggle("active", btn.getAttribute("data-orblayer") === editor.activeLayer);
       });
-      if (hintLabel) hintLabel.textContent = LAYER_HINTS[editor.activeLayer] || "";
       renderPremadeChoicesForActiveLayer();
     }
 
@@ -50123,14 +50181,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (!editor.workingFace) return;
       if (editor.activeLayer === "glasses") {
         editor.workingFace.eyewear = "none";
+      } else if (editor.activeLayer === "hats") {
         editor.workingFace.funGear = "none";
-        renderPremadeChoicesForActiveLayer();
       } else if (editor.activeLayer === "stickers") {
         editor.workingFace.stickers = [];
-      } else {
+      } else if (Array.isArray(editor.workingFace.layers[editor.activeLayer])) {
         editor.workingFace.layers[editor.activeLayer] = [];
       }
       commitWorkingOrbFaceNow();
+      renderPremadeChoicesForActiveLayer();
     });
 
     resetHappyBtn.addEventListener("click", function () {
@@ -50152,12 +50211,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const orbModalFsBtn = modal.querySelector(".studio-topbar .fs-inline-btn");
 
     function syncOrbHearButtonsLabel(isTalking) {
-      const orbName = String((desk.state.profile && desk.state.profile.sidekickName) || "Orbie").trim() || "Orbie";
-      const idleHtml = "&#128266; Hear " + orbName;
-      const talkHtml = "&#128266; Hi, I&rsquo;m " + orbName + "!";
-      [testTalkBtn, drawerHearBtn].forEach(function (b) {
-        if (b) b.innerHTML = isTalking ? talkHtml : idleHtml;
-      });
+      if (testTalkBtn) {
+        testTalkBtn.innerHTML = "&#128266;";
+        testTalkBtn.classList.toggle("is-talking-now", Boolean(isTalking));
+      }
     }
 
     function playHiImOrbiePreview(e) {
@@ -54685,8 +54742,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
-    if (typeof nudgeBrassMagnifierAwayFromStroke === "function") {
-      nudgeBrassMagnifierAwayFromStroke(pt, e);
+    if (typeof shrinkBrassMagnifierForDrawing === "function") {
+      shrinkBrassMagnifierForDrawing();
     }
     pushUndoSnapshot();
     fdState.drawing = true;
@@ -54718,8 +54775,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   if (!Array.isArray(window.__kdCurrentPaintStrokes)) window.__kdCurrentPaintStrokes = [];
   paintCanvas.addEventListener("pointerdown", function (e) {
-    if (fdState.magMode && typeof setMagnifierMode === "function") {
-      setMagnifierMode(false, true);
+    if (typeof shrinkBrassMagnifierForDrawing === "function") {
+      shrinkBrassMagnifierForDrawing();
     }
     const pt = getElementCanvasPoint(e, paintCanvas);
     if (paintCanvas.width > 0 && paintCanvas.height > 0 && window.__kdCurrentPaintStrokes.length < 1800) {
@@ -56297,30 +56354,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const palOpen = Boolean(paletteCardEl && !paletteCardEl.classList.contains("hidden"));
     const portBothOpen = Boolean(isPort && (jarOpen || palOpen));
     return {
-      bx: Math.round(bw * 0.50),
-      by: Math.round(portBothOpen ? Math.max(76, bh - 166) : Math.max(54, bh - 48))
+      bx: Math.round(Math.max(72, bw - 74)),
+      by: Math.round(portBothOpen ? Math.max(76, bh - 168) : Math.max(64, bh - 62))
     };
+  }
+
+  function ensureBrassPlacementInitialized() {
+    const b = getFdBoardAndCanvasBounds();
+    if (!brassGlassState.initialized || !isFinite(brassGlassState.bx) || !isFinite(brassGlassState.by) || (brassGlassState.bx === 0 && brassGlassState.by === 0)) {
+      const homePt = getParkedBrassHomeBoardPoint();
+      brassGlassState.bx = homePt.bx;
+      brassGlassState.by = homePt.by;
+      brassGlassState.initialized = true;
+    }
+    brassGlassState.bx = Art.clamp(brassGlassState.bx, Math.max(16, b.minBx), Math.max(18, Math.min(b.bw - 16, b.maxBx)));
+    brassGlassState.by = Art.clamp(brassGlassState.by, Math.max(16, b.minBy), Math.max(18, Math.min(b.bh - 16, b.maxBy)));
   }
 
   function refreshBrassMagnifierLens() {
     if (!fdBrassOverlay || !fdBrassLensCanvas || !fdBrassLensCtx) return;
     if (!modal || modal.classList.contains("hidden")) return;
     const b = getFdBoardAndCanvasBounds();
-    if (!fdState.magMode) {
-      const homePt = getParkedBrassHomeBoardPoint();
-      brassGlassState.bx = homePt.bx;
-      brassGlassState.by = homePt.by;
-    } else {
-      if (!brassGlassState.initialized) {
-        const initPt = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
-        brassGlassState.bx = initPt.bx;
-        brassGlassState.by = initPt.by;
-        brassGlassState.initialized = true;
-      }
-      // Allow lens center (bx, by) across 100% of the visible drawing canvas — every edge and all 4 corners!
-      brassGlassState.bx = Art.clamp(brassGlassState.bx, b.minBx, Math.max(b.minBx + 1, b.maxBx));
-      brassGlassState.by = Art.clamp(brassGlassState.by, b.minBy, Math.max(b.minBy + 1, b.maxBy));
-    }
+    // v207 STICKY PLACEMENT RULE: NEVER overwrite (bx, by) with homePt or (50%, 50%) center!
+    // Wherever the user placed the magnifying glass, it stays right there!
+    ensureBrassPlacementInitialized();
     fdBrassOverlay.style.left = Math.round(brassGlassState.bx) + "px";
     fdBrassOverlay.style.top = Math.round(brassGlassState.by) + "px";
 
@@ -56331,7 +56388,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const LW = fdBrassLensCanvas.width;
     const LH = fdBrassLensCanvas.height;
     const lctx = fdBrassLensCtx;
-    const cssLensDiam = Math.max(96, fdBrassLensCanvas.offsetWidth || 124);
+    const cssLensDiam = 124;
     const canvasPxPerBoardPx = bgCanvas.width / Math.max(1, b.scaledW);
     const srcSpanW = Math.max(24, (cssLensDiam * canvasPxPerBoardPx) / brassGlassState.lensMagnification);
     const srcSpanH = srcSpanW;
@@ -56364,31 +56421,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     lctx.drawImage(paintCanvas, dx, dy, dw, dh);
     lctx.drawImage(lineCanvas, dx, dy, dw, dh);
 
-    // Subtle warm optical glass vignette + gentle center focus ring so kids see exact zoom target
-    const vig = lctx.createRadialGradient(LW * 0.5, LH * 0.5, LW * 0.34, LW * 0.5, LH * 0.5, LW * 0.5);
-    vig.addColorStop(0, "rgba(255, 252, 240, 0)");
-    vig.addColorStop(0.82, "rgba(180, 130, 42, 0.06)");
-    vig.addColorStop(1, "rgba(68, 40, 8, 0.24)");
+    // Clean, crystal-clear optical glass rim shading (NO brown dot/circle target inside the glass!)
+    const vig = lctx.createRadialGradient(LW * 0.5, LH * 0.5, LW * 0.38, LW * 0.5, LH * 0.5, LW * 0.5);
+    vig.addColorStop(0, "rgba(255, 253, 245, 0)");
+    vig.addColorStop(0.85, "rgba(180, 130, 42, 0.04)");
+    vig.addColorStop(1, "rgba(68, 40, 8, 0.20)");
     lctx.fillStyle = vig;
     lctx.fillRect(0, 0, LW, LH);
-    lctx.strokeStyle = "rgba(156, 103, 24, 0.30)";
-    lctx.lineWidth = 2;
-    lctx.beginPath();
-    lctx.arc(LW * 0.5, LH * 0.5, 8, 0, Math.PI * 2);
-    lctx.stroke();
     lctx.restore();
   }
 
   function moveBrassMagnifierToBoardPoint(bx, by) {
     if (!boardWrap) return;
     const b = getFdBoardAndCanvasBounds();
-    brassGlassState.bx = Art.clamp(bx, b.minBx, Math.max(b.minBx + 1, b.maxBx));
-    brassGlassState.by = Art.clamp(by, b.minBy, Math.max(b.minBy + 1, b.maxBy));
+    brassGlassState.bx = Art.clamp(bx, Math.max(16, b.minBx), Math.max(18, Math.min(b.bw - 16, b.maxBx)));
+    brassGlassState.by = Art.clamp(by, Math.max(16, b.minBy), Math.max(18, Math.min(b.bh - 16, b.maxBy)));
     brassGlassState.initialized = true;
+    brassGlassState.hasCustomPlacement = true;
     refreshBrassMagnifierLens();
   }
 
-  function moveBrassMagnifierToClient(clientX, clientY, liftSlightlyForTouch) {
+  function moveBrassMagnifierToClient(clientX, clientY, _liftUnused) {
     if (!boardWrap) return;
     const p = (desk && typeof desk.pointerInElement === "function")
       ? desk.pointerInElement({ clientX: clientX, clientY: clientY }, boardWrap)
@@ -56396,14 +56449,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const r = boardWrap.getBoundingClientRect();
           return { x: clientX - r.left, y: clientY - r.top };
         })();
-    const liftY = liftSlightlyForTouch ? -24 : 0;
-    moveBrassMagnifierToBoardPoint(p.x, p.y + liftY);
+    moveBrassMagnifierToBoardPoint(p.x, p.y);
   }
 
   const FD_MAG_STEP_ZOOMS = [1.0, 1.0, 1.85, 3.0];
 
   function syncMagZoomDockUI() {
-    // ZERO percentages ever! Keep all legacy dock pills hidden and drive everything physically on #fdBrassOverlay.
     if (fdZoomLabel) fdZoomLabel.textContent = "";
     if (fdMagZoomBadge) {
       fdMagZoomBadge.textContent = "";
@@ -56413,18 +56464,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (fdZoomDrawModeBtn) fdZoomDrawModeBtn.classList.add("hidden");
     if (fdZoomFullBtn) fdZoomFullBtn.classList.add("hidden");
     if (fdMagGlassBtn) {
-      fdMagGlassBtn.classList.remove("active", "is-zoom-step-visible");
+      fdMagGlassBtn.classList.toggle("active", brassGlassState.step >= 1);
+      fdMagGlassBtn.classList.remove("is-zoom-step-visible");
     }
     fdState.magMode = (brassGlassState.step >= 1);
     if (fdBrassOverlay) {
       fdBrassOverlay.classList.remove("hidden");
       fdBrassOverlay.classList.toggle("is-parked", brassGlassState.step === 0);
+      fdBrassOverlay.classList.toggle("is-page-zoomed", fdZoom > 1.02);
       fdBrassOverlay.setAttribute("data-mag-step", String(brassGlassState.step));
       refreshBrassMagnifierLens();
     }
     if (canvasStack) {
       canvasStack.classList.remove("fd-mag-cursor");
     }
+  }
+
+  function shrinkBrassMagnifierForDrawing() {
+    // Shrinks the magnifying glass right in place where the user put it (NEVER snaps to center or bottom,
+    // and does NOT zoom back in after drawing finishes until the user pushes the zoom button!).
+    if (brassGlassState.step === 0 && !fdState.magMode) return;
+    ensureBrassPlacementInitialized();
+    brassGlassState.step = 0;
+    fdState.magMode = false;
+    syncMagZoomDockUI();
   }
 
   function applyFdZoom(animateTransition) {
@@ -56448,85 +56511,47 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function spawnZoomClickRipple(evRef, nx, ny) {
     if (!boardWrap) return;
-    let bx = brassGlassState.initialized ? brassGlassState.bx : (boardWrap.clientWidth * 0.5);
-    let by = brassGlassState.initialized ? brassGlassState.by : (boardWrap.clientHeight * 0.5);
-    if (evRef && typeof evRef.clientX === "number" && desk && typeof desk.pointerInElement === "function") {
-      const p = desk.pointerInElement(evRef, boardWrap);
-      bx = p.x;
-      by = p.y;
-    } else if (canvasStack) {
-      const ptB = canvasCoordsToBoardPoint(nx, ny);
-      bx = ptB.bx;
-      by = ptB.by;
-    }
+    ensureBrassPlacementInitialized();
     const rip = document.createElement("div");
     rip.className = "fd-zoom-click-ripple";
-    rip.style.left = Math.round(bx) + "px";
-    rip.style.top = Math.round(by) + "px";
+    rip.style.left = Math.round(brassGlassState.bx) + "px";
+    rip.style.top = Math.round(brassGlassState.by) + "px";
     boardWrap.appendChild(rip);
     setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 420);
   }
 
-  function flashBrassDragHintPill() {
-    // Intentionally silent — physical glass needs no text banner blocking the drawing!
+  function flashBrassDragHintPill() {}
+
+  function nudgeBrassMagnifierAwayFromStroke() {
+    // Disabled in v207: glass never jumps away from where the user put it; it shrinks in place instead!
   }
 
-  function nudgeBrassMagnifierAwayFromStroke(pt, e) {
-    if (brassGlassState.step < 1 || !boardWrap) return;
-    const b = getFdBoardAndCanvasBounds();
-    let sx = brassGlassState.bx, sy = brassGlassState.by;
-    if (e && typeof e.clientX === "number") {
-      const p = (desk && typeof desk.pointerInElement === "function")
-        ? desk.pointerInElement(e, boardWrap)
-        : (function () {
-            const r = boardWrap.getBoundingClientRect();
-            return { x: e.clientX - r.left, y: e.clientY - r.top };
-          })();
-      sx = p.x;
-      sy = p.y;
-    }
-    if (Math.hypot(sx - brassGlassState.bx, sy - brassGlassState.by) < 96) {
-      const pushRight = sx < b.bw * 0.52;
-      const pushBottom = sy < b.bh * 0.52;
-      brassGlassState.bx = Art.clamp(pushRight ? (b.bw - 88) : 78, b.minBx, Math.max(b.minBx + 1, b.maxBx));
-      brassGlassState.by = Art.clamp(pushBottom ? (b.bh - 86) : 76, b.minBy, Math.max(b.minBy + 1, b.maxBy));
-      brassGlassState.hasCustomPlacement = true;
-      refreshBrassMagnifierLens();
-    }
-  }
-
-  function setMagnifierMode(on, _silentToast, preservePlacement) {
+  function setMagnifierMode(on) {
+    ensureBrassPlacementInitialized();
     if (on) {
-      if (brassGlassState.step === 0) brassGlassState.step = 1;
-      fdState.magMode = true;
-      if (!preservePlacement && !brassGlassState.hasCustomPlacement) {
-        const centerBoard = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
-        brassGlassState.bx = centerBoard.bx;
-        brassGlassState.by = centerBoard.by;
+      if (brassGlassState.step === 0) {
+        brassGlassState.step = fdZoom > 2.4 ? 3 : (fdZoom > 1.2 ? 2 : 1);
       }
-      brassGlassState.initialized = true;
+      fdState.magMode = true;
     } else {
       brassGlassState.step = 0;
       fdState.magMode = false;
-      brassGlassState.hasCustomPlacement = false;
       if (stickerHintEl) stickerHintEl.classList.add("hidden");
     }
     syncMagZoomDockUI();
   }
 
   function zoomStepTowardNormalized(clickNx, clickNy, evRef) {
+    ensureBrassPlacementInitialized();
     const cleanNx = Art.clamp(Number(clickNx), 0, 1);
     const cleanNy = Art.clamp(Number(clickNy), 0, 1);
-    const safeNx = isFinite(cleanNx) ? cleanNx : 0.5;
-    const safeNy = isFinite(cleanNy) ? cleanNy : 0.5;
+    const safeNx = isFinite(cleanNx) ? cleanNx : (brassGlassState.canvasX / Math.max(1, paintCanvas.width));
+    const safeNy = isFinite(cleanNy) ? cleanNy : (brassGlassState.canvasY / Math.max(1, paintCanvas.height));
 
+    // If currently shrunk (step === 0): pushing the Zoom button expands the magnifying glass right at its current (bx, by)!
     if (brassGlassState.step === 0) {
-      brassGlassState.step = 1;
+      brassGlassState.step = fdZoom > 2.4 ? 3 : (fdZoom > 1.2 ? 2 : 1);
       fdState.magMode = true;
-      const ptB0 = canvasCoordsToBoardPoint(safeNx, safeNy);
-      brassGlassState.bx = ptB0.bx;
-      brassGlassState.by = ptB0.by;
-      brassGlassState.initialized = true;
       syncMagZoomDockUI();
       desk.playSoftPaperRustle();
       return;
@@ -56547,14 +56572,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     fdZoom = FD_MAG_STEP_ZOOMS[brassGlassState.step] || 3.0;
     fdZoomFocus = clampFocusForZoom(safeNx, safeNy, fdZoom);
     fdState.magMode = true;
-    brassGlassState.initialized = true;
     spawnZoomClickRipple(evRef, safeNx, safeNy);
+    // Keep brassGlassState.bx / by right where the user placed it (no forced jump to middle!)
     applyFdZoom(true);
-    // Keep the enlarged glass right over the zoomed focal point so another click zooms again (and Rewind / X stay right on its rim!)
-    const landedBoard = canvasCoordsToBoardPoint(safeNx, safeNy);
-    brassGlassState.bx = landedBoard.bx;
-    brassGlassState.by = landedBoard.by;
-    brassGlassState.hasCustomPlacement = true;
     refreshBrassMagnifierLens();
     desk.playSoftPaperRustle();
   }
@@ -56566,20 +56586,33 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function zoomFromBrassGlassClick(cx, cy, evRef) {
-    // Keep the magnifying glass enlarged & visible through Zoom 1 (step 2) and Zoom 2 (step 3)!
     zoomStepTowardCanvasPoint(cx, cy, evRef);
   }
 
+  function pushExplicitBrassZoomInButton(evRef) {
+    ensureBrassPlacementInitialized();
+    refreshBrassMagnifierLens();
+    if (brassGlassState.step === 0) {
+      // Expand the magnifying glass right where it sits!
+      brassGlassState.step = fdZoom > 2.4 ? 3 : (fdZoom > 1.2 ? 2 : 1);
+      fdState.magMode = true;
+      syncMagZoomDockUI();
+      desk.playSoftPaperRustle();
+      return;
+    }
+    zoomStepTowardCanvasPoint(brassGlassState.canvasX, brassGlassState.canvasY, evRef || null);
+  }
+
   function zoomStepBack() {
-    // Rewind button (`↺`): steps back 3 -> 2 -> 1 -> 0!
-    if (brassGlassState.step >= 2) {
+    ensureBrassPlacementInitialized();
+    if (fdZoom > 1.02 || brassGlassState.step >= 2) {
       if (fdZoomStack.length > 0) {
         const prev = fdZoomStack.pop();
         brassGlassState.step = Math.max(1, prev.step || (brassGlassState.step - 1));
         fdZoom = prev.zoom || FD_MAG_STEP_ZOOMS[brassGlassState.step] || 1;
         fdZoomFocus = { nx: prev.nx, ny: prev.ny };
       } else {
-        brassGlassState.step = brassGlassState.step - 1;
+        brassGlassState.step = Math.max(1, brassGlassState.step - 1);
         fdZoom = FD_MAG_STEP_ZOOMS[brassGlassState.step] || 1;
         if (brassGlassState.step <= 1) fdZoomFocus = { nx: 0.5, ny: 0.5 };
       }
@@ -56590,28 +56623,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
       fdState.magMode = true;
       applyFdZoom(true);
-      const ptBack = canvasCoordsToBoardPoint(
-        brassGlassState.canvasX / Math.max(1, paintCanvas.width),
-        brassGlassState.canvasY / Math.max(1, paintCanvas.height)
-      );
-      brassGlassState.bx = ptBack.bx;
-      brassGlassState.by = ptBack.by;
       refreshBrassMagnifierLens();
       desk.playSoftPaperRustle();
       return;
     }
-    // From step 1 -> step 0 (parked small in home spot)
-    resetZoomFullPage();
+    shrinkBrassMagnifierForDrawing();
+    desk.playSoftPaperRustle();
   }
 
   function resetZoomFullPage() {
-    // `×` button (or page reset): resets zoom to 1.0 AND shrinks magnifying glass small right back in its home place!
+    // Resets page zoom to 1.0x AND shrinks magnifying glass right in place at its current (bx, by) — never resetting placement!
+    ensureBrassPlacementInitialized();
     fdZoom = 1;
     fdZoomFocus = { nx: 0.5, ny: 0.5 };
     fdZoomStack = [];
     brassGlassState.step = 0;
     fdState.magMode = false;
-    brassGlassState.hasCustomPlacement = false;
     if (stickerHintEl) stickerHintEl.classList.add("hidden");
     applyFdZoom(true);
     desk.playSoftPaperRustle();
@@ -56625,13 +56652,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const r = fdBrassOverlay.getBoundingClientRect();
           return { x: e.clientX - r.left, y: e.clientY - r.top, w: Math.max(1, r.width), h: Math.max(1, r.height) };
         })();
-    // Normalize to 196x196 coordinate space (handles both full-size, 172px mobile, and 0.54x parked scale!)
     const ux = (p.x / Math.max(1, p.w)) * 196;
     const uy = (p.y / Math.max(1, p.h)) * 196;
     const distLens = Math.hypot(ux - 78, uy - 78);
     if (distLens <= 76) return "lens";
-    // Angled mahogany handle runs along (78,78) -> (182,182)
-    const vx = 104, vy = 104;
+    const vx = 104, vy = 95;
     const t = Art.clamp(((ux - 78) * vx + (uy - 78) * vy) / (vx * vx + vy * vy), 0, 1);
     const px = 78 + t * vx;
     const py = 78 + t * vy;
@@ -56660,6 +56685,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     };
   }
 
+  const fdBrassZoomBtn = document.getElementById("fdBrassZoomBtn");
+  if (fdBrassZoomBtn) {
+    fdBrassZoomBtn.addEventListener("pointerdown", function (e) {
+      e.stopPropagation();
+    });
+    fdBrassZoomBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      pushExplicitBrassZoomInButton(e);
+    });
+  }
+
   const fdBrassRewindBtn = document.getElementById("fdBrassRewindBtn");
   if (fdBrassRewindBtn) {
     fdBrassRewindBtn.addEventListener("pointerdown", function (e) {
@@ -56684,10 +56721,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
   }
 
-  // True 2-Step kidsDesk Brass Magnifying Glass Prop:
-  // - Step 1: Tap or drag the resting/parked glass to bring it out & slide across 100% of the canvas (edges + corners!).
-  //           Release finger to leave the magnifying glass parked over that exact spot showing live 2.35x detail.
-  // - Step 2: Tap inside the circular glass lens to zoom the canvas right into that exact spot so you can draw/color!
+  // v207 Direct 1:1 Sticky Brass Magnifying Glass Physics:
+  // - Drag anywhere (while shrunk or expanded) -> moves 1:1 with finger and STAYS where placed (zero snap to center or bottom!).
+  // - Drawing on the board shrinks it in place; it NEVER zooms back in on its own until you push the Zoom button!
   if (fdBrassOverlay) {
     let lensDrag = null;
     let lastBrassZoomMs = 0;
@@ -56702,7 +56738,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
     function tickBrassEdgePan() {
       edgePanRaf = 0;
-      if (!lensDrag || !lensDrag.moved || !fdState.magMode || fdZoom <= 1.02) return;
+      if (!lensDrag || !lensDrag.moved || fdZoom <= 1.02) return;
       const b = getFdBoardAndCanvasBounds();
       const edgeZone = Math.min(44, Math.max(24, Math.min(b.bw, b.bh) * 0.11));
       let panDx = 0;
@@ -56734,12 +56770,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     fdBrassOverlay.addEventListener("pointerdown", function (e) {
-      if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn, #fdBrassRewindBtn")) return;
+      if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn, #fdBrassRewindBtn, #fdBrassZoomBtn")) return;
       if (e.button !== undefined && e.button !== 0) return;
 
-      const hitZone = fdState.magMode ? classifyBrassOverlayHit(e) : "lens";
-      if (fdState.magMode && hitZone === "outside") {
-        // Transparent corner of the 196x196 div outside brass rim & handle -> pass straight through to draw on canvas while keeping current zoom/step!
+      const hitZone = classifyBrassOverlayHit(e);
+      if (hitZone === "outside") {
+        // Transparent box outside the circular rim & walnut handle -> pass straight through to draw on canvas!
+        shrinkBrassMagnifierForDrawing();
         const pt = getElementCanvasPoint(e, paintCanvas);
         beginBoardPaintAtPoint(pt, e, paintCanvas);
         return;
@@ -56748,26 +56785,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       e.preventDefault();
       e.stopPropagation();
       closeFdPopovers();
+      ensureBrassPlacementInitialized();
       refreshBrassMagnifierLens();
-
-      const pBoard = (desk && typeof desk.pointerInElement === "function")
-        ? desk.pointerInElement(e, boardWrap)
-        : (function () {
-            const r = boardWrap.getBoundingClientRect();
-            return { x: e.clientX - r.left, y: e.clientY - r.top };
-          })();
 
       lensDrag = {
         pointerId: e.pointerId,
         startClientX: e.clientX,
         startClientY: e.clientY,
-        startBoardX: pBoard.x,
-        startBoardY: pBoard.y,
         origBx: brassGlassState.bx,
         origBy: brassGlassState.by,
-        wasParked: !fdState.magMode,
-        hitZone: hitZone,
-        pointerType: e.pointerType || "mouse",
+        wasShrunk: (brassGlassState.step === 0),
         moved: false
       };
       try { fdBrassOverlay.setPointerCapture(e.pointerId); } catch (_err) {}
@@ -56778,31 +56805,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       e.preventDefault();
       e.stopPropagation();
       const rawDist = Math.hypot(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY);
-      if (!lensDrag.moved && rawDist >= 6) {
+      if (!lensDrag.moved && rawDist >= 5) {
         lensDrag.moved = true;
         fdBrassOverlay.classList.add("is-dragging");
-        if (lensDrag.wasParked) {
-          brassGlassState.step = 1;
-          fdState.magMode = true;
-          brassGlassState.initialized = true;
-          fdBrassOverlay.classList.remove("is-parked");
-          // Anchor lens cleanly above finger/cursor when lifted out from parked rest so there's zero offset jump!
-          const pNow = (desk && typeof desk.pointerInElement === "function")
-            ? desk.pointerInElement(e, boardWrap)
-            : { x: lensDrag.origBx, y: lensDrag.origBy };
-          const liftY = lensDrag.pointerType === "touch" ? -24 : 0;
-          lensDrag.origBx = pNow.x;
-          lensDrag.origBy = pNow.y + liftY;
-          lensDrag.startClientX = e.clientX;
-          lensDrag.startClientY = e.clientY;
-          flashBrassDragHintPill();
-        }
       }
       if (!lensDrag.moved) return;
       const delta = (desk && typeof desk.pointerDeltaLogical === "function")
         ? desk.pointerDeltaLogical(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY)
         : { dx: e.clientX - lensDrag.startClientX, dy: e.clientY - lensDrag.startClientY };
-      brassGlassState.hasCustomPlacement = true;
+      // Smooth 1:1 tracking from exact grab point — zero offset jump, zero auto-unshrink during drag!
       moveBrassMagnifierToBoardPoint(lensDrag.origBx + delta.dx, lensDrag.origBy + delta.dy);
       if (fdZoom > 1.02 && !edgePanRaf) {
         edgePanRaf = requestAnimationFrame(tickBrassEdgePan);
@@ -56816,28 +56827,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       e.preventDefault();
       e.stopPropagation();
       const wasTap = !lensDrag.moved;
-      const wasParked = lensDrag.wasParked;
+      const wasShrunk = lensDrag.wasShrunk;
       lensDrag = null;
 
-      if (wasTap) {
-        // 1st Click (from small parked home -> step 1): Enlarge glass right out onto the canvas to live-magnify whatever it passes over!
-        if (wasParked || brassGlassState.step === 0) {
-          brassGlassState.step = 1;
-          brassGlassState.hasCustomPlacement = false;
-          setMagnifierMode(true, true, false);
-          desk.playSoftPaperRustle();
-          return;
-        }
-        // 2nd Click (-> step 2 zoom) & 3rd Click (-> step 3 deeper zoom) right onto the area the glass is over!
-        lastBrassZoomMs = Date.now();
-        const lensPt = mapBrassLensEventToCanvasPt(e);
-        const targetCx = (lensPt && lensPt.normR <= 0.95) ? lensPt.x : brassGlassState.canvasX;
-        const targetCy = (lensPt && lensPt.normR <= 0.95) ? lensPt.y : brassGlassState.canvasY;
-        zoomFromBrassGlassClick(targetCx, targetCy, e);
+      if (wasTap && wasShrunk) {
+        // Explicit tap on the shrunk magnifying glass button expands it right where it sits (never snapping to middle!)
+        pushExplicitBrassZoomInButton(e);
         return;
       }
 
-      // Released after sliding across the page: stay right over that spot live-magnifying!
+      // Released after dragging (or tapping expanded glass without pushing `+`): stay right at (bx, by) without unexpected zoom jumps!
       brassGlassState.hasCustomPlacement = true;
       syncMagZoomDockUI();
       refreshBrassMagnifierLens();
@@ -60083,12 +60082,66 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       .trim();
   }
 
+  function isBabbleOrNonQuestionChatter(rawText) {
+    const raw = String(rawText || "").trim();
+    if (!raw) return true;
+    const clean = raw.toLowerCase().replace(/[^a-z0-9\s']/g, " ").replace(/\s+/g, " ").trim();
+    if (!clean) return true;
+    const words = clean.split(" ").filter(Boolean);
+    if (!words.length) return true;
+
+    // 1) Immediate mic-test / babble / echo / filler rejection ("talk talk", "test test", "hello hello", "blah blah", "um", etc.)
+    if (/^(talk(\s+talk)*|test(\s+test)*|testing(\s+one\s+two)*|mic(\s+check)?|hello(\s+hello)*|hi(\s+hi)*|hey(\s+hey)*|yo(\s+yo)*|blah(\s+blah)*|la(\s+la)*|da(\s+da)*|ba(\s+ba)*|ma(\s+ma)*|na(\s+na)*|ha(\s+ha)*|uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh+|okay|ok|yeah|yep|nope|no|yes|orbie(\s+orbie)*)$/.test(clean)) {
+      return true;
+    }
+
+    // 2) Repeated identical word or repeated 2-word phrase ("talk talk", "go go", "look look", "nice nice")
+    if (words.length >= 2 && words.every(function (w) { return w === words[0]; })) {
+      return true;
+    }
+    if (words.length === 4 && words[0] === words[2] && words[1] === words[3]) {
+      return true;
+    }
+
+    // 3) Trailing/casual side-comment statements ("they feel so nice though", "that looks cool", "i like this one")
+    if (/\b(though|tho)$/.test(clean) && !/^(why|how|what|who|where|when|which)\b/.test(clean)) {
+      return true;
+    }
+    if (/^(they|it|that|this|those|these|he|she|we|i)\s+(feel|feels|felt|look|looks|looked|sound|sounds|seem|seems|is|are|was|were|like|liked|love|loved|want|got|have|had)\b/.test(clean) && !/\?/.test(raw)) {
+      return true;
+    }
+    return false;
+  }
+
+  window.KidsDeskQuestionGuard = {
+    isBabbleOrNonQuestion: isBabbleOrNonQuestionChatter,
+    isGenuineOpenQuestion: function (txt) {
+      if (isBabbleOrNonQuestionChatter(txt)) return false;
+      return looksLikeOpenQuestion(txt);
+    },
+    isParentWorthyCuriosityQuestion: function (txt) {
+      const s = String(txt || "").trim();
+      if (s.length < 10 || isBabbleOrNonQuestionChatter(s)) return false;
+      if (!looksLikeOpenQuestion(s)) return false;
+      const clean = stripPoliteLeadIn(s).toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      const words = clean.split(" ").filter(Boolean);
+      if (words.length < 3) return false;
+      if (/\b(talk\s+talk|hear\s+me|listening|microphone|volume|louder|quieter|open\s+|close\s+|go\s+back|next\s+page|turn\s+page)\b/.test(clean)) {
+        return false;
+      }
+      const uniqueWords = new Set(words);
+      if (uniqueWords.size < 3) return false;
+      return /^(what|what's|whats|why|why's|how|how's|who|who's|where|where's|when|when's|which|can\s+you\s+explain|tell\s+me\s+(?:about|why|how)|explain|do\s+you\s+know|i\s+wonder|what\s+if|are\s+there|is\s+there|do\s+[a-z]+|does\s+[a-z]+|did\s+[a-z]+|can\s+[a-z]+|why\s+do|how\s+do|how\s+does)\b/.test(clean);
+    }
+  };
+
   function looksLikeOpenQuestion(rawText) {
     const raw = String(rawText || "").trim();
     if (!raw) return false;
+    if (isBabbleOrNonQuestionChatter(raw)) return false;
     const lowRaw = raw.toLowerCase();
     const core = stripPoliteLeadIn(raw).toLowerCase();
-    if (!core) return false;
+    if (!core || isBabbleOrNonQuestionChatter(core)) return false;
 
     if (/\?/.test(raw) && !/^\s*-?\d+(?:\.\d+)?\s*\?*\s*$/.test(core)) {
       const wCount = core.replace(/\?/g, "").trim().split(/\s+/).filter(Boolean).length;
@@ -63005,9 +63058,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   // PROGRESSIVE CURIOSITY GATE LOOP (2 -> 3 -> 5 -> 7 -> 10 -> 20 -> 20... right answers before Orbie answers!)
   async function handleSpontaneousOpenQuestion(spokenQuestion, requestedDepth) {
+    const candidateQ = String(spokenQuestion || "").trim();
+    if (!candidateQ || (window.KidsDeskQuestionGuard && window.KidsDeskQuestionGuard.isBabbleOrNonQuestion(candidateQ))) {
+      return;
+    }
     try {
-      if (window.KidsDeskConnectedMemory && typeof window.KidsDeskConnectedMemory.recordCuriosity === "function") {
-        window.KidsDeskConnectedMemory.recordCuriosity({ question: String(spokenQuestion || "") });
+      if (
+        window.KidsDeskQuestionGuard &&
+        window.KidsDeskQuestionGuard.isParentWorthyCuriosityQuestion(candidateQ) &&
+        window.KidsDeskConnectedMemory &&
+        typeof window.KidsDeskConnectedMemory.recordCuriosity === "function"
+      ) {
+        window.KidsDeskConnectedMemory.recordCuriosity({ question: candidateQ });
       }
     } catch (_cmErr) {}
     if (hwState.evaluatingNow) return;
@@ -75471,27 +75533,32 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (readerState.step !== "room") return;
     const rect = roomViewport.getBoundingClientRect();
     const cs = window.getComputedStyle ? window.getComputedStyle(roomViewport) : null;
-    const padX = cs ? (parseFloat(cs.paddingLeft || "0") + parseFloat(cs.paddingRight || "0")) : 16;
-    const padY = cs ? (parseFloat(cs.paddingTop || "0") + parseFloat(cs.paddingBottom || "0")) : 28;
+    const padX = cs ? (parseFloat(cs.paddingLeft || "0") + parseFloat(cs.paddingRight || "0")) : 0;
+    const padY = cs ? (parseFloat(cs.paddingTop || "0") + parseFloat(cs.paddingBottom || "0")) : 0;
     const availW = Math.max(160, rect.width - padX);
     const availH = Math.max(120, rect.height - padY);
     const isPortrait = rect.height > rect.width * 1.02;
     const targetRatio = 16 / 9;
 
-    // Always show 100% of the full 16:9 classroom (`library-room-bg.jpg`) including the left window/basket and right corkboard + Globe!
-    let reservedH = 8;
+    let boxW, boxH;
     if (isPortrait) {
-      const bannerEl = document.getElementById("bsPortraitRoomBanner");
       const pillsEl = document.getElementById("bsPortraitShelfPills");
-      const gapPx = cs ? (parseFloat(cs.rowGap || cs.gap || "14") || 14) : 14;
-      const bH = (bannerEl && bannerEl.offsetHeight) ? (bannerEl.offsetHeight + gapPx) : 64;
-      const pH = (pillsEl && pillsEl.offsetHeight) ? (pillsEl.offsetHeight + gapPx) : 92;
-      reservedH = bH + pH + 6;
+      const gapPx = cs ? (parseFloat(cs.rowGap || cs.gap || "10") || 10) : 10;
+      const pH = (pillsEl && pillsEl.offsetHeight) ? (pillsEl.offsetHeight + gapPx) : 76;
+      const maxSceneH = Math.max(140, availH - pH - 44);
+      boxW = Math.min(availW, maxSceneH * targetRatio);
+      boxH = boxW / targetRatio;
+      roomSceneBox.style.marginTop = "0px";
+    } else {
+      // Full-page immersive classroom room: fill the viewport generously while keeping 100% of the bookcase (top 16%..83.5%),
+      // floor Story Spinner gamebox (bottom 0.25%), and right-hand Globe (top 39.8%..70.8%, left 84.8%..98%) completely visible!
+      const maxSafeCropH = availH / 0.855;
+      boxW = Math.min(availW, maxSafeCropH * targetRatio);
+      boxH = boxW / targetRatio;
+      const overflowTop = Math.max(0, boxH - availH);
+      roomSceneBox.style.marginTop = overflowTop > 1 ? (-Math.round(overflowTop) + "px") : "0px";
     }
 
-    const maxSceneH = Math.max(120, availH - reservedH);
-    const boxW = Math.min(availW, maxSceneH * targetRatio);
-    const boxH = boxW / targetRatio;
     const wPx = Math.round(boxW) + "px";
     const hPx = Math.round(boxH) + "px";
     roomSceneBox.style.width = wPx;
@@ -75827,6 +75894,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const st = readerState.step;
     const inReader = (st === "reading");
     const inZoomedShelves = (st === "shelves" || st === "pulled");
+    if (modal) modal.classList.toggle("kd-bs-room-step", st === "room");
 
     if (roomViewport) roomViewport.classList.toggle("hidden", inZoomedShelves || inReader);
     if (zoomedBookcaseScroller) zoomedBookcaseScroller.classList.toggle("hidden", !inZoomedShelves);
@@ -125805,16 +125873,7 @@ window.ORBIE_MATH_BGS = {
     activeBtn: null
   };
 
-  const ORBIE_QUICK_GREETINGS = [
-    "Hi!",
-    "Hello!",
-    "How can I help?",
-    "Whatcha need?",
-    "What's up?",
-    "I'm listening!",
-    "Hey there!",
-    "Ready to help!"
-  ];
+  const ORBIE_QUICK_GREETINGS = ["What do you need?", "How can I help?", "What would you like to do?", "What can I help you find?"];
   let _greetingDeck = [];
   let _lastGreetingSpoken = "";
 
@@ -125973,10 +126032,19 @@ window.ORBIE_MATH_BGS = {
   function animateMiniOrbiesLoop(nowTs) {
     const orbSpeakingNow = Boolean(window.KidsDeskOrb && typeof window.KidsDeskOrb.isSpeaking === "function" && window.KidsDeskOrb.isSpeaking());
     if (document.body) {
-      const nextSpkActive = Boolean(orbSpeakingNow && (helperState.listening || helperState.justPushedUntil > (nowTs || 0)));
+      const nextSpkActive = Boolean(orbSpeakingNow && (helperState.listening || helperState.sessionActive || helperState.justPushedUntil > (nowTs || 0)));
       const prevSpkActive = document.body.classList.contains("kd-orbie-speaking-active");
       if (prevSpkActive !== nextSpkActive) {
         document.body.classList.toggle("kd-orbie-speaking-active", nextSpkActive);
+      }
+      const micTrulyListening = Boolean(
+        !orbSpeakingNow &&
+        (helperState.listening || (window.KidsDeskMic && typeof window.KidsDeskMic.isActive === "function" && window.KidsDeskMic.isActive() && helperState.sessionActive))
+      );
+      const prevListenNow = document.body.classList.contains("kd-orbie-listening-now");
+      if (prevListenNow !== micTrulyListening) {
+        document.body.classList.toggle("kd-orbie-listening-now", micTrulyListening);
+        document.body.classList.toggle("kd-orbie-listening-active", micTrulyListening);
       }
     }
     if (document.hidden) { setTimeout(function () { requestAnimationFrame(animateMiniOrbiesLoop); }, 350); return; }
@@ -126110,10 +126178,11 @@ window.ORBIE_MATH_BGS = {
     clearSpotlightIdleTimer();
     const wasHoldingMic = Boolean(helperState.listening || helperState.ambientMode);
     helperState.listening = false;
+    helperState.sessionActive = false;
     helperState.ambientMode = false;
     helperState.processingCommand = false;
     helperState.sessionPushed = false;
-    try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
+    try { document.body.classList.remove("kd-orbie-spotlight-growing", "kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_e) {}
     spotlightHud.classList.add("hidden");
     if (wasHoldingMic && window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
       try { window.KidsDeskMic.stop(); } catch (_ym) {}
@@ -126137,9 +126206,10 @@ window.ORBIE_MATH_BGS = {
         return;
       }
       helperState.listening = false;
+      helperState.sessionActive = false;
       helperState.ambientMode = false;
       helperState.sessionPushed = false;
-      try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
+      try { document.body.classList.remove("kd-orbie-spotlight-growing", "kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_e) {}
       spotlightHud.classList.add("hidden");
       if (isDedicatedStudioMicRoom(getActiveRoomName()) && window.KidsDeskMic && typeof window.KidsDeskMic.popSession === "function" && window.KidsDeskMic.popSession()) {
         return;
@@ -126154,10 +126224,11 @@ window.ORBIE_MATH_BGS = {
     clearSpotlightIdleTimer();
     const roomNow = getActiveRoomName();
     const shouldRestorePrevMic = !skipPop && !helperState.navigatedRooms && isDedicatedStudioMicRoom(roomNow);
+    helperState.sessionActive = false;
     helperState.processingCommand = false;
     helperState.navigatedRooms = false;
     helperState.awaitingPaintDrawSubject = false;
-    try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
+    try { document.body.classList.remove("kd-orbie-spotlight-growing", "kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_e) {}
     if (hudRetryBtn) hudRetryBtn.classList.add('hidden');
     spotlightHud.classList.add("hidden");
     if (desk && desk.paintApi && typeof desk.paintApi.verifyCanvases === "function") {
@@ -126364,10 +126435,8 @@ window.ORBIE_MATH_BGS = {
       window.KidsDeskMic.holdForThinking(true);
     }
     const cleanMsg = String(spokenText || "").trim();
-    if (hudTitleEl) hudTitleEl.textContent = getOrbName();
-    if (hudSubEl && cleanMsg) hudSubEl.textContent = cleanMsg;
-    if (hudRetryBtn) hudRetryBtn.classList.add("hidden");
-    spotlightHud.classList.remove("hidden");
+    // ZERO ON-SCREEN TEXT RULE: Orbie speaks with her voice and mouth only — never open spotlightHud text pill!
+    spotlightHud.classList.add("hidden");
     if (typeof afterAction === "function") {
       try { afterAction(); } catch (_actErr) {}
     }
@@ -126376,9 +126445,8 @@ window.ORBIE_MATH_BGS = {
         hideGlobalHud(true);
         return;
       }
-      if (spotlightHud.classList.contains("hidden")) return;
+      if (!helperState.sessionActive) return;
       helperState.listening = true;
-      if (hudSubEl) hudSubEl.textContent = "\uD83C\uDFA4 Listening — tell me what to do next!";
       if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
         window.KidsDeskMic.holdForThinking(false);
         if (typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
@@ -127091,20 +127159,25 @@ window.ORBIE_MATH_BGS = {
       return;
     }
 
-    // In passive ambient Desk mode, NEVER hijack stray non-question room chatter/noise into Homework Helper Math Practice!
     const wordCount = s.split(/\s+/).filter(Boolean).length;
-    if (wasAmbientTurn && !isSpokenQuestion) {
-      const instantAmbientMath = (window.KidsDeskOrbieBrain && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion(s)) || "";
-      if (instantAmbientMath) {
-        speakAndDismissHud(instantAmbientMath);
-        return;
-      }
+    const isDirectMathOrJoke = /\b(tell\s+me\s+a\s+joke|make\s+me\s+laugh|something\s+funny)\b/i.test(s) ||
+      Boolean(window.KidsDeskOrbieBrain && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion(s));
+
+    // v207 STRICT NON-QUESTION & BABBLE IGNORE RULE:
+    if (!isSpokenQuestion && !isDirectMathOrJoke) {
       helperState.processingCommand = false;
       spotlightHud.classList.add("hidden");
+      if (helperState.listening && window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
+        window.KidsDeskMic.holdForThinking(false);
+        if (typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+          window.KidsDeskMic.ensureTurnLoopAlive();
+        }
+      }
+      armSpotlightFollowupIdleTimer(14000);
       return;
     }
 
-    // 5) Progressive Earn-Your-Answer Curiosity Ladder (bypassed automatically for Pre-K/K non-readers age <= 6 or navigation-style requests!)
+    // 5) Progressive Earn-Your-Answer Curiosity Ladder (ONLY for genuine multi-word open questions!)
     const kidProfForGate = (desk && desk.state && desk.state.profile) || {};
     const kidAgeForGate = parseInt(kidProfForGate.age, 10);
     const kidGradeForGate = parseInt(kidProfForGate.grade, 10);
@@ -127112,9 +127185,7 @@ window.ORBIE_MATH_BGS = {
     const looksLikeNavAttempt = /\b(open|go\s+to|take\s+me|play|show\s+me|launch|switch|read|book|story|game|clock|watch|map|globe|search|munch|paint|color|draw|reward|star|ticket|back|close|exit)\b/i.test(s);
     const parentWantsGate = !(desk && desk.state && desk.state.parent && desk.state.parent.curiosityPracticeGate === false) && !isYoungNonReader && !looksLikeNavAttempt;
     const inHomeworkRoom = (room === "homework");
-    const qualifiesForCuriosityGate = (!wasAmbientTurn || (isSpokenQuestion && wordCount >= 3));
-    const isDirectMathOrJoke = /\b(tell\s+me\s+a\s+joke|make\s+me\s+laugh|something\s+funny)\b/i.test(s) ||
-      Boolean(window.KidsDeskOrbieBrain && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion && window.KidsDeskOrbieBrain.trySolveSpokenMathQuestion(s));
+    const qualifiesForCuriosityGate = Boolean(isSpokenQuestion && wordCount >= 3);
     if (!isDirectMathOrJoke && qualifiesForCuriosityGate && typeof navigator !== "undefined" && navigator.onLine === false) {
       if (window.KidsDeskPackMyDesk && typeof window.KidsDeskPackMyDesk.saveOfflineQuestion === "function") {
         window.KidsDeskPackMyDesk.saveOfflineQuestion(s);
@@ -127144,10 +127215,7 @@ window.ORBIE_MATH_BGS = {
       if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
         window.KidsDeskMic.holdForThinking(true);
       }
-      spotlightHud.classList.remove("hidden");
-      if (hudTitleEl) hudTitleEl.textContent = getOrbName();
-      if (hudSubEl) hudSubEl.textContent = "\u2728 Thinking...";
-      if (hudRetryBtn) hudRetryBtn.classList.add("hidden");
+      spotlightHud.classList.add("hidden");
       let ans = "";
 
       if (window.location.protocol !== "file:") {
@@ -127189,7 +127257,7 @@ window.ORBIE_MATH_BGS = {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                message: "You are " + ((desk.getCompanionName && desk.getCompanionName()) || "Orbie") + ", a warm, safe voice learning companion for " + (prof.name || "friend") + " (age " + (prof.age || 8) + "). Give a real, clear, fun 1-2 sentence spoken answer (under 32 words, plain spoken English, no emojis or markdown) to: " + s,
+                message: "You are " + ((desk.getCompanionName && desk.getCompanionName()) || "Orbie") + ", a warm, safe voice learning companion for " + (prof.name || "friend") + " (age " + (prof.age || 8) + "). First check if the child's transcript is an actual question or request. If it is random babble, mic testing (like 'talk talk'), or a stray side comment that is NOT a question or request, reply with the single word IGNORE. Otherwise give a real, clear, fun 1-2 sentence spoken answer (under 32 words, plain spoken English, no emojis or markdown) to: " + s,
                 history: []
               }),
               signal: c2.signal
@@ -127203,7 +127271,23 @@ window.ORBIE_MATH_BGS = {
         }
       }
 
+      if (/^ignore[.!]*$/i.test(String(ans || "").trim())) {
+        helperState.processingCommand = false;
+        if (helperState.listening && window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
+          window.KidsDeskMic.holdForThinking(false);
+        }
+        armSpotlightFollowupIdleTimer(12000);
+        return;
+      }
       if (!ans) ans = await window.KidsDeskOrbieBrain.answerKidOpenQuestion(s, prof, { skipServerBrain: true });
+      if (
+        window.KidsDeskQuestionGuard &&
+        window.KidsDeskQuestionGuard.isParentWorthyCuriosityQuestion(s) &&
+        window.KidsDeskConnectedMemory &&
+        typeof window.KidsDeskConnectedMemory.recordCuriosity === "function"
+      ) {
+        try { window.KidsDeskConnectedMemory.recordCuriosity({ question: s }); } catch (_rcE) {}
+      }
       speakAndDismissHud(ans);
       return;
     }
@@ -127282,11 +127366,8 @@ window.ORBIE_MATH_BGS = {
     };
     const visualCue = cueByRoom[room] || "\uD83C\uDFA4 Listening — what can I help you with?";
 
-    // Show compact top-right Orbie helper pill so the child always sees live hearing, thinking, and Tap-to-Talk state!
-    if (hudTitleEl) hudTitleEl.textContent = getOrbName();
-    if (hudSubEl) hudSubEl.textContent = visualCue;
-    spotlightHud.classList.remove("hidden");
-    if (hudRetryBtn) hudRetryBtn.classList.add("hidden");
+    // v207 ZERO ON-SCREEN TEXT: Keep spotlightHud hidden — Orbie speaks out loud and pulses visibly right in place!
+    spotlightHud.classList.add("hidden");
 
     if (!window.KidsDeskMic || !window.KidsDeskMic.isSupported()) {
       if (room === "freedraw" && desk.paintApi && desk.paintApi.openOrbieDrawCatalog) {
@@ -127294,8 +127375,9 @@ window.ORBIE_MATH_BGS = {
         if (desk && desk.speakText) desk.speakText("Pick anything for me to draw or trace!", { forceSound: true });
         return;
       }
-      spotlightHud.classList.remove("hidden");
-      if (hudSubEl) hudSubEl.textContent = "Microphone is turned off in browser settings.";
+      if (desk && desk.speakText) {
+        desk.speakText("Drag me over anything on your screen and I will tell you what it is!", { forceSound: true });
+      }
       return;
     }
 
@@ -127304,6 +127386,7 @@ window.ORBIE_MATH_BGS = {
       if (window.KidsDeskMic.pushSession) window.KidsDeskMic.pushSession();
     }
 
+    helperState.sessionActive = true;
     helperState.listening = true;
     helperState.processingCommand = false;
     try { document.body.classList.add("kd-orbie-spotlight-growing"); } catch (_e) {}
@@ -127373,12 +127456,12 @@ window.ORBIE_MATH_BGS = {
           clearSpotlightIdleTimer();
           helperState.listening = false;
           try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
+          helperState.sessionActive = false;
+          try { document.body.classList.remove("kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_e2) {}
           if (room === "freedraw" && desk.paintApi && desk.paintApi.openOrbieDrawCatalog) {
             desk.paintApi.openOrbieDrawCatalog();
-          } else {
-            spotlightHud.classList.remove("hidden");
-            if (hudSubEl) hudSubEl.textContent = "Tap Talk & choose Allow Microphone so I can hear you!";
-            if (hudRetryBtn) hudRetryBtn.classList.remove("hidden");
+          } else if (desk && desk.speakText) {
+            desk.speakText("Turn on your microphone in settings if you want to talk, or drag me onto anything to hear what it is!", { forceSound: true });
           }
         } else if (st === "listening") {
           try { document.body.classList.add("kd-orbie-spotlight-growing"); } catch (_e) {}
@@ -127445,7 +127528,7 @@ window.ORBIE_MATH_BGS = {
     if (window.__KD_QUIET_OLDER_MODE__) return;
     // v136: Permissions remain unlocked & held across the entire visit, while Global Orbie listens ONLY when Spotlight is open
     // (tapped by the child) or inside dedicated voice rooms — never spawning uninvited background popups or interrupting iOS book audio!
-    if (!spotlightHud || spotlightHud.classList.contains("hidden")) return;
+    if (!helperState.sessionActive) return;
     if (helperState.userExplicitlyMuted) return;
     if (isTourOrSleepBlockingAmbient()) return;
     const room = getActiveRoomName();
@@ -127493,9 +127576,6 @@ window.ORBIE_MATH_BGS = {
         const liveTxt = String((alts && alts[0]) || "").trim();
         if (liveTxt && liveTxt.length >= 2) {
           clearSpotlightIdleTimer();
-          if (hudTitleEl) hudTitleEl.textContent = getOrbName();
-          if (hudSubEl) hudSubEl.textContent = '\uD83C\uDFA4 Hearing: "' + liveTxt + '"';
-          spotlightHud.classList.remove("hidden");
         }
         return false;
       },
@@ -127506,7 +127586,6 @@ window.ORBIE_MATH_BGS = {
           const sh = window.KidSafeShield.filterCleanAlternatives(alts);
           if (sh.blocked) {
             if (sh.silentIgnore || !sh.fallbackSpeech) return;
-            spotlightHud.classList.remove("hidden");
             speakAndDismissHud(sh.fallbackSpeech);
             return;
           }
@@ -127517,8 +127596,6 @@ window.ORBIE_MATH_BGS = {
         if (!top || !topClean || /^(uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|you)$/.test(topClean)) {
           return;
         }
-        if (hudTitleEl) hudTitleEl.textContent = getOrbName();
-        spotlightHud.classList.remove("hidden");
         helperState.processingCommand = true;
         Promise.resolve(routeGlobalOrbieCommand(top)).catch(function () {
           helperState.processingCommand = false;
@@ -127538,7 +127615,7 @@ window.ORBIE_MATH_BGS = {
   // Keep explicit Orbie Spotlight follow-up ears responsive when Spotlight was intentionally opened by tapping Orbie
   window.addEventListener("kidsDesk:orbSpeechState", function (ev) {
     const spk = Boolean(ev && ev.detail && ev.detail.speaking);
-    if (!spk && spotlightHud && !spotlightHud.classList.contains("hidden")) {
+    if (!spk && helperState.sessionActive) {
       setTimeout(ensureAmbientAlwaysListening, 120);
     }
   });
@@ -127547,17 +127624,13 @@ window.ORBIE_MATH_BGS = {
     mountGlobalOrbieBadges();
     helperState.userExplicitlyMuted = false;
     helperState.justPushedUntil = performance.now() + 4500;
+    if (window.__kdHealAllAudioNow) {
+      try { window.__kdHealAllAudioNow(); } catch (_ha) {}
+    }
     if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) {
       window.KidsDeskOrb.unlockAudioNow();
     }
-    if (!spotlightHud.classList.contains("hidden")) {
-      if (isOrbieSpeakingAnywhere() && !helperState.listening) {
-        desk.stopSpeech();
-        helperState.navigatedRooms = false;
-        helperState.sessionPushed = false;
-        startSpotlightListenImmediate();
-        return;
-      }
+    if (helperState.sessionActive || helperState.listening) {
       desk.stopSpeech();
       hideGlobalHud(false);
       return;
@@ -153027,7 +153100,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         if (qdb) qdb.innerHTML = (lbl ? ("&#8592; Back to " + lbl) : "&#127968; Back to Desk");
       } else if (targetModalId === "orbFaceModal") {
         var ob = document.querySelector("#orbFaceModal [data-close-orb]");
-        if (ob) ob.innerHTML = "&#8592;<span class=\"kd-port-hide-xs\"> " + (lbl || "Back") + "</span>";
+        if (ob) { ob.innerHTML = "&#8592;"; ob.setAttribute("aria-label", "Back to " + (lbl || "Desk")); }
       } else if (targetModalId === "freeDrawModal") {
         var fb = document.getElementById("closeFreeDrawBtn");
         if (fb) fb.innerHTML = "&#8592;<span class=\"kd-port-hide-xs\"> " + (lbl || "Back") + "</span>";
@@ -154757,7 +154830,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=206"></script>
+<script src="./playrug-library.js?v=207"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";
@@ -155360,11 +155433,87 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     return null;
   }
 
+  var _dragPropVoicesPrewarmed = false;
+  function prewarmDragOrbiePropVoicesOnce() {
+    if (_dragPropVoicesPrewarmed) return;
+    _dragPropVoicesPrewarmed = true;
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+      try {
+        var lines = [];
+        Object.keys(DESK_PROP_SPEECH).forEach(function (k) {
+          var v = typeof DESK_PROP_SPEECH[k] === "function" ? DESK_PROP_SPEECH[k]() : DESK_PROP_SPEECH[k];
+          if (v) lines.push(v);
+        });
+        window.KidsDeskOrb.prefetchPhrases(lines);
+      } catch (_pwE) {}
+    }
+  }
+  setTimeout(prewarmDragOrbiePropVoicesOnce, 1600);
+
+  function speakFallbackWebSpeechWithMouth(spokenLine) {
+    if (typeof window.speechSynthesis === "undefined" || typeof window.SpeechSynthesisUtterance !== "function") return false;
+    if (desk && desk.state && desk.state.settings && desk.state.settings.soundEnabled === false) return false;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(String(spokenLine || "").trim());
+      u.lang = "en-US";
+      u.rate = 0.96;
+      u.pitch = 1.08;
+      var mouthIv = 0;
+      var stopMouth = function () {
+        if (mouthIv) { clearInterval(mouthIv); mouthIv = 0; }
+        if (window.KidsDeskOrb && typeof window.KidsDeskOrb.setExternalSpeaking === "function") {
+          window.KidsDeskOrb.setExternalSpeaking(false, 0);
+        }
+      };
+      u.onstart = function () {
+        dragInspect.audioConfirmedKey = dragInspect.spokenDuringDragKey;
+        if (window.KidsDeskOrb && typeof window.KidsDeskOrb.setExternalSpeaking === "function") {
+          mouthIv = setInterval(function () {
+            var t = performance.now() * 0.017;
+            var j = Math.max(0.08, Math.min(0.92, Math.sin(t) * 0.52 + Math.sin(t * 2.19) * 0.34 + 0.24));
+            window.KidsDeskOrb.setExternalSpeaking(true, j);
+          }, 40);
+        }
+      };
+      u.onend = stopMouth;
+      u.onerror = stopMouth;
+      setTimeout(stopMouth, Math.max(2200, String(spokenLine || "").length * 85));
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (_wsE) {
+      return false;
+    }
+  }
+
   function speakInspectedItem(info) {
     if (!info || !info.speech || !desk || typeof desk.speakText !== "function") return;
+    if (desk.state && desk.state.settings && desk.state.settings.soundEnabled === false) return;
     dragInspect.spokenDuringDragKey = info.key;
+    dragInspect.audioConfirmedKey = "";
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+        navigator.audioSession.type = "playback";
+      }
+    } catch (_asE) {}
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+      try { window.KidsDeskOrb.unlockAudioNow(); } catch (_uoE) {}
+    }
     var vid = (desk.state && desk.state.orbFace && desk.state.orbFace.voiceId) || "KCQ1wApH6YWfIiTbVTjf";
-    desk.speakText(info.speech, { forceSound: true, voiceId: vid });
+    var targetKey = info.key;
+    var spokenText = info.speech;
+    desk.speakText(spokenText, {
+      forceSound: true,
+      voiceId: vid,
+      onStart: function () {
+        dragInspect.audioConfirmedKey = targetKey;
+      },
+      onEnd: function (res) {
+        if (res && res.audioFailed && dragInspect.spokenDuringDragKey === targetKey) {
+          speakFallbackWebSpeechWithMouth(spokenText);
+        }
+      }
+    });
   }
 
   document.addEventListener("pointerdown", function (e) {
@@ -155372,6 +155521,13 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       ? e.target.closest(".global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn")
       : null;
     if (!orbBtn) return;
+    if (window.__kdHealAllAudioNow) {
+      try { window.__kdHealAllAudioNow(); } catch (_h0) {}
+    }
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+      try { window.KidsDeskOrb.unlockAudioNow(); } catch (_u0) {}
+    }
+    prewarmDragOrbiePropVoicesOnce();
     dragInspect.tracking = true;
     dragInspect.dragging = false;
     dragInspect.pointerId = e.pointerId;
@@ -155382,7 +155538,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     dragInspect.curY = e.clientY;
     dragInspect.hoverKey = "";
     dragInspect.hoverSpeech = "";
+    dragInspect.lastValidInfo = null;
     dragInspect.spokenDuringDragKey = "";
+    dragInspect.audioConfirmedKey = "";
   }, true);
 
   window.addEventListener("pointermove", function (e) {
@@ -155390,13 +155548,23 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     var dist = Math.hypot(e.clientX - dragInspect.startX, e.clientY - dragInspect.startY);
     if (!dragInspect.dragging && dist > 10) {
       dragInspect.dragging = true;
+      if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.closeSpotlight === "function") {
+        try { window.KidsDeskGlobalOrbie.closeSpotlight(true); } catch (_csE) {}
+      } else if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
+        try { window.KidsDeskMic.stop(); } catch (_msE) {}
+      }
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (_asDrag) {}
       if (dragInspect.originBtn) {
         dragInspect.originBtn.style.opacity = "0.28";
         dragInspect.originBtn.dataset.justDragged = "1";
         try { dragInspect.originBtn.setPointerCapture(e.pointerId); } catch (_pc) {}
       }
       ghostEl.style.pointerEvents = "none";
-      ghostLabelEl.style.pointerEvents = "none";
+      ghostLabelEl.classList.add("hidden");
       ghostEl.classList.remove("hidden", "is-returning");
       ensureOrbieGhostLoopRunning();
     }
@@ -155410,13 +155578,11 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
 
     var info = resolveWhatIsUnderPoint(e.clientX, e.clientY);
     clearHoverHighlight();
+    ghostLabelEl.classList.add("hidden");
     if (info) {
       if (info.el && info.el.classList) info.el.classList.add("kd-orbie-inspect-hover");
       dragInspect.hoverDomEl = info.el || null;
-      ghostLabelEl.textContent = info.label || "What's this?";
-      ghostLabelEl.style.left = Math.min(window.innerWidth - 90, Math.max(90, e.clientX)) + "px";
-      ghostLabelEl.style.top = Math.max(44, e.clientY - 38) + "px";
-      ghostLabelEl.classList.remove("hidden");
+      dragInspect.lastValidInfo = info;
 
       if (info.key !== dragInspect.hoverKey) {
         dragInspect.hoverKey = info.key;
@@ -155426,13 +155592,12 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
           if (dragInspect.dragging && dragInspect.hoverKey === info.key && dragInspect.spokenDuringDragKey !== info.key) {
             speakInspectedItem(info);
           }
-        }, 520);
+        }, 220);
       }
     } else {
       dragInspect.hoverKey = "";
       dragInspect.hoverSpeech = "";
       clearTimeout(dragInspect.hoverSpeakTimer);
-      ghostLabelEl.classList.add("hidden");
     }
   }, { passive: false, capture: true });
 
@@ -155461,11 +155626,13 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       if (btn) btn.dataset.justDragged = "0";
     }, 240);
 
-    var dropInfo = resolveWhatIsUnderPoint(dragInspect.curX, dragInspect.curY);
+    var dropInfo = resolveWhatIsUnderPoint(dragInspect.curX, dragInspect.curY) || dragInspect.lastValidInfo;
     clearHoverHighlight();
     ghostLabelEl.classList.add("hidden");
 
-    if (dropInfo && dropInfo.key !== dragInspect.spokenDuringDragKey) {
+    if (dropInfo && dropInfo.key !== "desk:wood" && (dropInfo.key !== dragInspect.spokenDuringDragKey || dragInspect.audioConfirmedKey !== dropInfo.key)) {
+      speakInspectedItem(dropInfo);
+    } else if (dropInfo && dropInfo.key === "desk:wood" && !dragInspect.spokenDuringDragKey) {
       speakInspectedItem(dropInfo);
     }
 
@@ -155876,10 +156043,28 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     }
   ];
 
+  function isStoredCuriosityEntryValid(entry) {
+    if (!entry || entry.kind !== "curiosity") return true;
+    var rawTitle = String(entry.title || "").replace(/^Asked\s+[^:]+:\s*/i, "").replace(/^["'\u201C]+|["'\u201D]+$/g, "").replace(/\.\.\.$/, "").trim();
+    if (!rawTitle) return false;
+    if (window.KidsDeskQuestionGuard && typeof window.KidsDeskQuestionGuard.isParentWorthyCuriosityQuestion === "function") {
+      return window.KidsDeskQuestionGuard.isParentWorthyCuriosityQuestion(rawTitle);
+    }
+    var words = rawTitle.toLowerCase().replace(/[^a-z0-9\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+    if (words.length < 3) return false;
+    if (words.every(function (w) { return w === words[0]; })) return false;
+    return /^(what|why|how|who|where|when|which|tell|explain|do|does|did|can|is|are)\b/i.test(rawTitle);
+  }
+
   function loadPortfolioEntries() {
     try {
       var raw = JSON.parse(localStorage.getItem(PORTFOLIO_KEY) || "[]");
-      return Array.isArray(raw) ? raw : [];
+      if (!Array.isArray(raw)) return [];
+      var cleaned = raw.filter(function (item) { return item && isStoredCuriosityEntryValid(item); });
+      if (cleaned.length !== raw.length) {
+        try { localStorage.setItem(PORTFOLIO_KEY, JSON.stringify(cleaned.slice(0, 36))); } catch (_we) {}
+      }
+      return cleaned;
     } catch (_e) {
       return [];
     }
@@ -156192,7 +156377,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     if (!portfolioModalEl) {
       portfolioModalEl = document.createElement("div");
       portfolioModalEl.id = "kdPortfolioBookModal";
-      portfolioModalEl.style.cssText = "position:absolute;inset:0;z-index:275;background:rgba(20,11,4,0.82);display:none;align-items:center;justify-content:center;padding:12px;";
+      portfolioModalEl.className = "kd-pf-backdrop";
+      portfolioModalEl.addEventListener("click", function (e) { if (e.target === portfolioModalEl) portfolioModalEl.style.display = "none"; });
       var host = document.getElementById("appLandscapeRoot") || document.body;
       host.appendChild(portfolioModalEl);
     }
@@ -156216,16 +156402,16 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       var kidName = escCmHtml((window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile && window.kidsDesk.state.profile.name) || "My");
       if (!allPages.length) {
         portfolioModalEl.innerHTML =
-          '<div style="width:min(760px,95vw);background:linear-gradient(90deg,#fdf6e7 0%,#fffdf9 49%,#d6be96 50%,#fffdf9 51%,#fdf6e7 100%);border:5px solid #7c2d12;border-radius:20px;padding:22px;box-shadow:0 22px 55px rgba(0,0,0,0.65);color:#241404;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
-              '<strong style="font-size:20px;color:#7c2d12;">&#127912; ' + kidName + ' Portfolio &amp; Art Book</strong>' +
-              '<button type="button" id="kdClosePfBtn" style="padding:6px 14px;border-radius:999px;border:2px solid #7c2d12;background:#fff8eb;font-weight:900;cursor:pointer;">Close</button>' +
+          '<div class="kd-pf-card kd-pf-card-empty">' +
+            '<div class="kd-pf-header">' +
+              '<strong class="kd-pf-title">&#127912; ' + kidName + ' Portfolio &amp; Art Book</strong>' +
+              '<button type="button" id="kdClosePfBtn" class="kd-pf-close-btn">Close</button>' +
             '</div>' +
-            '<div style="text-align:center;padding:26px 14px;">' +
-              '<div style="font-size:40px;margin-bottom:8px;">&#128029; &#127912;</div>' +
-              '<h3 style="margin:0 0 8px;font-size:20px;">Your Hardcover Portfolio Is Ready for Your First Creation!</h3>' +
-              '<p style="max-width:460px;margin:0 auto 16px;font-size:14.5px;color:#5c3b18;font-weight:600;">Start a Guided Wonder Study (like Honeybees or Volcanoes) or save any painting in Paint Studio, and it binds right into this book!</p>' +
-              '<button type="button" id="kdStartWonderFromPfBtn" style="padding:10px 20px;border-radius:999px;border:2px solid #14532d;background:linear-gradient(180deg,#22c55e 0%,#15803d 100%);color:#fff;font-size:15px;font-weight:900;cursor:pointer;">&#128029; Start an Explore &amp; Create Study</button>' +
+            '<div class="kd-pf-empty-body">' +
+              '<div class="kd-pf-empty-ico">&#128029; &#127912;</div>' +
+              '<h3>Your Hardcover Portfolio Is Ready for Your First Creation!</h3>' +
+              '<p>Start a Guided Wonder Study (like Honeybees or Volcanoes) or save any painting in Paint Studio, and it saves right into this book!</p>' +
+              '<button type="button" id="kdStartWonderFromPfBtn" class="kd-pf-primary-btn">&#128029; Start an Explore &amp; Create Study</button>' +
             '</div>' +
           '</div>';
         portfolioModalEl.querySelector("#kdClosePfBtn").addEventListener("click", function () { portfolioModalEl.style.display = "none"; });
@@ -156238,25 +156424,25 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
 
       var cur = allPages[idx] || allPages[0];
       portfolioModalEl.innerHTML =
-        '<div style="width:min(860px,96vw);background:linear-gradient(90deg,#fdf6e7 0%,#fffdf9 49%,#d6be96 50%,#fffdf9 51%,#fdf6e7 100%);border:5px solid #7c2d12;border-radius:20px;padding:16px 20px;box-shadow:0 22px 55px rgba(0,0,0,0.65);color:#241404;">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">' +
-            '<strong style="font-size:18px;color:#7c2d12;">&#127912; ' + kidName + ' Portfolio &amp; Art Book &bull; Page ' + (idx + 1) + ' of ' + allPages.length + '</strong>' +
-            '<div style="display:flex;gap:7px;">' +
-              '<button type="button" id="kdPfNewUnitBtn" style="padding:5px 12px;border-radius:999px;border:1.5px solid #15803d;background:#dcfce7;color:#064e3b;font-weight:900;font-size:12px;cursor:pointer;">+ New Study</button>' +
-              '<button type="button" id="kdPfPrintBtn" style="padding:5px 12px;border-radius:999px;border:1.5px solid #8a5a2b;background:#fef3c7;font-weight:900;font-size:12px;cursor:pointer;">&#128424; Print</button>' +
-              '<button type="button" id="kdClosePfBtn" style="padding:5px 13px;border-radius:999px;border:2px solid #7c2d12;background:#fff8eb;font-weight:900;font-size:12px;cursor:pointer;">Close</button>' +
+        '<div class="kd-pf-card">' +
+          '<div class="kd-pf-header">' +
+            '<strong class="kd-pf-title">&#127912; ' + kidName + ' Portfolio &amp; Art Book &bull; Page ' + (idx + 1) + ' of ' + allPages.length + '</strong>' +
+            '<div class="kd-pf-actions">' +
+              '<button type="button" id="kdPfNewUnitBtn" class="kd-pf-new-btn">+ New Study</button>' +
+              '<button type="button" id="kdPfPrintBtn" class="kd-pf-print-btn">&#128424; Print</button>' +
+              '<button type="button" id="kdClosePfBtn" class="kd-pf-close-btn">Close</button>' +
             '</div>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;align-items:center;min-height:260px;">' +
-            '<div style="background:#fff;border:2px solid #d6bc94;border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:230px;">' +
-              '<canvas id="kdPfReplayCanvas" width="360" height="240" style="width:100%;max-width:360px;height:auto;border-radius:10px;background:#fdf6e7;"></canvas>' +
+          '<div class="kd-pf-spread-grid">' +
+            '<div class="kd-pf-art-frame">' +
+              '<canvas id="kdPfReplayCanvas" width="360" height="240" class="kd-pf-canvas"></canvas>' +
               ((Array.isArray(cur.strokes) && cur.strokes.length >= 3)
-                ? '<button type="button" id="kdPfReplayBtn" style="margin-top:8px;padding:5px 13px;border-radius:999px;border:1.5px solid #1d4ed8;background:#eff6ff;color:#1e3a8a;font-weight:900;font-size:12px;cursor:pointer;">&#9654; Replay My Brush Strokes (3s)</button>'
+                ? '<button type="button" id="kdPfReplayBtn" class="kd-pf-replay-btn">&#9654; Replay My Brush Strokes (3s)</button>'
                 : '') +
             '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:10px;padding:6px;">' +
-              '<span style="align-self:flex-start;padding:3px 10px;border-radius:999px;background:#fef3c7;border:1.5px solid #d97706;font-size:11.5px;font-weight:900;color:#78350f;">' + (cur.unitId ? "Guided Wonder Study" : (cur.kind === "curiosity" ? "Curiosity Question" : "Studio Creation")) + '</span>' +
-              '<h3 style="margin:0;font-size:22px;color:#1e1206;">' + escCmHtml(cur.title || "My Creation") + '</h3>' +
+            '<div class="kd-pf-info-col">' +
+              '<span class="kd-pf-badge">' + (cur.unitId ? "Guided Wonder Study" : (cur.kind === "curiosity" ? "Wonder Question" : "Studio Creation")) + '</span>' +
+              '<h3 class="kd-pf-item-title">' + escCmHtml(cur.title || "My Creation") + '</h3>' +
               '<p style="margin:0;font-size:14.5px;line-height:1.5;color:#3b2611;font-weight:600;">' + escCmHtml(cur.factText || cur.detail || "Created and saved on kidsDesk.") + '</p>' +
               '<button type="button" id="kdPfStoryJumpBtn" style="align-self:flex-start;margin-top:4px;padding:7px 14px;border-radius:999px;border:2px solid #14532d;background:#dcfce7;color:#064e3b;font-weight:900;font-size:12.5px;cursor:pointer;">&#128214; Turn This Into a Bookmaker Story</button>' +
             '</div>' +
@@ -156945,7 +157131,10 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     },
     recordCuriosity: function (spec) {
       var q = String((spec && spec.question) || "").trim();
-      if (q.length < 4) return null;
+      if (!q || q.length < 10) return null;
+      if (window.KidsDeskQuestionGuard && !window.KidsDeskQuestionGuard.isParentWorthyCuriosityQuestion(q)) {
+        return null;
+      }
       var matched = matchUnitForQuestion(q);
       return pushPortfolioEntry({
         kind: "curiosity",
@@ -158138,6 +158327,710 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   });
 })();
 </script>
+
+
+<style id="kd-v207-master-polish-css">
+  /* 1. STRICT ZERO ON-SCREEN TEXT FROM ORBIE HELP — EVER! */
+  #kdOrbieDragLabel,
+  #globalOrbieSpotlightHud,
+  #appLandscapeRoot #globalOrbieSpotlightHud,
+  #kdOrbieAutoGuidePointer .kd-orbie-guide-pill,
+  #kdOrbieGuidePillTxt {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* 2. UNMISTAKABLE LISTENING PULSE ON ORBIE WHILE LISTENING */
+  @keyframes kdV207OrbieListenPulse {
+    0%, 100% {
+      transform: scale(1.0);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.92), 0 0 0 7px rgba(34, 197, 94, 0.28), 0 0 22px rgba(250, 204, 21, 0.75);
+    }
+    50% {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 6px rgba(253, 224, 71, 1), 0 0 0 16px rgba(34, 197, 94, 0.0), 0 0 34px rgba(52, 211, 153, 0.95);
+    }
+  }
+  body.kd-orbie-listening-now #deskStage #deskGlobalOrbieBtn,
+  body.kd-orbie-listening-now .studio-topbar .global-orbie-header-btn,
+  body.kd-orbie-listening-now #kdOrbieGameCartridgeModal .kd-cartridge-orbie-btn,
+  body.kd-orbie-listening-now #frOrbieCompanionBtn {
+    border-radius: 50% !important;
+    animation: kdV207OrbieListenPulse 1.08s ease-in-out infinite !important;
+  }
+
+  /* 3. DESK ORBIE PLACEMENT:
+        - Portrait: Big centered 76x76 classroom wall-clock Orbie above chalkboard.
+        - Landscape: Clean 58x58 Orbie docked neatly to the RIGHT side of the Name Tag so Name Tag sits right in its desk groove! */
+  body:not(.is-native-portrait) #deskStage #deskGlobalOrbieBtn,
+  html.kd-ios-no-fs body:not(.is-native-portrait) #deskStage #deskGlobalOrbieBtn {
+    position: absolute !important;
+    left: var(--kd-land-orb-left, calc(50% + clamp(98px, 14.5vw, 148px))) !important;
+    right: auto !important;
+    top: var(--kd-land-orb-top, max(6px, env(safe-area-inset-top, 0px))) !important;
+    width: var(--kd-land-orb-sz, 58px) !important;
+    height: var(--kd-land-orb-sz, 58px) !important;
+    min-width: var(--kd-land-orb-sz, 58px) !important;
+    min-height: var(--kd-land-orb-sz, 58px) !important;
+    margin: 0 !important;
+    z-index: 98 !important;
+  }
+  body:not(.is-native-portrait) #deskStage #deskGlobalOrbieBtn canvas.global-orbie-mini-cv {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  /* 4. PORTFOLIO & ART BOOK: ZERO SPINE LINES + CRISP UNCLIPPED LANDSCAPE & PORTRAIT */
+  #kdPortfolioBookModal.kd-pf-backdrop {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 13500 !important;
+    background: rgba(16, 10, 5, 0.78) !important;
+    display: none;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    padding:
+      max(8px, env(safe-area-inset-top, 0px))
+      max(12px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px))
+      max(12px, env(safe-area-inset-left, 0px)) !important;
+  }
+  #kdPortfolioBookModal .kd-pf-card {
+    width: min(860px, 96vw) !important;
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 12px)) !important;
+    background: linear-gradient(180deg, #fffdf9 0%, #fdf6e7 100%) !important;
+    border: 4px solid #7c2d12 !important;
+    border-radius: 20px !important;
+    padding: 14px 18px !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62) !important;
+    color: #241404 !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  #kdPortfolioBookModal .kd-pf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  #kdPortfolioBookModal .kd-pf-title {
+    font-size: clamp(15px, 2.2vw, 18.5px);
+    color: #7c2d12;
+    line-height: 1.2;
+  }
+  #kdPortfolioBookModal .kd-pf-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  #kdPortfolioBookModal .kd-pf-new-btn {
+    padding: 5px 11px; border-radius: 999px; border: 1.5px solid #15803d;
+    background: #dcfce7; color: #064e3b; font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  #kdPortfolioBookModal .kd-pf-print-btn {
+    padding: 5px 11px; border-radius: 999px; border: 1.5px solid #8a5a2b;
+    background: #fef3c7; color: #241404; font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  #kdPortfolioBookModal .kd-pf-close-btn {
+    padding: 5px 12px; border-radius: 999px; border: 2px solid #7c2d12;
+    background: #fff8eb; color: #241404; font-weight: 900; font-size: 12px; cursor: pointer; white-space: nowrap;
+  }
+  #kdPortfolioBookModal .kd-pf-spread-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    align-items: center;
+  }
+  #kdPortfolioBookModal .kd-pf-art-frame {
+    background: #ffffff;
+    border: 2px solid #d6bc94;
+    border-radius: 14px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  #kdPortfolioBookModal .kd-pf-canvas {
+    width: 100%;
+    max-width: 350px;
+    height: auto;
+    max-height: 220px;
+    object-fit: contain;
+    border-radius: 10px;
+    background: #fdf6e7;
+  }
+  #kdPortfolioBookModal .kd-pf-replay-btn {
+    margin-top: 7px; padding: 5px 12px; border-radius: 999px; border: 1.5px solid #1d4ed8;
+    background: #eff6ff; color: #1e3a8a; font-weight: 900; font-size: 11.5px; cursor: pointer;
+  }
+  #kdPortfolioBookModal .kd-pf-info-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px;
+    min-width: 0;
+  }
+  #kdPortfolioBookModal .kd-pf-badge {
+    align-self: flex-start; padding: 3px 10px; border-radius: 999px;
+    background: #fef3c7; border: 1.5px solid #d97706; font-size: 11.5px; font-weight: 900; color: #78350f;
+  }
+  #kdPortfolioBookModal .kd-pf-item-title {
+    margin: 0; font-size: clamp(17px, 2.4vw, 22px); color: #1e1206; line-height: 1.2;
+  }
+  #kdPortfolioBookModal .kd-pf-empty-body {
+    text-align: center; padding: 18px 12px; overflow-y: auto;
+  }
+  #kdPortfolioBookModal .kd-pf-empty-ico { font-size: 36px; margin-bottom: 6px; }
+  #kdPortfolioBookModal .kd-pf-empty-body h3 { margin: 0 0 6px; font-size: 19px; }
+  #kdPortfolioBookModal .kd-pf-empty-body p { max-width: 460px; margin: 0 auto 14px; font-size: 14px; color: #5c3b18; font-weight: 600; }
+  #kdPortfolioBookModal .kd-pf-primary-btn {
+    padding: 9px 18px; border-radius: 999px; border: 2px solid #14532d;
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%); color: #fff; font-size: 14.5px; font-weight: 900; cursor: pointer;
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #kdPortfolioBookModal .kd-pf-card {
+      padding: 8px 14px !important;
+      border-width: 3px !important;
+      border-radius: 16px !important;
+    }
+    #kdPortfolioBookModal .kd-pf-header {
+      margin-bottom: 6px !important;
+      flex-wrap: nowrap !important;
+    }
+    #kdPortfolioBookModal .kd-pf-title {
+      font-size: 14.5px !important;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #kdPortfolioBookModal .kd-pf-spread-grid {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr) !important;
+      gap: 12px !important;
+      min-height: 0 !important;
+    }
+    #kdPortfolioBookModal .kd-pf-art-frame {
+      padding: 6px !important;
+      min-height: 0 !important;
+    }
+    #kdPortfolioBookModal .kd-pf-canvas {
+      max-height: calc(100dvh - 134px) !important;
+      width: auto !important;
+      max-width: 100% !important;
+    }
+    #kdPortfolioBookModal .kd-pf-info-col {
+      gap: 5px !important;
+      padding: 2px !important;
+    }
+    #kdPortfolioBookModal .kd-pf-item-title {
+      font-size: 16.5px !important;
+    }
+    #kdPortfolioBookModal .kd-pf-info-col p {
+      font-size: 12.6px !important;
+      line-height: 1.32 !important;
+    }
+    #kdPortfolioBookModal #kdPfStoryJumpBtn {
+      padding: 5px 11px !important;
+      font-size: 11.8px !important;
+      margin-top: 2px !important;
+    }
+    #kdPortfolioBookModal .kd-pf-card > div:last-child {
+      margin-top: 6px !important;
+      padding-top: 6px !important;
+      flex-shrink: 0 !important;
+    }
+    #kdPortfolioBookModal #kdPfPrevBtn,
+    #kdPortfolioBookModal #kdPfNextBtn {
+      padding: 4px 12px !important;
+      font-size: 12px !important;
+    }
+  }
+
+  /* 5. FULL-PAGE KIDS LIBRARY CLASSROOM BOOKCASE ART (ZERO BUTTON BAR SHRINKING THE ART!) */
+  #bookshelfModal.kd-bs-room-step,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) {
+    padding: 0 !important;
+  }
+  #bookshelfModal.kd-bs-room-step .studio-shell.library-room-shell,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) .studio-shell.library-room-shell {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+    border: none !important;
+    margin: 0 !important;
+    position: relative !important;
+    background: #e5d0ad !important;
+  }
+  #bookshelfModal.kd-bs-room-step .studio-topbar,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) .studio-topbar {
+    position: absolute !important;
+    top: max(6px, env(safe-area-inset-top, 0px)) !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 120 !important;
+    background: transparent !important;
+    background-image: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    min-height: 0 !important;
+    padding: 2px max(10px, env(safe-area-inset-right, 0px)) 2px max(10px, env(safe-area-inset-left, 0px)) !important;
+    pointer-events: none !important;
+  }
+  #bookshelfModal.kd-bs-room-step .studio-topbar .topbar-cluster,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) .studio-topbar .topbar-cluster,
+  #bookshelfModal.kd-bs-room-step .studio-topbar button,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) .studio-topbar button,
+  #bookshelfModal.kd-bs-room-step .studio-topbar .popover-anchor,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) .studio-topbar .popover-anchor {
+    pointer-events: auto !important;
+  }
+  #bookshelfModal.kd-bs-room-step .bs-library-topbar-title,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) .bs-library-topbar-title,
+  #bookshelfModal #bsRoomStepHint,
+  #bookshelfModal #bsRoomViewport .wy-room-zoom-pill,
+  #bookshelfModal #bsRoomViewport .bs-portrait-room-banner {
+    display: none !important;
+  }
+  #bookshelfModal.kd-bs-room-step #bsRoomViewport,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) #bsRoomViewport {
+    padding: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+  #bookshelfModal.kd-bs-room-step #bsRoomSceneBox,
+  #bookshelfModal:has(#bsRoomViewport:not(.hidden)) #bsRoomSceneBox {
+    border-radius: 0 !important;
+  }
+
+  /* 6. PAINT STUDIO MAGNIFYING GLASS — 1:1 ZERO-LAG PHYSICS, SHRINK-IN-PLACE & EXPLICIT ZOOM BUTTON */
+  #fdBrassMagnifierOverlay {
+    /* Zero left/top transition so dragging tracks 1:1 with zero rubbery lag! */
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transform-origin: 40% 40% !important;
+  }
+  #fdBrassMagnifierOverlay.is-dragging {
+    transition: none !important;
+  }
+  #fdBrassMagnifierOverlay.is-parked {
+    transform: scale(0.46) !important;
+    z-index: 43 !important;
+  }
+  #fdBrassZoomBtn.fd-brass-zoom-btn {
+    position: absolute !important;
+    top: -4px !important;
+    left: 64px !important;
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    min-height: 30px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+    border: 2px solid #fef08a !important;
+    color: #ffffff !important;
+    font-size: 20px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 3px 9px rgba(10, 32, 18, 0.42) !important;
+    z-index: 8 !important;
+    pointer-events: auto !important;
+  }
+  #fdBrassZoomBtn.fd-brass-zoom-btn:active {
+    transform: scale(0.91) !important;
+  }
+  /* When shrunk for drawing, keep the `+` Zoom button crisp and easy to tap on the shrunk glass! */
+  #fdBrassMagnifierOverlay.is-parked #fdBrassZoomBtn.fd-brass-zoom-btn {
+    display: inline-flex !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: scale(1.65) !important;
+    top: -8px !important;
+    left: 112px !important;
+  }
+  #fdBrassMagnifierOverlay.is-parked.is-page-zoomed #fdBrassCloseBtn.fd-brass-close-x {
+    display: inline-flex !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: scale(1.65) !important;
+    top: -8px !important;
+    left: 4px !important;
+    right: auto !important;
+  }
+
+  /* 7. DRAW ORBIE (#orbFaceModal) — DEFRAGMENTED 1-ROW TOPBAR, 100% ZERO PAGE SCROLL,
+        LIVE ALWAYS-VISIBLE ORBIE & VISUAL NON-READER TILES! */
+  #orbFaceModal,
+  #appLandscapeRoot #orbFaceModal {
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  #orbFaceModal .orb-studio-shell {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    border-radius: 0 !important;
+    border: none !important;
+  }
+  /* Hide duplicate injected mini-Orbie & inline volume/fs buttons inside Draw Orbie topbar so all 6 logical buttons sit cleanly on 1 row! */
+  #orbFaceModal .studio-topbar .global-orbie-header-btn,
+  #orbFaceModal .studio-topbar .kd-inline-vol-btn,
+  #orbFaceModal .studio-topbar .fs-inline-btn,
+  #orbFaceModal #orbBigCanvasToggleBtn,
+  #orbFaceModal #orbResetHappyBtn,
+  #orbFaceModal #orbFaceModalTitle {
+    display: none !important;
+  }
+  #orbFaceModal .studio-topbar.kd-orb-defrag-topbar,
+  body.is-native-portrait #orbFaceModal .studio-topbar.kd-orb-defrag-topbar {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: auto !important;
+    min-height: 46px !important;
+    padding:
+      max(5px, env(safe-area-inset-top, 0px))
+      max(10px, env(safe-area-inset-right, 0px))
+      5px
+      max(10px, env(safe-area-inset-left, 0px)) !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+  #orbFaceModal .studio-topbar.kd-orb-defrag-topbar .topbar-cluster {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex: 0 0 auto !important;
+    min-width: 0 !important;
+  }
+  #orbFaceModal .studio-topbar.kd-orb-defrag-topbar [data-close-orb] {
+    min-width: 42px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+    font-size: 19px !important;
+    font-weight: 900 !important;
+    border-radius: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #orbFaceModal .kd-orb-ico-tool {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    border: 2px solid #8c6239 !important;
+    background: #fffdf7 !important;
+    font-size: 18px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  #orbFaceModal .kd-orb-ico-tool.active {
+    background: #fde047 !important;
+    border-color: #854d0e !important;
+    box-shadow: 0 0 0 2px rgba(202, 138, 4, 0.35) !important;
+  }
+  #orbFaceModal #orbTestTalkBtn.kd-orb-hear-ico {
+    width: 42px !important;
+    min-width: 42px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    font-size: 19px !important;
+    justify-content: center !important;
+    background: linear-gradient(180deg, #fef08a 0%, #eab308 100%) !important;
+    border: 2px solid #854d0e !important;
+    color: #1f1204 !important;
+  }
+  #orbFaceModal #orbSaveFaceBtn.kd-orb-save-ico {
+    min-width: 52px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 12px !important;
+    font-size: 21px !important;
+    font-weight: 900 !important;
+    justify-content: center !important;
+    background: linear-gradient(180deg, #22c55e 0%, #15803d 100%) !important;
+    border: 2px solid #14532d !important;
+    color: #ffffff !important;
+    -webkit-text-fill-color: #ffffff !important;
+  }
+
+  /* Zero-Scroll Workspace (Portrait = Top Live Orbie + Bottom Visual Picker; Landscape = Left Live Orbie + Right Visual Picker) */
+  #orbFaceModal .orb-fullscreen-workspace.kd-orb-zeroscroll-workspace {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+    display: grid !important;
+    grid-template-columns: minmax(200px, 44%) minmax(0, 56%) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: 10px !important;
+    padding:
+      6px
+      max(10px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px))
+      max(10px, env(safe-area-inset-left, 0px)) !important;
+  }
+  body.is-native-portrait #orbFaceModal .orb-fullscreen-workspace.kd-orb-zeroscroll-workspace {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto minmax(0, 1fr) !important;
+    gap: 6px !important;
+    padding:
+      4px
+      max(8px, env(safe-area-inset-right, 0px))
+      max(8px, env(safe-area-inset-bottom, 0px))
+      max(8px, env(safe-area-inset-left, 0px)) !important;
+    overflow: hidden !important;
+  }
+  #orbFaceModal .kd-orb-live-stage {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  #orbFaceModal .orb-giant-paper-pad,
+  body.is-native-portrait #orbFaceModal:not(.orb-big-canvas-mode) .orb-giant-paper-pad {
+    flex: 0 1 auto !important;
+    width: min(56vw, 35dvh, 236px) !important;
+    height: min(56vw, 35dvh, 236px) !important;
+    max-width: 236px !important;
+    max-height: 236px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 22px !important;
+  }
+  body:not(.is-native-portrait) #orbFaceModal .orb-giant-paper-pad {
+    width: min(38vw, 60dvh, 246px) !important;
+    height: min(38vw, 60dvh, 246px) !important;
+    max-width: 246px !important;
+    max-height: 246px !important;
+  }
+  #orbFaceModal #orbEditorCanvas {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+  }
+  #orbFaceModal .kd-orb-stage-controls-row {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    flex: 0 0 auto !important;
+  }
+  #orbFaceModal #orbBodySwatches.kd-orb-body-dots {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    padding: 3px 7px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 251, 240, 0.88) !important;
+    border: 1.5px solid #c9a675 !important;
+  }
+  #orbFaceModal #orbBodySwatches.kd-orb-body-dots .color-swatch {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+    border-radius: 50% !important;
+  }
+  #orbFaceModal .kd-orb-visual-size-bar {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 3px 9px !important;
+    border-radius: 999px !important;
+    background: rgba(255, 251, 240, 0.88) !important;
+    border: 1.5px solid #c9a675 !important;
+    margin: 0 !important;
+  }
+  #orbFaceModal .kd-orb-visual-size-bar input[type="range"] {
+    width: 72px !important;
+    margin: 0 !important;
+  }
+  #orbFaceModal .kd-ink-dot-sm {
+    width: 5px; height: 5px; border-radius: 50%; background: #141414; display: inline-block; flex-shrink: 0;
+  }
+  #orbFaceModal .kd-ink-dot-lg {
+    width: 13px; height: 13px; border-radius: 50%; background: #141414; display: inline-block; flex-shrink: 0;
+  }
+
+  /* Visual Picker Deck (7 Pure-Icon Tabs + Big Non-Reader SVG/Emoji Grid — Zero Scroll!) */
+  #orbFaceModal .orb-parts-drawer.kd-orb-visual-deck {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    border-radius: 18px !important;
+    background: rgba(255, 251, 242, 0.92) !important;
+    border: 2px solid #c8a26d !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #orbFaceModal .orb-layer-tabs.kd-orb-icon-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    flex: 0 0 auto !important;
+  }
+  #orbFaceModal .orb-layer-tabs.kd-orb-icon-tabs .orb-layer-tab {
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border-radius: 12px !important;
+    border: 2px solid #b58d59 !important;
+    background: #fffdf8 !important;
+    font-size: 21px !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+  }
+  #orbFaceModal .orb-layer-tabs.kd-orb-icon-tabs .orb-layer-tab.active {
+    background: linear-gradient(180deg, #275d3b 0%, #173b24 100%) !important;
+    border-color: #eab308 !important;
+    box-shadow: 0 2px 8px rgba(23, 59, 36, 0.30) !important;
+    transform: translateY(-1px);
+  }
+  #orbFaceModal #orbPresetButtonsGrid.kd-orb-visual-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    gap: 6px !important;
+    overflow: hidden !important;
+    align-content: stretch !important;
+  }
+  #orbFaceModal #orbPresetButtonsGrid.kd-orb-visual-grid.is-3col-parts {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  }
+  #orbFaceModal #orbPresetButtonsGrid.kd-orb-visual-grid.is-4col-icons {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  }
+  #orbFaceModal .orb-preset-chip.kd-orb-vis-tile {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 44px !important;
+    padding: 4px !important;
+    margin: 0 !important;
+    border-radius: 14px !important;
+    border: 2px solid #cbb084 !important;
+    background: radial-gradient(circle at 50% 45%, #ffffff 0%, #f9f0de 100%) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-sizing: border-box !important;
+  }
+  #orbFaceModal .orb-preset-chip.kd-orb-vis-tile.kd-orb-part-tile {
+    background: radial-gradient(circle at 46% 40%, #ecfdf5 0%, #d1fae5 72%, #a7f3d0 100%) !important;
+    border-color: #6ee7b7 !important;
+  }
+  #orbFaceModal .orb-preset-chip.kd-orb-vis-tile.active {
+    border: 3px solid #15803d !important;
+    box-shadow: 0 0 0 2px #fde047, 0 4px 10px rgba(21, 128, 61, 0.22) !important;
+  }
+  #orbFaceModal .kd-orb-part-svg {
+    width: 82% !important;
+    height: 82% !important;
+    max-height: 62px !important;
+    display: block !important;
+    pointer-events: none !important;
+  }
+  #orbFaceModal .kd-orb-big-emo {
+    font-size: clamp(24px, 4.4vh, 32px) !important;
+    line-height: 1 !important;
+    pointer-events: none !important;
+  }
+  #orbFaceModal .kd-orb-none-glyph {
+    font-size: 25px !important;
+    font-weight: 900 !important;
+    color: #9ca3af !important;
+    line-height: 1 !important;
+    pointer-events: none !important;
+  }
+
+  /* 8. YOUR NAME CARD (#nameTagModal) — COMPACT ZERO-SCROLL FIT IN PORTRAIT */
+  body.is-native-portrait #appLandscapeRoot #nameTagModal .parchment-card,
+  body.is-native-portrait #nameTagModal .parchment-card {
+    padding: 8px 11px 10px !important;
+    gap: 5px !important;
+  }
+  body.is-native-portrait #appLandscapeRoot #nameTagModal #heroPreviewCanvas,
+  body.is-native-portrait #nameTagModal #heroPreviewCanvas {
+    width: min(216px, 60vw) !important;
+    max-height: 98px !important;
+  }
+  body.is-native-portrait #appLandscapeRoot #nameTagModal .card-form-grid,
+  body.is-native-portrait #nameTagModal .card-form-grid {
+    gap: 5px !important;
+    overflow-y: auto !important;
+  }
+  body.is-native-portrait #nameTagModal .field-block {
+    gap: 2px !important;
+  }
+  body.is-native-portrait #nameTagModal .field-block > span {
+    font-size: 11.5px !important;
+  }
+  body.is-native-portrait #nameTagModal input[type="text"],
+  body.is-native-portrait #nameTagModal select {
+    min-height: 33px !important;
+    padding: 4px 8px !important;
+    font-size: 13.5px !important;
+  }
+  body.is-native-portrait #nameTagModal .swatch-row .color-swatch {
+    width: 24px !important;
+    height: 24px !important;
+    min-width: 24px !important;
+    min-height: 24px !important;
+  }
+</style>
 
 </body>
 </html>

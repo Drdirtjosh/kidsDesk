@@ -7034,127 +7034,159 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   // ==========================================================================
   // ALWAYS-VISUAL GRAPHIC ENGINE FOR MULTI-DIGIT BASE-10, ARRAYS, AREA & DIVISION
   // ==========================================================================
-  function drawIso3DThousandCube(ctx, cx, cy, sz, accentHex) {
-    var half = sz * 0.44;
-    var depth = sz * 0.22;
-    var x0 = cx - half - depth * 0.35;
-    var y0 = cy - half + depth * 0.35;
-    var w = half * 2;
-    var h = half * 2;
+  function drawTrueIso3DBase10Cube(ctx, cx, cy, sz, filledTenths, accentHex) {
+    // True 1:1:1 3D isometric cube (zero sawtooth stair-steps; straight flush cube walls!).
+    var layers = clamp(Math.round(filledTenths || 10), 1, 10);
+    var side = sz * 0.74;
+    var dx = side * 0.42;
+    var dy = side * 0.34;
+    var x0 = cx - (side + dx) * 0.5;
+    var y0 = cy - (side - dy) * 0.5;
+    var fillRatio = layers / 10;
+    var fDx = dx * fillRatio;
+    var fDy = dy * fillRatio;
+    var divs = side >= 42 ? 10 : 5;
 
     ctx.save();
-    // Drop shadow
-    ctx.fillStyle = "rgba(25, 16, 4, 0.22)";
-    roundedRectPath(ctx, x0 + 3, y0 + 4, w + depth * 0.7, h, 5);
+    // Soft grounded 3D cube shadow
+    ctx.beginPath();
+    ctx.moveTo(x0 + 3, y0 + side + 4);
+    ctx.lineTo(x0 + side + 4, y0 + side + 4);
+    ctx.lineTo(x0 + side + dx + 4, y0 + side - dy + 4);
+    ctx.lineTo(x0 + dx + 3, y0 + side - dy + 4);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(32, 18, 5, 0.18)";
     ctx.fill();
 
-    // Top isometric face
+    // If partial hundred-layers (1..9 of 10), complete the back of the 10x10x10 cube in warm translucent ivory-amber glass so the outer silhouette is ALWAYS a true geometric cube!
+    if (layers < 10) {
+      ctx.beginPath();
+      ctx.moveTo(x0 + fDx, y0 - fDy);
+      ctx.lineTo(x0 + dx, y0 - dy);
+      ctx.lineTo(x0 + side + dx, y0 - dy);
+      ctx.lineTo(x0 + side + fDx, y0 - fDy);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(254, 243, 199, 0.52)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(146, 64, 14, 0.48)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x0 + side + fDx, y0 - fDy);
+      ctx.lineTo(x0 + side + dx, y0 - dy);
+      ctx.lineTo(x0 + side + dx, y0 + side - dy);
+      ctx.lineTo(x0 + side + fDx, y0 + side - fDy);
+      ctx.closePath();
+      ctx.fillStyle = "rgba(217, 119, 6, 0.20)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(146, 64, 14, 0.48)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      ctx.strokeStyle = "rgba(146, 64, 14, 0.24)";
+      ctx.lineWidth = 0.8;
+      for (var bg = layers + 1; bg < 10; bg++) {
+        var bu = bg / 10;
+        var bdx = dx * bu, bdy = dy * bu;
+        ctx.beginPath();
+        ctx.moveTo(x0 + bdx, y0 - bdy);
+        ctx.lineTo(x0 + side + bdx, y0 - bdy);
+        ctx.lineTo(x0 + side + bdx, y0 + side - bdy);
+        ctx.stroke();
+      }
+    }
+
+    // Solid Golden Filled Top Face (0 .. fDx)
     ctx.beginPath();
     ctx.moveTo(x0, y0);
-    ctx.lineTo(x0 + depth, y0 - depth);
-    ctx.lineTo(x0 + w + depth, y0 - depth);
-    ctx.lineTo(x0 + w, y0);
+    ctx.lineTo(x0 + fDx, y0 - fDy);
+    ctx.lineTo(x0 + side + fDx, y0 - fDy);
+    ctx.lineTo(x0 + side, y0);
     ctx.closePath();
-    ctx.fillStyle = "#fef08a";
+    var tg = ctx.createLinearGradient(x0, y0 - fDy, x0 + side, y0);
+    tg.addColorStop(0, "#fef9c3");
+    tg.addColorStop(1, "#fde047");
+    ctx.fillStyle = tg;
     ctx.fill();
-    ctx.strokeStyle = "#854d0e";
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
 
-    // Right isometric face
+    // Solid Golden Filled Right Face (0 .. fDx)
     ctx.beginPath();
-    ctx.moveTo(x0 + w, y0);
-    ctx.lineTo(x0 + w + depth, y0 - depth);
-    ctx.lineTo(x0 + w + depth, y0 + h - depth);
-    ctx.lineTo(x0 + w, y0 + h);
+    ctx.moveTo(x0 + side, y0);
+    ctx.lineTo(x0 + side + fDx, y0 - fDy);
+    ctx.lineTo(x0 + side + fDx, y0 + side - fDy);
+    ctx.lineTo(x0 + side, y0 + side);
     ctx.closePath();
-    ctx.fillStyle = "#b45309";
+    var rg = ctx.createLinearGradient(x0 + side, y0, x0 + side + fDx, y0 + side);
+    rg.addColorStop(0, "#d97706");
+    rg.addColorStop(1, "#92400e");
+    ctx.fillStyle = rg;
     ctx.fill();
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 1.3;
-    ctx.stroke();
 
-    // Front 10x10x10 block face
-    var fg = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h);
-    fg.addColorStop(0, accentHex || "#facc15");
-    fg.addColorStop(1, "#d97706");
+    // Solid Golden Front Square Face (side x side)
+    var fg = ctx.createLinearGradient(x0, y0, x0 + side, y0 + side);
+    fg.addColorStop(0, accentHex || "#fde047");
+    fg.addColorStop(0.55, "#facc15");
+    fg.addColorStop(1, "#ca8a04");
     ctx.fillStyle = fg;
-    ctx.fillRect(x0, y0, w, h);
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(x0, y0, w, h);
+    ctx.fillRect(x0, y0, side, side);
 
-    // Subtle 5x5 block sub-grid across front, top, and right faces so kids see it's a thick 1,000 cube of blocks!
+    // Crisp Base-10 Grid Lines across ALL THREE cube faces (Front, Top, and Right)
     ctx.strokeStyle = "rgba(120, 53, 15, 0.34)";
-    ctx.lineWidth = 0.9;
-    var divs = 5;
+    ctx.lineWidth = side >= 42 ? 0.75 : 0.85;
     for (var g = 1; g < divs; g++) {
       var u = g / divs;
-      var gx = x0 + w * u;
-      var gy = y0 + h * u;
+      var gx = x0 + side * u;
+      var gy = y0 + side * u;
       ctx.beginPath();
-      ctx.moveTo(gx, y0); ctx.lineTo(gx, y0 + h);
-      ctx.moveTo(gx, y0); ctx.lineTo(gx + depth, y0 - depth);
-      ctx.moveTo(x0, gy); ctx.lineTo(x0 + w, gy);
-      ctx.moveTo(x0 + w, gy); ctx.lineTo(x0 + w + depth, gy - depth);
+      ctx.moveTo(gx, y0 + side);
+      ctx.lineTo(gx, y0);
+      ctx.lineTo(gx + fDx, y0 - fDy);
+      ctx.moveTo(x0, gy);
+      ctx.lineTo(x0 + side, gy);
+      ctx.lineTo(x0 + side + fDx, gy - fDy);
       ctx.stroke();
     }
+
+    // Depth layer divisions along Top & Right faces (1 slice per 100-flat!)
+    ctx.strokeStyle = "rgba(120, 53, 15, 0.42)";
+    ctx.lineWidth = 0.85;
+    for (var sl = 1; sl < layers; sl++) {
+      var su = sl / 10;
+      var sdx = dx * su, sdy = dy * su;
+      ctx.beginPath();
+      ctx.moveTo(x0 + sdx, y0 - sdy);
+      ctx.lineTo(x0 + side + sdx, y0 - sdy);
+      ctx.lineTo(x0 + side + sdx, y0 + side - sdy);
+      ctx.stroke();
+    }
+
+    // Crisp outer cube edges
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = "round";
+    ctx.strokeRect(x0, y0, side, side);
+
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x0 + fDx, y0 - fDy);
+    ctx.lineTo(x0 + side + fDx, y0 - fDy);
+    ctx.lineTo(x0 + side, y0);
+    ctx.moveTo(x0 + side + fDx, y0 - fDy);
+    ctx.lineTo(x0 + side + fDx, y0 + side - fDy);
+    ctx.lineTo(x0 + side, y0 + side);
+    ctx.stroke();
+
     ctx.restore();
   }
 
-  function drawIso3DHundredFlat(ctx, fx, fy, flatSz) {
-    var d = Math.max(3, flatSz * 0.11);
-    ctx.save();
-    ctx.fillStyle = "rgba(20, 40, 24, 0.22)";
-    roundedRectPath(ctx, fx + 2.5, fy + 3.5, flatSz + d * 0.6, flatSz, 4);
-    ctx.fill();
+  function drawIso3DThousandCube(ctx, cx, cy, sz, accentHex) {
+    drawTrueIso3DBase10Cube(ctx, cx, cy, sz, 10, accentHex || "#facc15");
+  }
 
-    // Top 3D thickness lip
-    ctx.beginPath();
-    ctx.moveTo(fx, fy);
-    ctx.lineTo(fx + d, fy - d);
-    ctx.lineTo(fx + flatSz + d, fy - d);
-    ctx.lineTo(fx + flatSz, fy);
-    ctx.closePath();
-    ctx.fillStyle = "#fef9c3";
-    ctx.fill();
-    ctx.strokeStyle = "#854d0e";
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // Right 3D thickness lip
-    ctx.beginPath();
-    ctx.moveTo(fx + flatSz, fy);
-    ctx.lineTo(fx + flatSz + d, fy - d);
-    ctx.lineTo(fx + flatSz + d, fy + flatSz - d);
-    ctx.lineTo(fx + flatSz, fy + flatSz);
-    ctx.closePath();
-    ctx.fillStyle = "#a16207";
-    ctx.fill();
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 1.1;
-    ctx.stroke();
-
-    // Front 10x10 flat face
-    var fg = ctx.createLinearGradient(fx, fy, fx + flatSz, fy + flatSz);
-    fg.addColorStop(0, "#fde047");
-    fg.addColorStop(1, "#ca8a04");
-    ctx.fillStyle = fg;
-    ctx.fillRect(fx, fy, flatSz, flatSz);
-
-    ctx.strokeStyle = "rgba(120, 53, 15, 0.35)";
-    ctx.lineWidth = 0.95;
-    for (var gl = 1; gl < 5; gl++) {
-      var stepG = (flatSz / 5) * gl;
-      ctx.beginPath();
-      ctx.moveTo(fx + stepG, fy + 1); ctx.lineTo(fx + stepG, fy + flatSz - 1);
-      ctx.moveTo(fx + 1, fy + stepG); ctx.lineTo(fx + flatSz - 1, fy + stepG);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "#78350f";
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(fx, fy, flatSz, flatSz);
-    ctx.restore();
+  function drawIso3DHundredFlat(ctx, fx, fy, flatSz, countLayers) {
+    var layers = clamp(Math.round(countLayers || 1), 1, 10);
+    drawTrueIso3DBase10Cube(ctx, fx + flatSz * 0.5, fy + flatSz * 0.5, flatSz * 1.14, layers, "#fde047");
   }
 
   function drawBase10PlaceValueGroup(ctx, val, boxCx, boxCy, boxW, boxH, palette, popScale, timeSec, opts) {
@@ -7247,14 +7279,10 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
           ctx.fillText("(" + col.count.toLocaleString() + " thousand-cubes)", cx, -usableH * 0.44);
         }
       } else if (col.kind === "100s") {
-        // 3D Isometric Stacked 10x10 Hundred-Flats!
-        var flatSz = clamp(Math.min(colW * 0.68, usableH * 0.52), 20, 66);
-        var stackStep = Math.min(7.5, Math.max(2.8, (usableH - flatSz) / Math.max(1, col.count)));
-        for (var h = 0; h < col.count; h++) {
-          var fx = cx - flatSz * 0.5 + (h - (col.count - 1) * 0.5) * (stackStep * 0.52);
-          var fy = -flatSz * 0.52 - (h - (col.count - 1) * 0.5) * (stackStep * 0.58) - (hideLabels ? 0 : boxH * 0.03);
-          drawIso3DHundredFlat(ctx, fx, fy, flatSz);
-        }
+        // True Smooth-Walled 3D Isometric 10x10x10 Cube with col.count Golden Hundred-Layers (zero sawtooth stair-steps!)
+        var cubeSz = clamp(Math.min(colW * 0.84, usableH * 0.78), 32, 96);
+        var cyCube = -(hideLabels ? 0 : boxH * 0.04);
+        drawTrueIso3DBase10Cube(ctx, cx, cyCube, cubeSz, col.count, "#fde047");
       } else if (col.kind === "10s") {
         // 3D Segmented 10-Unit Rods!
         var rodRows = col.count > 5 ? 2 : 1;
