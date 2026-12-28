@@ -905,6 +905,55 @@
     box-shadow: 0 var(--skey-bevel, 4px) 0 #215e20, 0 5px 10px rgba(0, 0, 0, 0.26);
   }
 
+  /* Full Multi-Digit (+ - x / .) Mode (Default for 6 & 7, 8-11, 12+, or when 4 & 5 taps the x/ expander) */
+  #solarCalcUnit.is-full-ops .solar-keys-grid {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+  #solarCalcUnit.is-full-ops .s-key {
+    font-size: calc(var(--skey-font, 26px) * 0.88);
+  }
+  #solarCalcUnit.is-full-ops .s-key.op-key {
+    font-size: calc(var(--skey-font, 26px) * 1.04);
+  }
+  #solarCalcUnit.is-full-ops .s-key.eq-tall-key {
+    grid-column: 3 / span 2;
+    grid-row: 5;
+    font-size: calc(var(--skey-font, 26px) * 1.08);
+  }
+  #solarCalcUnit.is-full-ops .s-key.clear-key {
+    grid-column: 1 / span 2;
+    grid-row: 5;
+  }
+  #solarCalcUnit:not(.is-full-ops) .s-key.adv-op-key {
+    display: none !important;
+  }
+  #solarCalcUnit:not(.is-full-ops) .s-key[data-ckey="+"] {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  #solarCalcUnit:not(.is-full-ops) .s-key[data-ckey="-"] {
+    grid-column: 4;
+    grid-row: 2;
+  }
+  #calcExpandOpsBtn {
+    appearance: none;
+    border-radius: 8px;
+    border: 1.5px solid #8a5a2b;
+    background: linear-gradient(180deg, #fff6d6 0%, #f3c969 100%);
+    color: #2b1603;
+    font-family: var(--school-font);
+    font-size: 12px;
+    font-weight: 900;
+    padding: 3px 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #784717;
+  }
+  #calcExpandOpsBtn.is-open {
+    background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+    border-color: #166534;
+    color: #064e3b;
+  }
+
   .s-key.clear-key {
     background: linear-gradient(180deg, #ee6863 0%, #cc3f3a 100%);
     color: #ffffff;
@@ -1104,13 +1153,114 @@
     text-overflow: ellipsis;
   }
 
+
+  #spellerModeHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 2px 8px 3px;
+    flex-shrink: 0;
+  }
+  body.only-calc #spellerModeHeaderRow {
+    display: none !important;
+  }
+  #spellerModeBar {
+    display: inline-flex;
+    gap: 4px;
+    background: rgba(92, 54, 22, 0.16);
+    padding: 3px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(120, 72, 28, 0.45);
+  }
+  .sp-mode-pill {
+    border: none;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 900;
+    cursor: pointer;
+    background: transparent;
+    color: #4a2a0d;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .sp-mode-pill.active {
+    background: linear-gradient(180deg, #2b6f47 0%, #194a2d 100%);
+    color: #fffdf5;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.22);
+  }
+  #rhymeFamilyBar {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 4px 8px 6px;
+  }
+  body.speller-rhyme-mode #rhymeFamilyBar {
+    display: flex;
+  }
+  .rime-chip-btn {
+    padding: 5px 12px;
+    border-radius: 11px;
+    border: 2px solid #8a5224;
+    background: linear-gradient(180deg, #fff8eb 0%, #f3d7a8 100%);
+    color: #2b1605;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #6e3f19;
+  }
+  .rime-chip-btn.active {
+    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+    border-color: #78350f;
+    transform: translateY(-1px);
+  }
+  #rhymeWordBadge {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: clamp(15px, 2.4vw, 22px);
+    margin: 2px auto 0;
+  }
+  body.speller-rhyme-mode #rhymeWordBadge.show {
+    display: inline-flex;
+  }
+  #rhymeWordBadge.is-real {
+    background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+    border: 2px solid #15803d;
+    color: #064e3b;
+    animation: kdRhymeBounce 0.34s cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+  #rhymeWordBadge.is-silly {
+    background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
+    border: 2px dashed #b45309;
+    color: #78350f;
+  }
+  @keyframes kdRhymeBounce {
+    0% { transform: scale(0.84); }
+    65% { transform: scale(1.09); }
+    100% { transform: scale(1); }
+  }
+  body.speller-rhyme-mode #alphaThreeRowGrid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  }
+
 </style>
 </head>
 <body>
   <script>
   (function () {
     try {
-      var p = new URLSearchParams(window.location.search || "");
+      var p = new URLSearchParams((typeof window.__KD_CALC_INLINE_PARAMS__ === "string" && window.__KD_CALC_INLINE_PARAMS__) ? window.__KD_CALC_INLINE_PARAMS__ : (window.location.search || ""));
       if (p.get("inpanel") === "1") document.body.classList.add("in-hw-panel");
       var only = p.get("only") || "";
       if (only === "calc") document.body.classList.add("only-calc");
@@ -1171,6 +1321,14 @@
         </div>
       </section>
 
+      <div id="spellerModeHeaderRow">
+        <div id="spellerModeBar" role="group" aria-label="Speller or Rhyme Flipper Mode">
+          <button type="button" id="spModeAbcBtn" class="sp-mode-pill active">ABC Tiles</button>
+          <button type="button" id="spModeRhymeBtn" class="sp-mode-pill">Rhyme Flip</button>
+        </div>
+        <div id="rhymeFamilyBar" role="group" aria-label="Choose a Rhyme Ending"></div>
+        <div id="rhymeWordBadge"></div>
+      </div>
       <section id="alphaGridWrap" aria-label="Alphabetical letters in three rows">
         <div id="alphaThreeRowGrid"></div>
       </section>
@@ -1204,7 +1362,7 @@
     <script>
     (function () {
       try {
-        var p = new URLSearchParams(window.location.search || "");
+        var p = new URLSearchParams((typeof window.__KD_CALC_INLINE_PARAMS__ === "string" && window.__KD_CALC_INLINE_PARAMS__) ? window.__KD_CALC_INLINE_PARAMS__ : (window.location.search || ""));
         var isSp = (p.get("mode") === "speller" || p.get("only") === "speller");
         var aSt = document.getElementById("appStage");
         var cSt = document.getElementById("calcStage");
@@ -1229,7 +1387,8 @@
           </svg>
             </button>
           </div>
-          <div class="solar-panel-wrap">
+          <div class="solar-panel-wrap" style="display:flex;align-items:center;gap:6px;">
+            <button type="button" id="calcExpandOpsBtn" title="Show Multiply, Divide &amp; Big Numbers">&times; &divide;</button>
             <span class="solar-brand-lbl">SOLAR</span>
             <div class="solar-strip" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
@@ -1243,25 +1402,28 @@
           <button type="button" class="s-key" data-ckey="7">7</button>
           <button type="button" class="s-key" data-ckey="8">8</button>
           <button type="button" class="s-key" data-ckey="9">9</button>
-          <button type="button" class="s-key op-key" data-ckey="+" aria-label="Plus">+</button>
+          <button type="button" class="s-key op-key adv-op-key" data-ckey="/" aria-label="Divide">&divide;</button>
 
           <button type="button" class="s-key" data-ckey="4">4</button>
           <button type="button" class="s-key" data-ckey="5">5</button>
           <button type="button" class="s-key" data-ckey="6">6</button>
-          <button type="button" class="s-key op-key" data-ckey="-" aria-label="Minus">&minus;</button>
+          <button type="button" class="s-key op-key adv-op-key" data-ckey="*" aria-label="Multiply">&times;</button>
 
           <button type="button" class="s-key" data-ckey="1">1</button>
           <button type="button" class="s-key" data-ckey="2">2</button>
           <button type="button" class="s-key" data-ckey="3">3</button>
-          <button type="button" id="calcEqualsKeyBtn" class="s-key eq-tall-key" data-ckey="=" aria-label="Equals">=</button>
+          <button type="button" class="s-key op-key" data-ckey="+" aria-label="Plus">+</button>
 
           <button type="button" class="s-key clear-key" data-ckey="CLEAR">Clear</button>
           <button type="button" class="s-key" data-ckey="0">0</button>
+          <button type="button" class="s-key adv-op-key" data-ckey="." aria-label="Decimal Point">.</button>
           <button type="button" class="s-key back-key" data-ckey="BACK" aria-label="Backspace">
             <svg viewBox="0 0 36 36" width="52%" height="52%" aria-hidden="true" style="display:block;">
               <path d="M28 18H9M16 10l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
+          <button type="button" class="s-key op-key" data-ckey="-" aria-label="Minus">&minus;</button>
+          <button type="button" id="calcEqualsKeyBtn" class="s-key eq-tall-key" data-ckey="=" aria-label="Equals">=</button>
         </div>
       </div>
 
@@ -1501,6 +1663,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var n = Number(numVal);
     if (!isFinite(n)) return String(numVal);
     if (n < 0) return "negative " + numberToSpokenEnglish(Math.abs(n));
+    if (Math.floor(n) !== n) {
+      var fixedStr = String(Math.round(n * 100) / 100);
+      var dParts = fixedStr.split(".");
+      var wholeW = numberToSpokenEnglish(Number(dParts[0] || 0));
+      var fracDigits = String(dParts[1] || "").split("").map(function (ch) { return numberToSpokenEnglish(Number(ch)); }).join(" ");
+      return wholeW + " point " + fracDigits;
+    }
     var ones = [
       "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
       "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
@@ -1634,7 +1803,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   var appLandscapeRoot = document.getElementById("appLandscapeRoot");
   var appStage = document.getElementById("appStage");
   var calcStage = document.getElementById("calcStage");
-  var _initParams = (function(){ try { return new URLSearchParams(window.location.search || ""); } catch(_e) { return null; } })();
+  var _initParams = (function(){ try { var _qs = (typeof window.__KD_CALC_INLINE_PARAMS__ === "string" && window.__KD_CALC_INLINE_PARAMS__) ? window.__KD_CALC_INLINE_PARAMS__ : (window.location.search || ""); return new URLSearchParams(_qs); } catch(_e) { return null; } })();
   if (_initParams && _initParams.get("inpanel") === "1") { document.body.classList.add("in-hw-panel"); }
   var _onlyParam = _initParams ? _initParams.get("only") : "";
   if (_onlyParam === "calc") { document.body.classList.add("only-calc"); }
@@ -1883,7 +2052,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     var activeVoiceId = (function () {
       try {
-        var sp = new URLSearchParams(window.location.search || "");
+        var _vqs = (typeof window.__KD_CALC_INLINE_PARAMS__ === "string" && window.__KD_CALC_INLINE_PARAMS__) ? window.__KD_CALC_INLINE_PARAMS__ : (window.location.search || "");
+        var sp = new URLSearchParams(_vqs);
         var vParam = String(sp.get("voice") || "").trim();
         if (vParam && (vParam === UNIVERSAL_ORBIE_DEFAULT_VOICE_ID || vParam.indexOf("custom_el_") === 0)) {
           return vParam;
@@ -2113,9 +2283,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     function cleanTtsText(str) {
       return String(str || "")
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, " ")
         .replace(/\bOrbie[\u2019']s\b/gi, "Orby's")
         .replace(/\bOrbie\b/gi, "Orby")
         .replace(/\bOr-bee\b/gi, "Orby")
+        .replace(/\u00D7/g, " times ")
+        .replace(/\u00F7/g, " divided by ")
+        .replace(/\u2212/g, " minus ")
         .replace(/\s+/g, " ")
         .trim();
     }
@@ -3159,6 +3333,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       speakWord: speakWord,
       speakAssembledSpellSequence: speakAssembledSpellSequence,
       speakPhrase: speakPhrasePromise,
+      speak: speakPhrasePromise,
       prefetchClip: prefetchClip,
       prewarmLetters: prewarmLetters,
       prewarmPhrases: prewarmPhrases,
@@ -3895,6 +4070,168 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
   }
 
+
+  var RHYME_FAMILIES = [
+    { rime: "at",  anchors: ["cat", "hat"],   onsets: ["b","c","f","h","m","p","r","s","v","fl","ch","th"], real: { b:"🦇 bat", c:"🐱 cat", f:"🐹 fat", h:"🎩 hat", m:"🧶 mat", p:"🐾 pat", r:"🐀 rat", s:"🪑 sat", v:"🪣 vat", fl:"📏 flat", ch:"💬 chat", th:"👉 that" } },
+    { rime: "ug",  anchors: ["bug", "hug"],   onsets: ["b","d","h","j","m","p","r","t","sn","pl","sl","sh"], real: { b:"🐞 bug", d:"🪏 dug", h:"🤗 hug", j:"🏺 jug", m:"☕ mug", p:"🐶 pug", r:"🧶 rug", t:"🚤 tug", sn:"🧣 snug", pl:"🔌 plug", sl:"🐌 slug", sh:"🤷 shrug" } },
+    { rime: "op",  anchors: ["hop", "pop"],   onsets: ["b","c","h","m","p","t","ch","dr","fl","pl","sh","st"], real: { b:"🎶 bop", c:"🚓 cop", h:"🐰 hop", m:"🧹 mop", p:"🍿 pop", t:"🎪 top", ch:"🪓 chop", dr:"💧 drop", fl:"🐟 flop", pl:"💦 plop", sh:"🏪 shop", st:"🛑 stop" } },
+    { rime: "un",  anchors: ["sun", "run"],   onsets: ["b","f","n","r","s","sp","st"], real: { b:"🥯 bun", f:"🎉 fun", n:"🙏 nun", r:"🏃 run", s:"☀️ sun", sp:"🕸️ spun", st:"⚡ stun" } },
+    { rime: "ed",  anchors: ["red", "bed"],   onsets: ["b","f","l","r","w","sh","sl","sp"], real: { b:"🛏️ bed", f:"🥣 fed", l:"🔦 led", r:"🍎 red", w:"💍 wed", sh:"🛖 shed", sl:"🛷 sled", sp:"🏎️ sped" } },
+    { rime: "ake", anchors: ["cake", "bake"], onsets: ["b","c","f","l","m","r","t","w","fl","sh","sn","br"], real: { b:"🎂 bake", c:"🍰 cake", f:"🎭 fake", l:"🏞️ lake", m:"🛠️ make", r:"🍂 rake", t:"🤲 take", w:"⏰ wake", fl:"❄️ flake", sh:"🥤 shake", sn:"🐍 snake", br:"🚲 brake" } },
+    { rime: "ip",  anchors: ["ship", "tip"],  onsets: ["d","h","l","r","s","t","z","ch","fl","sh","sk","tr"], real: { d:"🥣 dip", h:"🕺 hip", l:"👄 lip", r:"📄 rip", s:"🥤 sip", t:"💡 tip", z:"🤐 zip", ch:"🍪 chip", fl:"🤸 flip", sh:"🚢 ship", sk:"🪢 skip", tr:"🧳 trip" } },
+    { rime: "in",  anchors: ["pin", "win"],   onsets: ["b","f","p","t","w","ch","gr","sh","sp","tw","th","sk"], real: { b:"🗑️ bin", f:"🦈 fin", p:"📌 pin", t:"🥫 tin", w:"🏆 win", ch:"😊 chin", gr:"😁 grin", sh:"🦵 shin", sp:"🌀 spin", tw:"👯 twin", th:"📏 thin", sk:"🖐️ skin" } }
+  ];
+  var rhymeFlipActive = false;
+  var activeRhymeIdx = 0;
+  var ALL_FLIP_ONSETS = ["b","c","d","f","h","l","m","p","r","s","t","w"];
+
+  function playSeussRhymeBoing(isRealWord) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!window.__kdRhymeAc) window.__kdRhymeAc = new AC();
+      var ac = window.__kdRhymeAc;
+      if (ac.state === "suspended") ac.resume();
+      var now = ac.currentTime;
+      var osc = ac.createOscillator();
+      var g = ac.createGain();
+      osc.type = isRealWord ? "triangle" : "sine";
+      if (isRealWord) {
+        osc.frequency.setValueAtTime(260, now);
+        osc.frequency.exponentialRampToValueAtTime(660, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(523, now + 0.26);
+      } else {
+        osc.frequency.setValueAtTime(310, now);
+        osc.frequency.linearRampToValueAtTime(210, now + 0.20);
+      }
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.003, now + 0.28);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now); osc.stop(now + 0.30);
+    } catch (_e) {}
+  }
+
+  function syncBoardCharsForRhyme(wordStr, highlightWhole) {
+    appState.chars = String(wordStr || "").toLowerCase().split("");
+    appState.wholeWordGlow = Boolean(highlightWhole);
+    appState.spotlitIndex = -1;
+    appState.blendWaveUpToIndex = highlightWhole ? Math.max(0, appState.chars.length - 1) : -1;
+    appState.lastSpokenValue = wordStr;
+    if (typeof renderSpellingBoard === "function") renderSpellingBoard();
+  }
+
+  function buildFamilyTwelveOnsets(famObj) {
+    var list = Array.isArray(famObj.onsets) ? famObj.onsets.slice(0, 10) : [];
+    var sillyPool = ["z", "v", "g", "k", "l", "n", "d", "w"];
+    for (var i = 0; i < sillyPool.length && list.length < 12; i++) {
+      if (list.indexOf(sillyPool[i]) === -1 && !famObj.real[sillyPool[i]]) {
+        list.push(sillyPool[i]);
+      }
+    }
+    for (var j = 0; j < ALL_FLIP_ONSETS.length && list.length < 12; j++) {
+      if (list.indexOf(ALL_FLIP_ONSETS[j]) === -1) list.push(ALL_FLIP_ONSETS[j]);
+    }
+    return list.slice(0, 12);
+  }
+
+  function setRhymeBoardWord(onsetStr, famObj) {
+    var word = (onsetStr + famObj.rime).toLowerCase();
+    var hitLabel = famObj.real[onsetStr];
+    syncBoardCharsForRhyme(word, Boolean(hitLabel));
+    var badge = document.getElementById("rhymeWordBadge");
+    if (badge) {
+      badge.className = "show " + (hitLabel ? "is-real" : "is-silly");
+      badge.textContent = hitLabel ? (hitLabel.toUpperCase() + " — Rhymes with -" + famObj.rime.toUpperCase() + "!") : (word.toUpperCase() + " — Silly -" + famObj.rime + " rhyme!");
+    }
+    playSeussRhymeBoing(Boolean(hitLabel));
+    var ancList = Array.isArray(famObj.anchors) && famObj.anchors.length >= 2 ? famObj.anchors : ["cat", "hat"];
+    var partnerWord = (word === ancList[0]) ? ancList[1] : ancList[0];
+    voice.speakPhrase(hitLabel ? (word + "! " + word + " rhymes with " + partnerWord + "!") : (word + "! That is a silly rhyme for " + partnerWord + "!"));
+    if (hitLabel && window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: "kd_v193_activity", kind: "rhyme_flip", word: word, label: hitLabel, family: "-" + famObj.rime }, "*");
+      } catch (_pm) {}
+    }
+  }
+
+  function renderRhymeFlipperUI() {
+    var famBar = document.getElementById("rhymeFamilyBar");
+    if (!famBar) return;
+    famBar.innerHTML = "";
+    var fam = RHYME_FAMILIES[activeRhymeIdx] || RHYME_FAMILIES[0];
+    RHYME_FAMILIES.forEach(function (f, idx) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "rime-chip-btn" + (idx === activeRhymeIdx ? " active" : "");
+      b.textContent = "-" + f.rime.toUpperCase();
+      b.addEventListener("click", function () {
+        sfx.unlock(); voice.unlock(false);
+        activeRhymeIdx = idx;
+        renderRhymeFlipperUI();
+        syncBoardCharsForRhyme(f.rime, false);
+        var badge = document.getElementById("rhymeWordBadge");
+        if (badge) { badge.className = "show is-real"; badge.textContent = "Tap a starter tile to rhyme with -" + f.rime.toUpperCase() + "!"; }
+        var pairTxt = (Array.isArray(f.anchors) && f.anchors.length >= 2) ? (f.anchors[0] + " and " + f.anchors[1]) : f.rime;
+        voice.speakPhrase("Let's make rhyming words like " + pairTxt + "!");
+      });
+      famBar.appendChild(b);
+    });
+
+    alphaThreeRowGrid.innerHTML = "";
+    var onsetsToShow = buildFamilyTwelveOnsets(fam);
+    onsetsToShow.forEach(function (ons) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      var isReal = Boolean(fam.real[ons]);
+      btn.className = "big-alpha-tile" + (isReal ? " vowel-tile" : "");
+      btn.textContent = ons.toUpperCase() + "-";
+      btn.setAttribute("aria-label", "Flip " + ons.toUpperCase() + " onto -" + fam.rime);
+      btn.addEventListener("click", function () {
+        sfx.unlock(); voice.unlock(false);
+        btn.classList.add("tile-hit");
+        setTimeout(function () { btn.classList.remove("tile-hit"); }, 180);
+        setRhymeBoardWord(ons, fam);
+      });
+      alphaThreeRowGrid.appendChild(btn);
+    });
+  }
+
+  (function wireSpellerRhymeModeBar() {
+    var abcBtn = document.getElementById("spModeAbcBtn");
+    var rhyBtn = document.getElementById("spModeRhymeBtn");
+    if (!abcBtn || !rhyBtn) return;
+    abcBtn.addEventListener("click", function () {
+      if (!rhymeFlipActive) return;
+      rhymeFlipActive = false;
+      document.body.classList.remove("speller-rhyme-mode");
+      abcBtn.classList.add("active");
+      rhyBtn.classList.remove("active");
+      var badge = document.getElementById("rhymeWordBadge");
+      if (badge) badge.className = "";
+      appState.wholeWordGlow = false;
+      appState.blendWaveUpToIndex = -1;
+      buildAlphabetGrid();
+      if (typeof renderSpellingBoard === "function") renderSpellingBoard();
+      recomputeMaxLetterSizes();
+    });
+    rhyBtn.addEventListener("click", function () {
+      if (rhymeFlipActive) return;
+      sfx.unlock(); voice.unlock(false);
+      abortSpellerWalkDemoIfRunning();
+      rhymeFlipActive = true;
+      document.body.classList.add("speller-rhyme-mode");
+      rhyBtn.classList.add("active");
+      abcBtn.classList.remove("active");
+      var fam = RHYME_FAMILIES[activeRhymeIdx] || RHYME_FAMILIES[0];
+      renderRhymeFlipperUI();
+      syncBoardCharsForRhyme(fam.rime, false);
+      var badge = document.getElementById("rhymeWordBadge");
+      if (badge) { badge.className = "show is-real"; badge.textContent = "Flip any tile onto -" + fam.rime.toUpperCase() + "!"; }
+      var pairOpen = (Array.isArray(fam.anchors) && fam.anchors.length >= 2) ? (fam.anchors[0] + " and " + fam.anchors[1]) : fam.rime;
+      voice.speakPhrase("Rhyme Flipper! Tap any tile to make rhymes like " + pairOpen + "!");
+    });
+  })();
+
   function recomputeMaxLetterSizes() {
     if (activeViewMode !== "speller") return;
     var sampleTile = tileButtonMap["a"];
@@ -4413,6 +4750,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   }
 
   function handleClearBoard() {
+    if (rhymeFlipActive) {
+      var famNow = RHYME_FAMILIES[activeRhymeIdx] || RHYME_FAMILIES[0];
+      syncBoardCharsForRhyme(famNow.rime, false);
+      var bNow = document.getElementById("rhymeWordBadge");
+      if (bNow) { bNow.className = "show is-real"; bNow.textContent = "Flip any tile onto -" + famNow.rime.toUpperCase() + "!"; }
+      return;
+    }
     if (abortSpellerWalkDemoIfRunning()) return;
     if (appState.chars.length === 0 && appState.micPhase === "idle") {
       recordSpellerOffTrack();
@@ -4633,6 +4977,70 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     (window.navigator && window.navigator.standalone === true) ||
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches && /iPhone|iPad|iPod/i.test(navigator.userAgent || ""))
   );
+
+  var calcSpeechHelperFlag = false;
+  function isCalcTouchOnlyMode() {
+    try {
+      if (window.parent && window.parent !== window) {
+        if (window.parent.__KD_TOUCH_ONLY_MODE__) return true;
+        if (window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.parent && window.parent.kidsDesk.state.parent.touchOnlyNoMic) {
+          return true;
+        }
+      }
+    } catch (_toe) {}
+    return false;
+  }
+
+  function isCalcSpeechFriendlyMode() {
+    try {
+      if (window.parent && window.parent !== window) {
+        if (window.parent.__KD_SPEECH_IMPEDIMENT_MODE__) return true;
+        if (window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.parent && window.parent.kidsDesk.state.parent.speechImpedimentMode) {
+          return true;
+        }
+      }
+    } catch (_sfe) {}
+    return Boolean(calcSpeechHelperFlag);
+  }
+
+  var CALC_HARD_DANGER_RX = /\b(?:kill|murder|suicide|self[\s-]*harm|die|dead\s+body|shoot|gun|rifle|pistol|knife|stab|bomb|terrorist|cocaine|heroin|meth|fentanyl|weed|marijuana|vape|porn|naked|nude|rape|molest|pedo|nigger|nigga|faggot|kike|chink|spic|retard)\b/i;
+
+  function rescueKidSpeechForCalcOrSpeller(rawStr, modeNow) {
+    var s = String(rawStr || "").trim();
+    if (!s) return "";
+    if (CALC_HARD_DANGER_RX.test(s)) return "__HARD_DANGER__";
+    var speechFriendly = isCalcSpeechFriendlyMode();
+    var parts = s.split(/\s+/);
+    var out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var tok = parts[i];
+      var core = tok.toLowerCase().replace(/^[^a-z0-9*']+|[^a-z0-9*']+$/g, "");
+      if (!core) continue;
+      if (modeNow === "calc") {
+        if (/^(?:sex|secks|sicks|thix|thicks)$/i.test(core)) { out.push("six"); continue; }
+        if (/^(?:f\*+k?|f+u+c*k+|fck|phuck)$/i.test(core) && speechFriendly) { out.push("four"); continue; }
+        if (/^(?:s\*+t?|sh\*+t?|s+h+i+t+|sht)$/i.test(core) && speechFriendly) { out.push("six"); continue; }
+        if (speechFriendly && /^(?:damn|hell|ass|a\*+|bitch|b\*+|dick|d\*+|piss|p\*+|crap)$/i.test(core)) {
+          continue;
+        }
+        out.push(tok);
+      } else if (speechFriendly) {
+        if (/^(?:sex|secks|sicks)$/i.test(core)) { out.push("six"); continue; }
+        if (/^(?:f\*+k?|f+u+c*k+|fck|phuck)$/i.test(core)) { out.push("truck"); continue; }
+        if (/^(?:s\*+t?|sh\*+t?|s+h+i+t+|sht)$/i.test(core)) { out.push("ship"); continue; }
+        if (/^(?:b\*+h?|b+i+t+c+h+)$/i.test(core)) { out.push("beach"); continue; }
+        if (/^(?:d\*+k?|d+i+c+k+)$/i.test(core)) { out.push("duck"); continue; }
+        if (/^(?:a\*+|a+s+s+)$/i.test(core)) { out.push("ask"); continue; }
+        if (/^(?:p\*+|p+i+s+s+)$/i.test(core)) { out.push("fish"); continue; }
+        if (/^(?:c\*+k?|c+o+c+k+)$/i.test(core)) { out.push("clock"); continue; }
+        if (/^(?:damn|hell|crap)$/i.test(core)) { continue; }
+        out.push(tok);
+      } else {
+        out.push(tok);
+      }
+    }
+    return out.join(" ").replace(/\s+/g, " ").trim();
+  }
 
   function stopActiveMicHardware() {
     var hadParentMic = Object.keys(pendingParentMicHandlers).length > 0;
@@ -4996,7 +5404,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
               try { mr.stop(); } catch (_e) {}
               return;
             }
-            if (heardVoice && (now - lastVoiceAt) > 780 && (now - startedAt) > 720) {
+            var vadTailMs = isCalcSpeechFriendlyMode() ? 1650 : 780;
+            var vadMinMs = isCalcSpeechFriendlyMode() ? 980 : 720;
+            if (heardVoice && (now - lastVoiceAt) > vadTailMs && (now - startedAt) > vadMinMs) {
               try { mr.stop(); } catch (_e) {}
               return;
             }
@@ -5027,7 +5437,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         if (activeMediaRecorder && activeMediaRecorder.state === "recording") {
           try { activeMediaRecorder.stop(); } catch (_e) {}
         }
-      }, 4600);
+      }, isCalcSpeechFriendlyMode() ? 7800 : 4600);
     }).catch(function () {
       if (appState.micSessionToken !== myToken) return;
       onBlocked();
@@ -5072,10 +5482,19 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
             stopActiveMicHardware();
             onTranscript([]);
           }, limitMs + 450);
+          var effLimitMs = isCalcSpeechFriendlyMode() ? Math.max(limitMs, 8600) : limitMs;
+          clearTimeout(activeMicWatchdog);
+          activeMicWatchdog = setTimeout(function () {
+            if (syncSettled || appState.micSessionToken !== myToken) return;
+            syncSettled = true;
+            delete pendingParentMicHandlers[myToken];
+            stopActiveMicHardware();
+            onTranscript([]);
+          }, effLimitMs + 500);
           window.parent.KidsDeskSpellerCalc.listenOnceSync({
-            timeoutMs: limitMs,
-            fastAnswerMode: (activeViewMode === "calc"),
-            expectOpenSpeech: false,
+            timeoutMs: effLimitMs,
+            fastAnswerMode: (activeViewMode === "calc" && !isCalcSpeechFriendlyMode()),
+            expectOpenSpeech: isCalcSpeechFriendlyMode(),
             hint: STT_SPELLING_HINT,
             onInterim: function (interimTxt) {
               if (syncSettled || appState.micSessionToken !== myToken) return;
@@ -5233,63 +5652,126 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     return false;
   }
 
+  var EXTRA_PED_CALC_NUMS = {
+    "won": 1, "wun": 1, "to": 2, "too": 2, "free": 3, "tree": 3, "fwee": 3, "twee": 3, "dree": 3,
+    "for": 4, "fore": 4, "fo": 4, "figh": 5, "fie": 5, "sex": 6, "secks": 6, "sicks": 6, "tix": 6, "thix": 6,
+    "seben": 7, "teben": 7, "ate": 8, "nigh": 9, "tin": 10, "leben": 11, "eleben": 11, "twelb": 12, "fwelve": 12,
+    "firteen": 13, "tirteen": 13, "firty": 30, "tirty": 30, "forty": 40, "fifty": 50, "fiffy": 50,
+    "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100
+  };
+
   function parseSpokenMathEquation(rawStr) {
     var s = String(rawStr || "").toLowerCase()
       .replace(/what\s+is|what's|whats|calculate|solve|can\s+you\s+do|how\s+much\s+is|equals|\?/g, " ")
+      .replace(/divided\s+by|divide\s+by|over|\u00f7|\//g, " divide ")
+      .replace(/multiplied\s+by|multiply\s+by|times|\u00d7|\*/g, " times ")
       .replace(/take\s+away|subtract|minus|\-/g, " minus ")
       .replace(/plus|add|\+/g, " plus ")
-      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/[^a-z0-9.\s]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     if (!s) return null;
-    var opMatch = s.match(/\b(plus|minus)\b/);
+    var opMatch = s.match(/\b(plus|minus|times|divide)\b/);
     if (!opMatch) return null;
-    var opChar = opMatch[1] === "minus" ? "-" : "+";
+    var opWord = opMatch[1];
+    var opChar = opWord === "minus" ? "-" : (opWord === "times" ? "*" : (opWord === "divide" ? "/" : "+"));
     var sides = s.split(opMatch[0]);
     if (sides.length < 2) return null;
 
-    function parseSideNum(part) {
-      var toks = part.trim().split(/\s+/).filter(Boolean);
-      for (var i = toks.length - 1; i >= 0; i--) {
-        var tk = toks[i];
-        if (/^\d+$/.test(tk)) {
-          var v = Number(tk);
-          if (v >= 0 && v <= 20) return v;
-        }
-        if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) {
-          return SPOKEN_NUM_MAP[tk];
-        }
+    function wordTokenToNum(tk) {
+      if (/^\d+(?:\.\d+)?$/.test(tk)) {
+        var dv = Number(tk);
+        return (isFinite(dv) && dv >= 0 && dv <= 999) ? dv : null;
       }
-      return null;
-    }
-    function parseRightSideNum(part) {
-      var toks = part.trim().split(/\s+/).filter(Boolean);
-      for (var i = 0; i < toks.length; i++) {
-        var tk = toks[i];
-        if (/^\d+$/.test(tk)) {
-          var v = Number(tk);
-          if (v >= 0 && v <= 20) return v;
-        }
-        if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) {
-          return SPOKEN_NUM_MAP[tk];
-        }
-      }
+      if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) return SPOKEN_NUM_MAP[tk];
+      if (Object.prototype.hasOwnProperty.call(EXTRA_PED_CALC_NUMS, tk)) return EXTRA_PED_CALC_NUMS[tk];
       return null;
     }
 
-    var a = parseSideNum(sides[0]);
-    var b = parseRightSideNum(sides.slice(1).join(" "));
+    function parseCalcPhraseNum(part, fromRight) {
+      var toks = part.trim().replace(/-/g, " ").split(/\s+/).filter(function (w) {
+        return w && w !== "and" && w !== "a";
+      });
+      if (!toks.length) return null;
+
+      // Collapse "three point five" -> 3.5
+      var collapsed = [];
+      for (var p = 0; p < toks.length; p++) {
+        if ((toks[p] === "point" || toks[p] === "dot") && collapsed.length > 0 && p + 1 < toks.length) {
+          var wLeft = wordTokenToNum(collapsed[collapsed.length - 1]);
+          var wRight = wordTokenToNum(toks[p + 1]);
+          if (wLeft !== null && wRight !== null && wRight >= 0 && wRight <= 9 && Math.floor(wLeft) === wLeft) {
+            collapsed[collapsed.length - 1] = String(wLeft + wRight * 0.1);
+            p++;
+            continue;
+          }
+        }
+        collapsed.push(toks[p]);
+      }
+
+      // Build contiguous numeric phrases (e.g. ["one","hundred","twenty","four"] -> 124, ["twenty","four"] -> 24)
+      var spans = [];
+      var curTotal = null;
+      var curAcc = 0;
+      function flushSpan() {
+        if (curTotal !== null) {
+          var fin = Math.round((curTotal + curAcc) * 10) / 10;
+          if (fin >= 0 && fin <= 999) spans.push(fin);
+          curTotal = null;
+          curAcc = 0;
+        }
+      }
+      for (var i = 0; i < collapsed.length; i++) {
+        var tk = collapsed[i];
+        if (tk === "hundred") {
+          if (curTotal === null) curTotal = 0;
+          curAcc = (curAcc > 0 ? curAcc : 1) * 100;
+          continue;
+        }
+        var nv = wordTokenToNum(tk);
+        if (nv === null) {
+          flushSpan();
+          continue;
+        }
+        if (curTotal === null) {
+          curTotal = 0;
+          curAcc = nv;
+        } else if (curAcc >= 20 && curAcc < 100 && curAcc % 10 === 0 && nv >= 1 && nv <= 9) {
+          curAcc += nv;
+        } else if (curAcc >= 100 && curAcc % 100 === 0 && nv >= 1 && nv < 100) {
+          curAcc += nv;
+        } else {
+          flushSpan();
+          curTotal = 0;
+          curAcc = nv;
+        }
+      }
+      flushSpan();
+      if (!spans.length) return null;
+      return fromRight ? spans[spans.length - 1] : spans[0];
+    }
+
+    var a = parseCalcPhraseNum(sides[0], true);
+    var b = parseCalcPhraseNum(sides.slice(1).join(" "), false);
     if (a === null || b === null) return null;
     return { a: a, op: opChar, b: b };
   }
 
   function parseSpokenOrbieCommand(candidatesList, modeNow) {
     var list = Array.isArray(candidatesList) ? candidatesList : [candidatesList];
+    var sawBlockedOnly = false;
     for (var i = 0; i < list.length; i++) {
-      var raw = String(list[i] || "").trim();
+      var rawOrig = String(list[i] || "").trim();
+      if (!rawOrig) continue;
+      var raw = rescueKidSpeechForCalcOrSpeller(rawOrig, modeNow);
       if (!raw) continue;
+      if (raw === "__HARD_DANGER__") {
+        sawBlockedOnly = true;
+        continue;
+      }
       if (KidSafeSpellerShield.isBlockedText(raw)) {
-        return { kind: "blocked" };
+        sawBlockedOnly = true;
+        continue;
       }
       var low = raw.toLowerCase().replace(/[^a-z0-9+\-\s]/g, " ").replace(/\s+/g, " ").trim();
       if (!low) continue;
@@ -5348,10 +5830,16 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       if (modeNow === "speller" && /\b(how\s+do\s+you\s+spell|how\s+to\s+spell|can\s+you\s+spell|please\s+spell|spell\s+the\s+word|spell)\s+[a-z]/i.test(raw)) {
         var explicitW = extractTargetWordFromTranscript(raw);
         if (explicitW) {
-          if (KidSafeSpellerShield.isBlockedText(explicitW)) return { kind: "blocked" };
+          if (CALC_HARD_DANGER_RX.test(explicitW) || KidSafeSpellerShield.isBlockedText(explicitW)) {
+            sawBlockedOnly = true;
+            continue;
+          }
           return { kind: "spell_direct", word: explicitW };
         }
       }
+    }
+    if (sawBlockedOnly) {
+      return isCalcSpeechFriendlyMode() ? { kind: "silent_retry" } : { kind: "blocked" };
     }
     return null;
   }
@@ -5360,6 +5848,14 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     stopActiveMicHardware();
     await voice.recoverAfterMic();
 
+    if (cmd.kind === "silent_retry") {
+      cancelMicFlow();
+      setCalcMicVisualState(false, "");
+      await voice.speakPhrase(activeViewMode === "calc"
+        ? "Try saying your math problem again whenever you're ready!"
+        : "Try saying your word again whenever you're ready!");
+      return;
+    }
     if (cmd.kind === "blocked") {
       cancelMicFlow();
       setCalcMicVisualState(false, "");
@@ -5529,18 +6025,25 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
           return;
         }
 
-        var word = extractTargetWordFromTranscript(transcript);
+        var rescuedList = (Array.isArray(transcript) ? transcript : [transcript]).map(function (t) {
+          return rescueKidSpeechForCalcOrSpeller(t, "speller");
+        }).filter(function (t) { return t && t !== "__HARD_DANGER__"; });
+        var word = extractTargetWordFromTranscript(rescuedList);
         if (!word) {
           cancelMicFlow();
           await voice.recoverAfterMic();
           await voice.speakPhrase("Push me anytime and say a word to spell, or say help for commands!");
           return;
         }
-        if (KidSafeSpellerShield.isBlockedText(word)) {
+        if (CALC_HARD_DANGER_RX.test(word) || KidSafeSpellerShield.isBlockedText(word)) {
           cancelMicFlow();
           await voice.recoverAfterMic();
-          showKidSafeToast("Let's keep our words kind & kid-safe!");
-          await voice.speakPhrase(KidSafeSpellerShield.SAFE_MESSAGE);
+          if (isCalcSpeechFriendlyMode()) {
+            await voice.speakPhrase("Try saying your word again whenever you're ready!");
+          } else {
+            showKidSafeToast("Let's keep our words kind & kid-safe!");
+            await voice.speakPhrase(KidSafeSpellerShield.SAFE_MESSAGE);
+          }
           return;
         }
         await voice.recoverAfterMic();
@@ -5683,13 +6186,55 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   var backToAbcBtn = document.getElementById("backToAbcBtn");
   var solarKeyBtns = document.querySelectorAll(".s-key");
 
+  var solarCalcUnitEl = document.getElementById("solarCalcUnit");
+  var calcExpandOpsBtnEl = document.getElementById("calcExpandOpsBtn");
+  var calcGradeNum = 2;
+  var calcManualExpandedOps = false;
+  try {
+    var _gqs = (typeof window.__KD_CALC_INLINE_PARAMS__ === "string" && window.__KD_CALC_INLINE_PARAMS__) ? window.__KD_CALC_INLINE_PARAMS__ : (window.location.search || "");
+    var _gp = new URLSearchParams(_gqs).get("grade");
+    if (_gp !== null && _gp !== "") {
+      var _gn = parseInt(_gp, 10);
+      if (!isNaN(_gn)) calcGradeNum = _gn;
+    } else if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.profile) {
+      var _pgn = parseInt(window.parent.kidsDesk.state.profile.grade, 10);
+      if (!isNaN(_pgn)) calcGradeNum = _pgn;
+    }
+  } catch (_ge) {}
+
+  function isFullOpsCalcActive() {
+    return Boolean(calcGradeNum >= 1 || calcManualExpandedOps);
+  }
+
+  function syncCalcGradeLayout() {
+    var full = isFullOpsCalcActive();
+    if (solarCalcUnitEl) solarCalcUnitEl.classList.toggle("is-full-ops", full);
+    if (calcExpandOpsBtnEl) {
+      // Only show the compact "x /" toggle pill in 4 & 5 mode so youngers stay uncluttered while nothing is locked closed!
+      calcExpandOpsBtnEl.style.display = (calcGradeNum <= 0) ? "inline-flex" : "none";
+      calcExpandOpsBtnEl.classList.toggle("is-open", Boolean(calcManualExpandedOps));
+      calcExpandOpsBtnEl.innerHTML = calcManualExpandedOps ? "+ &minus; Only" : "&times; &divide;";
+    }
+  }
+  if (calcExpandOpsBtnEl) {
+    calcExpandOpsBtnEl.addEventListener("click", function () {
+      sfx.woodTileClick(1.06);
+      calcManualExpandedOps = !calcManualExpandedOps;
+      syncCalcGradeLayout();
+    });
+  }
+  syncCalcGradeLayout();
+
   var calcState = {
-    aStr: "",         // First operand digits ("5")
-    op: null,         // "+" | "-" | null
-    bStr: "",         // Second operand digits ("5" or "3")
-    solved: false,    // True after clicking "="; clicking "=" again undoes back to false!
-    result: null,     // Computed integer result
-    animKind: "none", // "none" | "pop_a" | "pop_b" | "add_merge" | "add_undo" | "sub_fly" | "sub_undo"
+    aStr: "",
+    op: null,          // "+" | "-" | "*" | "/" | null
+    bStr: "",
+    solved: false,
+    result: null,
+    divQuot: null,
+    divRem: null,
+    divByZero: false,
+    animKind: "none",
     animT: 0,
     animDur: 1,
     squishFired: false,
@@ -5714,11 +6259,22 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   }
 
   function opDisplaySymbol(op) {
-    return op === "-" ? "\u2212" : "+";
+    if (op === "-") return "\u2212";
+    if (op === "*") return "\u00D7";
+    if (op === "/") return "\u00F7";
+    return "+";
   }
 
   function opSpokenWord(op) {
-    return op === "-" ? "minus" : "plus";
+    if (op === "-") return "minus";
+    if (op === "*") return "times";
+    if (op === "/") return "divided by";
+    return "plus";
+  }
+
+  function formatCleanCalcResult(n) {
+    if (n === null || n === undefined || !isFinite(n)) return "";
+    return String(Math.round(n * 100) / 100);
   }
 
   function updateCalcReadouts() {
@@ -5733,13 +6289,21 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
 
     var sym = op ? opDisplaySymbol(op) : "";
-    if (calcState.solved && calcState.result !== null) {
-      var showAnswerReady = (calcState.animKind !== "add_merge" && calcState.animKind !== "sub_fly") || (calcState.animT >= calcState.animDur * 0.72);
-      if (showAnswerReady) {
+    if (calcState.solved && (calcState.result !== null || calcState.divByZero)) {
+      var showAnswerReady = (calcState.animKind !== "add_merge" && calcState.animKind !== "sub_fly" && calcState.animKind !== "visual_solve") || (calcState.animT >= calcState.animDur * 0.68);
+      if (calcState.divByZero) {
+        solarLcdScreen.innerHTML = '<span>' + a + " " + sym + ' 0 =</span><span class="lcd-ans-big">0 groups!</span>';
+        calcBigEquationText.innerHTML = '<span>' + a + " " + sym + ' 0 =</span><span class="eq-ans-highlight">Cannot split into 0!</span>';
+      } else if (showAnswerReady) {
+        var dispRes = formatCleanCalcResult(calcState.result);
+        var bigDispRes = dispRes;
+        if (op === "/" && calcState.divRem && calcState.divRem > 0) {
+          bigDispRes = calcState.divQuot + " R" + calcState.divRem + " (" + dispRes + ")";
+        }
         solarLcdScreen.innerHTML =
-          '<span>' + a + " " + sym + " " + b + ' =</span><span class="lcd-ans-big">' + calcState.result + "</span>";
+          '<span>' + a + " " + sym + " " + b + ' =</span><span class="lcd-ans-big">' + dispRes + "</span>";
         calcBigEquationText.innerHTML =
-          '<span>' + a + " " + sym + " " + b + ' =</span><span class="eq-ans-highlight">' + calcState.result + "</span>";
+          '<span>' + a + " " + sym + " " + b + ' =</span><span class="eq-ans-highlight">' + bigDispRes + "</span>";
       } else {
         solarLcdScreen.textContent = a + " " + sym + " " + b + " =";
         calcBigEquationText.textContent = a + " " + sym + " " + b + " = ...";
@@ -5762,14 +6326,27 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     });
   }
 
-  // Kid-friendly 0..20 smart digit entry:
-  // Allows 2-digit numbers up to 20 ("1" then "2" -> 12; "2" then "0" -> 20),
-  // while tapping a new single digit after e.g. "5" replaces "5" with "3" instead of "53"!
   function appendKidBlockDigit(curStr, digitChar) {
+    if (digitChar === ".") {
+      if (!isFullOpsCalcActive()) return curStr || "0";
+      if (!curStr) return "0.";
+      if (curStr.indexOf(".") !== -1) return curStr;
+      return curStr + ".";
+    }
     if (!curStr || curStr === "0") return digitChar;
+    if (!isFullOpsCalcActive()) {
+      var candSmall = Number(curStr + digitChar);
+      if (candSmall <= 20) return String(candSmall);
+      return digitChar;
+    }
+    if (curStr.indexOf(".") !== -1) {
+      var afterDot = curStr.split(".")[1] || "";
+      if (afterDot.length >= 1) return curStr;
+      return curStr + digitChar;
+    }
     var candidate = Number(curStr + digitChar);
-    if (candidate <= 20) return String(candidate);
-    return digitChar;
+    if (candidate <= 999) return String(candidate);
+    return curStr;
   }
 
   function handleCalcDigit(digitChar) {
@@ -5778,13 +6355,16 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     voice.unlock(false);
     flashCalcKey(digitChar);
 
-    // If a problem was already solved and kid types a new number, start fresh with that number!
+    // If a problem was already solved and kid types a new number (or decimal '.'), start fresh cleanly!
     if (calcState.solved) {
-      calcState.aStr = digitChar;
+      calcState.aStr = appendKidBlockDigit("", digitChar);
       calcState.op = null;
       calcState.bStr = "";
       calcState.solved = false;
       calcState.result = null;
+      calcState.divByZero = false;
+      calcState.divQuot = null;
+      calcState.divRem = null;
       calcState.animKind = "pop_a";
       calcState.animT = 0;
       calcState.animDur = 0.28;
@@ -5805,14 +6385,17 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     calcState.orbBounce = 0.9;
     sfx.woodTileClick(1.05);
     updateCalcReadouts();
-    voice.speakPhrase(capitalizeFirst(numberToSpokenEnglish(activeNumStr)) + ".");
+    var spokenActive = /\.$/.test(activeNumStr)
+      ? (capitalizeFirst(numberToSpokenEnglish(Number(activeNumStr.slice(0, -1) || 0))) + " point.")
+      : (capitalizeFirst(numberToSpokenEnglish(activeNumStr)) + ".");
+    voice.speakPhrase(spokenActive);
 
-    // Pre-fetch & pre-decode the 3 upcoming "=" solve phrases while the second number is being spoken
-    if (calcState.aStr && calcState.op && calcState.bStr !== "") {
+    if (calcState.aStr && calcState.op && calcState.bStr !== "" && calcState.bStr !== "0.") {
       var pa = Number(calcState.aStr);
       var pb = Number(calcState.bStr);
       var pop = calcState.op;
-      var pres = pop === "+" ? (pa + pb) : (pa - pb);
+      if (pop === "/" && pb === 0) return;
+      var pres = pop === "+" ? (pa + pb) : (pop === "-" ? (pa - pb) : (pop === "*" ? (pa * pb) : (Math.round((pa / pb) * 100) / 100)));
       var paW = capitalizeFirst(numberToSpokenEnglish(pa));
       var pbW = numberToSpokenEnglish(pb);
       var presW = numberToSpokenEnglish(pres);
@@ -5833,12 +6416,20 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     var hadEmptyFirstNumber = (!calcState.solved && !calcState.aStr);
 
-    if (calcState.solved && calcState.result !== null && calcState.result >= 0 && calcState.result <= 20) {
-      calcState.aStr = String(calcState.result);
+    var maxChainVal = isFullOpsCalcActive() ? 999 : 20;
+    if (calcState.solved) {
+      if (!calcState.divByZero && calcState.result !== null && calcState.result >= 0 && calcState.result <= maxChainVal) {
+        calcState.aStr = String(calcState.result);
+      } else {
+        calcState.aStr = "0";
+      }
       calcState.bStr = "";
       calcState.solved = false;
       calcState.result = null;
-    } else if (!calcState.aStr) {
+      calcState.divByZero = false;
+      calcState.divQuot = null;
+      calcState.divRem = null;
+    } else if (!calcState.aStr || calcState.aStr === ".") {
       calcState.aStr = "0";
     } else if (calcState.bStr !== "") {
       // Changing operator or resetting second side before equals
@@ -5869,20 +6460,23 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     voice.unlock(false);
     flashCalcKey("=");
 
-    if (!calcState.aStr || !calcState.op || calcState.bStr === "") return;
+    if (!calcState.aStr || calcState.aStr === "." || !calcState.op || calcState.bStr === "" || calcState.bStr === ".") return;
 
     var a = Number(calcState.aStr);
     var b = Number(calcState.bStr);
+    if (!isFinite(a) || !isFinite(b)) return;
     var op = calcState.op;
     var wOp = opSpokenWord(op);
     var myTok = ++calcState.voiceToken;
+    var isClassicSmallUndo = ((op === "+" || op === "-") && a >= 0 && a <= 20 && b >= 0 && b <= 20 && Math.floor(a) === a && Math.floor(b) === b);
 
     // TOGGLE BACK (UNDO / BREAK BACK DOWN) WHEN ALREADY SOLVED!
     if (calcState.solved) {
       calcState.solved = false;
-      calcState.animKind = op === "+" ? "add_undo" : "sub_undo";
+      calcState.divByZero = false;
+      calcState.animKind = isClassicSmallUndo ? (op === "+" ? "add_undo" : "sub_undo") : "pop_b";
       calcState.animT = 0;
-      calcState.animDur = 0.56;
+      calcState.animDur = isClassicSmallUndo ? 0.56 : 0.28;
       calcState.orbBounce = 0.9;
       sfx.balloonPopOff();
       updateCalcReadouts();
@@ -5891,13 +6485,55 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
 
     // SOLVE FORWARD!
-    var res = op === "+" ? (a + b) : (a - b);
+    calcState.divByZero = false;
+    calcState.divQuot = null;
+    calcState.divRem = null;
+    if (op === "/" && b === 0) {
+      calcState.result = null;
+      calcState.divByZero = true;
+      calcState.solved = true;
+      calcState.animKind = "visual_solve";
+      calcState.animT = 0;
+      calcState.animDur = 0.85;
+      updateCalcReadouts();
+      await voice.speakPhrase("We cannot divide into zero groups!");
+      return;
+    }
+
+    var rawRes = op === "+" ? (a + b) : (op === "-" ? (a - b) : (op === "*" ? (a * b) : (a / b)));
+    var res = Math.round(rawRes * 100) / 100;
+    if (op === "/" && Math.floor(a) === a && Math.floor(b) === b && b > 0) {
+      calcState.divQuot = Math.floor(a / b);
+      calcState.divRem = a % b;
+    }
     calcState.result = res;
     calcState.solved = true;
     calcState.squishFired = false;
     calcState.landedMask = 0;
     calcState.poppedMask = 0;
     calcState.orbBounce = 1;
+
+    var isClassicSmallTenFrame = ((op === "+" || op === "-") && a >= 0 && a <= 20 && b >= 0 && b <= 20 && Math.floor(a) === a && Math.floor(b) === b);
+    if (!isClassicSmallTenFrame) {
+      calcState.animKind = "visual_solve";
+      calcState.animT = 0;
+      calcState.animDur = 1.15;
+      updateCalcReadouts();
+
+      var aBigW = capitalizeFirst(numberToSpokenEnglish(a));
+      var bBigW = numberToSpokenEnglish(b);
+      var resBigW = (op === "/" && calcState.divRem && calcState.divRem > 0)
+        ? (numberToSpokenEnglish(calcState.divQuot) + " with remainder " + numberToSpokenEnglish(calcState.divRem))
+        : numberToSpokenEnglish(res);
+      voice.prefetchClip("Equals " + resBigW + "!");
+      var pVis1 = voice.speakPhrase(aBigW + " " + wOp + " " + bBigW + "...");
+      await Promise.all([pVis1, waitCalcToken(820, myTok)]);
+      if (calcState.voiceToken !== myTok) return;
+      updateCalcReadouts();
+      sfx.marimbaSuccess();
+      await voice.speakPhrase("Equals " + resBigW + "!");
+      return;
+    }
 
     if (op === "+") {
       calcState.animKind = "add_merge";
@@ -5954,11 +6590,16 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     if (calcState.solved) {
       // Break back down first
+      var ba = Number(calcState.aStr || 0), bb = Number(calcState.bStr || 0);
+      var isClassicBk = ((calcState.op === "+" || calcState.op === "-") && ba >= 0 && ba <= 20 && bb >= 0 && bb <= 20 && Math.floor(ba) === ba && Math.floor(bb) === bb);
       calcState.solved = false;
       calcState.result = null;
-      calcState.animKind = calcState.op === "+" ? "add_undo" : "sub_undo";
+      calcState.divByZero = false;
+      calcState.divQuot = null;
+      calcState.divRem = null;
+      calcState.animKind = isClassicBk ? (calcState.op === "+" ? "add_undo" : "sub_undo") : "none";
       calcState.animT = 0;
-      calcState.animDur = 0.45;
+      calcState.animDur = isClassicBk ? 0.45 : 0.25;
       sfx.balloonPopOff();
       updateCalcReadouts();
       return;
@@ -6349,6 +6990,405 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     ctx.restore();
   }
 
+  // ==========================================================================
+  // ALWAYS-VISUAL GRAPHIC ENGINE FOR MULTI-DIGIT BASE-10, ARRAYS, AREA & DIVISION
+  // ==========================================================================
+  function drawBase10PlaceValueGroup(ctx, val, boxCx, boxCy, boxW, boxH, palette, popScale, timeSec) {
+    var absV = Math.max(0, Math.abs(val));
+    var intPart = Math.floor(absV + 1e-6);
+    var tenths = Math.round((absV - intPart) * 10);
+    var hundreds = Math.min(9, Math.floor(intPart / 100));
+    var tens = Math.floor((intPart % 100) / 10);
+    var ones = intPart % 10;
+    var sc = clamp(popScale || 1, 0.25, 1.08);
+
+    ctx.save();
+    ctx.translate(boxCx, boxCy);
+    ctx.scale(sc, sc);
+
+    if (absV === 0) {
+      ctx.strokeStyle = "rgba(120, 74, 24, 0.35)";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.min(boxW, boxH) * 0.22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(92, 58, 24, 0.55)";
+      ctx.font = "900 18px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("0", 0, 1);
+      ctx.restore();
+      return;
+    }
+
+    // Count active columns among [Hundreds, Tens, Ones, Tenths]
+    var cols = [];
+    if (hundreds > 0) cols.push({ kind: "100s", count: hundreds });
+    if (tens > 0) cols.push({ kind: "10s", count: tens });
+    if (ones > 0) cols.push({ kind: "1s", count: ones });
+    if (tenths > 0) cols.push({ kind: "0.1s", count: tenths });
+
+    var colW = (boxW * 0.92) / Math.max(1, cols.length);
+    var startX = -((cols.length - 1) * colW) * 0.5;
+    var usableH = boxH * 0.78;
+
+    for (var c = 0; c < cols.length; c++) {
+      var col = cols[c];
+      var cx = startX + c * colW;
+
+      // Place-value column badge at bottom
+      ctx.fillStyle = "rgba(74, 44, 14, 0.78)";
+      ctx.font = "800 " + clamp(Math.round(boxH * 0.068), 10, 14) + "px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(col.count + " × " + col.kind.replace("s", ""), cx, boxH * 0.46);
+
+      if (col.kind === "100s") {
+        // 3D Stacked 10x10 Golden-Emerald Flats!
+        var flatSz = clamp(Math.min(colW * 0.72, usableH * 0.56), 26, 74);
+        var stackStep = Math.min(8, (usableH - flatSz) / Math.max(1, col.count));
+        for (var h = 0; h < col.count; h++) {
+          var fx = cx - flatSz * 0.5 + (h - (col.count - 1) * 0.5) * (stackStep * 0.55);
+          var fy = -flatSz * 0.52 - (h - (col.count - 1) * 0.5) * (stackStep * 0.65);
+          ctx.fillStyle = "rgba(20, 40, 24, 0.22)";
+          roundedRectPath(ctx, fx + 2, fy + 3, flatSz, flatSz, 5);
+          ctx.fill();
+          var fg = ctx.createLinearGradient(fx, fy, fx + flatSz, fy + flatSz);
+          fg.addColorStop(0, "#fde047");
+          fg.addColorStop(1, "#ca8a04");
+          ctx.fillStyle = fg;
+          roundedRectPath(ctx, fx, fy, flatSz, flatSz, 5);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(120, 53, 15, 0.35)";
+          ctx.lineWidth = 1;
+          for (var gl = 1; gl < 5; gl++) {
+            var stepG = (flatSz / 5) * gl;
+            ctx.beginPath();
+            ctx.moveTo(fx + stepG, fy + 2); ctx.lineTo(fx + stepG, fy + flatSz - 2);
+            ctx.moveTo(fx + 2, fy + stepG); ctx.lineTo(fx + flatSz - 2, fy + stepG);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "#78350f";
+          ctx.lineWidth = 1.8;
+          roundedRectPath(ctx, fx, fy, flatSz, flatSz, 5);
+          ctx.stroke();
+        }
+      } else if (col.kind === "10s") {
+        // 3D Vertical 10-Unit Teal/Emerald Rods!
+        var rodRows = col.count > 5 ? 2 : 1;
+        var perRow = Math.ceil(col.count / rodRows);
+        var rodH = clamp((usableH / rodRows) * 0.80, 28, 86);
+        var rodW = clamp(Math.min((colW * 0.82) / Math.max(1, perRow), rodH * 0.22), 7, 17);
+        var rGap = Math.max(2.5, rodW * 0.26);
+        for (var t = 0; t < col.count; t++) {
+          var rr = Math.floor(t / perRow);
+          var rc = t % perRow;
+          var cntInRow = rr === rodRows - 1 ? (col.count - rr * perRow) : perRow;
+          var rx = cx - ((cntInRow * rodW + (cntInRow - 1) * rGap) * 0.5) + rc * (rodW + rGap);
+          var ry = (rodRows === 1 ? -rodH * 0.55 : (-usableH * 0.44 + rr * (rodH + 7)));
+          ctx.fillStyle = "rgba(15, 35, 25, 0.20)";
+          roundedRectPath(ctx, rx + 1.5, ry + 2.5, rodW, rodH, 3);
+          ctx.fill();
+          var rg = ctx.createLinearGradient(rx, ry, rx + rodW, ry);
+          rg.addColorStop(0, lerpHex(palette, "#ffffff", 0.28));
+          rg.addColorStop(1, palette);
+          ctx.fillStyle = rg;
+          roundedRectPath(ctx, rx, ry, rodW, rodH, 3);
+          ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,0.38)";
+          ctx.lineWidth = 1;
+          for (var seg = 1; seg < 10; seg++) {
+            var sy = ry + (rodH / 10) * seg;
+            ctx.beginPath(); ctx.moveTo(rx + 1, sy); ctx.lineTo(rx + rodW - 1, sy); ctx.stroke();
+          }
+          ctx.strokeStyle = "#143322";
+          ctx.lineWidth = 1.4;
+          roundedRectPath(ctx, rx, ry, rodW, rodH, 3);
+          ctx.stroke();
+        }
+      } else if (col.kind === "1s") {
+        // 3D Solar Unit Cubes in a neat 2-column ten-frame tower!
+        var uCols = col.count > 4 ? 2 : 1;
+        var uRows = Math.ceil(col.count / uCols);
+        var uSz = clamp(Math.min((colW * 0.72) / uCols, (usableH * 0.78) / Math.max(1, uRows)), 10, 24);
+        var uGap = Math.max(2, uSz * 0.20);
+        for (var u = 0; u < col.count; u++) {
+          var uc = u % uCols;
+          var ur = Math.floor(u / uCols);
+          var ux = cx + (uCols === 1 ? 0 : (uc - 0.5) * (uSz + uGap));
+          var uy = (uRows - 1) * 0.5 * (uSz + uGap) - ur * (uSz + uGap) - boxH * 0.06;
+          drawSolar3DBlock(ctx, ux, uy, uSz, palette);
+        }
+      } else if (col.kind === "0.1s") {
+        // Glowing Amber 1/10th Fraction Strips!
+        var sH = clamp((usableH * 0.72) / 10, 4, 9);
+        var sW = clamp(colW * 0.68, 20, 52);
+        var totSH = 10 * sH + 9 * 1.5;
+        var topSY = -totSH * 0.5 - boxH * 0.05;
+        for (var ti = 0; ti < 10; ti++) {
+          var sy2 = topSY + (9 - ti) * (sH + 1.5);
+          ctx.fillStyle = ti < col.count ? "#f59e0b" : "rgba(180, 140, 90, 0.16)";
+          ctx.strokeStyle = ti < col.count ? "#92400e" : "rgba(120, 80, 40, 0.28)";
+          ctx.lineWidth = 1;
+          roundedRectPath(ctx, cx - sW * 0.5, sy2, sW, sH, 2);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function renderVisualAdvancedMathStage(ctx, cw, ch, a, hasA, op, b, hasB, timeSec) {
+    var midY = ch * 0.50;
+    var animU = calcState.animKind === "visual_solve" ? clamp(calcState.animT / Math.max(0.2, calcState.animDur), 0, 1) : 1;
+    var bloom = easeOutBack(animU);
+
+    // 1) Solo multi-digit / decimal number before operator
+    if (!op) {
+      var popSolo = calcState.animKind === "pop_a" ? easeOutBack(clamp(calcState.animT / 0.26, 0, 1)) : 1;
+      drawBase10PlaceValueGroup(ctx, a, cw * 0.5, midY, cw * 0.84, ch * 0.84, "#2d8653", popSolo, timeSec);
+      return;
+    }
+
+    // 2) Divide-by-zero playful graphic
+    if (calcState.solved && calcState.divByZero) {
+      ctx.fillStyle = "#7c2d12";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.11), 15, 24) + "px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("0 baskets means nowhere to deal " + a + " blocks!", cw * 0.5, midY);
+      return;
+    }
+
+    // 3) MULTIPLICATION VISUALS (3D Equal-Groups Array up to 12x12, or Partial-Products Area Box for larger/decimals!)
+    if (op === "*") {
+      if (!calcState.solved) {
+        drawBase10PlaceValueGroup(ctx, a, cw * 0.26, midY, cw * 0.40, ch * 0.80, "#2d8653", 1, timeSec);
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 26, 50) + "px 'Avenir Next', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("×", cw * 0.5, midY);
+        if (hasB) {
+          var popMB = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
+          drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.40, ch * 0.80, "#e87a24", popMB, timeSec);
+        }
+        return;
+      }
+
+      var prod = calcState.result;
+      if (prod === 0 || a === 0 || b === 0) {
+        drawBase10PlaceValueGroup(ctx, 0, cw * 0.5, midY, cw * 0.5, ch * 0.5, "#2d8653", bloom, timeSec);
+        return;
+      }
+      if (Math.floor(a) === a && Math.floor(b) === b && a >= 1 && a <= 12 && b >= 1 && b <= 12) {
+        // Animated 3D Rows x Columns Array Grid!
+        var rows = a, cols = b;
+        var availW = cw * 0.76, availH = ch * 0.72;
+        var cellSz = clamp(Math.floor(Math.min(availW / (cols + (cols - 1) * 0.22), availH / (rows + (rows - 1) * 0.22))), 10, 38);
+        var gap = Math.max(2, Math.round(cellSz * 0.20));
+        var totW = cols * cellSz + (cols - 1) * gap;
+        var totH = rows * cellSz + (rows - 1) * gap;
+        var x0 = cw * 0.52 - totW * 0.5 + cellSz * 0.5;
+        var y0 = midY + 6 - totH * 0.5 + cellSz * 0.5;
+        var rowHueList = ["#2d8653", "#257599", "#d97706", "#7c3aed"];
+
+        for (var r = 0; r < rows; r++) {
+          var rSlide = clamp((animU - r * (0.35 / Math.max(1, rows))) / 0.65, 0, 1);
+          var rEase = easeOutBack(rSlide);
+          var rowCol = rowHueList[r % rowHueList.length];
+          for (var c2 = 0; c2 < cols; c2++) {
+            var bx = lerp(cw * 0.15, x0 + c2 * (cellSz + gap), rEase);
+            var by = y0 + r * (cellSz + gap);
+            drawSolar3DBlock(ctx, bx, by, cellSz, rowCol, { scaleX: clamp(rEase, 0.2, 1.05), scaleY: clamp(rEase, 0.2, 1.05), glow: 0.25 });
+          }
+        }
+        // Dimension callout labels (rows & columns)
+        ctx.fillStyle = "#422006";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.08), 11, 16) + "px 'Avenir Next', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(cols + " across", cw * 0.52, Math.max(14, y0 - cellSz * 0.5 - 8));
+        ctx.save();
+        ctx.translate(Math.max(14, x0 - cellSz * 0.5 - 12), midY + 6);
+        ctx.rotate(-Math.PI * 0.5);
+        ctx.fillText(rows + " rows", 0, 0);
+        ctx.restore();
+        return;
+      }
+
+      // Color-Coded Partial-Products Area-Model Diagram for larger / decimal multiplication!
+      var rectW = cw * 0.64 * clamp(bloom, 0.2, 1);
+      var rectH = ch * 0.58 * clamp(bloom, 0.2, 1);
+      var rx0 = cw * 0.53 - rectW * 0.5;
+      var ry0 = midY + 6 - rectH * 0.5;
+      var aTens = a >= 10 ? Math.floor(a / 10) * 10 : a;
+      var aOnes = a >= 10 ? Math.round((a - aTens) * 10) / 10 : 0;
+      var bTens = b >= 10 ? Math.floor(b / 10) * 10 : b;
+      var bOnes = b >= 10 ? Math.round((b - bTens) * 10) / 10 : 0;
+      var splitX = bOnes > 0 ? rectW * clamp(bTens / Math.max(1, b), 0.35, 0.72) : rectW;
+      var splitY = aOnes > 0 ? rectH * clamp(aTens / Math.max(1, a), 0.35, 0.72) : rectH;
+
+      var boxes = [
+        { x: rx0, y: ry0, w: splitX, h: splitY, val: Math.round(aTens * bTens * 100) / 100, fill: "#bbf7d0", stroke: "#15803d" }
+      ];
+      if (bOnes > 0) boxes.push({ x: rx0 + splitX, y: ry0, w: rectW - splitX, h: splitY, val: Math.round(aTens * bOnes * 100) / 100, fill: "#fef08a", stroke: "#ca8a04" });
+      if (aOnes > 0) boxes.push({ x: rx0, y: ry0 + splitY, w: splitX, h: rectH - splitY, val: Math.round(aOnes * bTens * 100) / 100, fill: "#bae6fd", stroke: "#0369a1" });
+      if (aOnes > 0 && bOnes > 0) boxes.push({ x: rx0 + splitX, y: ry0 + splitY, w: rectW - splitX, h: rectH - splitY, val: Math.round(aOnes * bOnes * 100) / 100, fill: "#fed7aa", stroke: "#c2410c" });
+
+      for (var qb = 0; qb < boxes.length; qb++) {
+        var bxObj = boxes[qb];
+        ctx.fillStyle = bxObj.fill;
+        ctx.strokeStyle = bxObj.stroke;
+        ctx.lineWidth = 2.2;
+        ctx.fillRect(bxObj.x, bxObj.y, bxObj.w, bxObj.h);
+        ctx.strokeRect(bxObj.x, bxObj.y, bxObj.w, bxObj.h);
+        ctx.fillStyle = "#14261a";
+        ctx.font = "900 " + clamp(Math.round(Math.min(bxObj.w, bxObj.h) * 0.34), 11, 20) + "px 'Avenir Next', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(bxObj.val), bxObj.x + bxObj.w * 0.5, bxObj.y + bxObj.h * 0.5);
+      }
+      ctx.fillStyle = "#422006";
+      ctx.font = "800 13px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(bOnes > 0 ? (bTens + " + " + bOnes) : String(b), rx0 + rectW * 0.5, Math.max(12, ry0 - 8));
+      ctx.textAlign = "right";
+      ctx.fillText(aOnes > 0 ? (aTens + "+" + aOnes) : String(a), Math.max(44, rx0 - 7), ry0 + rectH * 0.5);
+      return;
+    }
+
+    // 4) DIVISION VISUALS (Fair-Share Glowing Trays + Remainder Pod, or Proportional Partition Bar!)
+    if (op === "/") {
+      if (!calcState.solved) {
+        drawBase10PlaceValueGroup(ctx, a, cw * 0.28, midY, cw * 0.44, ch * 0.80, "#2d8653", 1, timeSec);
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 26, 50) + "px 'Avenir Next', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("÷", cw * 0.52, midY);
+        if (hasB && b > 0) {
+          var trayPreviewN = Math.min(12, Math.max(1, Math.round(b)));
+          ctx.fillStyle = "#78350f";
+          ctx.font = "900 " + clamp(Math.round(ch * 0.10), 14, 22) + "px 'Avenir Next', sans-serif";
+          ctx.fillText(b + (b === 1 ? " group" : " equal groups"), cw * 0.76, midY);
+          var miniCols = Math.min(4, trayPreviewN);
+          var miniRows = Math.ceil(trayPreviewN / miniCols);
+          for (var tp = 0; tp < trayPreviewN; tp++) {
+            var tc = tp % miniCols, tr = Math.floor(tp / miniCols);
+            drawDottedEmptySlot(ctx, cw * 0.76 + (tc - (miniCols - 1) * 0.5) * 26, midY + 28 + tr * 24, 18, timeSec);
+          }
+        }
+        return;
+      }
+
+      if (Math.floor(a) === a && Math.floor(b) === b && b >= 1 && b <= 12 && a <= 144) {
+        var qInt = Math.floor(a / b);
+        var rInt = a % b;
+        var hasRemPod = rInt > 0;
+        var mainW = hasRemPod ? (cw * 0.72) : (cw * 0.88);
+        var tCols = Math.min(b, b <= 4 ? b : (b <= 6 ? 3 : 4));
+        var tRows = Math.ceil(b / tCols);
+        var trayW = (mainW / tCols) * 0.88;
+        var trayH = ((ch * 0.78) / tRows) * 0.84;
+        var startTX = (hasRemPod ? cw * 0.40 : cw * 0.50) - ((tCols - 1) * (mainW / tCols)) * 0.5;
+        var startTY = midY - ((tRows - 1) * ((ch * 0.78) / tRows)) * 0.5;
+
+        for (var g = 0; g < b; g++) {
+          var gc = g % tCols, gr = Math.floor(g / tCols);
+          var tcx = startTX + gc * (mainW / tCols);
+          var tcy = startTY + gr * ((ch * 0.78) / tRows);
+          ctx.fillStyle = "rgba(220, 252, 231, 0.72)";
+          ctx.strokeStyle = "#15803d";
+          ctx.lineWidth = 2;
+          roundedRectPath(ctx, tcx - trayW * 0.5, tcy - trayH * 0.5, trayW, trayH, 10);
+          ctx.fill();
+          ctx.stroke();
+
+          if (qInt > 0 && qInt <= 12) {
+            var subGrid = computeTenFrameCenters(qInt, tcx, tcy, trayW * 0.86, trayH * 0.82, null, 22);
+            for (var qi = 0; qi < subGrid.pts.length; qi++) {
+              var dealU = clamp((animU - g * 0.04) / 0.7, 0, 1);
+              drawSolar3DBlock(ctx, lerp(cw * 0.5, subGrid.pts[qi].x, easeOutBack(dealU)), lerp(midY, subGrid.pts[qi].y, easeOutBack(dealU)), subGrid.size, "#2d8653");
+            }
+          } else {
+            ctx.fillStyle = "#14532d";
+            ctx.font = "900 " + clamp(Math.round(trayH * 0.42), 13, 24) + "px 'Avenir Next', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(String(qInt), tcx, tcy);
+          }
+        }
+
+        if (hasRemPod) {
+          var remX = cw * 0.86, remW = cw * 0.21, remH = ch * 0.56;
+          ctx.fillStyle = "rgba(254, 243, 199, 0.85)";
+          ctx.strokeStyle = "#d97706";
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 4]);
+          roundedRectPath(ctx, remX - remW * 0.5, midY - remH * 0.5, remW, remH, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#92400e";
+          ctx.font = "900 12px 'Avenir Next', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Left Over (R" + rInt + ")", remX, midY - remH * 0.5 - 6);
+          var rGrid = computeTenFrameCenters(Math.min(12, rInt), remX, midY, remW * 0.84, remH * 0.80, null, 20);
+          for (var rk = 0; rk < rGrid.pts.length; rk++) {
+            drawSolar3DBlock(ctx, rGrid.pts[rk].x, rGrid.pts[rk].y, rGrid.size, "#f59e0b");
+          }
+        }
+        return;
+      }
+
+      // Proportional Partition Tape / Bar Diagram for large or decimal division!
+      var barW = cw * 0.82 * clamp(bloom, 0.2, 1), barH = clamp(ch * 0.26, 36, 68);
+      var bx0 = cw * 0.5 - barW * 0.5, by0 = midY - barH * 0.5;
+      var visParts = Math.min(16, Math.max(1, Math.floor(b)));
+      var partW = barW / visParts;
+      for (var vp = 0; vp < visParts; vp++) {
+        ctx.fillStyle = vp % 2 === 0 ? "#86efac" : "#bbf7d0";
+        ctx.strokeStyle = "#166534";
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(bx0 + vp * partW, by0, partW, barH);
+        ctx.strokeRect(bx0 + vp * partW, by0, partW, barH);
+      }
+      ctx.fillStyle = "#14532d";
+      ctx.font = "900 15px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(a + " split into " + b + " equal parts → " + formatCleanCalcResult(calcState.result) + " each", cw * 0.5, by0 - 12);
+      return;
+    }
+
+    // 5) MULTI-DIGIT / DECIMAL ADDITION & SUBTRACTION (3D Base-10 Place-Value Flats, Rods, Cubes & Tenths!)
+    if (!calcState.solved) {
+      drawBase10PlaceValueGroup(ctx, a, cw * 0.26, midY, cw * 0.41, ch * 0.82, "#2d8653", 1, timeSec);
+      ctx.fillStyle = "#2b1706";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.20), 26, 52) + "px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(opDisplaySymbol(op), cw * 0.5, midY);
+      if (hasB) {
+        var popB2 = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
+        drawBase10PlaceValueGroup(ctx, b, cw * 0.74, midY, cw * 0.41, ch * 0.82, op === "+" ? "#e87a24" : "#64748b", popB2, timeSec);
+      }
+      return;
+    }
+
+    // Solved Multi-Digit / Decimal Addition or Subtraction: Unified Base-10 Place-Value Result!
+    var resVal = calcState.result || 0;
+    if (resVal < 0) {
+      ctx.fillStyle = "#991b1b";
+      ctx.font = "900 14px 'Avenir Next', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Below Zero (Negative " + Math.abs(resVal) + ")", cw * 0.5, 18);
+    }
+    drawBase10PlaceValueGroup(ctx, Math.abs(resVal), cw * 0.5, midY + 4, cw * 0.86, ch * 0.82, resVal < 0 ? "#dc2626" : "#229958", bloom, timeSec);
+  }
+
   function renderCalcBlocksStage(dt, timeSec) {
     if (activeViewMode !== "calc" || !calcBlocksCanvas) return;
     var cw = calcBlocksCanvas.clientWidth;
@@ -6388,6 +7428,16 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("Tap a number to see blocks!", cw * 0.5, ch * 0.5);
+      ctx.restore();
+      return;
+    }
+
+    var isClassicTenFrameStage = (
+      (!op && a <= 20 && Math.floor(a) === a) ||
+      ((op === "+" || op === "-") && a <= 20 && (!hasB || (b <= 20 && Math.floor(b) === b)) && Math.floor(a) === a)
+    );
+    if (!isClassicTenFrameStage) {
+      renderVisualAdvancedMathStage(ctx, cw, ch, a, hasA, op, b, hasB, timeSec);
       ctx.restore();
       return;
     }
@@ -6801,7 +7851,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     } else {
       cancelSpellerWalkthrough(false);
       updateCalcReadouts();
-      voice.prewarmPhrases(["Five.", "Three.", "Two.", "Ten.", "Plus. Five plus.", "Minus. Five minus."]);
+      voice.prewarmPhrases(["Five.", "Three.", "Two.", "Ten.", "Plus.", "Minus.", "Times.", "Divided by.", "Zero point."]);
     }
   }
 
@@ -6926,8 +7976,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       function fireSolarKey() {
         sfx.unlock();
         voice.unlock(false);
-        if (/^[0-9]$/.test(code)) handleCalcDigit(code);
-        else if (code === "+" || code === "-") handleCalcOperator(code);
+        if (/^[0-9.]$/.test(code)) handleCalcDigit(code);
+        else if (code === "+" || code === "-" || code === "*" || code === "/") handleCalcOperator(code);
         else if (code === "=") handleCalcEqualsToggle();
         else if (code === "BACK") handleCalcBackspace();
         else if (code === "CLEAR") handleCalcClear();
@@ -6959,6 +8009,10 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     lastCalcOrbTapMs = now;
     sfx.unlock();
     voice.unlock(false);
+    if (isCalcTouchOnlyMode()) {
+      handleCalcRepeat();
+      return;
+    }
     beginCalcPushToListenFlow();
   }
   calcOrbieBtn.addEventListener("pointerdown", function (ev) {
@@ -6987,6 +8041,12 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     abortSpellerWalkDemoIfRunning();
     stopParentWalkSpeechIfAny(true);
     if (spWalk.timer) { clearTimeout(spWalk.timer); spWalk.timer = 0; }
+    if (isCalcTouchOnlyMode()) {
+      var curW = (appState.chars && appState.chars.length) ? appState.chars.join("").trim() : "";
+      if (curW) voice.speakWord(curW, true);
+      else voice.speakPhrase("Tap any letter tile below to build a word!");
+      return;
+    }
     if (appState.micPhase !== "idle") {
       sfx.woodTileClick();
       cancelMicFlow();
@@ -7119,6 +8179,21 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       if (ev.key === "-") {
         ev.preventDefault();
         if (!ev.repeat) handleCalcOperator("-");
+        return;
+      }
+      if ((ev.key === "*" || ev.key === "x" || ev.key === "X") && isFullOpsCalcActive()) {
+        ev.preventDefault();
+        if (!ev.repeat) handleCalcOperator("*");
+        return;
+      }
+      if (ev.key === "/" && isFullOpsCalcActive()) {
+        ev.preventDefault();
+        if (!ev.repeat) handleCalcOperator("/");
+        return;
+      }
+      if (ev.key === "." && isFullOpsCalcActive()) {
+        ev.preventDefault();
+        if (!ev.repeat) handleCalcDigit(".");
         return;
       }
       if (ev.key === "=" || ev.key === "Enter") {
@@ -7342,6 +8417,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
     } else if (d.type === "kidsDesk:syncVoice") {
       if (d.voiceId) voice.setVoiceId(d.voiceId);
+      if (typeof d.speechHelper === "boolean") calcSpeechHelperFlag = d.speechHelper;
+      if (d.grade !== undefined && d.grade !== null) {
+        var gnSync = parseInt(d.grade, 10);
+        if (!isNaN(gnSync)) { calcGradeNum = gnSync; syncCalcGradeLayout(); }
+      }
     } else if (d.type === "kidsDesk:pushOrbieListen") {
       panelPaused = false;
       kickCalcAnimLoop();
@@ -7359,6 +8439,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
     } else if (d.type === "kidsDesk:activateCalcPanel") {
       panelPaused = false;
+      if (typeof d.speechHelper === "boolean") calcSpeechHelperFlag = d.speechHelper;
+      if (d.grade !== undefined && d.grade !== null) {
+        var gnAct = parseInt(d.grade, 10);
+        if (!isNaN(gnAct)) { calcGradeNum = gnAct; syncCalcGradeLayout(); }
+      }
       quietEverythingInCalcStudio();
       resetOrbieHopStage();
       kickCalcAnimLoop();
@@ -7443,15 +8528,21 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       applyLockedSingleModeClass("calc");
       syncInitialModeVisibility();
       applyLandscapeViewportLock();
-      var da = clamp(Math.round(Number(d.a != null ? d.a : 3)), 0, 20);
-      var db = clamp(Math.round(Number(d.b != null ? d.b : 3)), 0, 20);
-      var dop = d.op === "-" ? "-" : "+";
+      var maxDemoN = isFullOpsCalcActive() ? 999 : 20;
+      var da = clamp(Math.round(Number(d.a != null ? d.a : 3)), 0, maxDemoN);
+      var db = clamp(Math.round(Number(d.b != null ? d.b : 3)), 0, maxDemoN);
+      var dop = (d.op === "-" || d.op === "*" || d.op === "/") ? d.op : "+";
+      if (dop === "/" && db === 0) db = 1;
       calcState.aStr = String(da);
       calcState.op = dop;
       calcState.bStr = String(db);
-      calcState.result = dop === "-" ? (da - db) : (da + db);
+      calcState.divByZero = false;
+      calcState.divQuot = dop === "/" ? Math.floor(da / db) : null;
+      calcState.divRem = dop === "/" ? (da % db) : null;
+      calcState.result = dop === "-" ? (da - db) : (dop === "*" ? (da * db) : (dop === "/" ? (Math.round((da / db) * 100) / 100) : (da + db)));
       calcState.solved = true;
-      calcState.animKind = dop === "-" ? "sub_fly" : "add_merge";
+      var isClassicDemo = ((dop === "+" || dop === "-") && da <= 20 && db <= 20);
+      calcState.animKind = isClassicDemo ? (dop === "-" ? "sub_fly" : "add_merge") : "visual_solve";
       calcState.animT = 0;
       calcState.animDur = 1.15;
       calcState.squishFired = true;
@@ -7499,7 +8590,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     _kdParentTourNow = Boolean(window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_TOUR_PREWARMING__));
   } catch (_pte) {}
   if (!_kdParentTourNow) {
-    voice.prewarmPhrases(["Zero.", "One.", "Two.", "Three.", "Four.", "Five.", "Six.", "Seven.", "Eight.", "Nine.", "Ten.", "Plus.", "Minus."]);
+    voice.prewarmPhrases(["Zero.", "One.", "Two.", "Three.", "Four.", "Five.", "Six.", "Seven.", "Eight.", "Nine.", "Ten.", "Plus.", "Minus.", "Times.", "Divided by.", "Zero point."]);
     voice.prewarmLetters(ALPHABET);
   }
 })();

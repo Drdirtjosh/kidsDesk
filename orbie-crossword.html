@@ -996,15 +996,19 @@
           <span class="text-[10px] opacity-80">▾</span>
         </button>
 
-        <!-- Inline Math Split Sub-Mode Toggle: Plus (+) and Minus (−) -->
+        <!-- Inline Math Split Sub-Mode Toggle: Plus (+), Minus (−), and for Grade 2+ Times (×) & Divide (÷) -->
         <div id="mathSplitToggle" class="hidden items-center bg-black/45 p-0.5 rounded-xl border border-amber-200/30 shrink-0">
           <button id="btnSubPlus" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
-            <span>Plus</span>
-            <span class="font-orbie text-sm leading-none">+</span>
+            <span>+</span>
           </button>
           <button id="btnSubMinus" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
-            <span>Minus</span>
-            <span class="font-orbie text-sm leading-none">−</span>
+            <span>−</span>
+          </button>
+          <button id="btnSubMul" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
+            <span>×</span>
+          </button>
+          <button id="btnSubDiv" type="button" class="tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap">
+            <span>÷</span>
           </button>
         </div>
       </div>
@@ -1410,7 +1414,7 @@
 
     document.title = "Orbie Word & Math Search — kidsDesk";
     try {
-      const inKd = (window.location.search || '').indexOf('inpanel=1') !== -1 ||
+      const inKd = ((typeof window.__KD_CARTRIDGE_INLINE_PARAMS__ === 'string' && window.__KD_CARTRIDGE_INLINE_PARAMS__) ? window.__KD_CARTRIDGE_INLINE_PARAMS__ : (window.location.search || '')).indexOf('inpanel=1') !== -1 ||
                    Boolean(window.parent && window.parent !== window);
       if (inKd) {
         document.documentElement.setAttribute('data-in-kidsdesk', '1');
@@ -1575,6 +1579,24 @@
           'CLIMATE', 'GRAVITY', 'CULTURE', 'CENTURY', 'BALANCE', 'MEASURE', 'PATTERN',
           'EQUATION', 'SYMMETRY', 'DIVISION', 'EVIDENCE', 'RESEARCH', 'STRATEGY', 'CHAMPION', 'PROVINCE', 'REPUBLIC',
           'ADVENTURE', 'DISCOVERY', 'GEOGRAPHY', 'TELESCOPE', 'INVENTION', 'KNOWLEDGE', 'CHARACTER'
+        ]
+      },
+      {
+        id: 'g6_spell',
+        group: 'upper',
+        pill: '6th Grade+',
+        name: '6th Grade+ Academic',
+        desc: 'STEM, civics & middle-grade vocabulary',
+        quota: 4,
+        defaultGrid: 10,
+        minLen: 6,
+        maxLen: 10,
+        words: [
+          'ORIGIN', 'RADIUS', 'VECTOR', 'MATRIX', 'GENOME', 'ENZYME', 'PROTON', 'CARBON',
+          'FORMULA', 'THEOREM', 'INTEGER', 'DECIMAL', 'PERCENT', 'DENSITY', 'VELOCITY', 'CURRENT',
+          'EVIDENCE', 'VARIABLE', 'EQUATION', 'FRACTION', 'SYMMETRY', 'PROVINCE', 'REPUBLIC', 'CULTURAL',
+          'ECOSYSTEM', 'PENINSULA', 'ALGORITHM', 'ARCHITECT', 'DEMOCRACY', 'FREQUENCY', 'MAGNITUDE',
+          'HYPOTHESIS', 'PROPORTION', 'ATMOSPHERE', 'LITERATURE', 'EXPEDITION', 'EXPERIMENT'
         ]
       }
     ];
@@ -1885,7 +1907,8 @@
       '5': 'Five.', '6': 'Six.', '7': 'Seven.', '8': 'Eight.', '9': 'Nine.',
       '10': 'Ten.', '11': 'Eleven.', '12': 'Twelve.', '13': 'Thirteen.', '14': 'Fourteen.',
       '15': 'Fifteen.', '16': 'Sixteen.', '17': 'Seventeen.', '18': 'Eighteen.',
-      '+': 'Plus.', '−': 'Minus.', '-': 'Minus.', '=': 'Equals.'
+      '+': 'Plus.', '−': 'Minus.', '-': 'Minus.', '×': 'Times.', '*': 'Times.',
+      '÷': 'Divided by.', '/': 'Divided by.', '=': 'Equals.'
     };
 
     const MARIMBA_SCALE = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
@@ -1973,7 +1996,7 @@
 
     function getActiveKidsDeskVoiceId() {
       try {
-        const sp = new URLSearchParams(window.location.search || '');
+        const sp = new URLSearchParams((typeof window.__KD_CARTRIDGE_INLINE_PARAMS__ === 'string' && window.__KD_CARTRIDGE_INLINE_PARAMS__) ? window.__KD_CARTRIDGE_INLINE_PARAMS__ : (window.location.search || ''));
         const vParam = String(sp.get('voice') || '').trim();
         if (vParam && (vParam === UNIVERSAL_ORBIE_DEFAULT_VOICE_ID || vParam.indexOf('custom_el_') === 0)) {
           return vParam;
@@ -2006,10 +2029,15 @@
     }
 
     function tokenToSpokenText(val) {
-      const up = String(val || '').trim().toUpperCase();
-      if (KIDSDESK_NUMBER_OP_PROMPTS[val]) return KIDSDESK_NUMBER_OP_PROMPTS[val];
+      const raw = String(val || '').trim();
+      const up = raw.toUpperCase();
+      if (KIDSDESK_NUMBER_OP_PROMPTS[raw]) return KIDSDESK_NUMBER_OP_PROMPTS[raw];
       if (KIDSDESK_LETTER_PROMPTS[up]) return KIDSDESK_LETTER_PROMPTS[up];
-      return String(val || '').toLowerCase();
+      if (/^[0-9]+$/.test(raw)) {
+        const w = numToWord(Number(raw));
+        return w.charAt(0).toUpperCase() + w.slice(1) + '.';
+      }
+      return raw.toLowerCase();
     }
 
     function decodeBase64ToArrayBuffer(b64) {
@@ -2147,7 +2175,7 @@
           if (sf && sf.orbColor && CW_ORB_THEMES[sf.orbColor]) return CW_ORB_THEMES[sf.orbColor];
         }
       } catch (_e2) {}
-      return CW_ORB_THEMES.ocean;
+      return CW_ORB_THEMES.emerald;
     }
 
     function sampleCwTargetJaw(nowSec) {
@@ -2835,9 +2863,14 @@
       const mySeq = ++activeSpeechSeq;
       if (interrupt) stopCurrentOrbieSpeech();
 
+      const rawTokKey = String(tokenVal || '').trim();
+      const isPrebakedTok = Boolean(PREBAKED_ORBIE_TOKEN_MP3_B64[rawTokKey.toUpperCase()] || PREBAKED_ORBIE_TOKEN_MP3_B64[rawTokKey === '-' ? '−' : rawTokKey]);
+      const tokFetchBudgetMs = isPrebakedTok ? 600 : 1250;
+      const tokOuterBudgetMs = isPrebakedTok ? 1050 : 1650;
+
       return withTimeout((async () => {
         const startTs = performance.now();
-        const clipObj = await withTimeout(getDecodedTokenClip(tokenVal), 600, null);
+        const clipObj = await withTimeout(getDecodedTokenClip(tokenVal), tokFetchBudgetMs, null);
         if (mySeq !== activeSpeechSeq) return;
         let played = await playClipObject(clipObj, mySeq, vol);
         if (!played && mySeq === activeSpeechSeq && canCwSpeakViaParent()) {
@@ -2858,7 +2891,7 @@
         }
         const rem = Math.max(0, minHoldMs - (performance.now() - startTs));
         if (rem > 0) await new Promise(r => setTimeout(r, rem));
-      })(), 1050, null);
+      })(), tokOuterBudgetMs, null);
     }
 
     // Sequential Tile Speech Queue: reads EVERY swiped letter/number in full, never freezes!
@@ -2940,7 +2973,7 @@
               animateTileEl: null,
               interrupt: true,
               minHoldMs: 230
-            }), 1050, null);
+            }), 1700, null);
           } catch (_e) {}
 
           if (pieceEl) {
@@ -3040,8 +3073,19 @@
       'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen'
     ];
 
-    function numToWord(n) {
-      return (n >= 0 && n < SPOKEN_NUMBER_WORDS.length) ? SPOKEN_NUMBER_WORDS[n] : String(n);
+    function numToWord(num) {
+      const n = Number(num);
+      if (n >= 0 && n < SPOKEN_NUMBER_WORDS.length) return SPOKEN_NUMBER_WORDS[n];
+      const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+      if (n >= 20 && n < 100) {
+        const t = Math.floor(n / 10), r = n % 10;
+        return r === 0 ? tens[t] : `${tens[t]}-${SPOKEN_NUMBER_WORDS[r]}`;
+      }
+      if (n >= 100 && n <= 144) {
+        const rem = n - 100;
+        return rem === 0 ? 'one hundred' : `one hundred ${numToWord(rem)}`;
+      }
+      return String(n);
     }
 
     let uiAudioPrewarmed = false;
@@ -3051,9 +3095,20 @@
         if (window.parent && window.parent !== window && (window.parent.__KD_TOUR_ACTIVE__ || window.parent.__KD_TOUR_PREWARMING__)) return;
       } catch (_tpe) {}
       const phrases = [];
+      const seenPrewarmTok = new Set();
       state.targets.forEach(t => {
         if (t.spoken) phrases.push(t.spoken);
         if (t.unfoundSpoken) phrases.push(t.unfoundSpoken);
+        if (Array.isArray(t.tokens)) {
+          t.tokens.forEach(tok => {
+            const k = String(tok || '').trim();
+            if (!k || seenPrewarmTok.has(k)) return;
+            seenPrewarmTok.add(k);
+            if (!PREBAKED_ORBIE_TOKEN_MP3_B64[k.toUpperCase()] && !PREBAKED_ORBIE_TOKEN_MP3_B64[k === '-' ? '−' : k]) {
+              phrases.push(tokenToSpokenText(k));
+            }
+          });
+        }
       });
       if (!uiAudioPrewarmed) {
         uiAudioPrewarmed = true;
@@ -3348,21 +3403,53 @@
           }
         }
       } else {
-        // MATH MODE: Plus (+) or Minus (−), 5 tiles per equation ([A, +/-, B, =, C])
-        const isPlus = state.mathSub === 'plus';
-        const op = isPlus ? '+' : '−';
+        // MATH MODE: Plus (+), Minus (−), Times (×), or Divide (÷), 5 tiles per equation ([A, op, B, =, C])
+        const subMode = state.mathSub || 'plus';
+        const op = subMode === 'minus' ? '−' : (subMode === 'mul' ? '×' : (subMode === 'div' ? '÷' : '+'));
         const mathDirs = [[0, 1], [1, 0], [1, 1]];
 
         const activeGradeTheme = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
         const gid = activeGradeTheme ? activeGradeTheme.id : 'g1_sight';
-        const maxPlusSum = gid === 'pk_sight' ? 5 : (gid.startsWith('k_') ? 8 : (gid.startsWith('g1_') ? 10 : (gid === 'g2_spell' ? 14 : 18)));
-        const maxMinusMinuend = gid === 'pk_sight' ? 5 : (gid.startsWith('k_') ? 7 : (gid.startsWith('g1_') ? 10 : (gid === 'g2_spell' ? 14 : 16)));
+        const isUpperG = (gid === 'g3_spell' || gid === 'g4_spell' || gid === 'g5_spell' || gid === 'g6_spell');
+        const maxPlusSum = gid === 'pk_sight' ? 5 : (gid.startsWith('k_') ? 8 : (gid.startsWith('g1_') ? 10 : (gid === 'g2_spell' ? 16 : 28)));
+        const maxMinusMinuend = gid === 'pk_sight' ? 5 : (gid.startsWith('k_') ? 7 : (gid.startsWith('g1_') ? 10 : (gid === 'g2_spell' ? 16 : 25)));
         const minMinusMinuend = gid === 'pk_sight' ? 2 : 3;
 
         const candidates = [];
-        if (isPlus) {
-          for (let a = 1; a <= 9; a++) {
-            for (let b = 1; b <= 9; b++) {
+        if (subMode === 'mul') {
+          const maxFactor = (gid === 'g5_spell' || gid === 'g6_spell') ? 12 : (isUpperG ? 10 : 6);
+          for (let a = 2; a <= maxFactor; a++) {
+            for (let b = 2; b <= maxFactor; b++) {
+              const c = a * b;
+              candidates.push({
+                tokens: [String(a), '×', String(b), '=', String(c)],
+                lhsDisplay: `${a} × ${b} =`,
+                answerVal: String(c),
+                display: `${a} × ${b} = ${c}`,
+                spoken: `${numToWord(a)} times ${numToWord(b)} equals ${numToWord(c)}!`,
+                unfoundSpoken: `${numToWord(a)} times ${numToWord(b)}.`
+              });
+            }
+          }
+        } else if (subMode === 'div') {
+          const maxDivFactor = (gid === 'g5_spell' || gid === 'g6_spell') ? 12 : (isUpperG ? 10 : 6);
+          for (let b = 2; b <= maxDivFactor; b++) {
+            for (let c = 2; c <= maxDivFactor; c++) {
+              const a = b * c;
+              candidates.push({
+                tokens: [String(a), '÷', String(b), '=', String(c)],
+                lhsDisplay: `${a} ÷ ${b} =`,
+                answerVal: String(c),
+                display: `${a} ÷ ${b} = ${c}`,
+                spoken: `${numToWord(a)} divided by ${numToWord(b)} equals ${numToWord(c)}!`,
+                unfoundSpoken: `${numToWord(a)} divided by ${numToWord(b)}.`
+              });
+            }
+          }
+        } else if (subMode === 'plus') {
+          const maxAddend = isUpperG ? 15 : 9;
+          for (let a = 1; a <= maxAddend; a++) {
+            for (let b = 1; b <= maxAddend; b++) {
               const c = a + b;
               if (c > maxPlusSum) continue;
               candidates.push({
@@ -3377,7 +3464,7 @@
           }
         } else {
           for (let a = minMinusMinuend; a <= maxMinusMinuend; a++) {
-            for (let b = 1; b <= Math.min(9, a - (gid === 'pk_sight' ? 1 : 0)); b++) {
+            for (let b = 1; b <= Math.min(isUpperG ? 14 : 9, a - (gid === 'pk_sight' ? 1 : 0)); b++) {
               const c = a - b;
               candidates.push({
                 tokens: [String(a), '−', String(b), '=', String(c)],
@@ -3447,9 +3534,11 @@
           }
         }
 
-        const numPool = isPlus
-          ? ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15']
-          : ['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14'];
+        const numPool = (subMode === 'mul' || subMode === 'div')
+          ? ['2','3','4','5','6','7','8','9','10','12','14','15','16','18','20','24','25','28','30','32','36','40','42','45','48','54','56','64','72','81']
+          : (subMode === 'plus'
+              ? ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15']
+              : ['0','1','2','3','4','5','6','7','8','9','10','11','12','13','14']);
 
         for (let r = 0; r < N; r++) {
           for (let c = 0; c < N; c++) {
@@ -3478,7 +3567,7 @@
       const listNoun = /words$/i.test(activeListName) ? activeListName : `${activeListName} words`;
       const helperMsg = state.mode === 'spelling'
         ? `Find ${placedTargets.length} ${listNoun}!`
-        : `Find ${placedTargets.length} ${state.mathSub === 'plus' ? 'addition' : 'subtraction'} problems!`;
+        : `Find ${placedTargets.length} ${state.mathSub === 'minus' ? 'subtraction' : (state.mathSub === 'mul' ? 'multiplication' : (state.mathSub === 'div' ? 'division' : 'addition'))} problems!`;
       document.getElementById('companionSpeechText').textContent = helperMsg;
       prewarmCurrentBoardAudio();
       startCwWalkthroughForCurrentMode(afterIntroPromise);
@@ -3493,6 +3582,8 @@
       const mathSplit = document.getElementById('mathSplitToggle');
       const btnPlus = document.getElementById('btnSubPlus');
       const btnMinus = document.getElementById('btnSubMinus');
+      const btnMul = document.getElementById('btnSubMul');
+      const btnDiv = document.getElementById('btnSubDiv');
 
       const btnGradePicker = document.getElementById('btnOpenGradePicker');
       const topGradeLbl = document.getElementById('topGradePillLabel');
@@ -3528,22 +3619,31 @@
           btnGradePicker.classList.add('flex');
         }
 
-        if (state.mathSub === 'plus') {
-          btnPlus.className = 'tactile-btn flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-gradient-to-b from-amber-300 to-amber-500 text-amber-950 shadow';
-          btnMinus.className = 'tactile-btn flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs sm:text-sm font-extrabold text-amber-100/80 hover:text-white';
-        } else {
-          btnMinus.className = 'tactile-btn flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs sm:text-sm font-black bg-gradient-to-b from-rose-400 to-rose-600 text-white shadow';
-          btnPlus.className = 'tactile-btn flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg text-xs sm:text-sm font-extrabold text-amber-100/80 hover:text-white';
+        const activeThemeForOps = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
+        const isEarlyTheme = Boolean(activeThemeForOps && activeThemeForOps.group === 'early');
+        if (btnMul) btnMul.style.display = isEarlyTheme ? 'none' : '';
+        if (btnDiv) btnDiv.style.display = isEarlyTheme ? 'none' : '';
+        if (isEarlyTheme && (state.mathSub === 'mul' || state.mathSub === 'div')) {
+          state.mathSub = 'plus';
         }
+        const activeSubCls = 'tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-black whitespace-nowrap bg-gradient-to-b from-amber-200 to-amber-400 text-slate-950 shadow';
+        const idleSubCls = 'tactile-btn flex items-center gap-1 px-2 lg:px-2.5 py-1 rounded-lg text-xs lg:text-sm font-extrabold whitespace-nowrap text-amber-100/80 hover:text-white';
+        if (btnPlus) btnPlus.className = state.mathSub === 'plus' ? activeSubCls : idleSubCls;
+        if (btnMinus) btnMinus.className = state.mathSub === 'minus' ? activeSubCls : idleSubCls;
+        if (btnMul) btnMul.className = state.mathSub === 'mul' ? activeSubCls : idleSubCls;
+        if (btnDiv) btnDiv.className = state.mathSub === 'div' ? activeSubCls : idleSubCls;
       }
 
       // All 5 Grid Size Pills: 6x6, 7x7, 8x8, 9x9, 10x10
+      const curThemeForSizes = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
+      const isKinderOrPrek = Boolean(curThemeForSizes && (curThemeForSizes.id === 'pk_sight' || curThemeForSizes.id.startsWith('k_')));
       document.querySelectorAll('.size-pill-btn').forEach(btn => {
         const sz = parseInt(btn.dataset.size, 10);
+        btn.style.display = (isKinderOrPrek && sz >= 9 && state.gridSize < 9) ? 'none' : '';
         if (sz === state.gridSize) {
-          btn.className = 'size-pill-btn tactile-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black bg-gradient-to-b from-amber-300 to-amber-400 text-amber-950 shadow';
+          btn.className = 'size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-black whitespace-nowrap bg-gradient-to-b from-amber-200 to-amber-400 text-slate-950 shadow';
         } else {
-          btn.className = 'size-pill-btn tactile-btn px-1.5 sm:px-2 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold text-amber-100/75 hover:text-white';
+          btn.className = 'size-pill-btn tactile-btn px-1.5 lg:px-2 py-1 rounded-lg text-[11px] lg:text-xs font-extrabold whitespace-nowrap text-amber-100/75 hover:text-white';
         }
       });
 
@@ -3593,7 +3693,8 @@
         if (mathSubEl) {
           const activeList = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
           const shortG = (activeList ? activeList.pill : 'Grade').replace(/:.*$/, '');
-          mathSubEl.textContent = `${shortG} • ${state.mathSub === 'plus' ? 'Addition (+)' : 'Subtraction (−)'}`;
+          const mathSubTitleMap = { plus: 'Addition (+)', minus: 'Subtraction (−)', mul: 'Multiplication (×)', div: 'Division (÷)' };
+          mathSubEl.textContent = `${shortG} • ${mathSubTitleMap[state.mathSub] || 'Addition (+)'}`;
           mathSubEl.classList.remove('hidden');
         }
         listEl.classList.add('mode-math');
@@ -3923,7 +4024,7 @@
         recordCwOffTrack();
       }
       const chainCopy = [...state.selected];
-      const expectedOp = state.mathSub === 'plus' ? '+' : '−';
+      const expectedOp = state.mathSub === 'minus' ? '−' : (state.mathSub === 'mul' ? '×' : (state.mathSub === 'div' ? '÷' : '+'));
 
       chainCopy.forEach(p => {
         const el = document.getElementById(`piece-${p.r}-${p.c}`);
@@ -4028,7 +4129,7 @@
     function evaluateFivePieceMath(tokens) {
       if (tokens.length !== 5) return null;
       const [tA, tOp, tB, tEq, tC] = tokens;
-      const expectedOp = state.mathSub === 'plus' ? '+' : '−';
+      const expectedOp = state.mathSub === 'minus' ? '−' : (state.mathSub === 'mul' ? '×' : (state.mathSub === 'div' ? '÷' : '+'));
 
       if (tOp !== expectedOp || tEq !== '=') return null;
       if (!/^[0-9]+$/.test(tA) || !/^[0-9]+$/.test(tB) || !/^[0-9]+$/.test(tC)) return null;
@@ -4036,10 +4137,12 @@
       const a = parseInt(tA, 10);
       const b = parseInt(tB, 10);
       const c = parseInt(tC, 10);
-      const valid = expectedOp === '+' ? (a + b === c) : (a - b === c);
+      const valid = expectedOp === '+' ? (a + b === c)
+        : (expectedOp === '−' ? (a - b === c)
+        : (expectedOp === '×' ? (a * b === c) : (b !== 0 && a / b === c)));
       if (!valid) return null;
 
-      const spokenWord = expectedOp === '+' ? 'plus' : 'minus';
+      const spokenWord = expectedOp === '+' ? 'plus' : (expectedOp === '−' ? 'minus' : (expectedOp === '×' ? 'times' : 'divided by'));
       return {
         display: `${a} ${expectedOp} ${b} = ${c}`,
         spoken: `${numToWord(a)} ${spokenWord} ${numToWord(b)} equals ${numToWord(c)}!`
@@ -4363,7 +4466,7 @@
       const vListName = (SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0]).name.replace(/\s+Words$/i, '');
       msg.textContent = state.mode === 'spelling'
         ? `You spelled and popped all ${state.targets.length} ${vListName} words!`
-        : `You solved and popped all ${state.targets.length} ${state.mathSub === 'plus' ? 'addition' : 'subtraction'} problems!`;
+        : `You solved and popped all ${state.targets.length} ${{ plus: 'addition', minus: 'subtraction', mul: 'multiplication', div: 'division' }[state.mathSub] || 'addition'} problems!`;
 
       setTimeout(() => {
         const modal = document.getElementById('victoryModal');
@@ -4617,9 +4720,15 @@
       abortActiveCelebration();
       unlockAudioAndSpeechOnce(e);
       state.mode = 'math';
+      const curTh = SPELLING_THEMES[state.themeIndex] || SPELLING_THEMES[0];
+      if (!state._userPickedMathOp && curTh && (curTh.id === 'g3_spell' || curTh.id === 'g4_spell' || curTh.id === 'g5_spell' || curTh.id === 'g6_spell')) {
+        state.mathSub = 'mul';
+      }
       playMarimbaBubbleChime(3);
-      const introP = speakPhrase(state.mathSub === 'plus' ? 'Addition Math!' : 'Subtraction Math!', {
-        displayBadge: state.mathSub === 'plus' ? 'PLUS +' : 'MINUS −'
+      const phraseMap = { plus: 'Addition Math!', minus: 'Subtraction Math!', mul: 'Multiplication Math!', div: 'Division Math!' };
+      const badgeMap = { plus: 'PLUS +', minus: 'MINUS −', mul: 'TIMES ×', div: 'DIVIDE ÷' };
+      const introP = speakPhrase(phraseMap[state.mathSub] || 'Addition Math!', {
+        displayBadge: badgeMap[state.mathSub] || 'PLUS +'
       });
       generateBoard(false, introP);
     });
@@ -4639,12 +4748,43 @@
       if (state.mode === 'math' && state.mathSub === 'minus' && !state.isBusy) return;
       abortActiveCelebration();
       unlockAudioAndSpeechOnce(e);
+      state._userPickedMathOp = true;
       state.mode = 'math';
       state.mathSub = 'minus';
       playMarimbaBubbleChime(4);
       const introP = speakPhrase('Minus mode!', { displayBadge: 'MINUS −' });
       generateBoard(false, introP);
     });
+
+    const btnSubMulEl = document.getElementById('btnSubMul');
+    if (btnSubMulEl) {
+      btnSubMulEl.addEventListener('click', e => {
+        if (state.mode === 'math' && state.mathSub === 'mul' && !state.isBusy) return;
+        abortActiveCelebration();
+        unlockAudioAndSpeechOnce(e);
+        state._userPickedMathOp = true;
+        state.mode = 'math';
+        state.mathSub = 'mul';
+        playMarimbaBubbleChime(4);
+        const introP = speakPhrase('Multiplication Math!', { displayBadge: 'TIMES ×' });
+        generateBoard(false, introP);
+      });
+    }
+
+    const btnSubDivEl = document.getElementById('btnSubDiv');
+    if (btnSubDivEl) {
+      btnSubDivEl.addEventListener('click', e => {
+        if (state.mode === 'math' && state.mathSub === 'div' && !state.isBusy) return;
+        abortActiveCelebration();
+        unlockAudioAndSpeechOnce(e);
+        state._userPickedMathOp = true;
+        state.mode = 'math';
+        state.mathSub = 'div';
+        playMarimbaBubbleChime(4);
+        const introP = speakPhrase('Division Math!', { displayBadge: 'DIVIDE ÷' });
+        generateBoard(false, introP);
+      });
+    }
 
     // All 5 Grid Size Selector Pills: 6x6, 7x7, 8x8, 9x9, 10x10
     document.querySelectorAll('.size-pill-btn').forEach(btn => {
@@ -4843,14 +4983,15 @@
         if (n === 2) return 'g2_spell';
         if (n === 3) return 'g3_spell';
         if (n === 4) return 'g4_spell';
-        if (n >= 5) return 'g5_spell';
+        if (n === 5) return 'g5_spell';
+        if (n >= 6) return 'g6_spell';
       }
       return '';
     }
 
     function readHostGradeLockFlag() {
       try {
-        const params = new URLSearchParams(window.location.search || '');
+        const params = new URLSearchParams((typeof window.__KD_CARTRIDGE_INLINE_PARAMS__ === 'string' && window.__KD_CARTRIDGE_INLINE_PARAMS__) ? window.__KD_CARTRIDGE_INLINE_PARAMS__ : (window.location.search || ''));
         const lg = params.get('lockgrade');
         if (lg === '1' || lg === 'true') return true;
         if (lg === '0' || lg === 'false') return false;
@@ -4865,7 +5006,7 @@
 
     function readHostNameTagThemeId() {
       try {
-        const params = new URLSearchParams(window.location.search || '');
+        const params = new URLSearchParams((typeof window.__KD_CARTRIDGE_INLINE_PARAMS__ === 'string' && window.__KD_CARTRIDGE_INLINE_PARAMS__) ? window.__KD_CARTRIDGE_INLINE_PARAMS__ : (window.location.search || ''));
         const qGrade = params.get('grade');
         const mappedQ = mapKidsDeskGradeToThemeId(qGrade);
         if (mappedQ) return mappedQ;

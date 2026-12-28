@@ -17,5 +17,6 @@
     "directory": "./",
     "binding": "ASSETS",
     "run_worker_first": true
-  }
+  },
+  "preview_urls": true
 }

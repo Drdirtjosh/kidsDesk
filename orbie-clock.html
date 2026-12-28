@@ -251,7 +251,7 @@
       <div class="hud-cluster">
         <span id="starCounterBadge" class="star-badge" aria-label="Stars">&#11088; 0</span>
         <button type="button" id="btnSoundToggle" class="pill-btn" title="Sound" aria-label="Toggle Sound">&#128266;</button>
-        <button type="button" id="btnFullscreen" class="pill-btn" title="Fullscreen" aria-label="Toggle Fullscreen">&#9974;</button>
+        <button type="button" id="btnFullscreen" class="pill-btn" title="Fullscreen" aria-label="Toggle Fullscreen"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="display:inline-block;vertical-align:middle;pointer-events:none;"><path d="M2.2 6V2.2H6M10 2.2h3.8V6M13.8 10v3.8H10M6 13.8H2.2V10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
     </header>
 
@@ -292,7 +292,7 @@
       var IN_KIDSDESK = false;
       var REQUESTED_VOICE_ID = "";
       try {
-        var qs = window.location.search || "";
+        var qs = (typeof window.__KD_CARTRIDGE_INLINE_PARAMS__ === "string" && window.__KD_CARTRIDGE_INLINE_PARAMS__) ? window.__KD_CARTRIDGE_INLINE_PARAMS__ : (window.location.search || "");
         var sp = typeof URLSearchParams !== "undefined" ? new URLSearchParams(qs) : null;
         if (sp && sp.get("voice")) REQUESTED_VOICE_ID = String(sp.get("voice")).trim();
         IN_KIDSDESK = qs.indexOf("inpanel=1") !== -1 || Boolean(window.parent && window.parent !== window);
@@ -1071,7 +1071,7 @@
         if (sf && sf.orbColor && CLOCK_ORB_THEMES[sf.orbColor]) {
           return CLOCK_ORB_THEMES[sf.orbColor];
         }
-        return fallbackTheme || THEMES.blue;
+        return fallbackTheme || CLOCK_ORB_THEMES.emerald;
       }
 
       function drawOrbie(ctx, opts) {
@@ -3263,7 +3263,7 @@
           scaleY: sy,
           tilt: spinRot,
           shadowY: O.baseY,
-          theme: THEMES.blue,
+          theme: CLOCK_ORB_THEMES.emerald,
           time: nowSec,
           face: {
             gazeX: gx,
