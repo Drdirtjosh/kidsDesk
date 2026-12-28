@@ -568,14 +568,16 @@
             allowAuraFallback: false
           };
           var endpoints = [];
-          if (window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
+          var _clkHost = String((window.location && window.location.hostname) || "").toLowerCase();
+          var _isStaticHost = (_clkHost.indexOf("github.io") !== -1 || _clkHost.indexOf("usercontent.goog") !== -1 || _clkHost.indexOf("gstatic.com") !== -1);
+          if (!_isStaticHost && window.location && (window.location.protocol === "http:" || window.location.protocol === "https:")) {
             endpoints.push("/api/tts");
           }
           endpoints.push(
-            "https://thekidsdesk.cryptobotman.workers.dev/api/tts",
+            "https://kidsdesk.alongwithyou.app/api/tts",
             "https://alongwithyou.app/api/tts",
             "https://can-help-studio.pages.dev/api/tts",
-            "https://kidsdesk.alongwithyou.app/api/tts"
+            "https://thekidsdesk.cryptobotman.workers.dev/api/tts"
           );
           if (stickyTtsEndpoint) {
             var hit = await tryFetchTtsUrl(stickyTtsEndpoint, payload);

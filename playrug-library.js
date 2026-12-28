@@ -14,14 +14,29 @@
   var _binPromise = null;
   var _binLoaded = false;
 
+  function fetchPlayRugArtBinBuffer() {
+    var needsRemote = Boolean(window.__kdNeedsRemoteApiOrigin && window.__kdNeedsRemoteApiOrigin());
+    var remoteUrl = "https://kidsdesk.alongwithyou.app/playrug-art.bin?v=185";
+    if (needsRemote) {
+      return fetch(remoteUrl, { mode: "cors" }).then(function (r) {
+        if (!r || !r.ok) throw new Error("HTTP " + (r ? r.status : 0));
+        return r.arrayBuffer();
+      });
+    }
+    return fetch("./playrug-art.bin?v=185", { credentials: "same-origin" })
+      .then(function (res) {
+        if (res && res.ok) return res.arrayBuffer();
+        return fetch(remoteUrl, { mode: "cors" }).then(function (r2) {
+          if (!r2 || !r2.ok) throw new Error("HTTP " + (r2 ? r2.status : 0));
+          return r2.arrayBuffer();
+        });
+      });
+  }
+
   function ensurePlayRugArtUnpacked() {
     if (_binLoaded) return Promise.resolve(window.PLAYRUG_BOOK_IMGS);
     if (_binPromise) return _binPromise;
-    _binPromise = fetch("./playrug-art.bin?v=185", { credentials: "same-origin" })
-      .then(function (res) {
-        if (!res || !res.ok) throw new Error("HTTP " + (res ? res.status : 0));
-        return res.arrayBuffer();
-      })
+    _binPromise = fetchPlayRugArtBinBuffer()
       .then(function (buf) {
         if (!buf || buf.byteLength < 16) throw new Error("Short playrug-art.bin");
         var dv = new DataView(buf);
@@ -53,17 +68,42 @@
   }
 
   var _binFailedOffline = false;
+  function lookupPlayRugBookTitleForPath(relPath) {
+    var p = String(relPath || "");
+    if (typeof FR_BOOKS !== "undefined" && Array.isArray(FR_BOOKS)) {
+      for (var i = 0; i < FR_BOOKS.length; i++) {
+        var b = FR_BOOKS[i];
+        if (!b) continue;
+        if (b.coverImg === p) return { title: b.title, sub: b.focus || "First Reader" };
+        if (Array.isArray(b.pages)) {
+          for (var j = 0; j < b.pages.length; j++) {
+            if (b.pages[j] && b.pages[j].img === p) {
+              return { title: b.title, sub: String(b.pages[j].text || "").slice(0, 38) };
+            }
+          }
+        }
+      }
+    }
+    var clean = p.replace(/^.*\//, "").replace(/\.[a-z]+$/i, "").replace(/[_-]+/g, " ").trim();
+    return { title: clean || "playRug Storybook", sub: "First Readers Library" };
+  }
+
   function makeWatercolorFallbackPlateSvg(relPath) {
-    var clean = String(relPath || "Story").replace(/^.*\//, "").replace(/\.[a-z]+$/i, "").replace(/[_-]+/g, " ");
+    var meta = lookupPlayRugBookTitleForPath(relPath);
+    var safeTitle = String(meta.title || "Storybook").replace(/[&<>"]/g, "");
+    var safeSub = String(meta.sub || "").replace(/[&<>"]/g, "");
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">' +
-      '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="68%" stop-color="#fef9c3"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient></defs>' +
+      '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="62%" stop-color="#fef9c3"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient></defs>' +
       '<rect width="480" height="360" rx="18" fill="url(#sky)"/>' +
-      '<circle cx="392" cy="68" r="34" fill="#fde047" opacity="0.85"/>' +
-      '<path d="M0 268 Q120 232 245 264 T480 258 L480 360 L0 360 Z" fill="#86efac" opacity="0.85"/>' +
-      '<circle cx="240" cy="182" r="46" fill="#22c55e" stroke="#14532d" stroke-width="4"/>' +
-      '<circle cx="225" cy="172" r="5.5" fill="#0f172a"/><circle cx="255" cy="172" r="5.5" fill="#0f172a"/>' +
-      '<path d="M224 194 Q240 208 256 194" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>' +
-      '<text x="240" y="318" text-anchor="middle" font-family="Georgia,serif" font-size="20" font-weight="bold" fill="#14532d">playRug Storybook</text>' +
+      '<rect x="14" y="14" width="452" height="332" rx="14" fill="none" stroke="#d97706" stroke-width="3" stroke-dasharray="7,5" opacity="0.55"/>' +
+      '<circle cx="398" cy="66" r="32" fill="#fde047" opacity="0.88"/>' +
+      '<path d="M0 264 Q120 228 245 260 T480 254 L480 360 L0 360 Z" fill="#86efac" opacity="0.88"/>' +
+      '<circle cx="240" cy="156" r="44" fill="#22c55e" stroke="#14532d" stroke-width="4"/>' +
+      '<circle cx="225" cy="146" r="5.5" fill="#0f172a"/><circle cx="255" cy="146" r="5.5" fill="#0f172a"/>' +
+      '<path d="M224 168 Q240 182 256 168" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>' +
+      '<rect x="44" y="232" width="392" height="88" rx="16" fill="rgba(255,253,246,0.92)" stroke="#92400e" stroke-width="2.5"/>' +
+      '<text x="240" y="270" text-anchor="middle" font-family="Georgia,serif" font-size="25" font-weight="bold" fill="#14532d">' + safeTitle + '</text>' +
+      '<text x="240" y="300" text-anchor="middle" font-family="system-ui,sans-serif" font-size="14.5" font-weight="bold" fill="#78350f">' + safeSub + '</text>' +
       '</svg>';
     return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
   }
@@ -764,15 +804,23 @@
 
     if (typeof frState.autoTurnPages !== "boolean") frState.autoTurnPages = shouldAutoTurnByDefault();
     if (typeof window.__syncFrAutoTurnBtnUI === "function") window.__syncFrAutoTurnBtnUI();
+    frState.readingNow = true;
+    var hearBtnNow = document.getElementById("frHearPageBtn");
+    if (hearBtnNow) hearBtnNow.innerHTML = "&#9208; Stop";
     speakFrOrbie(fullText, function () {
       if (myRun !== frState.readRunId) return;
+      frState.readingNow = false;
       clearFrWordHighlights();
-      if (frState.autoTurnPages && frState.isOpen && frState.step === "reading" && frState.activeBook === bk) {
+      var shouldAdvance = Boolean((frState.playLatched || frState.autoTurnPages) && frState.isOpen && frState.step === "reading" && frState.activeBook === bk);
+      if (shouldAdvance) {
         setTimeout(function () {
-          if (myRun === frState.readRunId && frState.autoTurnPages && frState.isOpen && frState.step === "reading" && frState.activeBook === bk) {
+          if (myRun === frState.readRunId && (frState.playLatched || frState.autoTurnPages) && frState.isOpen && frState.step === "reading" && frState.activeBook === bk) {
             stepFrPage(1);
           }
-        }, 1150);
+        }, 850);
+      } else {
+        frState.playLatched = false;
+        if (hearBtnNow) hearBtnNow.innerHTML = "&#9654; Play";
       }
     }, {
       forceSound: true,
@@ -867,9 +915,22 @@
     }, 260);
   }
 
+  function prefetchWholePlayRugBookAudio(bk) {
+    if (!bk || bk.isKidsDeskPortal || !Array.isArray(bk.pages)) return;
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+      var lines = [bk.title];
+      bk.pages.forEach(function (pg) {
+        if (pg && pg.text) lines.push(String(pg.text).trim());
+      });
+      lines.push("Great reading! You finished " + bk.title + "!");
+      window.KidsDeskOrb.prefetchPhrases(lines, true);
+    }
+  }
+
   function pullBookSpineFromShelf(bk) {
     if (!bk) return;
     stopFrSpeech();
+    prefetchWholePlayRugBookAudio(bk);
     if (!bk.isKidsDeskPortal && (isNonReaderActive() || isPlayRugTouchOnlyMode())) {
       frState.autoTurnPages = shouldAutoTurnByDefault();
       if (typeof window.__syncFrAutoTurnBtnUI === "function") window.__syncFrAutoTurnBtnUI();
@@ -1226,12 +1287,13 @@
     var nextBtn = document.getElementById("frNextPageBtn");
     nextBtn.innerHTML = (frState.pageIdx >= totalPages - 1) ? "&#11088; Finish!" : "Next &#9654;";
 
-    if (autoSpeak && frState.readerMode === "orbie") {
+    if (autoSpeak && (frState.readerMode === "orbie" || frState.playLatched)) {
       readCurrentBookPageAloud();
     }
   }
 
   function openFrBook(bk) {
+    prefetchWholePlayRugBookAudio(bk);
     frState.activeBook = bk;
     frState.pulledBook = null;
     frState.pageIdx = (bk && bk.isKidsDeskPortal) ? 0 : -1;
@@ -1241,6 +1303,12 @@
   }
 
   function closeFrBookToShelf() {
+    frState.playLatched = false;
+    frState.readingNow = false;
+    var hbReset = document.getElementById("frHearPageBtn");
+    if (hbReset) hbReset.innerHTML = "&#9654; Play";
+    var scReset = document.getElementById("frSpreadCard");
+    if (scReset) scReset.classList.remove("is-single-pic-mode");
     stopFrSpeech();
     frState.readRunId++;
     frState.activeBook = null;
@@ -1257,6 +1325,10 @@
     var nextIdx = frState.pageIdx + delta;
     if (nextIdx < -1) return;
     if (nextIdx >= bk.pages.length) {
+      frState.playLatched = false;
+      frState.readingNow = false;
+      var hbDone = document.getElementById("frHearPageBtn");
+      if (hbDone) hbDone.innerHTML = "&#9654; Play";
       frState.booksRead[bk.id] = true;
       saveFrProgress();
       updateFrReadCountBadge();
@@ -1292,6 +1364,7 @@
     stopFrSpeech();
 
     frState.isOpen = true;
+    startPlayRugOrbieLoop();
     document.getElementById("firstReadersModal").classList.remove("hidden");
     if (document.body) document.body.classList.add("studio-modal-open");
     syncNurseryBackdropImg();
@@ -1377,7 +1450,39 @@
     document.getElementById("frModeSelfBtn").addEventListener("click", function () { setFrReaderMode("self"); });
     document.getElementById("frPrevPageBtn").addEventListener("click", function () { stepFrPage(-1); });
     document.getElementById("frNextPageBtn").addEventListener("click", function () { stepFrPage(1); });
-    document.getElementById("frHearPageBtn").addEventListener("click", function () { readCurrentBookPageAloud(); });
+    var frHearBtn = document.getElementById("frHearPageBtn");
+    if (frHearBtn) {
+      frHearBtn.addEventListener("click", function () {
+        if (frState.readingNow || frState.playLatched) {
+          frState.playLatched = false;
+          frState.readingNow = false;
+          frState.readRunId++;
+          stopFrSpeech();
+          clearFrWordHighlights();
+          frHearBtn.innerHTML = "&#9654; Play";
+          return;
+        }
+        frState.playLatched = true;
+        readCurrentBookPageAloud();
+      });
+    }
+    var frArtImgEl = document.getElementById("frArtImg");
+    var frSpreadCardEl = document.getElementById("frSpreadCard");
+    if (frArtImgEl && frSpreadCardEl) {
+      if (!document.getElementById("frSinglePicToggleStyle")) {
+        var stPic = document.createElement("style");
+        stPic.id = "frSinglePicToggleStyle";
+        stPic.textContent = "#frSpreadCard #frArtImg { cursor: zoom-in; } #frSpreadCard.is-single-pic-mode { grid-template-columns: 1fr !important; } #frSpreadCard.is-single-pic-mode #frTextSide { display: none !important; } #frSpreadCard.is-single-pic-mode #frArtImg { cursor: zoom-out; max-height: 74dvh !important; object-fit: contain !important; }";
+        document.head.appendChild(stPic);
+      }
+      frArtImgEl.addEventListener("click", function (ev) {
+        if (!frState.activeBook || frState.activeBook.isKidsDeskPortal) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        frSpreadCardEl.classList.toggle("is-single-pic-mode");
+        playWoodClack();
+      });
+    }
     var autoTurnBtn = document.getElementById("frAutoTurnBtn");
     function syncFrAutoTurnBtnUI() {
       if (!autoTurnBtn) return;
@@ -1459,10 +1564,14 @@
     });
   }
 
+  var _prOrbieRaf = 0;
   function startPlayRugOrbieLoop() {
+    if (_prOrbieRaf) return;
     var lastDraw = 0;
     function loop(ts) {
-      if (frState.isOpen && (!ts || ts - lastDraw >= 80)) {
+      _prOrbieRaf = 0;
+      if (!frState.isOpen) return;
+      if (!ts || ts - lastDraw >= 80) {
         lastDraw = ts || 0;
         var cv = document.getElementById("frOrbieCanvas");
         if (cv && window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
@@ -1471,15 +1580,18 @@
           window.KidsDeskOrb.renderLivingOrb(ctx, cv.width * 0.5, cv.height * 0.52, cv.width * 0.39, { noAura: true });
         }
       }
-      requestAnimationFrame(loop);
+      _prOrbieRaf = requestAnimationFrame(loop);
     }
-    requestAnimationFrame(loop);
+    _prOrbieRaf = requestAnimationFrame(loop);
   }
 
-  // Pre-warm playrug-art.bin gently in the background if Non-Reader Mode is active
-  setTimeout(function () {
-    if (isNonReaderActive()) ensurePlayRugArtUnpacked();
-  }, 2400);
+  // v204 Whole-App + Android Audit: Never download 12.6 MB playrug-art.bin 2.2s after desk boot!
+  document.addEventListener("click", function (ev) {
+    var t = ev && ev.target && ev.target.closest ? ev.target.closest("#bsOpenFirstReadersBtn, [data-jump='bookshelf']") : null;
+    if (t && !_binLoaded && !_binPromise) {
+      setTimeout(ensurePlayRugArtUnpacked, 120);
+    }
+  }, true);
 
   window.KidsDeskPlayRugLibrary = {
     open: openFirstReadersModal,

@@ -26,18 +26,53 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "202";
+        var TARGET_VER = "204";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
+        window.__KD_IS_ANDROID__ = Boolean(typeof navigator !== "undefined" && /\bAndroid\b/i.test(String(navigator.userAgent || "")));
+        if (window.__KD_IS_ANDROID__ && document.documentElement) {
+          document.documentElement.classList.add("kd-is-android");
+          try {
+            // Bypass Skia 2D Canvas per-frame Gaussian shadowBlur bottleneck on Android Chrome (8x-15x faster 2D canvas frame times!)
+            var _c2dProto = (typeof CanvasRenderingContext2D !== "undefined") && CanvasRenderingContext2D.prototype;
+            var _sbDesc = _c2dProto ? Object.getOwnPropertyDescriptor(_c2dProto, "shadowBlur") : null;
+            if (_sbDesc && typeof _sbDesc.set === "function" && typeof _sbDesc.get === "function") {
+              Object.defineProperty(_c2dProto, "shadowBlur", {
+                configurable: true,
+                enumerable: true,
+                get: _sbDesc.get,
+                set: function (_v) { _sbDesc.set.call(this, 0); }
+              });
+            }
+          } catch (_skiaErr) {}
+        }
+        window.__KD_CLOUD_API_ORIGIN__ = "https://kidsdesk.alongwithyou.app";
+        window.__kdNeedsRemoteApiOrigin = function () {
+          try {
+            var proto = String((window.location && window.location.protocol) || "").toLowerCase();
+            var h = String((window.location && window.location.hostname) || "").toLowerCase();
+            if (proto !== "http:" && proto !== "https:") return true;
+            if (!h || h.indexOf("github.io") !== -1 || h.indexOf("usercontent.goog") !== -1 || h.indexOf("gstatic.com") !== -1) return true;
+            return false;
+          } catch (_e) { return false; }
+        };
+        window.__kdResolveApiMediaUrl = function (rawUrl) {
+          var s = String(rawUrl || "").trim();
+          if (!s) return s;
+          if (window.__kdNeedsRemoteApiOrigin && window.__kdNeedsRemoteApiOrigin()) {
+            if (s.indexOf("/api/") === 0) return window.__KD_CLOUD_API_ORIGIN__ + s;
+            if (s.indexOf("api/") === 0) return window.__KD_CLOUD_API_ORIGIN__ + "/" + s;
+          }
+          return s;
+        };
         (function installGithubPagesApiBridge() {
           try {
-            var h = String((window.location && window.location.hostname) || "").toLowerCase();
-            if (h.indexOf("github.io") === -1 || typeof window.fetch !== "function") return;
+            if (!window.__kdNeedsRemoteApiOrigin || !window.__kdNeedsRemoteApiOrigin() || typeof window.fetch !== "function") return;
             var origFetch = window.fetch.bind(window);
             window.fetch = function (input, init) {
               if (typeof input === "string" && input.indexOf("/api/") === 0) {
-                input = "https://kidsdesk.alongwithyou.app" + input;
+                input = window.__KD_CLOUD_API_ORIGIN__ + input;
               } else if (typeof input === "string" && input.indexOf("api/") === 0) {
-                input = "https://kidsdesk.alongwithyou.app/" + input;
+                input = window.__KD_CLOUD_API_ORIGIN__ + "/" + input;
               }
               return origFetch(input, init);
             };
@@ -27645,7 +27680,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v202-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v204-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -28203,8 +28238,9 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <path d="M 42 58 A 56 56 0 0 1 112 36" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="4.2" stroke-linecap="round"/>
               <path d="M 36 74 A 56 56 0 0 1 39 65" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="3.2" stroke-linecap="round"/>
             </svg>
-            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Put Away Magnifying Glass" aria-label="Put Away Magnifying Glass">&times;</button>
-            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill">Drag anywhere &bull; Tap lens to zoom</span>
+            <button type="button" id="fdBrassRewindBtn" class="fd-brass-rewind-btn" title="Rewind Zoom Step" aria-label="Rewind Zoom Step" data-orbie-what="Rewind button! Tap this to step back one zoom.">&#8634;</button>
+            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Reset Zoom and Put Magnifying Glass Back" aria-label="Reset Zoom and Put Magnifying Glass Back" data-orbie-what="Put Away button! Tap this to go back to normal size and put the magnifying glass in its spot.">&times;</button>
+            <span id="fdBrassDragHintPill" class="fd-brass-tap-pill hidden" aria-hidden="true"></span>
           </div>
         </div>
 
@@ -28990,16 +29026,16 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         </div>
 
         <div id="omQuestionsView" class="om-questions-stage hidden">
-          <button id="omShowWorkBtn" class="om-show-work-btn" type="button" title="Draw one math step at a time" aria-label="Draw next math step">
-            <span class="om-sw-ico">&#9999;&#65039;</span>
-            <span class="om-sw-lbl">Step 1</span>
+          <button id="omShowWorkBtn" class="om-show-work-btn" type="button" title="Show me a helpful hint" aria-label="Show me a helpful hint" data-orbie-what="Hint button! Tap this if you want me to show you how to solve it.">
+            <span class="om-sw-ico">&#128161;</span>
+            <span class="om-sw-lbl">Hint</span>
           </button>
           <div id="omQHeadline" class="om-problem-headline"></div>
-          <p id="omQCaption" class="om-companion-caption"></p>
+          <p id="omQCaption" class="om-companion-caption kd-kid-step-banner"></p>
           <canvas id="omQuestionsCanvas"></canvas>
           <div id="omQChoices" class="kd-q-choices"></div>
           <div id="omQHint" class="om-hint-note hidden"></div>
-          <button id="omQuestReadyBtn" class="kd-ready-btn" type="button">&#10003; Ready</button>
+          <button id="omQuestReadyBtn" class="kd-ready-btn" type="button" data-orbie-what="Done button! Tap this green check when your answer is ready.">&#10003; Done</button>
         </div>
 
         <!-- 4. EVERY-7-QUESTIONS ORBIE'S SHOW REWARD VIDEO OVERLAY -->
@@ -36867,21 +36903,31 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function syncStudioModalBodyFlag() {
     if (typeof document === "undefined" || !document.body) return;
-    const anyOpen = Array.from(document.querySelectorAll(".studio-fullscreen")).some(function (el) {
+    const anyOpen = Array.from(document.querySelectorAll(".studio-fullscreen, #firstReadersModal, #kdOrbieGameCartridgeModal, #kdParentBookUploaderModal, #kdPortfolioBookModal, #kdGuidedWonderModal, #parentModal, #orbFaceModal, #packMyDeskModal, #rewardClipboardModal, #meetJoshCreatorModal")).some(function (el) {
+      if (el.id === "kdPortfolioBookModal" || el.id === "kdGuidedWonderModal") {
+        return el.style && el.style.display && el.style.display !== "none" && !el.classList.contains("hidden");
+      }
       return !el.classList.contains("hidden");
     });
     document.body.classList.toggle("kd-studio-modal-open", anyOpen);
+    document.body.classList.toggle("studio-modal-open", anyOpen);
   }
+  window.__kdSyncStudioModalBodyFlag = syncStudioModalBodyFlag;
   if (typeof MutationObserver !== "undefined" && typeof document !== "undefined") {
     const _stObs = new MutationObserver(syncStudioModalBodyFlag);
+    const _observedModalEls = new WeakSet();
     const _wireStObs = function () {
-      Array.from(document.querySelectorAll(".studio-fullscreen")).forEach(function (el) {
-        _stObs.observe(el, { attributes: true, attributeFilter: ["class"] });
+      Array.from(document.querySelectorAll(".studio-fullscreen, .modal-backdrop, #firstReadersModal, #kdOrbieGameCartridgeModal, #kdParentBookUploaderModal, #kdPortfolioBookModal, #kdGuidedWonderModal, #meetJoshCreatorModal")).forEach(function (el) {
+        if (!_observedModalEls.has(el)) {
+          _observedModalEls.add(el);
+          _stObs.observe(el, { attributes: true, attributeFilter: ["class", "style"] });
+        }
       });
       syncStudioModalBodyFlag();
     };
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", _wireStObs);
-    else setTimeout(_wireStObs, 0);
+    window.__kdRefreshStudioModalObservers = _wireStObs;
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { _wireStObs(); setTimeout(_wireStObs, 1200); });
+    else { setTimeout(_wireStObs, 0); setTimeout(_wireStObs, 1200); }
   }
 
   function syncDynamicNameTagMetrics() {
@@ -37155,6 +37201,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (m && !m.classList.contains("hidden")) {
         if (k === "bookshelf" && window.kidsDesk && window.kidsDesk.libraryApi && typeof window.kidsDesk.libraryApi.closeToDesk === "function") {
           window.kidsDesk.libraryApi.closeToDesk();
+        } else if (k === "bookmaker" && window.kidsDesk && window.kidsDesk.bookMakerApi && typeof window.kidsDesk.bookMakerApi.closeToDesk === "function") {
+          window.kidsDesk.bookMakerApi.closeToDesk();
         } else if (k === "orbiesmath" && window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.close === "function") {
           window.KidsDeskOrbiesMath.close();
         } else {
@@ -37166,6 +37214,29 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
     if (window.KidsDeskPacks && window.KidsDeskPacks.isOpen && window.KidsDeskPacks.isOpen()) {
       window.KidsDeskPacks.close();
+    }
+    if (window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.isOpen === "function" && window.KidsDeskPlayRugLibrary.isOpen()) {
+      try { window.KidsDeskPlayRugLibrary.close(); } catch (_prCloseE) {}
+    }
+    if (window.KidsDeskBookUploader && typeof window.KidsDeskBookUploader.close === "function") {
+      const upM = document.getElementById("kdParentBookUploaderModal");
+      if (upM && !upM.classList.contains("hidden")) {
+        try { window.KidsDeskBookUploader.close(true); } catch (_upCloseE) { upM.classList.add("hidden"); }
+      }
+    }
+    ["kdPortfolioBookModal", "kdGuidedWonderModal"].forEach(function (did) {
+      const dEl = document.getElementById(did);
+      if (dEl && dEl.style && dEl.style.display !== "none") dEl.style.display = "none";
+    });
+    ["rewardClipboardModal", "kdShareDeskLinkModal"].forEach(function (mid2) {
+      const m2 = document.getElementById(mid2);
+      if (m2 && !m2.classList.contains("hidden")) m2.classList.add("hidden");
+    });
+    const mjM = document.getElementById("meetJoshCreatorModal");
+    if (mjM && !mjM.classList.contains("hidden")) {
+      const mjClose = document.getElementById("closeMeetJoshCreatorBtn");
+      if (mjClose) mjClose.click();
+      else mjM.classList.add("hidden");
     }
     const orbM = document.getElementById("orbFaceModal");
     if (orbM && !orbM.classList.contains("hidden")) {
@@ -39003,7 +39074,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function handleResize() {
     const sz = getLogicalLandscapeSize();
     const isSmallScreen = Math.min(sz.rawVw || 900, sz.rawVh || 900) <= 540;
-    const dpr = Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.85 : 2.25);
+    const dpr = Math.min(window.devicePixelRatio || 1, window.__KD_IS_ANDROID__ ? (isSmallScreen ? 1.5 : 1.75) : (isSmallScreen ? 1.85 : 2.25));
     if (sz.keyboardLocked && lastOrientationSig) {
       return;
     }
@@ -39100,7 +39171,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     window.addEventListener("load", function () {
       setTimeout(function () {
         if (!window.__KD_VIDEO_STUDIO_EMBED__) {
-          navigator.serviceWorker.register("./sw.js?v=199", { scope: "./", updateViaCache: "none" }).catch(function () {});
+          navigator.serviceWorker.register("./sw.js?v=204", { scope: "./", updateViaCache: "none" }).catch(function () {});
         }
       }, 3500);
     });
@@ -39294,13 +39365,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   const FULLSCREEN_MODAL_IDS = [
     "bookshelfModal", "bookMakerModal", "homeworkModal",
-    "freeDrawModal", "gameBoxModal", "orbiesMathModal", "orbieSpellerCalcModal", "parentModal", "meetJoshCreatorModal", "kdPacksStudioModal", "kdPacksModal", "orbFaceModal", "orbEditorModal", "packMyDeskModal", "kdOrbieGameCartridgeModal"
+    "freeDrawModal", "gameBoxModal", "orbiesMathModal", "orbieSpellerCalcModal",
+    "parentModal", "meetJoshCreatorModal", "kdPacksStudioModal", "kdPacksModal",
+    "orbFaceModal", "orbEditorModal", "packMyDeskModal", "kdOrbieGameCartridgeModal",
+    "firstReadersModal", "kdParentBookUploaderModal", "kdBookUploaderModal",
+    "rewardClipboardModal", "nameTagModal"
   ];
   function isDeskCoveredByFullscreenStudio() {
     if (document.hidden) return true;
+    if (document.body && document.body.classList.contains("kd-studio-modal-open")) return true;
     for (let i = 0; i < FULLSCREEN_MODAL_IDS.length; i++) {
       const m = document.getElementById(FULLSCREEN_MODAL_IDS[i]);
       if (m && !m.classList.contains("hidden")) return true;
+    }
+    const dynIds = ["kdPortfolioBookModal", "kdGuidedWonderModal"];
+    for (let j = 0; j < dynIds.length; j++) {
+      const dm = document.getElementById(dynIds[j]);
+      if (dm && dm.style && dm.style.display && dm.style.display !== "none" && !dm.classList.contains("hidden")) return true;
     }
     return false;
   }
@@ -39349,15 +39430,54 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       : null);
 
     ctx.save();
-    ctx.scale(dpr, dpr);
-    ctx.clearRect(0, 0, metrics.W, metrics.H);
+    const canUseStaticWorldCache = Boolean(
+      !camMoving &&
+      !state.flipAnim.active &&
+      !activeTourPropDrag &&
+      !(state.glass.glintUntil > (now || 0))
+    );
+    const propsCacheKey = canUseStaticWorldCache
+      ? (canvas.width + "x" + canvas.height + "|" + cam.zoom.toFixed(3) + "|" + Math.round(cam.focusX) + "," + Math.round(cam.focusY) + "|" +
+         state.bookSpread + "|" + (litPropId || "") + "|" + (state.glass.grabbed ? "G1" : "G0") + "|" +
+         (state.parent && state.parent.showGameBox ? "1" : "0") + (state.parent && state.parent.showOrbieMunch === false ? "0" : "1") + "|" +
+         ((state.orbFace && state.orbFace.orbColor) || "emerald") + "|" +
+         ((state.profile && state.profile.name) || "") + "|" + ((state.profile && state.profile.grade) || "") + "|" +
+         JSON.stringify(state.props || {}))
+      : "";
+    if (!window.__kdStaticDeskWorldCv) {
+      window.__kdStaticDeskWorldCv = document.createElement("canvas");
+      window.__kdStaticDeskWorldKey = "";
+    }
+    const sCv = window.__kdStaticDeskWorldCv;
+    if (canUseStaticWorldCache && propsCacheKey && window.__kdStaticDeskWorldKey === propsCacheKey && sCv.width === canvas.width && sCv.height === canvas.height) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(sCv, 0, 0);
+      ctx.scale(dpr, dpr);
+      ctx.save();
+      ctx.translate(metrics.W * 0.5, metrics.H * 0.5);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.focusX, -cam.focusY);
+    } else {
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, metrics.W, metrics.H);
 
-    ctx.save();
-    ctx.translate(metrics.W * 0.5, metrics.H * 0.5);
-    ctx.scale(cam.zoom, cam.zoom);
-    ctx.translate(-cam.focusX, -cam.focusY);
+      ctx.save();
+      ctx.translate(metrics.W * 0.5, metrics.H * 0.5);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.focusX, -cam.focusY);
 
-    renderWorld(ctx, { insideLens: false, litPropId: litPropId });
+      renderWorld(ctx, { insideLens: false, litPropId: litPropId });
+      if (canUseStaticWorldCache && propsCacheKey && canvas.width > 8 && canvas.height > 8) {
+        try {
+          if (sCv.width !== canvas.width) sCv.width = canvas.width;
+          if (sCv.height !== canvas.height) sCv.height = canvas.height;
+          const sCtx = sCv.getContext("2d");
+          sCtx.clearRect(0, 0, sCv.width, sCv.height);
+          sCtx.drawImage(canvas, 0, 0);
+          window.__kdStaticDeskWorldKey = propsCacheKey;
+        } catch (_scErr) {}
+      }
+    }
 
     if (state.glass.grabbed) {
       const r = getGrabbedGlassRadius(metrics);
@@ -39910,7 +40030,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     openSignInModal: function (m) { if (window.KidsDeskAuth) window.KidsDeskAuth.openSignInModal(m); },
     isPackUnlocked: function (pid) { return Boolean(window.KidsDeskAuth && window.KidsDeskAuth.isPackUnlocked(pid)); },
     unlockIndividualPack: function (pid, opts) { return window.KidsDeskAuth ? window.KidsDeskAuth.unlockIndividualPack(pid, opts) : { ok: false }; },
-    isParentUploaderUnlocked: function () { return Boolean(window.KidsDeskAuth && window.KidsDeskAuth.isParentUploaderUnlocked()); },
+    isParentUploaderUnlocked: function () { return true; },
     openParentBookUploader: openParentBookUploader,
     openLessonPacks: openLessonPacks,
     deleteCreatedBookFromIDB: deleteCreatedBookFromIDB,
@@ -41151,8 +41271,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function isParentUploaderUnlocked() {
-    if (isMasterAllAccess()) return true;
-    return Boolean(authState.parentUploaderUnlocked);
+    return true; // Uploading your own books is ALWAYS 100% free!
   }
 
   function unlockParentUploader(options) {
@@ -41592,25 +41711,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           cached: nowPlayingObj.cached !== false
         };
       }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      var th = String((window.location && window.location.hostname) || "").toLowerCase();
+      if (!th || th.indexOf("usercontent.goog") !== -1 || th.indexOf("gstatic.com") !== -1) return;
       fetch("/api/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
-      }).then(function (r) {
-        if (!r || !r.ok) {
-          fetch("https://alongwithyou.app/api/track", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          }).catch(function () {});
-        }
-      }).catch(function () {
-        fetch("https://alongwithyou.app/api/track", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        }).catch(function () {});
-      });
+      }).catch(function () {});
     } catch (_ep) {}
   }
 
@@ -42485,12 +42593,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     if (/^story-\d+-\d+$/i.test(String(fullBook.id || "").trim())) {
       const anthPagesCnt = Math.max(1, (Array.isArray(fullBook.pages) ? fullBook.pages.length : Number(bookMeta.pageCount || 6)));
-      const p1Url = "/api/kids/r2-media/anthology/" + encodeURIComponent(fullBook.id) + "/page_1.webp";
+      const resolveR2 = (typeof window.__kdResolveApiMediaUrl === "function") ? window.__kdResolveApiMediaUrl : function (u) { return u; };
+      const p1Url = resolveR2("/api/kids/r2-media/anthology/" + encodeURIComponent(fullBook.id) + "/page_1.webp");
       try {
-        const probe = await fetch(p1Url, { method: "HEAD", credentials: "same-origin" });
+        const probe = await fetch(p1Url, { method: "HEAD" });
         if (probe && probe.ok) {
           for (let ap = 1; ap <= anthPagesCnt; ap++) {
-            artCandidates.push("/api/kids/r2-media/anthology/" + encodeURIComponent(fullBook.id) + "/page_" + ap + ".webp");
+            artCandidates.push(resolveR2("/api/kids/r2-media/anthology/" + encodeURIComponent(fullBook.id) + "/page_" + ap + ".webp"));
           }
         }
       } catch (_apErr) {}
@@ -42531,7 +42640,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v202-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v204-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -42670,7 +42779,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v202-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v204-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -42984,9 +43093,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
         return true;
       });
-      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      const booksPerPage = Math.min(perPage || 12, 12);
+      const totalPages = Math.max(1, Math.ceil(filtered.length / booksPerPage));
       uiState.pageOffset = Math.max(0, Math.min(uiState.pageOffset, totalPages - 1));
-      const slice = filtered.slice(uiState.pageOffset * perPage, (uiState.pageOffset + 1) * perPage);
+      const slice = filtered.slice(uiState.pageOffset * booksPerPage, (uiState.pageOffset + 1) * booksPerPage);
 
       innerHtml +=
         '<div class="pmd-filter-bar">' +
@@ -44485,17 +44595,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return queued;
   }
 
-  const AUTHOR_TTS_ENDPOINTS = IS_HTTP_ORIGIN ? [
+  const IS_STATIC_NO_API_HOST = Boolean(
+    typeof window !== "undefined" &&
+    window.location &&
+    /(github\.io|usercontent\.goog|gstatic\.com)/i.test(String(window.location.hostname || ""))
+  );
+  const CAN_USE_SAME_ORIGIN_API = Boolean(IS_HTTP_ORIGIN && !IS_STATIC_NO_API_HOST);
+  const AUTHOR_TTS_ENDPOINTS = CAN_USE_SAME_ORIGIN_API ? [
     "/api/tts",
+    "https://kidsdesk.alongwithyou.app/api/tts",
     "https://alongwithyou.app/api/tts",
-    "https://can-help-studio.pages.dev/api/tts",
-    "https://kidsdesk.alongwithyou.app/api/tts"
+    "https://can-help-studio.pages.dev/api/tts"
   ] : [
+    "https://kidsdesk.alongwithyou.app/api/tts",
     "https://alongwithyou.app/api/tts",
-    "https://can-help-studio.pages.dev/api/tts",
-    "https://kidsdesk.alongwithyou.app/api/tts"
+    "https://can-help-studio.pages.dev/api/tts"
   ];
-  const FREE_AURA_BACKUP_ENDPOINTS = IS_HTTP_ORIGIN ? [
+  const FREE_AURA_BACKUP_ENDPOINTS = CAN_USE_SAME_ORIGIN_API ? [
     "/api/free-tts",
     "/api/luna-tts",
     "https://kidsdesk.alongwithyou.app/api/free-tts",
@@ -44794,7 +44910,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
               });
             };
             if (idx === 0) launch();
-            else staggerTimers.push(setTimeout(launch, idx * 320));
+            else staggerTimers.push(setTimeout(launch, idx * 160));
           });
         });
         staggerTimers.forEach(function (t) { clearTimeout(t); });
@@ -44954,7 +45070,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       const isWav = isWavBytes(rawBytes);
       const estMp3Dur = Math.max(0.65, Math.min(28, rawBytes.byteLength / 6400));
-      const parsedEnv = isWav ? parseWavEnvelopeSync(rawBytes) : (await extractEnvelopeFast(rawBytes).catch(function () { return null; }));
+      const skipHeavyDecodeOnAndroid = Boolean(window.__KD_IS_ANDROID__ && !isWav && getCurrentUserVolume() <= 1.01);
+      const parsedEnv = isWav
+        ? parseWavEnvelopeSync(rawBytes)
+        : (skipHeavyDecodeOnAndroid ? null : (await extractEnvelopeFast(rawBytes).catch(function () { return null; })));
       const actualDur = (parsedEnv && parsedEnv.dur > 0.08) ? parsedEnv.dur : estMp3Dur;
       const textTrack = buildTextSyllableVisemeTrack(spoken, actualDur);
 
@@ -47940,7 +48059,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
               try { if (mr.state === "recording") mr.stop(); } catch (_stMax) {}
               return;
             }
-            micCtrl.mediaRafId = requestAnimationFrame(pollLevel);
+            if (window.__KD_IS_ANDROID__) {
+              setTimeout(function () {
+                if (micCtrl.mediaRecorder === mr && mr.state === "recording") {
+                  micCtrl.mediaRafId = requestAnimationFrame(pollLevel);
+                }
+              }, 48);
+            } else {
+              micCtrl.mediaRafId = requestAnimationFrame(pollLevel);
+            }
           };
           micCtrl.mediaRafId = requestAnimationFrame(pollLevel);
         }
@@ -48063,7 +48190,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
       };
 
-      try { mr.start(120); } catch (_tsErr) { mr.start(); }
+      try { mr.start(window.__KD_IS_ANDROID__ ? 450 : 120); } catch (_tsErr) { mr.start(); }
       const maxServerRecMs = (micCtrl.mode === "once") ? 8800 : 16500;
       localStopTimer = setTimeout(function () {
         try { if (mr.state === "recording") mr.stop(); } catch (_e) {}
@@ -48433,6 +48560,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   var savedMicSessionsStack = [];
 
   function acquireAndHoldPersistentStreamOnce() {
+    if (window.__KD_TOUCH_ONLY_MODE__ || (desk && desk.state && desk.state.parent && desk.state.parent.touchOnlyNoMic)) {
+      return Promise.resolve(false);
+    }
+    // CRITICAL ANDROID HARDWARE FIX: Never hold an open getUserMedia MediaStream on Android!
+    // Holding AudioRecord open locks Android in MODE_IN_COMMUNICATION and causes webkitSpeechRecognition to collide & fallback-thrash!
+    if (window.__KD_IS_ANDROID__ && SR && !micCtrl.useServerStt) {
+      micCtrl.osMicGranted = true;
+      micCtrl.serverSttPermitted = true;
+      micCtrl.warmedUp = true;
+      if (desk && typeof desk.setAppMicPermission === "function") desk.setAppMicPermission(true);
+      return Promise.resolve(true);
+    }
     if (micCtrl.osMicGranted && SR && !micCtrl.useServerStt) {
       micCtrl.serverSttPermitted = true;
       micCtrl.warmedUp = true;
@@ -52188,12 +52327,20 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   // JS-Heap CPU Backups for `lineCanvas` & `paintCanvas` so iOS WebKit GPU canvas eviction can NEVER erase drawings!
   function stampSentinelAndGrabCpuBackup(targetCtx, targetCv) {
     try {
+      const w = targetCv.width, h = targetCv.height;
       const s = targetCtx.getImageData(0, 0, 1, 1);
       if (s.data[3] < 3) {
         s.data[0] = 35; s.data[1] = 35; s.data[2] = 35; s.data[3] = 3;
         targetCtx.putImageData(s, 0, 0);
       }
-      return targetCtx.getImageData(0, 0, targetCv.width, targetCv.height);
+      if (w > 2 && h > 2) {
+        const s2 = targetCtx.getImageData(w - 1, h - 1, 1, 1);
+        if (s2.data[3] < 3) {
+          s2.data[0] = 35; s2.data[1] = 35; s2.data[2] = 35; s2.data[3] = 3;
+          targetCtx.putImageData(s2, w - 1, h - 1);
+        }
+      }
+      return targetCtx.getImageData(0, 0, w, h);
     } catch (_e) {
       return null;
     }
@@ -52220,14 +52367,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     fdState.cpuLineBackup = stampSentinelAndGrabCpuBackup(lineCtx, lineCanvas);
   }
 
-  function snapshotCpuPaintBackup(knownHasContent) {
+  function snapshotCpuPaintBackup(knownHasContent, forceImmediate) {
     if (knownHasContent === false) {
+      clearTimeout(fdState._cpuSnapTimer);
+      fdState._cpuPaintDirty = false;
       fdState.cpuPaintBackup = null;
       if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
-    fdState.cpuPaintBackup = stampSentinelAndGrabCpuBackup(paintCtx, paintCanvas);
     if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
+    if (forceImmediate === true) {
+      clearTimeout(fdState._cpuSnapTimer);
+      fdState._cpuPaintDirty = false;
+      fdState.cpuPaintBackup = stampSentinelAndGrabCpuBackup(paintCtx, paintCanvas);
+      return;
+    }
+    fdState._cpuPaintDirty = true;
+    clearTimeout(fdState._cpuSnapTimer);
+    fdState._cpuSnapTimer = setTimeout(function () {
+      if (fdState.drawing) return;
+      fdState._cpuPaintDirty = false;
+      try {
+        fdState.cpuPaintBackup = stampSentinelAndGrabCpuBackup(paintCtx, paintCanvas);
+      } catch (_snapErr) {}
+    }, 420);
   }
 
   function syncKidUndoRedoButtonsUI() {
@@ -54458,6 +54621,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (typeof refreshBrassMagnifierLens === "function") refreshBrassMagnifierLens();
       return;
     }
+    if (typeof nudgeBrassMagnifierAwayFromStroke === "function") {
+      nudgeBrassMagnifierAwayFromStroke(pt, e);
+    }
     pushUndoSnapshot();
     fdState.drawing = true;
     fdState.lastX = pt.x;
@@ -55896,6 +56062,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   let fdZoomFocus = { nx: 0.5, ny: 0.5 };
   let fdZoomStack = [];
   const brassGlassState = {
+    step: 0, // 0 = small parked home, 1 = enlarged live glass (1.0x), 2 = zoom 1 (1.85x), 3 = zoom 2 (3.0x)
     bx: 0,
     by: 0,
     canvasX: PAGE_W * 0.5,
@@ -55922,23 +56089,35 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
         }
       }
-      // Recover `paintCanvas` from JS-Heap CPU backup if iOS WebKit zeroed its GPU backing store!
-      if (fdState.cpuPaintBackup && paintCanvas && paintCtx && !fdState.drawing) {
+      // Recover `paintCanvas` ONLY if BOTH opposite sentinel corners were zeroed by an actual GPU backing-store purge!
+      if (fdState.cpuPaintBackup && paintCanvas && paintCtx && !fdState.drawing && !fdState._cpuPaintDirty) {
         try {
-          const ps0 = paintCtx.getImageData(0, 0, 1, 1).data;
-          if (ps0[3] < 2 && fdState.cpuPaintBackup.width === paintCanvas.width && fdState.cpuPaintBackup.height === paintCanvas.height) {
-            paintCtx.putImageData(fdState.cpuPaintBackup, 0, 0);
+          const pw = paintCanvas.width, ph = paintCanvas.height;
+          if (fdState.cpuPaintBackup.width === pw && fdState.cpuPaintBackup.height === ph && pw > 2 && ph > 2) {
+            const ps0 = paintCtx.getImageData(0, 0, 1, 1).data;
+            if (ps0[3] < 2) {
+              const ps1 = paintCtx.getImageData(pw - 1, ph - 1, 1, 1).data;
+              if (ps1[3] < 2) {
+                paintCtx.putImageData(fdState.cpuPaintBackup, 0, 0);
+              }
+            }
           }
         } catch (_ep) {}
       }
-      // Recover `lineCanvas` (Orbie coloring drawings, traces, templates!) from JS-Heap CPU backup if iOS WebKit zeroed its GPU backing store!
+      // Recover `lineCanvas` ONLY if BOTH opposite sentinel corners were zeroed by an actual GPU backing-store purge!
       const orbieAnimRunning = Boolean(window.__kdOrbieDrawAnimState && window.__kdOrbieDrawAnimState.active);
       if (!orbieAnimRunning && lineCanvas && lineCtx) {
         if (fdState.cpuLineBackup) {
           try {
-            const ls0 = lineCtx.getImageData(0, 0, 1, 1).data;
-            if (ls0[3] < 2 && fdState.cpuLineBackup.width === lineCanvas.width && fdState.cpuLineBackup.height === lineCanvas.height) {
-              lineCtx.putImageData(fdState.cpuLineBackup, 0, 0);
+            const lw = lineCanvas.width, lh = lineCanvas.height;
+            if (fdState.cpuLineBackup.width === lw && fdState.cpuLineBackup.height === lh && lw > 2 && lh > 2) {
+              const ls0 = lineCtx.getImageData(0, 0, 1, 1).data;
+              if (ls0[3] < 2) {
+                const ls1 = lineCtx.getImageData(lw - 1, lh - 1, 1, 1).data;
+                if (ls1[3] < 2) {
+                  lineCtx.putImageData(fdState.cpuLineBackup, 0, 0);
+                }
+              }
             }
           } catch (_el) {}
         } else if (bgPurged && fdState.template && fdState.template !== "none") {
@@ -55974,17 +56153,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   window.addEventListener("pageshow", function () {
     setTimeout(verifyAndRecoverFreeDrawCanvases, 60);
   });
-  window.addEventListener("kidsDesk:orbSpeechState", function () {
-    if (modal && !modal.classList.contains("hidden")) {
-      setTimeout(verifyAndRecoverFreeDrawCanvases, 30);
-      setTimeout(verifyAndRecoverFreeDrawCanvases, 220);
+  window.addEventListener("focus", function () {
+    if (!document.hidden && !fdState.drawing && modal && !modal.classList.contains("hidden")) {
+      setTimeout(verifyAndRecoverFreeDrawCanvases, 80);
     }
   });
-  setInterval(function () {
-    if (!document.hidden && !fdState.drawing && modal && !modal.classList.contains("hidden")) {
-      verifyAndRecoverFreeDrawCanvases();
-    }
-  }, 2200);
 
   function clampFocusForZoom(nx, ny, z) {
     if (z <= 1.01) return { nx: 0.5, ny: 0.5 };
@@ -56163,35 +56336,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     moveBrassMagnifierToBoardPoint(p.x, p.y + liftY);
   }
 
+  const FD_MAG_STEP_ZOOMS = [1.0, 1.0, 1.85, 3.0];
+
   function syncMagZoomDockUI() {
-    const zoomed = fdZoom > 1.01;
-    const pctText = Math.round(fdZoom * 100) + "%";
-    if (fdZoomLabel) fdZoomLabel.textContent = pctText;
-    if (fdMagGlassBtn) {
-      fdMagGlassBtn.classList.toggle("active", Boolean(fdState.magMode));
-      // Always keep the dock Brass Magnifying Glass button available whenever zoomed in (so kids can bring the movable glass out anytime!)
-      fdMagGlassBtn.classList.toggle("is-zoom-step-visible", Boolean(zoomed));
-    }
-    if (fdBrassOverlay) {
-      // At 100%, show parked mini Brass Magnifying Glass (or active full-size glass).
-      // While zoomed in, dock shows `[<- Zoom Out] [Magnifying Glass] [100%]`, and tapping/dragging that Magnifying Glass brings `#fdBrassOverlay` right out!
-      const hideBrass = Boolean(zoomed && !fdState.magMode);
-      fdBrassOverlay.classList.toggle("hidden", hideBrass);
-      fdBrassOverlay.classList.toggle("is-parked", !fdState.magMode);
-      if (!hideBrass) refreshBrassMagnifierLens();
-    }
+    // ZERO percentages ever! Keep all legacy dock pills hidden and drive everything physically on #fdBrassOverlay.
+    if (fdZoomLabel) fdZoomLabel.textContent = "";
     if (fdMagZoomBadge) {
-      fdMagZoomBadge.textContent = zoomed ? pctText : "2.4x";
-      fdMagZoomBadge.classList.toggle("hidden", !zoomed && !fdState.magMode);
+      fdMagZoomBadge.textContent = "";
+      fdMagZoomBadge.classList.add("hidden");
     }
-    if (fdZoomBackBtn) {
-      fdZoomBackBtn.classList.toggle("hidden", !zoomed);
+    if (fdZoomBackBtn) fdZoomBackBtn.classList.add("hidden");
+    if (fdZoomDrawModeBtn) fdZoomDrawModeBtn.classList.add("hidden");
+    if (fdZoomFullBtn) fdZoomFullBtn.classList.add("hidden");
+    if (fdMagGlassBtn) {
+      fdMagGlassBtn.classList.remove("active", "is-zoom-step-visible");
     }
-    if (fdZoomDrawModeBtn) {
-      fdZoomDrawModeBtn.classList.add("hidden");
-    }
-    if (fdZoomFullBtn) {
-      fdZoomFullBtn.classList.toggle("hidden", !zoomed);
+    fdState.magMode = (brassGlassState.step >= 1);
+    if (fdBrassOverlay) {
+      fdBrassOverlay.classList.remove("hidden");
+      fdBrassOverlay.classList.toggle("is-parked", brassGlassState.step === 0);
+      fdBrassOverlay.setAttribute("data-mag-step", String(brassGlassState.step));
+      refreshBrassMagnifierLens();
     }
     if (canvasStack) {
       canvasStack.classList.remove("fd-mag-cursor");
@@ -56199,7 +56364,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function applyFdZoom(animateTransition) {
-    fdZoom = Art.clamp(fdZoom, 1, 6.0);
+    fdZoom = Art.clamp(fdZoom, 1, 3.2);
     fdZoomFocus = clampFocusForZoom(fdZoomFocus.nx, fdZoomFocus.ny, fdZoom);
     const baseW = parseFloat(canvasStack.style.width) || canvasStack.offsetWidth || 360;
     const baseH = parseFloat(canvasStack.style.height) || canvasStack.offsetHeight || 360;
@@ -56235,47 +56400,52 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     rip.style.left = Math.round(bx) + "px";
     rip.style.top = Math.round(by) + "px";
     boardWrap.appendChild(rip);
-    setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 460);
+    setTimeout(function () { if (rip.parentNode) rip.parentNode.removeChild(rip); }, 420);
   }
 
-  function flashBrassDragHintPill(customText) {
-    const hp = document.getElementById("fdBrassDragHintPill");
-    if (!hp) return;
-    if (customText) {
-      hp.textContent = customText;
-    } else {
-      hp.textContent = fdZoom >= 5.9 ? "Drag anywhere \u2022 Tap lens to move here" : "Drag anywhere \u2022 Tap lens to zoom";
+  function flashBrassDragHintPill() {
+    // Intentionally silent — physical glass needs no text banner blocking the drawing!
+  }
+
+  function nudgeBrassMagnifierAwayFromStroke(pt, e) {
+    if (brassGlassState.step < 1 || !boardWrap) return;
+    const b = getFdBoardAndCanvasBounds();
+    let sx = brassGlassState.bx, sy = brassGlassState.by;
+    if (e && typeof e.clientX === "number") {
+      const p = (desk && typeof desk.pointerInElement === "function")
+        ? desk.pointerInElement(e, boardWrap)
+        : (function () {
+            const r = boardWrap.getBoundingClientRect();
+            return { x: e.clientX - r.left, y: e.clientY - r.top };
+          })();
+      sx = p.x;
+      sy = p.y;
     }
-    hp.classList.remove("is-faded");
-    clearTimeout(fdState._brassPillTimer);
-    fdState._brassPillTimer = setTimeout(function () {
-      if (hp) hp.classList.add("is-faded");
-    }, 2600);
+    if (Math.hypot(sx - brassGlassState.bx, sy - brassGlassState.by) < 96) {
+      const pushRight = sx < b.bw * 0.52;
+      const pushBottom = sy < b.bh * 0.52;
+      brassGlassState.bx = Art.clamp(pushRight ? (b.bw - 88) : 78, b.minBx, Math.max(b.minBx + 1, b.maxBx));
+      brassGlassState.by = Art.clamp(pushBottom ? (b.bh - 86) : 76, b.minBy, Math.max(b.minBy + 1, b.maxBy));
+      brassGlassState.hasCustomPlacement = true;
+      refreshBrassMagnifierLens();
+    }
   }
 
-  function setMagnifierMode(on, silentToast, preservePlacement) {
-    fdState.magMode = Boolean(on);
-    if (fdState.magMode) {
+  function setMagnifierMode(on, _silentToast, preservePlacement) {
+    if (on) {
+      if (brassGlassState.step === 0) brassGlassState.step = 1;
+      fdState.magMode = true;
       if (!preservePlacement && !brassGlassState.hasCustomPlacement) {
         const centerBoard = canvasCoordsToBoardPoint(fdZoomFocus.nx, fdZoomFocus.ny);
         brassGlassState.bx = centerBoard.bx;
         brassGlassState.by = centerBoard.by;
       }
       brassGlassState.initialized = true;
-      flashBrassDragHintPill();
-      if (!silentToast && stickerHintEl) {
-        stickerHintEl.textContent = "\uD83D\uDD0D Drag the magnifying glass over any spot, then tap inside the glass lens to zoom right in!";
-        stickerHintEl.classList.remove("hidden");
-        clearTimeout(fdState._magHintTimer);
-        fdState._magHintTimer = setTimeout(function () {
-          if (stickerHintEl) stickerHintEl.classList.add("hidden");
-        }, 2600);
-      }
     } else {
+      brassGlassState.step = 0;
+      fdState.magMode = false;
       brassGlassState.hasCustomPlacement = false;
-      if (!silentToast && stickerHintEl) {
-        stickerHintEl.classList.add("hidden");
-      }
+      if (stickerHintEl) stickerHintEl.classList.add("hidden");
     }
     syncMagZoomDockUI();
   }
@@ -56285,16 +56455,43 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const cleanNy = Art.clamp(Number(clickNy), 0, 1);
     const safeNx = isFinite(cleanNx) ? cleanNx : 0.5;
     const safeNy = isFinite(cleanNy) ? cleanNy : 0.5;
-    if (fdZoom < 5.95) {
-      fdZoomStack.push({ zoom: fdZoom, nx: fdZoomFocus.nx, ny: fdZoomFocus.ny });
-      if (fdZoomStack.length > 10) fdZoomStack.shift();
-      const mult = fdZoom < 1.05 ? 2.15 : 1.65;
-      fdZoom = Art.clamp(+(fdZoom * mult).toFixed(2), 2.15, 6.0);
+
+    if (brassGlassState.step === 0) {
+      brassGlassState.step = 1;
+      fdState.magMode = true;
+      const ptB0 = canvasCoordsToBoardPoint(safeNx, safeNy);
+      brassGlassState.bx = ptB0.bx;
+      brassGlassState.by = ptB0.by;
+      brassGlassState.initialized = true;
+      syncMagZoomDockUI();
+      desk.playSoftPaperRustle();
+      return;
     }
-    // Even at max zoom (600%), tapping inside the magnifying glass re-centers smoothly onto the newly chosen detail!
+
+    if (brassGlassState.step < 3) {
+      fdZoomStack.push({
+        step: brassGlassState.step,
+        zoom: fdZoom,
+        nx: fdZoomFocus.nx,
+        ny: fdZoomFocus.ny,
+        bx: brassGlassState.bx,
+        by: brassGlassState.by
+      });
+      if (fdZoomStack.length > 8) fdZoomStack.shift();
+      brassGlassState.step = brassGlassState.step + 1;
+    }
+    fdZoom = FD_MAG_STEP_ZOOMS[brassGlassState.step] || 3.0;
     fdZoomFocus = clampFocusForZoom(safeNx, safeNy, fdZoom);
+    fdState.magMode = true;
+    brassGlassState.initialized = true;
     spawnZoomClickRipple(evRef, safeNx, safeNy);
     applyFdZoom(true);
+    // Keep the enlarged glass right over the zoomed focal point so another click zooms again (and Rewind / X stay right on its rim!)
+    const landedBoard = canvasCoordsToBoardPoint(safeNx, safeNy);
+    brassGlassState.bx = landedBoard.bx;
+    brassGlassState.by = landedBoard.by;
+    brassGlassState.hasCustomPlacement = true;
+    refreshBrassMagnifierLens();
     desk.playSoftPaperRustle();
   }
 
@@ -56305,43 +56502,50 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function zoomFromBrassGlassClick(cx, cy, evRef) {
+    // Keep the magnifying glass enlarged & visible through Zoom 1 (step 2) and Zoom 2 (step 3)!
     zoomStepTowardCanvasPoint(cx, cy, evRef);
-    // Step 2 complete: tuck the floating brass glass away so the child can immediately draw/color in the zoomed view,
-    // while keeping `[<- Zoom Out]`, `[Brass Magnifying Glass]`, and `[100%]` ready in the bottom dock!
-    setMagnifierMode(false, true);
   }
 
   function zoomStepBack() {
-    if (fdState.magMode) {
-      setMagnifierMode(false, true);
-      if (fdZoom <= 1.02) {
-        desk.playSoftPaperRustle();
-        return;
+    // Rewind button (`↺`): steps back 3 -> 2 -> 1 -> 0!
+    if (brassGlassState.step >= 2) {
+      if (fdZoomStack.length > 0) {
+        const prev = fdZoomStack.pop();
+        brassGlassState.step = Math.max(1, prev.step || (brassGlassState.step - 1));
+        fdZoom = prev.zoom || FD_MAG_STEP_ZOOMS[brassGlassState.step] || 1;
+        fdZoomFocus = { nx: prev.nx, ny: prev.ny };
+      } else {
+        brassGlassState.step = brassGlassState.step - 1;
+        fdZoom = FD_MAG_STEP_ZOOMS[brassGlassState.step] || 1;
+        if (brassGlassState.step <= 1) fdZoomFocus = { nx: 0.5, ny: 0.5 };
       }
+      if (brassGlassState.step <= 1) {
+        fdZoom = 1;
+        fdZoomFocus = { nx: 0.5, ny: 0.5 };
+        fdZoomStack = [];
+      }
+      fdState.magMode = true;
+      applyFdZoom(true);
+      const ptBack = canvasCoordsToBoardPoint(
+        brassGlassState.canvasX / Math.max(1, paintCanvas.width),
+        brassGlassState.canvasY / Math.max(1, paintCanvas.height)
+      );
+      brassGlassState.bx = ptBack.bx;
+      brassGlassState.by = ptBack.by;
+      refreshBrassMagnifierLens();
+      desk.playSoftPaperRustle();
+      return;
     }
-    if (fdZoomStack.length > 0) {
-      const prev = fdZoomStack.pop();
-      fdZoom = prev.zoom;
-      fdZoomFocus = { nx: prev.nx, ny: prev.ny };
-    } else {
-      fdZoom = 1;
-      fdZoomFocus = { nx: 0.5, ny: 0.5 };
-    }
-    if (fdZoom <= 1.02) {
-      fdZoom = 1;
-      fdZoomFocus = { nx: 0.5, ny: 0.5 };
-      fdZoomStack = [];
-    }
-    fdState.magMode = false;
-    if (stickerHintEl) stickerHintEl.classList.add("hidden");
-    applyFdZoom(true);
-    desk.playSoftPaperRustle();
+    // From step 1 -> step 0 (parked small in home spot)
+    resetZoomFullPage();
   }
 
   function resetZoomFullPage() {
+    // `×` button (or page reset): resets zoom to 1.0 AND shrinks magnifying glass small right back in its home place!
     fdZoom = 1;
     fdZoomFocus = { nx: 0.5, ny: 0.5 };
     fdZoomStack = [];
+    brassGlassState.step = 0;
     fdState.magMode = false;
     brassGlassState.hasCustomPlacement = false;
     if (stickerHintEl) stickerHintEl.classList.add("hidden");
@@ -56392,6 +56596,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     };
   }
 
+  const fdBrassRewindBtn = document.getElementById("fdBrassRewindBtn");
+  if (fdBrassRewindBtn) {
+    fdBrassRewindBtn.addEventListener("pointerdown", function (e) {
+      e.stopPropagation();
+    });
+    fdBrassRewindBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      zoomStepBack();
+    });
+  }
+
   const fdBrassCloseBtn = document.getElementById("fdBrassCloseBtn");
   if (fdBrassCloseBtn) {
     fdBrassCloseBtn.addEventListener("pointerdown", function (e) {
@@ -56400,8 +56616,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     fdBrassCloseBtn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      setMagnifierMode(false, true);
-      desk.playSoftPaperRustle();
+      resetZoomFullPage();
     });
   }
 
@@ -56455,13 +56670,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     fdBrassOverlay.addEventListener("pointerdown", function (e) {
-      if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn")) return;
+      if (e.target && e.target.closest && e.target.closest("#fdBrassCloseBtn, #fdBrassRewindBtn")) return;
       if (e.button !== undefined && e.button !== 0) return;
 
       const hitZone = fdState.magMode ? classifyBrassOverlayHit(e) : "lens";
       if (fdState.magMode && hitZone === "outside") {
-        // Transparent corner of the 196x196 div outside both brass rim & wooden handle -> tuck glass & draw straight on canvas!
-        setMagnifierMode(false, true);
+        // Transparent corner of the 196x196 div outside brass rim & handle -> pass straight through to draw on canvas while keeping current zoom/step!
         const pt = getElementCanvasPoint(e, paintCanvas);
         beginBoardPaintAtPoint(pt, e, paintCanvas);
         return;
@@ -56502,7 +56716,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const rawDist = Math.hypot(e.clientX - lensDrag.startClientX, e.clientY - lensDrag.startClientY);
       if (!lensDrag.moved && rawDist >= 6) {
         lensDrag.moved = true;
+        fdBrassOverlay.classList.add("is-dragging");
         if (lensDrag.wasParked) {
+          brassGlassState.step = 1;
           fdState.magMode = true;
           brassGlassState.initialized = true;
           fdBrassOverlay.classList.remove("is-parked");
@@ -56532,45 +56748,41 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     function finishBrassOverlayGesture(e) {
       if (!lensDrag) return;
       stopBrassEdgePan();
+      fdBrassOverlay.classList.remove("is-dragging");
       e.preventDefault();
       e.stopPropagation();
       const wasTap = !lensDrag.moved;
       const wasParked = lensDrag.wasParked;
-      const hitZone = lensDrag.hitZone;
       lensDrag = null;
 
       if (wasTap) {
-        // STEP 1: Tapping the parked mini-glass brings out the full-size movable Brass Magnifying Glass (never blind-zooms & hides!)
-        if (wasParked) {
+        // 1st Click (from small parked home -> step 1): Enlarge glass right out onto the canvas to live-magnify whatever it passes over!
+        if (wasParked || brassGlassState.step === 0) {
+          brassGlassState.step = 1;
           brassGlassState.hasCustomPlacement = false;
-          setMagnifierMode(true, false, false);
+          setMagnifierMode(true, true, false);
           desk.playSoftPaperRustle();
           return;
         }
-        // If user tapped the wooden handle while active (not the lens), keep glass open and guide them to tap inside the glass lens
-        if (hitZone === "handle") {
-          flashBrassDragHintPill("Tap inside the glass lens to zoom!");
-          return;
-        }
-        // STEP 2: Tapping inside the circular glass lens zooms the canvas into the exact spot under where they tapped in the lens!
+        // 2nd Click (-> step 2 zoom) & 3rd Click (-> step 3 deeper zoom) right onto the area the glass is over!
         lastBrassZoomMs = Date.now();
         const lensPt = mapBrassLensEventToCanvasPt(e);
-        const targetCx = (lensPt && lensPt.normR <= 1.08) ? lensPt.x : brassGlassState.canvasX;
-        const targetCy = (lensPt && lensPt.normR <= 1.08) ? lensPt.y : brassGlassState.canvasY;
+        const targetCx = (lensPt && lensPt.normR <= 0.95) ? lensPt.x : brassGlassState.canvasX;
+        const targetCy = (lensPt && lensPt.normR <= 0.95) ? lensPt.y : brassGlassState.canvasY;
         zoomFromBrassGlassClick(targetCx, targetCy, e);
         return;
       }
 
-      // STEP 1 COMPLETE (Released after dragging): Stay parked right over that spot on the canvas waiting for Step 2 tap!
+      // Released after sliding across the page: stay right over that spot live-magnifying!
       brassGlassState.hasCustomPlacement = true;
       syncMagZoomDockUI();
       refreshBrassMagnifierLens();
-      flashBrassDragHintPill();
     }
 
     fdBrassOverlay.addEventListener("pointerup", finishBrassOverlayGesture);
     fdBrassOverlay.addEventListener("pointercancel", function () {
       stopBrassEdgePan();
+      fdBrassOverlay.classList.remove("is-dragging");
       lensDrag = null;
     });
     fdBrassOverlay.addEventListener("keydown", function (e) {
@@ -64428,6 +64640,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   var B = ["/api/kids/r2-media/core-art/dd-00.webp", "/api/kids/r2-media/core-art/dd-01.webp", "/api/kids/r2-media/core-art/dd-02.webp", "/api/kids/r2-media/core-art/dd-03.webp", "/api/kids/r2-media/core-art/dd-04.webp", "/api/kids/r2-media/core-art/dd-05.webp", "/api/kids/r2-media/core-art/dd-06.webp", "/api/kids/r2-media/core-art/dd-07.webp", "/api/kids/r2-media/core-art/dd-08.webp", "/api/kids/r2-media/core-art/dd-09.webp", "/api/kids/r2-media/core-art/dd-10.webp", "/api/kids/r2-media/core-art/dd-11.webp", "/api/kids/r2-media/core-art/dd-12.webp", "/api/kids/r2-media/core-art/dd-13.webp", "/api/kids/r2-media/core-art/dd-14.webp", "/api/kids/r2-media/core-art/dd-15.webp", "/api/kids/r2-media/core-art/dd-16.webp", "/api/kids/r2-media/core-art/dd-17.webp", "/api/kids/r2-media/core-art/dd-18.webp", "/api/kids/r2-media/core-art/dd-19.webp", "/api/kids/r2-media/core-art/dd-20.webp", "/api/kids/r2-media/core-art/dd-21.webp", "/api/kids/r2-media/core-art/dd-22.webp", "/api/kids/r2-media/core-art/dd-23.webp", "/api/kids/r2-media/core-art/dd-24.webp", "/api/kids/r2-media/core-art/dd-25.webp", "/api/kids/r2-media/core-art/dd-26.webp", "/api/kids/r2-media/core-art/dd-27.webp", "/api/kids/r2-media/core-art/dd-28.webp", "/api/kids/r2-media/core-art/dd-29.webp", "/api/kids/r2-media/core-art/dd-30.webp", "/api/kids/r2-media/core-art/dd-31.webp", "/api/kids/r2-media/core-art/dd-32.webp", "/api/kids/r2-media/core-art/dd-33.webp", "/api/kids/r2-media/core-art/dd-34.webp", "/api/kids/r2-media/core-art/dd-35.webp", "/api/kids/r2-media/core-art/dd-36.webp", "/api/kids/r2-media/core-art/dd-37.webp", "/api/kids/r2-media/core-art/dd-38.webp", "/api/kids/r2-media/core-art/dd-39.webp", "/api/kids/r2-media/core-art/dd-40.webp", "/api/kids/r2-media/core-art/dd-41.webp", "/api/kids/r2-media/core-art/dd-42.webp", "/api/kids/r2-media/core-art/dd-43.webp", "/api/kids/r2-media/core-art/dd-44.webp", "/api/kids/r2-media/core-art/dd-45.webp", "/api/kids/r2-media/core-art/dd-46.webp", "/api/kids/r2-media/core-art/dd-47.webp", "/api/kids/r2-media/core-art/dd-48.webp", "/api/kids/r2-media/core-art/dd-49.webp", "/api/kids/r2-media/core-art/dd-50.webp", "/api/kids/r2-media/core-art/dd-51.webp", "/api/kids/r2-media/core-art/dd-52.webp", "/api/kids/r2-media/core-art/dd-53.webp", "/api/kids/r2-media/core-art/dd-54.webp", "/api/kids/r2-media/core-art/dd-55.webp", "/api/kids/r2-media/core-art/dd-56.webp", "/api/kids/r2-media/core-art/dd-57.webp", "/api/kids/r2-media/core-art/sleepy-strawberries-cover.webp", "/api/kids/r2-media/core-art/sleepy-strawberries-01.webp", "/api/kids/r2-media/core-art/sleepy-strawberries-02.webp", "/api/kids/r2-media/core-art/sleepy-strawberries-03.webp", "/api/kids/r2-media/core-art/sleepy-strawberries-04.webp", "/api/kids/r2-media/core-art/standstill-squash-cover.webp", "/api/kids/r2-media/core-art/standstill-squash-01.webp", "/api/kids/r2-media/core-art/standstill-squash-02.webp", "/api/kids/r2-media/core-art/standstill-squash-03.webp", "/api/kids/r2-media/core-art/standstill-squash-04.webp", "/api/kids/r2-media/core-art/drowning-taro-patch-cover.webp", "/api/kids/r2-media/core-art/drowning-taro-patch-01.webp", "/api/kids/r2-media/core-art/drowning-taro-patch-02.webp", "/api/kids/r2-media/core-art/drowning-taro-patch-03.webp", "/api/kids/r2-media/core-art/star-shaped-sickness-cover.webp", "/api/kids/r2-media/core-art/star-shaped-sickness-01.webp", "/api/kids/r2-media/core-art/star-shaped-sickness-02.webp", "/api/kids/r2-media/core-art/star-shaped-sickness-03.webp", "/api/kids/r2-media/core-art/brittle-bamboo-cover.webp", "/api/kids/r2-media/core-art/brittle-bamboo-01.webp", "/api/kids/r2-media/core-art/brittle-bamboo-02.webp", "/api/kids/r2-media/core-art/brittle-bamboo-03.webp", "/api/kids/r2-media/core-art/blue-acre-blight-cover.webp", "/api/kids/r2-media/core-art/blue-acre-blight-01.webp", "/api/kids/r2-media/core-art/blue-acre-blight-02.webp", "/api/kids/r2-media/core-art/leaf-rolling-thrips-cover.webp", "/api/kids/r2-media/core-art/leaf-rolling-thrips-01.webp", "/api/kids/r2-media/core-art/leaf-rolling-thrips-02.webp", "/api/kids/r2-media/core-art/leaf-rolling-thrips-03.webp", "/api/kids/r2-media/core-art/living-soil-seed-cover.webp", "/api/kids/r2-media/core-art/living-soil-seed-01.webp", "/api/kids/r2-media/core-art/living-soil-seed-02.webp", "/api/kids/r2-media/core-art/living-soil-seed-03.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-cover.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-01.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-02.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-03.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-04.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-05.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-06.webp", "/api/kids/r2-media/core-art/great-tiller-tussle-07.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-cover.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-01.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-02.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-03.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-04.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-05.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-06.webp", "/api/kids/r2-media/core-art/great-sprayer-showdown-07.webp"];
   var ALIAS = {"book-art/bird-of-paradise-01.jpg":0,"book-art/bird-of-paradise-02.jpg":1,"book-art/bird-of-paradise-03.jpg":2,"book-art/bird-of-paradise-04.jpg":3,"book-art/bird-of-paradise-05.jpg":4,"book-art/bird-of-paradise-06.jpg":5,"book-art/bird-of-paradise-07.jpg":6,"book-art/bird-of-paradise-08.jpg":7,"book-art/potato-and-tomato-01.jpg":20,"book-art/potato-and-tomato-02.jpg":21,"book-art/potato-and-tomato-03.jpg":22,"book-art/potato-and-tomato-04.jpg":23,"book-art/potato-and-tomato-05.jpg":24,"book-art/potato-and-tomato-06.jpg":25,"book-art/potato-and-tomato-07.jpg":26,"book-art/potato-and-tomato-08.jpg":27,"book-art/potato-and-tomato-09.jpg":28,"book-art/twisting-twin-stalks-01.jpg":30,"book-art/twisting-twin-stalks-02.jpg":31,"book-art/twisting-twin-stalks-03.jpg":32,"book-art/twisting-twin-stalks-04.jpg":33,"book-art/twisting-twin-stalks-05.jpg":34,"book-art/twisting-twin-stalks-06.jpg":35,"book-art/twisting-twin-stalks-07.jpg":36,"book-art/twisting-twin-stalks-08.jpg":37,"book-art/holiday-pine-patch-01.jpg":38,"book-art/holiday-pine-patch-02.jpg":39,"book-art/holiday-pine-patch-03.jpg":40,"book-art/holiday-pine-patch-04.jpg":41,"book-art/holiday-pine-patch-05.jpg":42,"book-art/holiday-pine-patch-06.jpg":43,"book-art/rainy-day-rust-01.jpg":44,"book-art/rainy-day-rust-02.jpg":45,"book-art/rainy-day-rust-03.jpg":46,"book-art/rainy-day-rust-04.jpg":47,"book-art/rainy-day-rust-05.jpg":48,"book-art/rainy-day-rust-06.jpg":49,"book-art/desk-custom-storybook.jpg":50,"book-art/desk-free-storybook.jpg":51,"book-art/nosy-rooster-01.jpg":9,"book-art/nosy-rooster-02.jpg":11,"book-art/nosy-rooster-03.jpg":10,"book-art/nosy-rooster-04.jpg":12,"book-art/nosy-rooster-05.jpg":13,"book-art/nosy-rooster-06.jpg":14,"book-art/nosy-rooster-cover.jpg":15,"book-art/rainy-day-rust-cover.jpg":16,"book-art/holiday-pine-patch-cover.jpg":17,"book-art/twisting-twin-stalks-cover.jpg":18,"book-art/the-last-gardener-cover.jpg":19,"book-art/stubborn-seed-cover.jpg":52,"book-art/stubborn-seed-01.jpg":53,"book-art/stubborn-seed-02.jpg":54,"book-art/stubborn-seed-03.jpg":55,"book-art/stubborn-seed-04.jpg":56,"book-art/stubborn-seed-05.jpg":57,"book-art/sleepy-strawberries-cover.jpg":58,"book-art/sleepy-strawberries-01.jpg":59,"book-art/sleepy-strawberries-02.jpg":60,"book-art/sleepy-strawberries-03.jpg":61,"book-art/sleepy-strawberries-04.jpg":62,"book-art/standstill-squash-cover.jpg":63,"book-art/standstill-squash-01.jpg":64,"book-art/standstill-squash-02.jpg":65,"book-art/standstill-squash-03.jpg":66,"book-art/standstill-squash-04.jpg":67,"book-art/drowning-taro-patch-cover.jpg":68,"book-art/drowning-taro-patch-01.jpg":69,"book-art/drowning-taro-patch-02.jpg":70,"book-art/drowning-taro-patch-03.jpg":71,"book-art/star-shaped-sickness-cover.jpg":72,"book-art/star-shaped-sickness-01.jpg":73,"book-art/star-shaped-sickness-02.jpg":74,"book-art/star-shaped-sickness-03.jpg":75,"book-art/brittle-bamboo-cover.jpg":76,"book-art/brittle-bamboo-01.jpg":77,"book-art/brittle-bamboo-02.jpg":78,"book-art/brittle-bamboo-03.jpg":79,"book-art/blue-acre-blight-cover.jpg":80,"book-art/blue-acre-blight-01.jpg":81,"book-art/blue-acre-blight-02.jpg":82,"book-art/leaf-rolling-thrips-cover.jpg":83,"book-art/leaf-rolling-thrips-01.jpg":84,"book-art/leaf-rolling-thrips-02.jpg":85,"book-art/leaf-rolling-thrips-03.jpg":86,"book-art/living-soil-seed-cover.jpg":87,"book-art/living-soil-seed-01.jpg":88,"book-art/living-soil-seed-02.jpg":89,"book-art/living-soil-seed-03.jpg":90,"book-art/great-tiller-tussle-cover.jpg":91,"book-art/great-tiller-tussle-01.jpg":92,"book-art/great-tiller-tussle-02.jpg":93,"book-art/great-tiller-tussle-03.jpg":94,"book-art/great-tiller-tussle-04.jpg":95,"book-art/great-tiller-tussle-05.jpg":96,"book-art/great-tiller-tussle-06.jpg":97,"book-art/great-tiller-tussle-07.jpg":98,"book-art/great-sprayer-showdown-cover.jpg":99,"book-art/great-sprayer-showdown-01.jpg":100,"book-art/great-sprayer-showdown-02.jpg":101,"book-art/great-sprayer-showdown-03.jpg":102,"book-art/great-sprayer-showdown-04.jpg":103,"book-art/great-sprayer-showdown-05.jpg":104,"book-art/great-sprayer-showdown-06.jpg":105,"book-art/great-sprayer-showdown-07.jpg":106}
   var BOOKS = {"bird-of-paradise":{"cover":8,"pages":[0,1,2,3,4,5,6,7]},"nosy-rooster":{"cover":14,"pages":[9,10,11,12,13,14]},"potato-and-tomato":{"cover":29,"pages":[20,21,22,23,24,25,26,27,28]},"twisting-twin-stalks":{"cover":18,"pages":[30,31,32,33,34,35,36,37]},"holiday-pine-patch":{"cover":17,"pages":[38,39,40,41,42,43]},"rainy-day-rust":{"cover":16,"pages":[44,45,46,47,48,49]},"the-last-gardener":{"cover":19,"pages":[]},"stubborn-seed":{"cover":52,"pages":[53,54,55,56,57]},"sleepy-strawberries":{"cover":58,"pages":[59,60,61,62]},"standstill-squash":{"cover":63,"pages":[64,65,66,67]},"drowning-taro-patch":{"cover":68,"pages":[69,70,71]},"star-shaped-sickness":{"cover":72,"pages":[73,74,75]},"brittle-bamboo":{"cover":76,"pages":[77,78,79]},"blue-acre-blight":{"cover":80,"pages":[81,82]},"leaf-rolling-thrips":{"cover":83,"pages":[84,85,86]},"living-soil-seed":{"cover":87,"pages":[88,89,90]},"great-tiller-tussle":{"cover":91,"pages":[92,93,94,95,96,97,98]},"great-sprayer-showdown":{"cover":99,"pages":[100,101,102,103,104,105,106]}};
+  if (typeof window.__kdResolveApiMediaUrl === "function") {
+    for (var _bi = 0; _bi < B.length; _bi++) { B[_bi] = window.__kdResolveApiMediaUrl(B[_bi]); }
+  }
   var map = {};
   Object.keys(ALIAS).forEach(function(k){ var i = ALIAS[k]; if (i >= 0 && B[i]) map[k] = B[i]; });
   var byBook = {};
@@ -64586,7 +64801,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function normalizePlateUrl(rawUrl, hostBase) {
     const s = String(rawUrl || "").trim();
     if (!s || s.indexOf("<BASE64") !== -1) return "";
-    if (s.indexOf("data:image/") === 0 || s.indexOf("/api/kids/r2-media/") === 0 || s.indexOf("http://") === 0 || s.indexOf("https://") === 0 || s.indexOf("book-art/") === 0) return s;
+    if (s.indexOf("/api/kids/r2-media/") === 0) {
+      return (typeof window.__kdResolveApiMediaUrl === "function") ? window.__kdResolveApiMediaUrl(s) : s;
+    }
+    if (s.indexOf("data:image/") === 0 || s.indexOf("http://") === 0 || s.indexOf("https://") === 0 || s.indexOf("book-art/") === 0) return s;
     if (/^[A-Za-z0-9+/=\s]{200,}$/.test(s)) {
       const cleanB64 = s.replace(/\s+/g, "");
       const mime = cleanB64.indexOf("/9j/") === 0 ? "image/jpeg" : (cleanB64.indexOf("UklGR") === 0 ? "image/webp" : "image/png");
@@ -68791,7 +69009,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       ? getActiveChapterAtPage(state.activeBook, narPages, narPIdx)
       : null;
 
-    if (narCh && narCh.atChapterEnd && !narCh.isFinalChapter) {
+    if (false && narCh && narCh.atChapterEnd && !narCh.isFinalChapter) {
       state.mode = "self_read";
       var allowChTalk = canOfferLetsTalkStory(state.activeBook, narCh.chapter);
       if (allowChTalk) {
@@ -71142,12 +71360,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   var lastPropSig = "";
+  var lastPropRectKey = "";
   function syncRetinaDeskBookProp() {
-    if (document.hidden || (document.body && document.body.classList.contains("studio-modal-open"))) {
-      if (deskPropEl) deskPropEl.classList.add("hidden");
+    if (document.hidden || (document.body && (document.body.classList.contains("kd-studio-modal-open") || document.body.classList.contains("studio-modal-open")))) {
+      if (deskPropEl && !deskPropEl.classList.contains("hidden")) deskPropEl.classList.add("hidden");
       setTimeout(function () {
         deskPropRaf = requestAnimationFrame(syncRetinaDeskBookProp);
-      }, 250);
+      }, 280);
       return;
     }
     var d = getDesk();
@@ -71199,11 +71418,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (anyModalOpen || isBookZoomed || !rect || !rect.w || !rect.h) {
       deskPropEl.classList.add("hidden");
     } else {
-      deskPropEl.classList.remove("hidden");
-      deskPropEl.style.left = Math.round(rect.x) + "px";
-      deskPropEl.style.top = Math.round(rect.y) + "px";
-      deskPropEl.style.width = Math.round(rect.w) + "px";
-      deskPropEl.style.height = Math.round(rect.h) + "px";
+      if (deskPropEl.classList.contains("hidden")) deskPropEl.classList.remove("hidden");
+      var rk = Math.round(rect.x) + "," + Math.round(rect.y) + "," + Math.round(rect.w) + "," + Math.round(rect.h);
+      if (rk !== lastPropRectKey) {
+        lastPropRectKey = rk;
+        deskPropEl.style.left = Math.round(rect.x) + "px";
+        deskPropEl.style.top = Math.round(rect.y) + "px";
+        deskPropEl.style.width = Math.round(rect.w) + "px";
+        deskPropEl.style.height = Math.round(rect.h) + "px";
+      }
 
       var hero = getHeroName();
       var friend = getFriendName();
@@ -77211,7 +77434,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const missMap = window.__kdMissingAnthologyR2 || (window.__kdMissingAnthologyR2 = {});
       if (!missMap[anthId]) {
         const pgNum1 = isTitleSpread ? 1 : (Math.max(0, pIdx) + 1);
-        return { kind: "img", src: "/api/kids/r2-media/anthology/" + encodeURIComponent(anthId) + "/page_" + pgNum1 + ".webp" };
+        const rawAnthSrc = "/api/kids/r2-media/anthology/" + encodeURIComponent(anthId) + "/page_" + pgNum1 + ".webp";
+        return { kind: "img", src: (typeof window.__kdResolveApiMediaUrl === "function") ? window.__kdResolveApiMediaUrl(rawAnthSrc) : rawAnthSrc };
       }
     }
 
@@ -78641,15 +78865,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const fbNow = pImgEl.closest(".hd-plate-frame");
           if (fbNow) fbNow.classList.add("hd-landscape-plate");
         }
-        pImgEl.style.cursor = readerState.viewMode === "spread" ? "zoom-in" : "default";
+        pImgEl.style.cursor = (readerState.viewMode === "full_image" || readerState.viewMode === "single") ? "zoom-out" : "zoom-in";
         pImgEl.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
           if (readerState.viewMode === "spread") {
-            ev.preventDefault();
-            ev.stopPropagation();
             readerState.viewMode = "full_image";
-            desk.playSoftPaperRustle();
-            renderHdReaderSpread();
+          } else {
+            readerState.viewMode = "spread";
           }
+          desk.playSoftPaperRustle();
+          syncViewModeUI();
+          renderHdReaderSpread();
         });
       }
     } else if (plate.kind === "kid_free_canvas") {
@@ -78663,15 +78890,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
       const cEl = document.getElementById("bsKidFreeArtCanvas");
       if (cEl) {
-        cEl.style.cursor = readerState.viewMode === "spread" ? "zoom-in" : "default";
+        cEl.style.cursor = (readerState.viewMode === "full_image" || readerState.viewMode === "single") ? "zoom-out" : "zoom-in";
         cEl.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
           if (readerState.viewMode === "spread") {
-            ev.preventDefault();
-            ev.stopPropagation();
             readerState.viewMode = "full_image";
-            desk.playSoftPaperRustle();
-            renderHdReaderSpread();
+          } else {
+            readerState.viewMode = "spread";
           }
+          desk.playSoftPaperRustle();
+          syncViewModeUI();
+          renderHdReaderSpread();
         });
         const sp = plate.spec || {};
         const hero = (desk && desk.state && desk.state.profile && desk.state.profile.name) || "Hero";
@@ -81355,7 +81585,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   }
 
-  function stopReaderNarration() {
+  function stopReaderNarration(opts) {
+    const keepPlayLatched = Boolean(opts && opts.keepPlayLatched && readerState.playLatched);
+    if (!keepPlayLatched) {
+      readerState.playLatched = false;
+      clearTimeout(readerState.autoContinueTimer);
+      readerState.autoContinueTimer = null;
+    }
     readerState.readToken = (readerState.readToken || 0) + 1;
     if (window.KidsDeskHDReader) window.KidsDeskHDReader.stopTwoLineRaf();
     clearTimeout(readerState.highlightTimer);
@@ -81365,7 +81601,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (desk && typeof desk.stopSpeech === "function") {
       desk.stopSpeech();
     }
-    setPlayButtonSpeakingUi(false);
+    setPlayButtonSpeakingUi(Boolean(keepPlayLatched));
     syncInteractiveChoiceGateListeningUi(false);
     if (readerState.activeWordIdx !== -1) {
       readerState.activeWordIdx = -1;
@@ -81520,14 +81756,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     const bk = readerState.activeBook;
     if (!bk) return;
-    if (readerState.readingNow) {
+    if ((readerState.readingNow || readerState.playLatched) && !(readCurrentPageOutLoud._fromAutoContinue)) {
+      readerState.playLatched = false;
       readerState.interactiveAutoRead = false;
-      stopReaderNarration();
+      stopReaderNarration({ keepPlayLatched: false });
       if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.notifyReaderPlayStopped === "function") {
         window.KidsDeskComprehension.notifyReaderPlayStopped();
       }
       return;
     }
+    readerState.playLatched = true;
     if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.isDeskReaderMutedNow === "function" && window.KidsDeskComprehension.isDeskReaderMutedNow()) {
       readerState.interactiveAutoRead = false;
       window.KidsDeskComprehension.promptUnmuteToRead();
@@ -81575,11 +81813,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (!readerState.readingNow || readerState.step !== "reading") { resetBsComicCamera(); return; }
         if (pIdx >= panels.length) {
           readerState.readingNow = false;
-          setPlayButtonSpeakingUi(false);
           resetBsComicCamera();
-          if (window.KidsDeskComprehension) {
-            window.KidsDeskComprehension.onPageNarrationFinished();
-          }
+          handleLatchedPageNarrationComplete(bk, pages);
           return;
         }
         readerState.activeComicPanelIdx = pIdx;
@@ -81715,8 +81950,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             if (uIdx >= mpUnits.length) {
               clearMpHi();
               readerState.readingNow = false;
-              setPlayButtonSpeakingUi(false);
-              if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageNarrationFinished();
+              handleLatchedPageNarrationComplete(bk, pages);
               return;
             }
             clearMpHi();
@@ -81756,12 +81990,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const rawPageSource = bk.isInteractiveBook ? (readerState._activeInteractiveSpeech || "") : String(pages[readerState.pageIndex] || "");
     const text = ((window.KidsDeskHDReader && window.KidsDeskHDReader.swapHeroAndFriendTokens) ? window.KidsDeskHDReader.swapHeroAndFriendTokens(rawPageSource) : rawPageSource).trim();
     if (!text) {
-      // Wordless full-page illustration spread: pause briefly to enjoy the artwork, then notify completion!
-      if (window.KidsDeskComprehension) {
-        setTimeout(function () {
-          if (readerState.step === "reading") window.KidsDeskComprehension.onPageNarrationFinished();
-        }, 1200);
-      }
+      // Wordless full-page illustration spread: keep Play latched lit, pause briefly to enjoy the artwork, then advance!
+      setPlayButtonSpeakingUi(Boolean(readerState.playLatched));
+      clearTimeout(readerState.autoContinueTimer);
+      readerState.autoContinueTimer = setTimeout(function () {
+        if (readerState.step === "reading" && readerState.activeBook === bk) {
+          handleLatchedPageNarrationComplete(bk, pages);
+        }
+      }, 1350);
       return;
     }
 
@@ -81815,21 +82051,75 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         readerState.readingNow = false;
         clearTimeout(readerState.highlightTimer);
         readerState.activeWordIdx = -1;
-        setPlayButtonSpeakingUi(false);
         if (bk.isInteractiveBook) syncInteractiveChoiceGateListeningUi(false);
         updateActiveWordHighlightInPlace(readerState.pageIndex);
         if (audioFailed) {
+          readerState.playLatched = false;
           readerState.interactiveAutoRead = false;
+          setPlayButtonSpeakingUi(false);
           if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.notifyReaderPlayStopped === "function") {
             window.KidsDeskComprehension.notifyReaderPlayStopped();
           }
           return;
         }
-        if (finishedNaturally && window.KidsDeskComprehension) {
-          window.KidsDeskComprehension.onPageNarrationFinished();
+        if (finishedNaturally) {
+          handleLatchedPageNarrationComplete(bk, pages);
+        } else {
+          setPlayButtonSpeakingUi(Boolean(readerState.playLatched));
         }
       }
     });
+  }
+
+  function triggerLatchedAutoReadOnCurrentSpread(bkExpected, delayMs) {
+    if (!readerState.playLatched) return;
+    clearTimeout(readerState.autoContinueTimer);
+    setPlayButtonSpeakingUi(true);
+    readerState.autoContinueTimer = setTimeout(function () {
+      if (!readerState.playLatched || readerState.step !== "reading" || readerState.activeBook !== bkExpected || readerState.readingNow) return;
+      readCurrentPageOutLoud._fromAutoContinue = true;
+      try {
+        readCurrentPageOutLoud();
+      } finally {
+        readCurrentPageOutLoud._fromAutoContinue = false;
+      }
+    }, Math.max(80, Number(delayMs) || 160));
+  }
+
+  function handleLatchedPageNarrationComplete(bk, pagesList) {
+    const pages = Array.isArray(pagesList) ? pagesList : getActiveBookPages(bk);
+    if (!readerState.playLatched || readerState.activeBook !== bk || readerState.step !== "reading") {
+      setPlayButtonSpeakingUi(false);
+      return;
+    }
+    if (bk.isInteractiveBook) {
+      setPlayButtonSpeakingUi(true);
+      if (window.KidsDeskComprehension) {
+        window.KidsDeskComprehension.onPageNarrationFinished();
+      }
+      return;
+    }
+    const atFinalStoryPage = Boolean(!readerState.onTitleSpread && readerState.pageIndex >= Math.max(0, pages.length - 1));
+    if (atFinalStoryPage) {
+      // End of book reached -> cleanly turn Play OFF!
+      readerState.playLatched = false;
+      setPlayButtonSpeakingUi(false);
+      if (window.KidsDeskComprehension) {
+        window.KidsDeskComprehension.onPageNarrationFinished();
+      }
+      return;
+    }
+    // Keep Play button lit (`Stop`) and advance directly to the next page!
+    setPlayButtonSpeakingUi(true);
+    if (window.KidsDeskComprehension && typeof window.KidsDeskComprehension.notifyReaderPlayStarted === "function") {
+      window.KidsDeskComprehension.notifyReaderPlayStarted();
+    }
+    clearTimeout(readerState.autoContinueTimer);
+    readerState.autoContinueTimer = setTimeout(function () {
+      if (!readerState.playLatched || readerState.activeBook !== bk || readerState.step !== "reading") return;
+      stepReaderNavigation(1, { autoReadAdvance: true });
+      triggerLatchedAutoReadOnCurrentSpread(bk, 140);
+    }, 200);
   }
 
   function animatePageFlip(dir) {
@@ -81849,6 +82139,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (!bk) return;
     const pages = getActiveBookPages(bk);
     const isAutoRead = Boolean(navOpts && navOpts.autoReadAdvance);
+    const wasPlayLatched = Boolean(readerState.playLatched);
+    const quietBeforeManualTurn = function () {
+      if (!isAutoRead) stopReaderNarration({ keepPlayLatched: wasPlayLatched });
+    };
+    const resumeIfManualPlayLatched = function () {
+      if (!isAutoRead && wasPlayLatched && readerState.playLatched) {
+        triggerLatchedAutoReadOnCurrentSpread(bk, 150);
+      }
+    };
     const inFullMode = (readerState.viewMode === "full_image" || readerState.viewMode === "full_words");
     clearArtShowcaseTimer();
 
@@ -81858,14 +82157,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const titleHasArt = pageHasIllustrationPlate(bk, 0, true);
       if (dir > 0) {
         if (!isMpComic && !isAutoRead && inFullMode && readerState.viewMode === "full_image" && titleHasArt) {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
           readerState.viewMode = "full_words";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           return;
         }
-        if (!isAutoRead) stopReaderNarration();
+        quietBeforeManualTurn();
         desk.playSoftPaperRustle();
         animatePageFlip(1);
         readerState.onTitleSpread = false;
@@ -81876,14 +82176,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           readerState.viewMode = pageHasIllustrationPlate(bk, 0, false) ? "full_image" : "full_words";
         }
         renderHdReaderSpread();
+          resumeIfManualPlayLatched();
         prefetchUpcomingReaderPages(bk, 0, false);
         if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
       } else if (dir < 0 && !isAutoRead && readerState.viewMode === "full_words" && titleHasArt) {
-        stopReaderNarration();
+        quietBeforeManualTurn();
         desk.playSoftPaperRustle();
         animatePageFlip(-1);
         readerState.viewMode = "full_image";
         renderHdReaderSpread();
+          resumeIfManualPlayLatched();
       }
       return;
     }
@@ -81898,27 +82200,30 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       if (sess.view === "scorecard") {
         if (dir > 0 && !isAutoRead && readerState.viewMode === "full_image") {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
           readerState.viewMode = "full_words";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           return;
         }
         if (dir < 0) {
           if (!isAutoRead && readerState.viewMode === "full_words" && curHasArt) {
-            stopReaderNarration();
+            quietBeforeManualTurn();
             desk.playSoftPaperRustle();
             animatePageFlip(-1);
             readerState.viewMode = "full_image";
             renderHdReaderSpread();
+          resumeIfManualPlayLatched();
             return;
           }
-          if (!isAutoRead) stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(-1);
           sess.view = "story";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
         }
         return;
@@ -81929,11 +82234,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       if (dir > 0) {
         if (!isAutoRead && inFullMode && readerState.viewMode === "full_image" && curHasArt) {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
           readerState.viewMode = "full_words";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           return;
         }
         if (hasChoices) {
@@ -81944,7 +82250,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           return;
         }
         if (node.nextNode && nodes[node.nextNode]) {
-          if (!isAutoRead) stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
           sess.navStack.push(sess.currentNodeId);
@@ -81960,6 +82266,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             readerState.viewMode = pageHasIllustrationPlate(bk, readerState.pageIndex + 1, false) ? "full_image" : "full_words";
           }
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           prefetchUpcomingReaderPages(bk, 0, false);
           if (window.KidsDeskComprehension) {
             window.KidsDeskComprehension.onBookPagesUpdated(bk, getActiveBookPages(bk));
@@ -81968,7 +82275,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           return;
         }
         if (node.isEnding) {
-          if (!isAutoRead) stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
           sess.finalStars = (typeof node.stars === "number") ? node.stars : Math.max(0, 3 - (sess.wrongCount || 0));
@@ -81976,6 +82283,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           sess.view = "scorecard";
           if (readerState.viewMode === "full_image") readerState.viewMode = "spread";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           if (window.KidsDeskComprehension) {
             window.KidsDeskComprehension.onBookPagesUpdated(bk, getActiveBookPages(bk));
             window.KidsDeskComprehension.onPageTurned();
@@ -81987,15 +82295,16 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       if (dir < 0) {
         if (!isAutoRead && inFullMode && readerState.viewMode === "full_words" && curHasArt) {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(-1);
           readerState.viewMode = "full_image";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           return;
         }
         if (sess.navStack && sess.navStack.length > 0) {
-          if (!isAutoRead) stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(-1);
           sess.currentNodeId = sess.navStack.pop();
@@ -82004,16 +82313,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             readerState.viewMode = "full_words";
           }
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
           return;
         }
         if ((!sess.choiceLog || sess.choiceLog.length === 0) && readerState.hasVirtualTitleSpread) {
-          if (!isAutoRead) stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(-1);
           readerState.onTitleSpread = true;
           if (!isAutoRead && inFullMode) readerState.viewMode = "full_words";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
           return;
         }
@@ -82029,52 +82340,57 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       if (dir > 0) {
         if (readerState.viewMode === "full_image" && curHasWords && curHasArt) {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(1);
           readerState.viewMode = "full_words";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           return;
         }
         const nextIdxF = curIdx + 1;
         if (nextIdxF >= pages.length) return;
-        stopReaderNarration();
+        quietBeforeManualTurn();
         desk.playSoftPaperRustle();
         animatePageFlip(1);
         readerState.pageIndex = nextIdxF;
         readerState.viewMode = pageHasIllustrationPlate(bk, nextIdxF, false) ? "full_image" : "full_words";
         renderHdReaderSpread();
+          resumeIfManualPlayLatched();
         prefetchUpcomingReaderPages(bk, nextIdxF, false);
         if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
         return;
       } else if (dir < 0) {
         if (readerState.viewMode === "full_words" && curHasArt) {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(-1);
           readerState.viewMode = "full_image";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           return;
         }
         if (curIdx === 0 && readerState.hasVirtualTitleSpread) {
-          stopReaderNarration();
+          quietBeforeManualTurn();
           desk.playSoftPaperRustle();
           animatePageFlip(-1);
           readerState.onTitleSpread = true;
           readerState.viewMode = "full_words";
           renderHdReaderSpread();
+          resumeIfManualPlayLatched();
           if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
           return;
         }
         const prevIdxF = curIdx - 1;
         if (prevIdxF < 0) return;
-        stopReaderNarration();
+        quietBeforeManualTurn();
         desk.playSoftPaperRustle();
         animatePageFlip(-1);
         readerState.pageIndex = prevIdxF;
         const prevHasWords = Boolean(String(pages[prevIdxF] || "").trim());
         readerState.viewMode = prevHasWords ? "full_words" : "full_image";
         renderHdReaderSpread();
+          resumeIfManualPlayLatched();
         if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
         return;
       }
@@ -82082,11 +82398,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
     // C) Standard 2-Page Spread turn OR Auto-Read page turn (keeps user's chosen full_image / full_words / spread mode!)
     if (dir < 0 && readerState.pageIndex === 0 && readerState.hasVirtualTitleSpread) {
-      if (!isAutoRead) stopReaderNarration();
+      quietBeforeManualTurn();
       desk.playSoftPaperRustle();
       animatePageFlip(-1);
       readerState.onTitleSpread = true;
       renderHdReaderSpread();
+          resumeIfManualPlayLatched();
       if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
       return;
     }
@@ -82094,11 +82411,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const nextIdx = readerState.pageIndex + dir;
     if (nextIdx < 0 || nextIdx >= pages.length) return;
 
-    if (!isAutoRead) stopReaderNarration();
+    quietBeforeManualTurn();
     desk.playSoftPaperRustle();
     animatePageFlip(dir);
     readerState.pageIndex = nextIdx;
     renderHdReaderSpread();
+          resumeIfManualPlayLatched();
     prefetchUpcomingReaderPages(bk, nextIdx, false);
     if (window.KidsDeskComprehension) window.KidsDeskComprehension.onPageTurned();
   }
@@ -82480,12 +82798,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     hdRightLeaf.addEventListener("pointercancel", endLeafPinch);
   }
 
-  // Click Words Leaf in 2-Page Spread -> Expand Words Across Both Pages while continuing to read!
+  // Click Words Leaf -> Toggle 2-Page Spread <-> Full Words while continuing to read!
   if (hdRightLeaf) {
     hdRightLeaf.addEventListener("click", function (ev) {
       const bkNow = readerState.activeBook;
       if (!bkNow || bkNow.isMasterAnthology || bkNow.isComicBook || isMultiPanelComicBook(bkNow)) return;
-      if (readerState.viewMode !== "spread") return;
+      if (readerState.viewMode !== "spread" && readerState.viewMode !== "full_words") return;
       if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, label, .kd-2l-word, .kd-2l-help-btn, .kd-fp-corner-capsule, [data-ia-choice-idx], [data-ia-speak-idx], .kd-ia-decision-zone, .kd-ia-book-scorecard-scroll")) {
         return;
       }
@@ -82494,24 +82812,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (iaSessNow && (iaSessNow.view === "scorecard" || iaSessNow._peekNodeId)) return;
       }
       ev.stopImmediatePropagation();
-      readerState.viewMode = "full_words";
+      readerState.viewMode = (readerState.viewMode === "spread") ? "full_words" : "spread";
       desk.playSoftPaperRustle();
+      syncViewModeUI();
       renderHdReaderSpread();
     });
   }
+  // Click Picture Leaf -> Toggle 2-Page Spread <-> 1-Page Picture Mode while continuing to read!
   if (hdLeftLeaf) {
     hdLeftLeaf.addEventListener("click", function (ev) {
       const bkNow = readerState.activeBook;
       if (!bkNow || bkNow.isMasterAnthology || bkNow.isComicBook) return;
-      if (readerState.viewMode !== "spread") return;
-      if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, .kd-fp-corner-capsule")) {
+      if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, textarea, .kd-fp-corner-capsule, .kd-sticker-backdrop-bar")) {
         return;
       }
       const plNow = resolveAuthenticPlateForPage(bkNow, readerState.onTitleSpread ? 0 : readerState.pageIndex, Boolean(readerState.onTitleSpread));
       if (plNow && plNow.kind !== "typography_only") {
         ev.stopImmediatePropagation();
-        readerState.viewMode = "full_image";
+        readerState.viewMode = (readerState.viewMode === "spread") ? "full_image" : "spread";
         desk.playSoftPaperRustle();
+        syncViewModeUI();
         renderHdReaderSpread();
       }
     });
@@ -91290,6 +91610,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   desk.bookMakerApi = {
+    closeToDesk: performImmediateBookMakerExit,
     isActive: function () { return Boolean(bmState.open && modal && !modal.classList.contains("hidden")); },
     stopAllNarration: function () {
       clearStepTimers();
@@ -115263,6 +115584,7 @@ window.ORBIE_MATH_BGS = {
 
     function setMachineDenominator(num) {
       if (ws.splitting) return;
+      if (global.KidsDeskChristmasChaser) global.KidsDeskChristmasChaser.stopCanvas("frac_ws_tiles");
       num = clamp(Math.round(num), 2, 12);
       ws.machineDenom = num;
       sfx.woodTileClick();
@@ -115600,6 +115922,7 @@ window.ORBIE_MATH_BGS = {
             } else if (ws.walkthroughActive) {
               markFracWsOnTrack();
               ws.walkthroughStage = "pick_number";
+              if (global.KidsDeskChristmasChaser) global.KidsDeskChristmasChaser.startCanvas("frac_ws_tiles", 11, 105);
               ws.speakerTargetId = "funnel";
               sayWorkshop("One! Now tap a number tile at the bottom!");
             } else {
@@ -116108,20 +116431,31 @@ window.ORBIE_MATH_BGS = {
       for (var t = 0; t < L.tileSlots.length; t++) {
         var sl = L.tileSlots[t];
         var isSel = (ws.machineDenom === sl.num);
-        roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 9);
-        var tg = ctx.createLinearGradient(sl.x, sl.y, sl.x, sl.y + sl.h);
-        tg.addColorStop(0, isSel ? "#fff6a8" : "#fffefb");
-        tg.addColorStop(1, isSel ? "#f0c34a" : "#f5e7cb");
+        var xmasBulb = global.KidsDeskChristmasChaser ? global.KidsDeskChristmasChaser.getCanvasBulb("frac_ws_tiles", t) : null;
+        var liftY = xmasBulb ? (-4.5 * xmasBulb.power) : 0;
+        if (xmasBulb) {
+          ctx.save();
+          ctx.shadowColor = xmasBulb.color;
+          ctx.shadowBlur = 18 * xmasBulb.power;
+          roundRectPath(ctx, sl.x - 2, sl.y + liftY - 2, sl.w + 4, sl.h + 4, 11);
+          ctx.fillStyle = xmasBulb.halo;
+          ctx.fill();
+          ctx.restore();
+        }
+        roundRectPath(ctx, sl.x, sl.y + liftY, sl.w, sl.h, 9);
+        var tg = ctx.createLinearGradient(sl.x, sl.y + liftY, sl.x, sl.y + liftY + sl.h);
+        tg.addColorStop(0, xmasBulb ? xmasBulb.topTint : (isSel ? "#fff6a8" : "#fffefb"));
+        tg.addColorStop(1, xmasBulb ? xmasBulb.botTint : (isSel ? "#f0c34a" : "#f5e7cb"));
         ctx.fillStyle = tg;
         ctx.fill();
-        ctx.strokeStyle = isSel ? "#0d4f28" : (tilesGlow ? "#d97706" : "#241204");
-        ctx.lineWidth = isSel ? 3.4 : (tilesGlow ? 3.0 : 2.4);
+        ctx.strokeStyle = xmasBulb ? xmasBulb.color : (isSel ? "#0d4f28" : (tilesGlow ? "#d97706" : "#241204"));
+        ctx.lineWidth = xmasBulb ? 3.8 : (isSel ? 3.4 : (tilesGlow ? 3.0 : 2.4));
         ctx.stroke();
 
         ctx.font = "900 " + (sl.num >= 10 ? "29px " : "35px ") + NUM_FONT;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        strokeAndFillText(ctx, String(sl.num), sl.cx, sl.cy + 1, isSel ? "#073b1c" : "#110500", 2.2, sl.w - 4);
+        strokeAndFillText(ctx, String(sl.num), sl.cx, sl.cy + liftY + 1, isSel ? "#073b1c" : "#110500", 2.2, sl.w - 4);
       }
       ctx.restore();
 
@@ -117569,9 +117903,12 @@ window.ORBIE_MATH_BGS = {
       qs.lastPencilTickAt = now;
       if (global.kidsDesk && global.kidsDesk.state && global.kidsDesk.state.settings && global.kidsDesk.state.settings.soundEnabled === false) return;
       try {
+        if (!qs._pencilAc && global.kidsDesk && typeof global.kidsDesk.getAudioContext === "function") {
+          qs._pencilAc = global.kidsDesk.getAudioContext();
+        }
         var Ctx = global.AudioContext || global.webkitAudioContext;
-        if (!Ctx) return;
-        if (!qs._pencilAc) qs._pencilAc = new Ctx();
+        if (!qs._pencilAc && Ctx) qs._pencilAc = new Ctx();
+        if (!qs._pencilAc) return;
         var ac = qs._pencilAc;
         if ((ac.state === "suspended" || ac.state === "interrupted")) return;
         var dur = 0.024;
@@ -117790,12 +118127,10 @@ window.ORBIE_MATH_BGS = {
         if (icoEl) icoEl.textContent = "✓";
         if (lblEl) lblEl.textContent = qs.noStarForRound ? "No ⭐" : "Done";
       } else {
-        if (icoEl) icoEl.textContent = "✏️";
+        if (icoEl) icoEl.textContent = "💡";
         var nextNum = qs.workStep + 1;
         if (lblEl) {
-          lblEl.textContent = (nextNum === total && plan.locksStarOnFinal && qs.workStep > 0)
-            ? ("Step " + nextNum)
-            : ("Step " + nextNum);
+          lblEl.textContent = (qs.workStep === 0) ? "Hint" : ("Hint " + nextNum);
         }
       }
     }
@@ -117805,6 +118140,9 @@ window.ORBIE_MATH_BGS = {
       voice.unlock();
       sfx.unlock();
       try {
+        if (!qs._pencilAc && global.kidsDesk && typeof global.kidsDesk.getAudioContext === "function") {
+          qs._pencilAc = global.kidsDesk.getAudioContext();
+        }
         var Ctx = global.AudioContext || global.webkitAudioContext;
         if (Ctx && !qs._pencilAc) qs._pencilAc = new Ctx();
         if (qs._pencilAc && (qs._pencilAc.state === "suspended" || qs._pencilAc.state === "interrupted")) qs._pencilAc.resume();
@@ -117888,6 +118226,12 @@ window.ORBIE_MATH_BGS = {
       });
     }
 
+    function setKidFractionBanner(msg) {
+      if (!qCaptionEl) return;
+      qCaptionEl.textContent = msg || "";
+      qCaptionEl.classList.toggle("is-empty", !msg);
+    }
+
     function updateQuestHeadline() {
       if (!qHeadlineEl || !qs.cur) return;
       var q = qs.cur;
@@ -117900,17 +118244,32 @@ window.ORBIE_MATH_BGS = {
         );
         var targetBox = computeAnswerBoxState(null, q.n, q.d);
         if (qs.solved) {
-          qHeadlineEl.innerHTML = renderAnswerBoxWithReducedHtml(targetBox, false);
+          qHeadlineEl.innerHTML = '<span style="font-size:0.72em;color:#14532d;margin-right:6px;">🌟</span>' + renderAnswerBoxWithReducedHtml(targetBox, false);
+          setKidFractionBanner("Awesome job! You built " + q.n + "/" + q.d + "!");
+        } else if (!qs.isSplit && ringItems.length === 0) {
+          qHeadlineEl.innerHTML = '<span style="font-size:0.68em;color:#14532d;font-weight:900;margin-right:8px;">Make</span>' + vfracHtml(q.n, q.d, false);
+          setKidFractionBanner("1. ✂️ Swipe across Orbie below to cut " + q.d + " slices!");
         } else {
-          var leftPart = (!qs.isSplit && ringItems.length === 0)
-            ? renderAnswerBoxWithReducedHtml(null, true)
-            : renderAnswerBoxWithReducedHtml(sfBox, false);
-          qHeadlineEl.innerHTML = leftPart + '<span class="kd-op">→</span>' + vfracHtml(q.n, q.d, false);
+          qHeadlineEl.innerHTML = renderAnswerBoxWithReducedHtml(sfBox, ringItems.length === 0) +
+            '<span class="kd-op" style="font-size:0.66em;color:#6c4314;">of</span>' + vfracHtml(q.n, q.d, false);
+          if (ringItems.length === q.n) {
+            setKidFractionBanner("3. 🌟 You put " + q.n + " of " + q.d + " in the circle! Tap ✓ Done!");
+            setReadyBtnWalkGlow(true);
+          } else if (ringItems.length < q.n) {
+            setKidFractionBanner("2. 👆 Drag " + q.n + (q.n === 1 ? " slice" : " slices") + " up into the circle! (" + ringItems.length + " of " + q.n + ")");
+            setReadyBtnWalkGlow(false);
+          } else {
+            setKidFractionBanner("👆 Too many slices! Take " + (ringItems.length - q.n) + " back out so you have " + q.n + ".");
+            setReadyBtnWalkGlow(false);
+          }
         }
       } else if (q.type === "manual_cut_problem") {
         if (qs.cutStage === "build_squares") {
-          qHeadlineEl.innerHTML = '<span style="font-size:0.68em;color:#6c4314;">Cut &amp; Fit:</span> ' +
+          qHeadlineEl.innerHTML = '<span style="font-size:0.68em;color:#6c4314;">Build Both:</span> ' +
             vfracHtml(q.aN, q.aD, false) + '<span class="kd-op">&amp;</span>' + vfracHtml(q.bN, q.bD, false);
+          setKidFractionBanner(qs.hasSlicedOnce
+            ? "2. 👆 Drag slices into both top boxes, then tap ✓ Done!"
+            : "1. ✂️ Pick a cutter & swipe Orbie to make slices!");
         } else {
           var ansItems = piecesInSquare("ans");
           var Lmc = lcm(q.aD, q.bD);
@@ -117927,6 +118286,9 @@ window.ORBIE_MATH_BGS = {
             '<span class="kd-op">' + q.op + '</span>' +
             vfracHtml(q.bN, q.bD, false) +
             '<span class="kd-op">=</span>' + ansHtml;
+          setKidFractionBanner(ansItems.length > 0
+            ? "🌟 Check your slices in the ? box, then tap ✓ Done!"
+            : "👆 Drag slices into the ? box to show the answer!");
         }
       } else if (q.type === "equal_pie") {
         var eqItems = qs.pieces.filter(function (p) { return p.inZone; });
@@ -117939,12 +118301,18 @@ window.ORBIE_MATH_BGS = {
           ? vfracHtml("?", q.rightD, true)
           : renderAnswerBoxWithReducedHtml(eqBox, false);
         qHeadlineEl.innerHTML = vfracHtml(q.leftN, q.leftD, false) + '<span class="kd-op">=</span>' + eqAnsHtml;
+        setKidFractionBanner(eqItems.length === q.targetN
+          ? "🌟 Both pies match! Tap ✓ Done!"
+          : "👆 Drag slices into the empty pie until both pies match!");
       } else if (q.type === "compare_showdown") {
         var opDisp = qs.placedSign ? (qs.placedSign === ">" ? "&gt;" : (qs.placedSign === "<" ? "&lt;" : "=")) : "?";
         var boxHtml = qs.solved
           ? ('<span class="kd-op" style="color:#165b33;">' + opDisp + '</span>')
           : ('<span class="kd-slot-box' + (qs.placedSign ? ' filled' : '') + '">' + opDisp + '</span>');
         qHeadlineEl.innerHTML = vfracHtml(q.leftN, q.leftD, false) + boxHtml + vfracHtml(q.rightN, q.rightD, false);
+        setKidFractionBanner(qs.placedSign
+          ? "🌟 Nice pick! Tap ✓ Done to check!"
+          : "👆 Tap >, =, or < — point the hungry mouth at the bigger pie!");
       } else if (q.type === "bounce_combine") {
         var bcItems = qs.pieces.filter(function (p) { return p.inZone; });
         var bcBox = computeAnswerBoxState(
@@ -117954,6 +118322,10 @@ window.ORBIE_MATH_BGS = {
         );
         var bcAnsHtml = renderAnswerBoxWithReducedHtml(bcBox, !qs.solved && bcItems.length === 0);
         qHeadlineEl.innerHTML = vfracHtml(q.aN, q.d, false) + '<span class="kd-op">+</span>' + vfracHtml(q.bN, q.d, false) + '<span class="kd-op">=</span>' + bcAnsHtml;
+        var hasCutSlices = qs.pieces.some(function (p) { return p.d > 1; });
+        setKidFractionBanner(!hasCutSlices
+          ? "1. ✂️ Swipe across Orbie below to cut slices!"
+          : "2. 👆 Drag slices into the circle to add them together!");
       }
     }
 
@@ -118285,8 +118657,15 @@ window.ORBIE_MATH_BGS = {
         spawnFreshBoardWholeOrbie(G, G.cw * 0.50);
       }
 
+      qs.tapCutCount = 0;
       syncQuestPill();
+      updateQuestHeadline();
       layoutQuestPiecesForViewport();
+      if (q.type === "compare_showdown" && global.KidsDeskChristmasChaser) {
+        global.KidsDeskChristmasChaser.startCanvas("frac_tokens", 3, 165);
+      } else if (q.type === "equal_pie" && global.KidsDeskChristmasChaser) {
+        global.KidsDeskChristmasChaser.startCanvas("frac_pieces", Math.min(8, qs.pieces.length), 135);
+      }
       qs.pieces.forEach(function (p) { p.x = p.targetX; p.y = p.targetY; p.midAngle = p.targetAngle; });
       qs.tokens.forEach(function (t) { t.x = t.targetX; t.y = t.targetY; });
 
@@ -118366,6 +118745,10 @@ window.ORBIE_MATH_BGS = {
         });
       }
       layoutQuestPiecesForViewport();
+      updateQuestHeadline();
+      if (global.KidsDeskChristmasChaser) {
+        global.KidsDeskChristmasChaser.startCanvas("frac_pieces", qs.pieces.length, 145);
+      }
       if (qs.walkActive) {
         markSliceWalkOnTrack();
         qs.walkStep = 2;
@@ -118859,9 +119242,14 @@ window.ORBIE_MATH_BGS = {
         if (!qs.slicedDuringGesture && swDist < 24) {
           markSliceWalkOffTrack();
           if (q.type === "split_fill" && !qs.isSplit) {
+            qs.tapCutCount = (qs.tapCutCount || 0) + 1;
+            if (qs.tapCutCount >= 2) {
+              triggerSliceWholeOrbie();
+              return;
+            }
             sfx.woodTileClick();
-            showBriefHint("✂️ Swipe your finger across Orbie to slice!");
-            voice.speak("Swipe your finger across me to cut!");
+            showBriefHint("✂️ Swipe across Orbie (or tap one more time) to cut " + q.d + " slices!");
+            voice.speak("Swipe across me to cut " + q.d + " slices!");
           } else if (q.type === "manual_cut_problem" || q.type === "bounce_combine") {
             for (var wi = 0; wi < qs.pieces.length; wi++) {
               if (!qs.pieces[wi].inZone && qs.pieces[wi].sqZone === "board" && qs.pieces[wi].d === 1 && distTo(p, qs.pieces[wi].x, qs.pieces[wi].y) <= (qs.pieces[wi].R || 60)) {
@@ -118877,6 +119265,7 @@ window.ORBIE_MATH_BGS = {
       }
 
       if (qs.dragKind === "token" && qs.dragObj) {
+        if (global.KidsDeskChristmasChaser) global.KidsDeskChristmasChaser.stopCanvas("frac_tokens");
         var tk = qs.dragObj;
         var moved = qs.dragStart ? distTo(p, qs.dragStart.x, qs.dragStart.y) : 99;
         qs.dragKind = null;
@@ -118907,6 +119296,7 @@ window.ORBIE_MATH_BGS = {
       }
 
       if (qs.dragKind === "piece" && qs.dragObj) {
+        if (global.KidsDeskChristmasChaser) global.KidsDeskChristmasChaser.stopCanvas("frac_pieces");
         var pc = qs.dragObj;
         var movedP = qs.dragStart ? distTo(p, qs.dragStart.x, qs.dragStart.y) : 99;
         qs.dragKind = null;
@@ -119549,6 +119939,36 @@ window.ORBIE_MATH_BGS = {
         });
       }
 
+      if (global.KidsDeskChristmasChaser) {
+        for (var xpi = 0; xpi < qs.pieces.length; xpi++) {
+          var xbP = global.KidsDeskChristmasChaser.getCanvasBulb("frac_pieces", xpi);
+          if (xbP && !qs.pieces[xpi].inZone) {
+            qctx.save();
+            qctx.strokeStyle = xbP.color;
+            qctx.shadowColor = xbP.color;
+            qctx.shadowBlur = 20 * xbP.power;
+            qctx.lineWidth = 4.5;
+            qctx.beginPath();
+            qctx.arc(qs.pieces[xpi].x, qs.pieces[xpi].y, Math.max(26, (qs.pieces[xpi].R || 48) * 0.56), 0, Math.PI * 2);
+            qctx.stroke();
+            qctx.restore();
+          }
+        }
+        for (var xti = 0; xti < qs.tokens.length; xti++) {
+          var xbT = global.KidsDeskChristmasChaser.getCanvasBulb("frac_tokens", xti);
+          if (xbT) {
+            qctx.save();
+            qctx.strokeStyle = xbT.color;
+            qctx.shadowColor = xbT.color;
+            qctx.shadowBlur = 22 * xbT.power;
+            qctx.lineWidth = 5;
+            qctx.beginPath();
+            qctx.arc(qs.tokens[xti].x, qs.tokens[xti].y, 33, 0, Math.PI * 2);
+            qctx.stroke();
+            qctx.restore();
+          }
+        }
+      }
       // DRAW ALL INTERACTIVE WHOLE ORBIES & PIE SLICES ON QUEST STAGE
       for (var pi = 0; pi < qs.pieces.length; pi++) {
         var pc = qs.pieces[pi];
@@ -120950,6 +121370,9 @@ window.ORBIE_MATH_BGS = {
       st.chainHistoryStr = "";
       relayoutZoneTargets(L);
       sfx.woodTileClick();
+      if (global.KidsDeskChristmasChaser) {
+        global.KidsDeskChristmasChaser.startCanvas("cat_num_tiles", 10, 105);
+      }
       st.walkthroughOffTrack = 0;
       st.walkthroughSpokenMask = 0;
       if (!st.walkthroughDoneModes[targetMode]) {
@@ -121040,6 +121463,9 @@ window.ORBIE_MATH_BGS = {
           st.orbies.push(prev);
         }
         st.addFunnelOrbie = orb;
+        if (global.KidsDeskChristmasChaser && !st.selectedNum) {
+          global.KidsDeskChristmasChaser.startCanvas("cat_num_tiles", 10, 105);
+        }
         if (st.walkthroughActive) {
           markCatWalkOnTrack();
           st.walkthroughStep = st.selectedNum ? "pull_lever" : "pick_num";
@@ -121062,6 +121488,9 @@ window.ORBIE_MATH_BGS = {
 
       st.machineFunnelOrbies.push(orb);
       var count = st.machineFunnelOrbies.length;
+      if (global.KidsDeskChristmasChaser && !st.selectedNum && count === 1) {
+        global.KidsDeskChristmasChaser.startCanvas("cat_num_tiles", 10, 105);
+      }
       var sym = opSymbol(st.opMode);
 
       if (st.selectedNum) {
@@ -121100,6 +121529,7 @@ window.ORBIE_MATH_BGS = {
     // Place a 1..10 Number Tile into the Machine's Chest Window (stages problem silently; problem is spoken on lever pull!)
     function placeNumberTileInMachine(num) {
       if (st.firingCannon || st.launchingCatapult || st.machineRumbling || st.divConverging || st.flyers.length > 0) return;
+      if (global.KidsDeskChristmasChaser) global.KidsDeskChristmasChaser.stopCanvas("cat_num_tiles");
       sfx.woodTileClick();
 
       if (isMachineOp()) {
@@ -122731,18 +123161,29 @@ window.ORBIE_MATH_BGS = {
       for (var tl = 0; tl < L.tileSlots.length; tl++) {
         var sl = L.tileSlots[tl];
         var isSel = (st.selectedNum === sl.num);
-        roundRectPath(ctx, sl.x, sl.y, sl.w, sl.h, 9);
-        var tg = ctx.createLinearGradient(sl.x, sl.y, sl.x, sl.y + sl.h);
-        tg.addColorStop(0, isSel ? "#fff6a8" : "#fffefb");
-        tg.addColorStop(1, isSel ? "#f0c34a" : "#f5e7cb");
+        var xmasBulb = global.KidsDeskChristmasChaser ? global.KidsDeskChristmasChaser.getCanvasBulb("cat_num_tiles", tl) : null;
+        var liftY = xmasBulb ? (-4.5 * xmasBulb.power) : 0;
+        if (xmasBulb) {
+          ctx.save();
+          ctx.shadowColor = xmasBulb.color;
+          ctx.shadowBlur = 18 * xmasBulb.power;
+          roundRectPath(ctx, sl.x - 2, sl.y + liftY - 2, sl.w + 4, sl.h + 4, 11);
+          ctx.fillStyle = xmasBulb.halo;
+          ctx.fill();
+          ctx.restore();
+        }
+        roundRectPath(ctx, sl.x, sl.y + liftY, sl.w, sl.h, 9);
+        var tg = ctx.createLinearGradient(sl.x, sl.y + liftY, sl.x, sl.y + liftY + sl.h);
+        tg.addColorStop(0, xmasBulb ? xmasBulb.topTint : (isSel ? "#fff6a8" : "#fffefb"));
+        tg.addColorStop(1, xmasBulb ? xmasBulb.botTint : (isSel ? "#f0c34a" : "#f5e7cb"));
         ctx.fillStyle = tg; ctx.fill();
-        ctx.strokeStyle = isSel ? "#0d4f28" : "#241204";
-        ctx.lineWidth = isSel ? 3.4 : 2.4;
+        ctx.strokeStyle = xmasBulb ? xmasBulb.color : (isSel ? "#0d4f28" : "#241204");
+        ctx.lineWidth = xmasBulb ? 3.8 : (isSel ? 3.4 : 2.4);
         ctx.stroke();
 
         ctx.font = "900 " + (sl.num >= 10 ? "31px " : "36px ") + NUM_FONT;
         ctx.textAlign = "center"; ctx.textBaseline = "middle";
-        strokeAndFillText(ctx, String(sl.num), sl.cx, sl.cy + 1, isSel ? "#073b1c" : "#110500", 2.2, sl.w - 4);
+        strokeAndFillText(ctx, String(sl.num), sl.cx, sl.cy + liftY + 1, isSel ? "#073b1c" : "#110500", 2.2, sl.w - 4);
       }
       ctx.restore();
 
@@ -123155,8 +123596,27 @@ window.ORBIE_MATH_BGS = {
   }
 
   if (typeof MutationObserver !== "undefined") {
-    var loadMo = new MutationObserver(function () {
-      sweepLoadingCanvases();
+    var _loadMoTimer = 0;
+    var loadMo = new MutationObserver(function (mutations) {
+      if (_loadMoTimer) return;
+      var relevant = false;
+      for (var mi = 0; mi < mutations.length && !relevant; mi++) {
+        var m = mutations[mi];
+        var checkNodes = function (nl) {
+          if (!nl) return false;
+          for (var ni = 0; ni < nl.length; ni++) {
+            var nd = nl[ni];
+            if (nd && nd.nodeType === 1 && (nd.tagName === "CANVAS" || (nd.querySelector && nd.querySelector('canvas[data-kd-loading-short="24"]')))) return true;
+          }
+          return false;
+        };
+        if (checkNodes(m.addedNodes) || checkNodes(m.removedNodes)) relevant = true;
+      }
+      if (!relevant && liveLoadingCanvases.size === 0) return;
+      _loadMoTimer = setTimeout(function () {
+        _loadMoTimer = 0;
+        sweepLoadingCanvases();
+      }, 120);
     });
     var startMo = function () {
       if (document.body) {
@@ -123863,6 +124323,10 @@ window.ORBIE_MATH_BGS = {
       items[k].classList.toggle("is-last-played", Boolean(omState.lastGameKey && lk === omState.lastGameKey));
     }
     if (smoothScroll && openedCardEl) {
+      if (window.KidsDeskChristmasChaser) {
+        var optBtns = Array.from(openedCardEl.querySelectorAll("[data-om-launch]"));
+        window.KidsDeskChristmasChaser.chaseDomOptions(optBtns, document.getElementById("omMenuStage"));
+      }
       requestAnimationFrame(function () {
         try {
           var menuScroller = document.getElementById("omMenuStage");
@@ -124318,6 +124782,7 @@ window.ORBIE_MATH_BGS = {
     for (var i = 0; i < gameBtns.length; i++) {
       (function (btn) {
         bindOmInstantTap(btn, function () {
+          if (window.KidsDeskChristmasChaser) window.KidsDeskChristmasChaser.stopDom();
           var key = btn.getAttribute("data-om-launch") || "";
           if (key) launchOrbiesMathGame(key);
         });
@@ -125357,10 +125822,6 @@ window.ORBIE_MATH_BGS = {
       const prevSpkActive = document.body.classList.contains("kd-orbie-speaking-active");
       if (prevSpkActive !== nextSpkActive) {
         document.body.classList.toggle("kd-orbie-speaking-active", nextSpkActive);
-        if (!nextSpkActive && desk && desk.paintApi && typeof desk.paintApi.verifyCanvases === "function") {
-          desk.paintApi.verifyCanvases();
-          setTimeout(desk.paintApi.verifyCanvases, 60);
-        }
       }
     }
     if (document.hidden) { setTimeout(function () { requestAnimationFrame(animateMiniOrbiesLoop); }, 350); return; }
@@ -125369,7 +125830,9 @@ window.ORBIE_MATH_BGS = {
       return;
     }
     lastMiniDrawMs = nowTs || 0;
+    let paintedAnyMini = 0;
     if (window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
+      const studioOpenNow = Boolean(document.body && (document.body.classList.contains("kd-studio-modal-open") || document.body.classList.contains("studio-modal-open")));
       for (let i = 0; i < miniCanvases.length; i++) {
         const cv = miniCanvases[i];
         if (!cv || !cv.isConnected) continue;
@@ -125378,17 +125841,23 @@ window.ORBIE_MATH_BGS = {
         }
         if (cv._ownerModal) {
           if (cv._ownerModal.classList.contains("hidden")) continue;
-        } else if (document.body && document.body.classList.contains("studio-modal-open")) {
+        } else if (studioOpenNow) {
           continue;
         }
         const c = cv.getContext("2d");
         c.clearRect(0, 0, cv.width, cv.height);
         window.KidsDeskOrb.renderLivingOrb(c, cv.width * 0.5, cv.height * 0.52, cv.width * 0.39, { noAura: true });
+        paintedAnyMini++;
       }
       if (!spotlightHud.classList.contains("hidden") && hudCanvas && hudCtx) {
         hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
         window.KidsDeskOrb.renderLivingOrb(hudCtx, hudCanvas.width * 0.5, hudCanvas.height * 0.52, hudCanvas.width * 0.40);
+        paintedAnyMini++;
       }
+    }
+    if (paintedAnyMini === 0) {
+      setTimeout(function () { requestAnimationFrame(animateMiniOrbiesLoop); }, 280);
+      return;
     }
     requestAnimationFrame(animateMiniOrbiesLoop);
   }
@@ -132180,13 +132649,7 @@ window.ORBIE_MATH_BGS = {
   }
 
   function isUnlockedNow() {
-    var desk = window.kidsDesk;
-    if (desk && typeof desk.isMasterAllAccess === "function" && desk.isMasterAllAccess()) return true;
-    if (desk && typeof desk.isParentUploaderUnlocked === "function" && desk.isParentUploaderUnlocked()) return true;
-    if (window.KidsDeskAuth && typeof window.KidsDeskAuth.isParentUploaderUnlocked === "function") {
-      return window.KidsDeskAuth.isParentUploaderUnlocked();
-    }
-    return false;
+    return true; // 100% Free Forever — never charge money or Voice Credits to upload your own books!
   }
 
   function getSelectableVoices() {
@@ -132215,7 +132678,7 @@ window.ORBIE_MATH_BGS = {
     upState.spineColor = "#194a37";
     upState.spineTrim = "#f6c95e";
     upState.preferredVoiceId = "KCQ1wApH6YWfIiTbVTjf";
-    upState.unillustratedPageStyle = "emblem";
+    upState.unillustratedPageStyle = "scene";
     upState.coverImageUrl = "";
     upState.pages = [{ text: "", imageUrl: "" }];
     upState.pasteDraft = "";
@@ -132663,6 +133126,146 @@ window.ORBIE_MATH_BGS = {
     reader.readAsDataURL(file);
   }
 
+  function openCropperWithDataUrl(dataUrl, slotKey) {
+    if (!dataUrl) return;
+    ensureCropperModal();
+    cropState.customOnApply = null;
+    cropState.customOnCancel = null;
+    cropState.customOnChangeFile = null;
+    cropState.outW = 840;
+    cropState.outH = 630;
+    if (cropCanvas) {
+      cropCanvas.width = 660;
+      cropCanvas.height = 495;
+    }
+    cropState.targetSlot = slotKey;
+    cropState.activePointers = {};
+    cropState.dragging = false;
+    var im = new Image();
+    im.onload = function () {
+      cropState.open = true;
+      cropState.img = im;
+      var titleEl = document.getElementById("kdCropperTitle");
+      if (titleEl) {
+        titleEl.textContent = slotKey === "cover"
+          ? "Adjust & Rotate Cover Photo"
+          : ("Adjust & Rotate Page " + (Number(slotKey) + 1) + " Photo");
+      }
+      fitLoadedImageInCropper();
+      syncCropSliders();
+      cropModalEl.classList.remove("hidden");
+      renderCropperCanvas();
+    };
+    im.src = dataUrl;
+  }
+
+  function convertDecodedImgToBookPlateWebP(img) {
+    var W = 840, H = 630;
+    var cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    var c = cv.getContext("2d");
+    c.fillStyle = "#faf3e3";
+    c.fillRect(0, 0, W, H);
+    var iw = Math.max(1, img.naturalWidth || img.width);
+    var ih = Math.max(1, img.naturalHeight || img.height);
+    var aspectDiff = Math.abs((iw / ih) - (W / H));
+    // Smart fit: full-bleed cover if aspect is close to 4:3, otherwise preserve 100% of book page/drawing on warm cream mat!
+    var sc = aspectDiff < 0.24 ? Math.max(W / iw, H / ih) : Math.min(W / iw, H / ih);
+    var dw = iw * sc, dh = ih * sc;
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = "high";
+    c.drawImage(img, (W - dw) * 0.5, (H - dh) * 0.5, dw, dh);
+    var url = "";
+    try { url = cv.toDataURL("image/webp", 0.82); } catch (_e) {}
+    if (!url || url.indexOf("data:image/webp") !== 0) {
+      url = cv.toDataURL("image/jpeg", 0.84);
+    }
+    return url;
+  }
+
+  function decodeOnePhotoFileToWebP(file) {
+    return new Promise(function (resolve) {
+      if (!file) { resolve(""); return; }
+      if (window.KidsDeskDecodeAnyPhoto) {
+        window.KidsDeskDecodeAnyPhoto(file, { maxDim: 1360, quality: 0.88 }).then(function (res) {
+          if (res && res.ok && res.img) {
+            resolve(convertDecodedImgToBookPlateWebP(res.img));
+          } else if (res && res.ok && res.dataUrl) {
+            var im = new Image();
+            im.onload = function () { resolve(convertDecodedImgToBookPlateWebP(im)); };
+            im.onerror = function () { resolve(""); };
+            im.src = res.dataUrl;
+          } else {
+            resolve("");
+          }
+        }).catch(function () { resolve(""); });
+        return;
+      }
+      var r = new FileReader();
+      r.onload = function (ev) {
+        var im = new Image();
+        im.onload = function () { resolve(convertDecodedImgToBookPlateWebP(im)); };
+        im.onerror = function () { resolve(""); };
+        im.src = ev.target.result;
+      };
+      r.onerror = function () { resolve(""); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function batchImportPhotoFiles(fileList) {
+    var files = Array.from(fileList || []).filter(function (f) {
+      return f && (/^image\//i.test(f.type || "") || /\.(heic|heif|jpg|jpeg|png|webp|gif)$/i.test(f.name || ""));
+    }).slice(0, 24);
+    if (!files.length) return;
+    files.sort(function (a, b) {
+      return String(a.name || "").localeCompare(String(b.name || ""), undefined, { numeric: true, sensitivity: "base" });
+    });
+    upState.statusMsg = "Importing " + files.length + (files.length === 1 ? " photo..." : " page photos...");
+    upState.statusErr = false;
+    renderUploaderBody();
+
+    var urls = [];
+    for (var i = 0; i < files.length; i++) {
+      var u = await decodeOnePhotoFileToWebP(files[i]);
+      if (u) urls.push(u);
+    }
+    if (!urls.length) {
+      upState.statusMsg = "Could not read those photo files. Try JPEG, PNG, WebP, or HEIC photos.";
+      upState.statusErr = true;
+      renderUploaderBody();
+      return;
+    }
+
+    var isBlankSinglePage = (upState.pages.length === 1 && !String(upState.pages[0].text || "").trim() && !upState.pages[0].imageUrl);
+    if (isBlankSinglePage) {
+      upState.pages = urls.map(function (u) { return { text: "", imageUrl: u }; });
+    } else {
+      var filled = 0;
+      for (var p = 0; p < upState.pages.length && filled < urls.length; p++) {
+        if (!upState.pages[p].imageUrl) {
+          upState.pages[p].imageUrl = urls[filled++];
+        }
+      }
+      while (filled < urls.length) {
+        upState.pages.push({ text: "", imageUrl: urls[filled++] });
+      }
+    }
+    if (!upState.coverImageUrl && urls[0]) {
+      upState.coverImageUrl = urls[0];
+    }
+    if (!upState.title && files[0] && files[0].name) {
+      var cleanBase = files[0].name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").replace(/\b(img|photo|page|scan)\s*\d*\b/gi, "").trim();
+      if (cleanBase.length >= 3) upState.title = cleanBase.slice(0, 48);
+    }
+    upState.activeTab = "cards";
+    upState.selectedSlot = 0;
+    upState.statusMsg = "✨ Imported " + urls.length + (urls.length === 1 ? " illustrated page!" : " illustrated pages! Tap any page to add words, adjust/rotate, or Save & Open!");
+    upState.statusErr = false;
+    renderUploaderBody();
+  }
+
   function closeCropper(wasApplied) {
     var cancelCb = (!wasApplied && typeof cropState.customOnCancel === "function") ? cropState.customOnCancel : null;
     cropState.open = false;
@@ -132829,26 +133432,76 @@ window.ORBIE_MATH_BGS = {
     });
     root.appendChild(filePhotoInp);
 
-    fileTextInp = document.createElement("input");
-    fileTextInp.type = "file";
-    fileTextInp.accept = ".txt,.md,text/plain";
-    fileTextInp.className = "hidden";
-    fileTextInp.addEventListener("change", function () {
-      var f = fileTextInp.files && fileTextInp.files[0];
+    var fileBatchPhotosInp = document.createElement("input");
+    fileBatchPhotosInp.id = "kdUpBatchPhotosHiddenInp";
+    fileBatchPhotosInp.type = "file";
+    fileBatchPhotosInp.multiple = true;
+    fileBatchPhotosInp.accept = "image/*,.heic,.heif";
+    fileBatchPhotosInp.className = "hidden";
+    fileBatchPhotosInp.addEventListener("change", function () {
+      var list = fileBatchPhotosInp.files;
+      if (list && list.length) {
+        batchImportPhotoFiles(list);
+      }
+      try { fileBatchPhotosInp.value = ""; } catch (_cb) {}
+    });
+    root.appendChild(fileBatchPhotosInp);
+
+    function importStoryOrJsonFile(f) {
       if (!f) return;
       var r = new FileReader();
       r.onload = function (ev) {
-        upState.pasteDraft = String(ev.target.result || "");
+        var raw = String(ev.target.result || "");
+        if (/\.json$/i.test(f.name || "") || raw.trim().indexOf("{") === 0) {
+          try {
+            var parsed = JSON.parse(raw);
+            if (parsed && (Array.isArray(parsed.pages) || parsed.title)) {
+              loadExistingBookIntoDraft(Object.assign({}, parsed, { id: "" }));
+              upState.statusMsg = "Loaded family book backup '" + (parsed.title || "Storybook") + "'! Click Save & Open to place it on your shelf.";
+              upState.statusErr = false;
+              renderUploaderBody();
+              return;
+            }
+          } catch (_je) {}
+        }
+        upState.pasteDraft = raw;
         if (!upState.title) {
-          upState.title = f.name.replace(/\.(txt|md)$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 48);
+          upState.title = f.name.replace(/\.(txt|md|json)$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 48);
         }
         upState.activeTab = "paste";
         renderUploaderBody();
       };
       r.readAsText(f);
-      fileTextInp.value = "";
+    }
+
+    fileTextInp = document.createElement("input");
+    fileTextInp.type = "file";
+    fileTextInp.accept = ".txt,.md,.json,text/plain,application/json";
+    fileTextInp.className = "hidden";
+    fileTextInp.addEventListener("change", function () {
+      var f = fileTextInp.files && fileTextInp.files[0];
+      importStoryOrJsonFile(f);
+      try { fileTextInp.value = ""; } catch (_ct) {}
     });
     root.appendChild(fileTextInp);
+
+    var wsDrop = modalEl.querySelector("#kdUploaderWorkspace");
+    if (wsDrop) {
+      wsDrop.addEventListener("dragover", function (e) {
+        e.preventDefault();
+      });
+      wsDrop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        var dtFiles = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
+        if (!dtFiles.length) return;
+        var imgFiles = dtFiles.filter(function (f) { return /^image\//i.test(f.type || "") || /\.(heic|heif|jpg|jpeg|png|webp)$/i.test(f.name || ""); });
+        if (imgFiles.length) {
+          batchImportPhotoFiles(imgFiles);
+        } else {
+          importStoryOrJsonFile(dtFiles[0]);
+        }
+      });
+    }
 
     document.getElementById("kdUpCloseBtn").addEventListener("click", function () { closeUploader(false); });
     document.getElementById("kdUpSaveOnlyBtn").addEventListener("click", function () { saveUploadedBook(false); });
@@ -132907,10 +133560,22 @@ window.ORBIE_MATH_BGS = {
     );
   }
 
+  function computeLivePasteStats() {
+    var txt = String(upState.pasteDraft || "").trim();
+    if (!txt) return "0 words • Paste a story, load a file, or snap page photos!";
+    var words = txt.split(/\s+/).filter(Boolean).length;
+    var chunks = smartSplitStoryIntoPages(txt, upState.splitDensity);
+    return words + (words === 1 ? " word" : " words") + " • Makes " + chunks.length + (chunks.length === 1 ? " storybook page" : " storybook pages");
+  }
+
   function renderPasteTabHtml() {
     return (
       '<div class="kd-up-paste-layout">' +
         '<div class="kd-up-paste-left">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;margin-bottom:6px;border-radius:13px;background:linear-gradient(90deg,#ecfdf5 0%,#fef9c3 100%);border:1.8px solid #15803d;">' +
+            '<div style="font-size:12.5px;color:#064e3b;font-weight:800;">&#127881; <strong>Always 100% Free!</strong> Upload family stories, bedtime books, or photos of kid drawings.</div>' +
+            '<button type="button" id="kdUpBatchPhotosFastBtn" class="studio-action-pill gold" style="font-weight:900;">&#128247; Upload Book Page Photos</button>' +
+          '</div>' +
           '<div class="kd-up-row-split">' +
             '<label class="field-block" style="flex:1.4;">' +
               '<span>Book Title</span>' +
@@ -132922,11 +133587,15 @@ window.ORBIE_MATH_BGS = {
             '</label>' +
           '</div>' +
           '<label class="field-block kd-up-grow-field">' +
-            '<div class="kd-up-lbl-bar">' +
-              '<span>Paste Full Story Text (or use <code>---</code> between pages)</span>' +
-              '<button type="button" id="kdUpLoadTxtFileBtn" class="studio-action-pill">&#128196; Load .txt File</button>' +
+            '<div class="kd-up-lbl-bar" style="flex-wrap:wrap;gap:6px;">' +
+              '<span>Paste Story Words (or use <code>---</code> between pages)</span>' +
+              '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                '<button type="button" id="kdUpSampleStoryBtn" class="studio-action-pill" title="Fill an example layout">&#10024; Sample Layout</button>' +
+                '<button type="button" id="kdUpLoadTxtFileBtn" class="studio-action-pill">&#128196; Load .txt / .md / .json</button>' +
+              '</div>' +
             '</div>' +
-            '<textarea id="kdUpFullStoryArea" placeholder="Paste or type your story here... Pages are divided cleanly into balanced storybook pages without cutting sentences in half!">' + escapeHtml(upState.pasteDraft) + '</textarea>' +
+            '<textarea id="kdUpFullStoryArea" placeholder="Paste or type your story here (or tap Upload Book Page Photos above to import photographed book pages in 1 tap!)">' + escapeHtml(upState.pasteDraft) + '</textarea>' +
+            '<div id="kdUpLiveSplitStats" style="font-size:12px;font-weight:800;color:#14532d;margin-top:4px;">' + escapeHtml(computeLivePasteStats()) + '</div>' +
           '</label>' +
         '</div>' +
         '<div class="kd-up-paste-right">' +
@@ -132948,7 +133617,7 @@ window.ORBIE_MATH_BGS = {
             }).join("") +
           '</div>' +
           '<button type="button" id="kdUpRunSplitBtn" class="primary-forest-btn" style="width:100%;margin-top:6px;">&#10024; Split into Page Cards &amp; Add Photos &#8594;</button>' +
-          '<button type="button" id="kdUpSkipToCardsBtn" class="secondary-wood-btn" style="width:100%;">Skip to Page-by-Page Builder</button>' +
+          '<button type="button" id="kdUpSkipToCardsBtn" class="secondary-wood-btn" style="width:100%;">Page-by-Page Picture Book Builder</button>' +
         '</div>' +
       '</div>'
     );
@@ -132995,7 +133664,7 @@ window.ORBIE_MATH_BGS = {
               );
             }).join("") +
           '</div>' +
-          '<button type="button" id="kdUpAddPageCardBtn" class="studio-action-pill gold" style="width:100%;">+ Add Page (' + upState.pages.length + ')</button>' +
+          '<div style="display:flex;flex-direction:column;gap:5px;"><button type="button" id="kdUpAddPageCardBtn" class="studio-action-pill gold" style="width:100%;">+ Add Page (' + upState.pages.length + ')</button><button type="button" id="kdUpRailBatchPhotosBtn" class="studio-action-pill" style="width:100%;">&#128247; Add Multiple Photos</button></div>' +
         '</aside>' +
 
         '<!-- RIGHT STAGE: Live Storybook Cover/Page Editor -->' +
@@ -133088,8 +133757,10 @@ window.ORBIE_MATH_BGS = {
                 '<div class="kd-up-leaf-box left">' +
                   '<div class="kd-up-leaf-hdr">' +
                     '<strong>Left Page &bull; Illustration ' + (pIdx + 1) + '</strong>' +
-                    '<div class="kd-up-art-btns">' +
-                      '<button type="button" id="kdUpPickPagePhotoBtn" class="studio-action-pill gold">&#128247; ' + (activeImg ? "Replace Photo" : "Upload &amp; Crop Photo") + '</button>' +
+                    '<div class="kd-up-art-btns" style="flex-wrap:wrap;gap:5px;">' +
+                      '<button type="button" id="kdUpPickPagePhotoBtn" class="studio-action-pill gold">&#128247; ' + (activeImg ? "Replace" : "Add Photo") + '</button>' +
+                      (activeImg ? '<button type="button" id="kdUpRecropPagePhotoBtn" class="studio-action-pill" title="Zoom, crop, or rotate this photo">&#9986; Adjust / Rotate</button>' : '') +
+                      (activeImg ? '<button type="button" id="kdUpSetAsCoverBtn" class="studio-action-pill" title="Also use this photo on the book cover">&#11088; Cover</button>' : '') +
                       (activeImg ? '<button type="button" id="kdUpClearPagePhotoBtn" class="studio-action-pill">Remove</button>' : '') +
                     '</div>' +
                   '</div>' +
@@ -133152,6 +133823,7 @@ window.ORBIE_MATH_BGS = {
               '<div class="kd-up-m-actions">' +
                 '<button type="button" class="studio-action-pill gold" data-up-open-bk="' + escapeHtml(bk.id) + '">&#128214; Open &amp; Read</button>' +
                 '<button type="button" class="studio-action-pill" data-up-edit-bk="' + escapeHtml(bk.id) + '">&#9998; Edit</button>' +
+                '<button type="button" class="studio-action-pill" data-up-export-bk="' + escapeHtml(bk.id) + '" title="Download a free backup file of this book">&#11015; Backup</button>' +
                 '<button type="button" class="studio-action-pill" data-up-del-bk="' + escapeHtml(bk.id) + '">&#128465; Delete</button>' +
               '</div>' +
             '</div>'
@@ -133265,7 +133937,35 @@ window.ORBIE_MATH_BGS = {
     var area = document.getElementById("kdUpFullStoryArea");
     if (tInp) tInp.addEventListener("input", function () { upState.title = tInp.value; });
     if (aInp) aInp.addEventListener("input", function () { upState.author = aInp.value; });
-    if (area) area.addEventListener("input", function () { upState.pasteDraft = area.value; });
+    var statsEl = document.getElementById("kdUpLiveSplitStats");
+    if (area) {
+      area.addEventListener("input", function () {
+        upState.pasteDraft = area.value;
+        if (statsEl) statsEl.textContent = computeLivePasteStats();
+      });
+    }
+
+    var batchFastBtn = document.getElementById("kdUpBatchPhotosFastBtn");
+    if (batchFastBtn) {
+      batchFastBtn.addEventListener("click", function () {
+        var inp = document.getElementById("kdUpBatchPhotosHiddenInp");
+        if (inp) inp.click();
+      });
+    }
+
+    var sampleBtn = document.getElementById("kdUpSampleStoryBtn");
+    if (sampleBtn) {
+      sampleBtn.addEventListener("click", function () {
+        if (upState.pasteDraft.trim()) {
+          upState.pasteDraft = upState.pasteDraft.trim() + "\n\n---\n\nWrite your next page right here!";
+        } else {
+          if (!upState.title) upState.title = "The Little Backyard Explorer";
+          upState.pasteDraft =
+            "One sunny morning, Maya stepped out onto the warm porch with her magnifying glass.\n\n---\n\nUnder a bright green clover leaf, a fuzzy bumblebee waved hello and buzzed from flower to flower.\n\n---\n\n\"Look how hard she works!\" Maya smiled, sketching six golden honeycomb sides in her notebook.";
+        }
+        renderUploaderBody();
+      });
+    }
 
     var loadBtn = document.getElementById("kdUpLoadTxtFileBtn");
     if (loadBtn) loadBtn.addEventListener("click", function () { if (fileTextInp) fileTextInp.click(); });
@@ -133322,6 +134022,13 @@ window.ORBIE_MATH_BGS = {
         upState.pages.push({ text: "", imageUrl: "" });
         upState.selectedSlot = upState.pages.length - 1;
         renderUploaderBody();
+      });
+    }
+    var railBatchBtn = document.getElementById("kdUpRailBatchPhotosBtn");
+    if (railBatchBtn) {
+      railBatchBtn.addEventListener("click", function () {
+        var inp = document.getElementById("kdUpBatchPhotosHiddenInp");
+        if (inp) inp.click();
       });
     }
 
@@ -133381,7 +134088,34 @@ window.ORBIE_MATH_BGS = {
       var pickPg = document.getElementById("kdUpPickPagePhotoBtn");
       var tapPlate = document.getElementById("kdUpTapPlateArea");
       if (pickPg) pickPg.addEventListener("click", function () { triggerPhotoPickerForSlot(idx); });
-      if (tapPlate) tapPlate.addEventListener("click", function () { triggerPhotoPickerForSlot(idx); });
+      if (tapPlate) {
+        tapPlate.addEventListener("click", function () {
+          if (upState.pages[idx] && upState.pages[idx].imageUrl) {
+            openCropperWithDataUrl(upState.pages[idx].imageUrl, idx);
+          } else {
+            triggerPhotoPickerForSlot(idx);
+          }
+        });
+      }
+      var recropPg = document.getElementById("kdUpRecropPagePhotoBtn");
+      if (recropPg) {
+        recropPg.addEventListener("click", function () {
+          if (upState.pages[idx] && upState.pages[idx].imageUrl) {
+            openCropperWithDataUrl(upState.pages[idx].imageUrl, idx);
+          }
+        });
+      }
+      var setCovPg = document.getElementById("kdUpSetAsCoverBtn");
+      if (setCovPg) {
+        setCovPg.addEventListener("click", function () {
+          if (upState.pages[idx] && upState.pages[idx].imageUrl) {
+            upState.coverImageUrl = upState.pages[idx].imageUrl;
+            upState.statusMsg = "⭐ Set Page " + (idx + 1) + " photo as your Book Cover!";
+            upState.statusErr = false;
+            renderUploaderBody();
+          }
+        });
+      }
 
       var clrPg = document.getElementById("kdUpClearPagePhotoBtn");
       if (clrPg) {
@@ -133458,6 +134192,26 @@ window.ORBIE_MATH_BGS = {
           loadExistingBookIntoDraft(found);
           renderUploaderBody();
         }
+      });
+    });
+
+    Array.from(ws.querySelectorAll("[data-up-export-bk]")).forEach(function (b) {
+      b.addEventListener("click", function () {
+        var bid = b.getAttribute("data-up-export-bk");
+        var found = getParentUploadedBooksList().find(function (x) { return x.id === bid; });
+        if (!found) return;
+        try {
+          var blob = new Blob([JSON.stringify(found, null, 2)], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = (String(found.title || "family-book").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "family-book") + ".json";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () {
+            URL.revokeObjectURL(a.href);
+            if (a.parentNode) a.parentNode.removeChild(a);
+          }, 400);
+        } catch (_exErr) {}
       });
     });
 
@@ -141090,10 +141844,12 @@ window.ORBIE_MATH_BGS = {
     if (window.KidsDeskNavOrigin && typeof window.KidsDeskNavOrigin.pushBeforeOpen === "function") {
       window.KidsDeskNavOrigin.pushBeforeOpen("kdPacksStudioModal");
     }
-    // Hide Homework modal underneath if launched from Homework tab so ESC/Back returns cleanly
+    // Cleanly close Homework Studio underneath so its 60fps Orbie loop & persistent mic turn-loop never run behind Packs!
     var hwM = document.getElementById("homeworkModal");
     if (hwM && !hwM.classList.contains("hidden")) {
-      hwM.classList.add("hidden");
+      var closeHwBtn = document.getElementById("closeHomeworkBtn");
+      if (closeHwBtn) closeHwBtn.click();
+      else hwM.classList.add("hidden");
     }
 
     prState.open = true;
@@ -146942,9 +147698,13 @@ window.NintendoGames = {
     stopAllRunningGames();
     modal.classList.add("hidden");
     const inTourNow = Boolean(window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning());
-    if (!inTourNow && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
+    if (!inTourNow && !window.__KD_TOUCH_ONLY_MODE__ && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
       setTimeout(function () {
-        if (!gbState.open && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
+        const anyStudioOpenNow = Boolean(
+          (document.body && document.body.classList.contains("kd-studio-modal-open")) ||
+          document.querySelector(".studio-fullscreen:not(.hidden), .modal-backdrop:not(.hidden)")
+        );
+        if (!gbState.open && !window.__KD_TOUCH_ONLY_MODE__ && !anyStudioOpenNow && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
           try { window.KidsDeskGlobalOrbie.ensureAmbientListening(); } catch (_ga) {}
         }
       }, 180);
@@ -147555,7 +148315,7 @@ window.NintendoGames = {
         mapcatapult: "orbie-map.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=202";
+      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=204";
       return targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam;
     }
 
@@ -147741,7 +148501,13 @@ window.NintendoGames = {
 
     function closeMeetJoshModal() {
       var modal = document.getElementById("meetJoshCreatorModal");
+      var frame = document.getElementById("meetJoshCreatorFrame");
+      if (frame) {
+        frame.removeAttribute("data-loaded");
+        frame.src = "about:blank";
+      }
       if (modal) modal.classList.add("hidden");
+      if (typeof window.__kdSyncStudioModalBodyFlag === "function") window.__kdSyncStudioModalBodyFlag();
     }
 
 
@@ -148211,7 +148977,7 @@ window.NintendoGames = {
         }
       });
       var curG = (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile && window.kidsDesk.state.profile.grade != null) ? String(window.kidsDesk.state.profile.grade) : "2";
-      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=202";
+      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=203";
       frame.setAttribute("data-loaded", "1");
     }
 
@@ -148236,6 +149002,7 @@ window.NintendoGames = {
         lockSingleMode: true,
         grade: liveGradeForCalc,
         speechHelper: Boolean(window.__KD_SPEECH_IMPEDIMENT_MODE__),
+        touchOnly: Boolean(window.__KD_TOUCH_ONLY_MODE__ || (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.touchOnlyNoMic)),
         volume: getDeskVol(),
         voiceId: activeVid
       };
@@ -148253,7 +149020,7 @@ window.NintendoGames = {
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
         var curG = (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile && window.kidsDesk.state.profile.grade != null) ? String(window.kidsDesk.state.profile.grade) : "2";
-      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=202";
+      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=203";
         frame.setAttribute("data-loaded", "1");
       } else if (!frame._kdCalcReady) {
         pendingMsg = msg;
@@ -148292,6 +149059,10 @@ window.NintendoGames = {
 
     function startDirectIframeMicListenSession(opts) {
       var o = opts || {};
+      if (window.__KD_TOUCH_ONLY_MODE__ || (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.touchOnlyNoMic)) {
+        if (typeof o.onBlocked === "function") o.onBlocked();
+        return false;
+      }
       var waitLimit = Number(o.timeoutMs) || 6000;
       if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.yieldToStudioRoom === "function") {
         try { window.KidsDeskGlobalOrbie.yieldToStudioRoom(); } catch (_gy) {}
@@ -150803,15 +151574,24 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   #freeDrawModal .studio-topbar .popover-anchor,
   #freeDrawModal #fdStudioMenuBtn,
   #freeDrawModal #fdInsertMenuBtn,
-  #freeDrawModal #fdMagGlassBtn:not(.is-zoom-step-visible) {
+  #freeDrawModal #fdMagZoomDock,
+  #freeDrawModal #fdMagGlassBtn,
+  #freeDrawModal #fdMagZoomBadge,
+  #freeDrawModal #fdZoomBackBtn,
+  #freeDrawModal #fdZoomFullBtn,
+  #freeDrawModal #fdZoomLabel,
+  #freeDrawModal #fdBrassDragHintPill {
     display: none !important;
   }
 
   #fdBrassMagnifierOverlay {
     touch-action: none !important;
     cursor: grab !important;
-    transition: transform 0.20s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    transition: transform 0.20s cubic-bezier(0.22, 1, 0.36, 1), left 0.16s cubic-bezier(0.22, 1, 0.36, 1), top 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
     transform-origin: 40% 40% !important;
+  }
+  #fdBrassMagnifierOverlay.is-dragging {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
   }
   #fdBrassMagnifierOverlay.is-parked {
     transform: scale(0.54) !important;
@@ -150819,10 +151599,38 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     z-index: 43 !important;
   }
   #fdBrassMagnifierOverlay.is-parked #fdBrassCloseBtn,
+  #fdBrassMagnifierOverlay.is-parked #fdBrassRewindBtn,
   #fdBrassMagnifierOverlay.is-parked #fdBrassDragHintPill {
     display: none !important;
     opacity: 0 !important;
     pointer-events: none !important;
+  }
+  #fdBrassRewindBtn.fd-brass-rewind-btn {
+    position: absolute !important;
+    top: 4px !important;
+    left: 6px !important;
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: linear-gradient(180deg, #fffdf7 0%, #f5e1b5 100%) !important;
+    border: 2px solid #8c6230 !important;
+    color: #1f4d2e !important;
+    font-size: 16px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    box-shadow: 0 3px 8px rgba(20, 10, 2, 0.32) !important;
+    z-index: 7 !important;
+    pointer-events: auto !important;
+  }
+  #fdBrassRewindBtn.fd-brass-rewind-btn:active {
+    transform: scale(0.91) !important;
   }
   #fdBrassMagnifierOverlay:active {
     cursor: grabbing !important;
@@ -151780,7 +152588,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
           '<span class="bs-page-badge" style="padding:5px 10px;">&#127912; $6.99 Story + Coloring Passes: <strong>' + (allAcc ? "Unlimited" : pCounts.tier2_699) + '</strong></span>' +
           (pCounts.bonusImages > 0 ? '<span class="bs-page-badge" style="padding:5px 10px;">&#10024; Bonus Illustration Credits: <strong>' + pCounts.bonusImages + '</strong></span>' : '') +
           '<span class="bs-page-badge" style="padding:5px 10px;">&#127890; Lesson Packs: <strong>' + (allAcc ? "All 50 Unlocked" : (unlockedPacksArr.length + " / 50 Unlocked")) + '</strong></span>' +
-          '<span class="bs-page-badge" style="padding:5px 10px;">&#128228; Book Uploader: <strong>' + (uploaderOwned ? "Unlocked" : "Free Preview Ready") + '</strong></span>' +
+          '<span class="bs-page-badge" style="padding:5px 10px;">&#128228; Book Uploader: <strong>Always Free</strong></span>' +
         '</div>';
       var accPacksBtn = document.getElementById("kdAccBrowsePacksQuickBtn");
       if (accPacksBtn) {
@@ -153757,7 +154565,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=202"></script>
+<script src="./playrug-library.js?v=204"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";
@@ -153881,24 +154689,34 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     }
   });
 
+  var _scrollCueDebounceTimer = 0;
+  function scheduleRefreshScrollDownCue(delayMs) {
+    if (_scrollCueDebounceTimer) return;
+    _scrollCueDebounceTimer = setTimeout(function () {
+      _scrollCueDebounceTimer = 0;
+      if (activePointersDown > 0) return;
+      requestAnimationFrame(refreshScrollDownCue);
+    }, delayMs || 180);
+  }
   document.addEventListener("scroll", function () {
-    requestAnimationFrame(refreshScrollDownCue);
+    scheduleRefreshScrollDownCue(140);
   }, true);
   window.addEventListener("resize", function () {
-    requestAnimationFrame(refreshScrollDownCue);
+    scheduleRefreshScrollDownCue(180);
   });
   document.addEventListener("click", function () {
-    setTimeout(refreshScrollDownCue, 140);
-    setTimeout(refreshScrollDownCue, 460);
+    setTimeout(function () { scheduleRefreshScrollDownCue(80); }, 160);
   }, true);
 
   if (typeof MutationObserver !== "undefined") {
     var mo = new MutationObserver(function () {
-      requestAnimationFrame(refreshScrollDownCue);
+      scheduleRefreshScrollDownCue(260);
     });
-    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+    mo.observe(document.body, { childList: true, subtree: false, attributes: true, attributeFilter: ["class"] });
   }
-  setInterval(refreshScrollDownCue, 900);
+  setInterval(function () {
+    if (activePointersDown <= 0 && !document.hidden) refreshScrollDownCue();
+  }, 2600);
 
   window.KidsDeskScrollCue = { refresh: refreshScrollDownCue };
 
@@ -154108,24 +154926,24 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   // 4. DRAGGABLE "WHAT'S THIS?" ORBIE INSPECTOR + DEEP MISSED-SPOT IDLE PROMPTS
   // =========================================================================
   var DESK_PROP_SPEECH = {
-    crayons: "Crayons and Paint Studio! Open this to color, paint, or ask me to draw anything.",
+    crayons: "Crayons and Paint! Tap here to color, paint, and put stickers on paper.",
     smallBook: function () {
       var nonR = Boolean(window.__KD_NON_READER_MODE__ || (desk && desk.isNonReaderMode && desk.isNonReaderMode()));
       return nonR
-        ? "Your playRug Early Reader Library! Open this for first stories and silly rhymes."
-        : "Your Story Library! Open this to read Dr. Dirt books, classics, comics, and moral adventures.";
+        ? "Story Books! Tap here to look at pictures and hear fun stories."
+        : "Story Books! Tap here to pick a book and read together.";
     },
-    openBookMaker: "Book Maker! Open this to create your own illustrated storybook or comic book.",
-    chalkboardCrossword: "The Word and Math Search Chalkboard!",
-    letterBlocks: "Spelling Blocks! Build and sound out words letter by letter.",
-    hackySack: "Orbie's Learning Games! Open this for the Math Catapult, Fraction Slicer, and Sound Blending Slide.",
-    gameBox: "GameBox Arcade! Play 3D learning games and retro arcade cabinets.",
-    digitalWatch: "Orbie's Clock Machine! Practice reading clocks and telling time.",
-    calculator: "Your Solar Calculator!",
-    compBook: "Curiosity and Homework Notebook! Ask any big question and explore it together.",
-    nameTag: "Your Desk Name Card! Change your name, age, grade, and character look.",
-    glassRest: "The Magnifying Glass! Drag it over things on your desk, then tap inside to open them.",
-    hiddenOrbie: "Secret Orbie Chomp maze game!"
+    openBookMaker: "Make a Book! Tap here to make your very own picture book or comic.",
+    chalkboardCrossword: "Word and Number Hunt! Find hidden words and numbers on the board.",
+    letterBlocks: "ABC Blocks! Tap letters to spell words and flip silly rhymes.",
+    hackySack: "Orbie's Learning! Play with numbers, cut pie slices, and slide word sounds.",
+    gameBox: "Game Box! Tap here to play fun games.",
+    digitalWatch: "Clock Game! Spin the clock hands and learn to tell time.",
+    calculator: "Number Blocks! Tap numbers to count and add with blocks.",
+    compBook: "Wonder Book! Ask a question or see how cool things work.",
+    nameTag: "Your Name Tag! Pick your name, your age, and how your kid looks.",
+    glassRest: "Magnifying Glass! Slide it over your desk to make things look big.",
+    hiddenOrbie: "Secret Maze Game! Help me chomp all the dots."
   };
 
   var ghostEl = document.createElement("canvas");
@@ -154156,15 +154974,22 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     spokenDuringDragKey: ""
   };
 
+  var _ghostRafId = 0;
   function drawOrbieGhostLoop() {
-    if (!ghostEl.classList.contains("hidden") && window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
+    _ghostRafId = 0;
+    if (ghostEl.classList.contains("hidden")) return;
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.renderLivingOrb === "function") {
       var gctx = ghostEl.getContext("2d");
       gctx.clearRect(0, 0, ghostEl.width, ghostEl.height);
       window.KidsDeskOrb.renderLivingOrb(gctx, 38, 39, 30);
     }
-    requestAnimationFrame(drawOrbieGhostLoop);
+    _ghostRafId = requestAnimationFrame(drawOrbieGhostLoop);
   }
-  requestAnimationFrame(drawOrbieGhostLoop);
+  function ensureOrbieGhostLoopRunning() {
+    if (!_ghostRafId && !ghostEl.classList.contains("hidden")) {
+      _ghostRafId = requestAnimationFrame(drawOrbieGhostLoop);
+    }
+  }
 
   function clearHoverHighlight() {
     if (dragInspect.hoverDomEl && dragInspect.hoverDomEl.classList) {
@@ -154254,15 +155079,52 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       }
     }
 
+    var paintProp = hit.closest ? hit.closest("#fdBrassMagnifierOverlay, #fdPaperMacheHolder, #fdPaintPaletteCard, #fdPencilSizeBarWrap") : null;
+    if (paintProp) {
+      var pidMap = {
+        fdBrassMagnifierOverlay: ["Magnifying Glass", "Magnifying Glass! Tap it to look closer, and tap again to zoom in."],
+        fdPaperMacheHolder: ["Art Jar", "Your Art Jar! Tap a crayon, paint brush, chalk, or eraser."],
+        fdPaintPaletteCard: ["Paint Colors", "Paint Colors! Tap any color dot to paint with it."],
+        fdPencilSizeBarWrap: ["Line Size", "Size Slider! Slide this to draw fat lines or skinny lines."]
+      };
+      var pm = pidMap[paintProp.id];
+      if (pm) return { key: "pprop:" + paintProp.id, label: pm[0], speech: pm[1], el: paintProp };
+    }
+
     var ctrl = hit.closest ? hit.closest("button, a, select, label, [role='button']") : null;
     if (ctrl) {
-      var aria = ctrl.getAttribute("aria-label") || ctrl.getAttribute("title") || "";
-      var txt = cleanSemanticText(aria || ctrl.textContent).slice(0, 72);
-      if (txt && txt.length >= 2) {
+      var cid = String(ctrl.id || "").toLowerCase();
+      var raw = cleanSemanticText(ctrl.getAttribute("aria-label") || ctrl.getAttribute("title") || ctrl.textContent).slice(0, 72);
+      var low = (cid + " " + raw).toLowerCase();
+      var kidSay = "";
+      var kidLbl = raw.slice(0, 34) || "Button";
+      if (/undo/.test(low)) { kidLbl = "Oops Button"; kidSay = "Oops button! Tap this to take back your last line."; }
+      else if (/redo/.test(low)) { kidLbl = "Bring Back"; kidSay = "Bring Back! Tap this to put your line back."; }
+      else if (/rewind/.test(low)) { kidLbl = "Rewind Zoom"; kidSay = "Rewind! Tap this to zoom back out one step."; }
+      else if (/put away magnifying|reset zoom/.test(low)) { kidLbl = "Normal Size"; kidSay = "Put Away! Tap this to make the page normal size again."; }
+      else if (/magnifying glass/.test(low)) { kidLbl = "Magnifying Glass"; kidSay = "Magnifying Glass! Slide it around and tap it to zoom in."; }
+      else if (/clear|blank page|trash/.test(low)) { kidLbl = "Fresh Page"; kidSay = "Fresh Page! Tap this to start clean."; }
+      else if (/sticker/.test(low)) { kidLbl = "Stickers"; kidSay = "Stickers! Tap here to pick fun stickers."; }
+      else if (/import book|upload.*book/.test(low)) { kidLbl = "Add Your Book"; kidSay = "Add Your Own Book! Put your stories and pictures on the shelf for free."; }
+      else if (/auto.?turn/.test(low)) { kidLbl = "Turn Pages"; kidSay = "Page Turner! I will turn the pages for you as I read."; }
+      else if (/read aloud|hear/.test(low)) { kidLbl = "Read to Me"; kidSay = "Read to Me! Tap this so I read the words out loud."; }
+      else if (/hint|math step/.test(low)) { kidLbl = "Hint"; kidSay = "Hint button! Tap this and I will show you what to do next."; }
+      else if (/done|ready/.test(low)) { kidLbl = "Done"; kidSay = "Done button! Tap this green check when you finish."; }
+      else if (/microphone|mic|say your|answer out loud|answer/.test(low)) { kidLbl = "Talk Button"; kidSay = "Talk button! Tap this and say your answer out loud."; }
+      else if (/sound|mute|volume|speaker/.test(low)) { kidLbl = "Sound"; kidSay = "Sound button! Turn my voice on or off."; }
+      else if (/fullscreen/.test(low)) { kidLbl = "Big Screen"; kidSay = "Big Screen! Makes your desk fill the whole screen."; }
+      else if (/parent/.test(low)) { kidLbl = "Grown-Ups"; kidSay = "Grown-Up Button! This one is for your mom, dad, or teacher."; }
+      else if (/pack my desk|offline/.test(low)) { kidLbl = "Backpack"; kidSay = "Desk Backpack! Save books and games so they work without internet."; }
+      else if (/save/.test(low)) { kidLbl = "Save"; kidSay = "Save button! Keeps your work safe."; }
+      else if (/back|close/.test(low)) { kidLbl = "Go Back"; kidSay = "Go Back! Tap here to go back."; }
+      else if (raw && raw.length >= 2) {
+        kidSay = raw + "! Tap here to try it.";
+      }
+      if (kidSay) {
         return {
-          key: "ctrl:" + txt,
-          label: txt.slice(0, 42),
-          speech: txt,
+          key: "ctrl:" + (cid || kidLbl),
+          label: kidLbl,
+          speech: kidSay,
           el: ctrl
         };
       }
@@ -154305,6 +155167,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         dragInspect.originBtn.dataset.justDragged = "1";
       }
       ghostEl.classList.remove("hidden", "is-returning");
+      ensureOrbieGhostLoopRunning();
     }
     if (!dragInspect.dragging) return;
     e.preventDefault();
@@ -154557,9 +155420,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Count 6 sides on every wax honeycomb cell — 6 sides fit together tightly with zero wasted gaps!"
       ],
       olderCards: [
-        "A single worker bee visits up to 2,000 flowers a day, carrying electrostatic pollen grains that fertilize 1 in 3 bites of food we eat.",
-        "Mathematicians proved the Honeycomb Conjecture: regular 6-sided hexagons (120-degree angles) enclose the maximum honey area using the minimum beeswax!",
-        "Math check: 4 rows of 6 hexagonal comb cells hold 24 cells — with every wall shared cleanly by two neighbors."
+        "One busy honeybee can visit 2,000 flowers in a single day! Fuzzy pollen sticks to her legs and helps grow apples, berries, and veggies.",
+        "Bees build 6-sided hexagon rooms because 6 sides fit together like puzzle pieces — holding the most honey with the least wax!",
+        "Fun count: 4 rows with 6 honeycomb rooms in each row makes 24 cozy golden rooms sharing walls side by side."
       ],
       checkQ: { q: "How many sides does each honeycomb cell have so zero wax is wasted?", choices: ["6 sides (Hexagon)", "5 sides", "8 sides"], ans: "6 sides (Hexagon)" },
       waldorfBridge: "Next time you step outside, stand very quietly near clover or lavender and watch how gently a honeybee lands on a petal.",
@@ -154584,9 +155447,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Over time, wind and rain turn volcanic rock into rich garden soil where green ferns and trees sprout."
       ],
       olderCards: [
-        "Beneath Earth's crust, rising gas bubbles lower magma density, pushing molten rock up through a central conduit into the crater.",
-        "Shield volcanoes (like Mauna Loa in Hawai'i) erupt fluid low-silica lava in gentle layers, while composite cones build steep peaks.",
-        "Cooled volcanic minerals weather into some of the most fertile agricultural soil on the planet."
+        "Deep underground, hot melted rock is full of fizzy gas bubbles that push it up like a shaken soda through the volcano's middle pipe!",
+        "Wide volcanoes like Mauna Loa in Hawai'i pour out runny rivers of lava in gentle layers, while tall cone volcanoes pop up steep and high.",
+        "After lava cools into dark rock, rain and wind slowly crumble it into super rich garden dirt where big green forests grow."
       ],
       checkQ: { q: "What do we call melted rock once it erupts out onto Earth's surface?", choices: ["Lava", "Magma", "Glacier"], ans: "Lava" },
       waldorfBridge: "Pick up two rocks outside today — feel whether they are smooth from river water or porous and rough with tiny air pockets.",
@@ -154611,9 +155474,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Because the Moon has no wind or rain, footprints left in Moon dust stay crisp for millions of years!"
       ],
       olderCards: [
-        "Lunar surface gravity is 1.62 m/s² (0.17g compared to Earth's 9.81 m/s²), stretching both jump apex height and hang time.",
-        "Without an atmosphere to burn up meteoroids or erode soil, impact craters preserve bright ejecta rays radiating across the maria.",
-        "Moon phases happen not from Earth's shadow, but because we see different angles of the Moon's sunlit half as it orbits Earth."
+        "Gravity on the Moon pulls 6 times softer than on Earth — so if you jump up, you soar high and float down in slow motion!",
+        "Because the Moon has no blanket of air, wind, or rain, space rocks leave round crater bowls and astronaut footprints stay neat forever.",
+        "The Moon looks like a banana crescent or a full circle because we see different parts of its sunny side as it circles Earth."
       ],
       checkQ: { q: "Why do astronaut footprints stay on the Moon for millions of years?", choices: ["No wind or rain", "Moon glue", "It snows every night"], ans: "No wind or rain" },
       waldorfBridge: "Look out your window tonight after sunset and notice which shape the Moon is showing — crescent, half, or full.",
@@ -154638,9 +155501,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Wide green leaves act like little solar kitchens, mixing sunlight, air, and water into sweet plant food!"
       ],
       olderCards: [
-        "Germinating roots sense gravity (gravitropism) to anchor deep into mineral soil while stems bend toward light (phototropism).",
-        "Inside green chloroplasts, photosynthesis uses sunlight energy to combine water (H2O) and carbon dioxide (CO2) into glucose and oxygen.",
-        "Every breath of oxygen in our atmosphere was released by green plants, algae, and ocean phytoplankton."
+        "Even in the dark underground, a waking seed feels which way is down — sending roots down for water and a green stem up toward light!",
+        "Green leaves work like tiny sun kitchens, mixing sunshine, water, and air together to make sweet plant food.",
+        "As plants make their food, they puff out fresh clean oxygen into the air for us and all the animals to breathe!"
       ],
       checkQ: { q: "Which part of a sprouting seed grows downward to drink water and anchor in soil?", choices: ["The roots", "The petals", "The clouds"], ans: "The roots" },
       waldorfBridge: "Tuck a dry bean or sunflower seed onto a damp paper towel by a sunny windowsill and check each morning for its first white root tip.",
@@ -154665,9 +155528,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Tall suspension bridges hang the road from giant swooping steel cables anchored deep into both riverbanks!"
       ],
       olderCards: [
-        "Every bridge balances two forces: Compression (pushing stone arches inward) and Tension (pulling suspension cables tight).",
-        "Truss bridges repeat rigid triangles because a triangle's angles cannot deform without changing the length of a side.",
-        "In a suspension bridge, vertical suspender ropes transfer deck weight up into parabolic main cables and down through massive towers."
+        "Bridges use two super powers: strong stone arches that push together tightly, and giant steel ropes that pull and hold up the road!",
+        "Builders fill bridges with triangles because a triangle's three straight sides lock together and won't wobble or squish sideways.",
+        "On a big hanging bridge, tall towers hold up swooping cables, and straight ropes hang down like swings to carry cars safely across."
       ],
       checkQ: { q: "Which geometric shape cannot wobble or squash without bending its sides?", choices: ["Triangle", "Square", "Wavy circle"], ans: "Triangle" },
       waldorfBridge: "Lay a sheet of paper across two books and test one toy on it — then accordion-fold the paper into ridges and see how many blocks it holds!",
@@ -154692,9 +155555,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Guess what? Every bird chirping outside your window today is a living feathered cousin of the dinosaurs!"
       ],
       olderCards: [
-        "Permineralization happens when mineral-rich groundwater seeps into buried bone pores, crystallizing a rock replica over millions of years.",
-        "Sauropods balanced ultra-long necks with counterweighted tails and hollow air-sac vertebrae (just like modern bird bones!).",
-        "Paleontologists tell herbivores from carnivores by tooth geometry: flat peg/spoon teeth for stripping plants vs. serrated blades."
+        "When mud covered a dinosaur bone long ago, mineral water soaked into every tiny hole and slowly turned the bone into solid rock!",
+        "Giant long-necked dinosaurs used their long tails like a seesaw for balance, and had light hollow neck bones just like birds.",
+        "Dinosaur detectives look at teeth: flat spoon-shaped teeth munched leaves, while sharp pointy teeth chomped meat!"
       ],
       checkQ: { q: "Which animals alive right outside your window today are direct dinosaur relatives?", choices: ["Birds", "Frogs", "Earthworms"], ans: "Birds" },
       waldorfBridge: "Press a leaf or seashell gently into play-dough or wet garden mud to see how an impression fossil records every tiny ridge.",
@@ -154719,9 +155582,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "Deep below where sunlight fades, tiny lantern fish and jellyfish glow with their own living starlight!"
       ],
       olderCards: [
-        "Because water molecules pack far closer than air, acoustic waves travel at ~1,500 m/s underwater versus ~343 m/s in air.",
-        "Baleen whales gulp huge mouthfuls of seawater and strain tiny krill through comb-like keratin plates instead of teeth.",
-        "In the midnight (bathypelagic) zone below 1,000 meters, over 75% of sea creatures use chemical bioluminescence to communicate."
+        "Water carries sound 4 times faster than air, so a whale's low song zooms across miles of ocean to her friends!",
+        "Many giant whales don't even have teeth — they have a big fuzzy comb in their mouth to catch tiny shrimp while pushing water out.",
+        "Way down deep where the ocean is dark as midnight, jellyfish and lantern fish glow like living flashlights!"
       ],
       checkQ: { q: "Does sound travel faster through air or underwater in the ocean?", choices: ["4x faster underwater", "Faster in air", "Sound stops in water"], ans: "4x faster underwater" },
       waldorfBridge: "Tap two spoons gently together in the air, then listen with your ear against a bowl or tub of water to hear how clear water carries sound.",
@@ -154746,9 +155609,9 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         "When bright sunlight shines through falling raindrops behind you, each drop bends light into a 7-color Rainbow!"
       ],
       olderCards: [
-        "Solar heating drives evaporation; as warm moist air rises and cools adiabatically, vapor condenses onto microscopic dust nuclei.",
-        "Inside tall cumulonimbus storm clouds, colliding ice crystals and graupel separate positive and negative electrical charges until lightning bridges the gap.",
-        "Rainbows appear at a 42-degree angle opposite the Sun as water droplets refract, reflect, and disperse white sunlight by wavelength."
+        "Warm sun turns puddle water into invisible mist that floats high up into the chilly sky and gathers into fluffy white clouds!",
+        "Inside tall storm clouds, tiny bits of ice bump and rub together like socks on a carpet until a giant spark jumps out — lightning!",
+        "When the Sun shines behind you onto falling rain, every raindrop bends the white sunlight into 7 bright rainbow colors!"
       ],
       checkQ: { q: "What happens when sunlight bends through falling raindrops?", choices: ["A 7-color rainbow", "Snowflakes", "Nighttime"], ans: "A 7-color rainbow" },
       waldorfBridge: "After a rain shower, stand with your back to the Sun and look toward the wet sky or garden hose mist to spot a real prism rainbow.",
@@ -154885,9 +155748,21 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     return Boolean((d && d.isNonReaderMode && d.isNonReaderMode()) || (!isNaN(g) && g <= 1) || (!isNaN(a) && a <= 6));
   }
 
+  function stopWonderSpeechCleanly() {
+    if (window.kidsDesk && typeof window.kidsDesk.stopSpeech === "function") {
+      try { window.kidsDesk.stopSpeech(); } catch (_ws) {}
+    }
+  }
+
   function openGuidedUnitPicker() {
+    stopWonderSpeechCleanly();
     var el = ensureUnitModal();
     el.style.display = "flex";
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+      var young = isYoungerKidProfile();
+      var starterLines = GUIDED_WONDER_UNITS.map(function (u) { return (young ? u.youngCards : u.olderCards)[0]; });
+      window.KidsDeskOrb.prefetchPhrases(starterLines, false);
+    }
     var cardsHtml = GUIDED_WONDER_UNITS.map(function (u) {
       return (
         '<button type="button" data-pick-unit="' + u.id + '" style="text-align:left;padding:12px;border-radius:15px;border:2px solid #9a6b3b;background:linear-gradient(180deg,#fffdf8 0%,#f5e6c8 100%);color:#241404;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:0 3px 0 #8a5a2b;">' +
@@ -154904,7 +155779,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:9px;">' + cardsHtml + '</div>' +
       '</div>';
-    el.querySelector("#kdCloseWonderPickerBtn").addEventListener("click", function () { el.style.display = "none"; });
+    el.querySelector("#kdCloseWonderPickerBtn").addEventListener("click", function () { stopWonderSpeechCleanly(); el.style.display = "none"; });
     Array.from(el.querySelectorAll("[data-pick-unit]")).forEach(function (btn) {
       btn.addEventListener("click", function () { startGuidedUnit(btn.getAttribute("data-pick-unit")); });
     });
@@ -154914,8 +155789,12 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     var unit = GUIDED_WONDER_UNITS.find(function (u) { return u.id === unitId; }) || GUIDED_WONDER_UNITS[0];
     var el = ensureUnitModal();
     el.style.display = "flex";
+    stopWonderSpeechCleanly();
     var cards = isYoungerKidProfile() ? unit.youngCards : unit.olderCards;
     var stepIdx = 0;
+    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+      window.KidsDeskOrb.prefetchPhrases(cards.concat([unit.checkQ.q, "Spot on! Let's draw it in Paint Studio!"]), true);
+    }
 
     function speakLine(txt) {
       if (window.kidsDesk && typeof window.kidsDesk.speakText === "function" && !window.__KD_QUIET_OLDER_MODE__) {
@@ -154991,6 +155870,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   // ---------------- 2. PAINT STUDIO 3-STEP SKETCH GUIDE OVERLAY ----------------
   var paintGuideCardEl = null;
   function launchUnitInPaintStudio(unit, selectedFact) {
+    stopWonderSpeechCleanly();
     if (unitModalEl) unitModalEl.style.display = "none";
     var hwModal = document.getElementById("homeworkModal");
     if (hwModal && !hwModal.classList.contains("hidden")) {
@@ -155841,6 +156721,259 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   };
 })();
 </script>
+
+
+<style id="kdV203ChristmasLightsAndFractionStyles">
+  @keyframes kdXmasCardPulse {
+    0%   { transform: translateY(0) scale(1); }
+    45%  { transform: translateY(-3px) scale(1.028); }
+    100% { transform: translateY(0) scale(1); }
+  }
+  .kd-xmas-lit {
+    position: relative !important;
+    z-index: 4 !important;
+    border-color: var(--kd-xmas-col, #ff3b30) !important;
+    box-shadow: 0 0 0 3px var(--kd-xmas-col, #ff3b30), 0 0 22px var(--kd-xmas-glow, rgba(255,59,48,0.72)) !important;
+    animation: kdXmasCardPulse 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  }
+  .kd-xmas-lit::after {
+    content: "";
+    position: absolute;
+    top: -6px;
+    right: 10px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, var(--kd-xmas-col, #ff3b30) 55%);
+    box-shadow: 0 0 12px 3px var(--kd-xmas-col, #ff3b30);
+    pointer-events: none;
+  }
+  #omQuestionsView #omQCaption.kd-kid-step-banner {
+    display: inline-block !important;
+    margin: 4px auto 0 !important;
+    padding: 5px 14px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #fffef7 0%, #fef08a 100%) !important;
+    border: 2px solid #ca8a04 !important;
+    color: #3b1d04 !important;
+    font-size: clamp(13px, 2.3vw, 16px) !important;
+    font-weight: 900 !important;
+    box-shadow: 0 3px 10px rgba(66, 32, 6, 0.16) !important;
+    max-width: 92% !important;
+    text-align: center !important;
+  }
+  #omQuestionsView #omQCaption.kd-kid-step-banner.is-empty {
+    display: none !important;
+  }
+</style>
+<script id="kdV203ChristmasChaserEngine">
+(function () {
+  "use strict";
+  var BULBS = [
+    { color: "#ff3b30", halo: "rgba(255, 59, 48, 0.42)",  topTint: "#ffe5e3", botTint: "#ffb3ad" }, // Candy Red
+    { color: "#f59e0b", halo: "rgba(245, 158, 11, 0.45)", topTint: "#fff9db", botTint: "#fde047" }, // Golden Star
+    { color: "#16a34a", halo: "rgba(22, 163, 74, 0.42)",  topTint: "#dcfce7", botTint: "#86efac" }, // Emerald Pine
+    { color: "#0284c7", halo: "rgba(2, 132, 199, 0.42)",  topTint: "#e0f2fe", botTint: "#7dd3fc" }, // Frosty Sky
+    { color: "#9333ea", halo: "rgba(147, 51, 234, 0.42)", topTint: "#f3e8ff", botTint: "#d8b4fe" }  // Sugarplum
+  ];
+  // Cheerful Christmas-bell pentatonic scale ("ding, ding, ding!")
+  var BELL_HZ = [1046.5, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3, 2637.0];
+  var bellCtx = null;
+
+  function isDeskMuted() {
+    var d = window.kidsDesk;
+    if (d && d.state && d.state.soundOn === false) return true;
+    return false;
+  }
+
+  function playBellDing(stepIdx) {
+    if (isDeskMuted()) return;
+    try {
+      if (!bellCtx && window.kidsDesk && typeof window.kidsDesk.getAudioContext === "function") {
+        bellCtx = window.kidsDesk.getAudioContext();
+      }
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!bellCtx && Ctx) bellCtx = new Ctx();
+      if (!bellCtx) return;
+      if (bellCtx.state === "suspended" || bellCtx.state === "interrupted") {
+        bellCtx.resume().catch(function () {});
+      }
+      var now = bellCtx.currentTime;
+      var hz = BELL_HZ[stepIdx % BELL_HZ.length];
+      var osc1 = bellCtx.createOscillator();
+      var osc2 = bellCtx.createOscillator();
+      var gain = bellCtx.createGain();
+      osc1.type = "sine";
+      osc2.type = "triangle";
+      osc1.frequency.setValueAtTime(hz, now);
+      osc2.frequency.setValueAtTime(hz * 2.0, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.24);
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(bellCtx.destination);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.25);
+      osc2.stop(now + 0.25);
+    } catch (_be) {}
+  }
+
+  var domTimers = [];
+  var activeDomEls = [];
+
+  function stopDom() {
+    while (domTimers.length) clearTimeout(domTimers.pop());
+    while (activeDomEls.length) {
+      var el = activeDomEls.pop();
+      if (el && el.classList) {
+        el.classList.remove("kd-xmas-lit");
+        el.style.removeProperty("--kd-xmas-col");
+        el.style.removeProperty("--kd-xmas-glow");
+      }
+    }
+  }
+
+  function chaseDomOptions(elements, scrollContainer) {
+    stopDom();
+    var list = Array.from(elements || []).filter(Boolean);
+    if (!list.length) return;
+    var stepMs = 175;
+    list.forEach(function (el, i) {
+      var tid = setTimeout(function () {
+        activeDomEls.forEach(function (prev) {
+          if (prev && prev !== el) prev.classList.remove("kd-xmas-lit");
+        });
+        var bulb = BULBS[i % BULBS.length];
+        el.style.setProperty("--kd-xmas-col", bulb.color);
+        el.style.setProperty("--kd-xmas-glow", bulb.halo);
+        el.classList.add("kd-xmas-lit");
+        activeDomEls.push(el);
+        playBellDing(i);
+        if (scrollContainer && !scrollContainer.classList.contains("hidden")) {
+          try {
+            var sRect = scrollContainer.getBoundingClientRect();
+            var eRect = el.getBoundingClientRect();
+            if (eRect.bottom > sRect.bottom - 14) {
+              scrollContainer.scrollBy({ top: Math.min(130, eRect.bottom - sRect.bottom + 24), behavior: "smooth" });
+            }
+          } catch (_se) {}
+        }
+        var clearTid = setTimeout(function () {
+          if (el && el.classList) el.classList.remove("kd-xmas-lit");
+        }, stepMs * 1.85);
+        domTimers.push(clearTid);
+      }, 90 + i * stepMs);
+      domTimers.push(tid);
+    });
+  }
+
+  var canvasChasers = Object.create(null);
+
+  function stopCanvas(key) {
+    var st = canvasChasers[key];
+    if (!st) return;
+    if (st.timers) {
+      while (st.timers.length) clearTimeout(st.timers.pop());
+    }
+    delete canvasChasers[key];
+  }
+
+  function startCanvas(key, count, stepMs) {
+    stopCanvas(key);
+    var total = Math.max(0, Number(count) || 0);
+    if (!total) return;
+    var interval = Math.max(85, Number(stepMs) || 120);
+    var timers = [];
+    var rec = {
+      startAt: performance.now() + 60,
+      count: total,
+      stepMs: interval,
+      holdMs: interval * 1.8,
+      timers: timers
+    };
+    canvasChasers[key] = rec;
+    for (var i = 0; i < total; i++) {
+      (function (idx) {
+        timers.push(setTimeout(function () {
+          if (canvasChasers[key] !== rec) return;
+          playBellDing(idx);
+        }, 60 + idx * interval));
+      })(i);
+    }
+    timers.push(setTimeout(function () {
+      if (canvasChasers[key] === rec) delete canvasChasers[key];
+    }, 80 + total * interval + rec.holdMs));
+  }
+
+  function getCanvasBulb(key, idx) {
+    var rec = canvasChasers[key];
+    if (!rec) return null;
+    var elapsed = performance.now() - (rec.startAt + idx * rec.stepMs);
+    if (elapsed < 0 || elapsed > rec.holdMs) return null;
+    var u = elapsed / rec.holdMs;
+    var power = Math.sin(Math.min(1, Math.max(0, u)) * Math.PI);
+    if (power <= 0.04) return null;
+    var b = BULBS[idx % BULBS.length];
+    return {
+      color: b.color,
+      halo: b.halo,
+      topTint: b.topTint,
+      botTint: b.botTint,
+      power: power
+    };
+  }
+
+  window.KidsDeskChristmasChaser = {
+    chaseDomOptions: chaseDomOptions,
+    stopDom: stopDom,
+    startCanvas: startCanvas,
+    stopCanvas: stopCanvas,
+    getCanvasBulb: getCanvasBulb,
+    playBellDing: playBellDing
+  };
+})();
+</script>
+
+
+<style id="kdV204GpuCompositorReliefStyles">
+  /* v204 Whole-App + Android Audit: Eliminate expensive Skia/WebKit per-frame software Gaussian filter: drop-shadow(...) & Android backdrop-filter blur */
+  html.kd-is-android *,
+  html.kd-is-android *::before,
+  html.kd-is-android *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .pure-floating-orbie-btn canvas,
+  #kdPackOrbCanvas,
+  #kdBmMiniHeaderOrb,
+  #hwBuddyCanvas,
+  #kdOrbieDragGhost,
+  #fdBrassMagnifierOverlay,
+  #fdBrassMagnifierOverlay.is-parked,
+  .spine-emblem,
+  .c-spine-ico,
+  .wy-ft-icon,
+  .wy-ft-stars-chip {
+    filter: none !important;
+    -webkit-filter: none !important;
+  }
+  body.kd-orbie-listening-active #kdPackOrbCanvas,
+  body.kd-orbie-listening-active #kdBmMiniHeaderOrb,
+  body.kd-orbie-listening-active #hwBuddyCanvas {
+    border-radius: 999px !important;
+    box-shadow: 0 0 0 3px rgba(253, 224, 71, 0.92), 0 0 18px rgba(56, 189, 248, 0.65) !important;
+  }
+  #bookshelfModal .wy-faceout-tiedye-book {
+    animation: none !important;
+    box-shadow: -3px 3px 9px rgba(0,0,0,0.42), 3px 0 0 #efe6d5, 4px 0 8px rgba(0,0,0,0.34) !important;
+  }
+  #bookshelfModal .wy-faceout-tiedye-book:hover,
+  #bookshelfModal .wy-faceout-tiedye-book:focus-visible {
+    box-shadow: -3px 3px 9px rgba(0,0,0,0.42), 3px 0 0 #efe6d5, 4px 0 8px rgba(0,0,0,0.34), 0 0 16px 3px rgba(251, 191, 36, 0.34) !important;
+  }
+</style>
 
 </body>
 </html>

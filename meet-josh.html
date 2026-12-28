@@ -2506,7 +2506,7 @@
   <script>
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost") && location.pathname.indexOf("meet-josh") === -1) {
       window.addEventListener("load", function () {
-        navigator.serviceWorker.register("/sw.js").catch(function () {});
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
       });
     }
   </script>

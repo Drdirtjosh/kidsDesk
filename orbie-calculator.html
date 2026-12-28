@@ -2303,7 +2303,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var proto = (window.location && window.location.protocol) || "";
       if (proto !== "http:" && proto !== "https:") return false;
       var host = ((window.location && window.location.hostname) || "").toLowerCase();
-      if (!host || host.indexOf("usercontent.goog") !== -1 || host.indexOf("gstatic.com") !== -1) {
+      if (!host || host.indexOf("github.io") !== -1 || host.indexOf("usercontent.goog") !== -1 || host.indexOf("gstatic.com") !== -1) {
         return false;
       }
       return true;
@@ -2401,12 +2401,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var job = (async function () {
         var endpoints = [];
         if (canCallSameOriginApi()) {
+          endpoints.push(sameOriginApiUrl("free-tts"));
           endpoints.push(sameOriginApiUrl("tts"));
         }
+        endpoints.push("https://kidsdesk.alongwithyou.app/api/free-tts");
+        endpoints.push("https://kidsdesk.alongwithyou.app/api/tts");
         endpoints.push("https://thekidsdesk.cryptobotman.workers.dev/api/tts");
         endpoints.push("https://alongwithyou.app/api/tts");
-        endpoints.push("https://can-help-studio.pages.dev/api/tts");
-        endpoints.push("https://kidsdesk.alongwithyou.app/api/tts");
 
         var payload = { text: clean, voiceId: activeVoiceId, cachePhrase: true, allowAuraFallback: false };
         for (var i = 0; i < endpoints.length; i++) {
@@ -5951,7 +5952,20 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     if (calcBigEquationText) calcBigEquationText.classList.toggle("hidden", Boolean(isOn));
   }
 
+  var calcTouchOnlyFlag = false;
+  try {
+    calcTouchOnlyFlag = Boolean(window.parent && window.parent !== window && window.parent.__KD_TOUCH_ONLY_MODE__);
+  } catch (_toe0) {}
+
+  function isCalcTouchOnlyNow() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.__KD_TOUCH_ONLY_MODE__) return true;
+    } catch (_toe1) {}
+    return Boolean(calcTouchOnlyFlag);
+  }
+
   function beginCalcPushToListenFlow() {
+    if (isCalcTouchOnlyNow()) return;
     if (calcMicListening) {
       appState.micSessionToken++;
       stopActiveMicHardware();
@@ -5999,6 +6013,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   }
 
   function beginMicWordFlow() {
+    if (isCalcTouchOnlyNow()) return;
     cancelEnterSequence();
     voice.stop();
     voice.prepareForMicStart();
@@ -8440,6 +8455,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     } else if (d.type === "kidsDesk:activateCalcPanel") {
       panelPaused = false;
       if (typeof d.speechHelper === "boolean") calcSpeechHelperFlag = d.speechHelper;
+      if (typeof d.touchOnly === "boolean") calcTouchOnlyFlag = d.touchOnly;
       if (d.grade !== undefined && d.grade !== null) {
         var gnAct = parseInt(d.grade, 10);
         if (!isNaN(gnAct)) { calcGradeNum = gnAct; syncCalcGradeLayout(); }
@@ -8564,13 +8580,12 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var isEmbeddedPage = (window.location.pathname || "").indexOf("orbie-calculator") !== -1 || Boolean(_initParams && _initParams.get("inpanel") === "1");
     if (available && !isEmbeddedPage) {
       try {
-        var org = String(window.location.origin || "").replace(/\/$/, "");
         var ml = document.createElement("link");
         ml.rel = "manifest";
-        ml.href = org + "/manifest.json";
+        ml.href = "./manifest.json";
         document.head.appendChild(ml);
         if (navigator.serviceWorker && typeof navigator.serviceWorker.register === "function") {
-          navigator.serviceWorker.register(org + "/sw.js").catch(function () {});
+          navigator.serviceWorker.register("./sw.js").catch(function () {});
         }
       } catch (_e) {}
     }
