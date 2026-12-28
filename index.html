@@ -26,8 +26,23 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "199";
+        var TARGET_VER = "202";
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-stable";
+        (function installGithubPagesApiBridge() {
+          try {
+            var h = String((window.location && window.location.hostname) || "").toLowerCase();
+            if (h.indexOf("github.io") === -1 || typeof window.fetch !== "function") return;
+            var origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+              if (typeof input === "string" && input.indexOf("/api/") === 0) {
+                input = "https://kidsdesk.alongwithyou.app" + input;
+              } else if (typeof input === "string" && input.indexOf("api/") === 0) {
+                input = "https://kidsdesk.alongwithyou.app/" + input;
+              }
+              return origFetch(input, init);
+            };
+          } catch (_gb) {}
+        })();
         (function captureEarlySharedDeskNameInHead() {
           try {
             function cleanHeadSharedName(rawVal) {
@@ -27630,7 +27645,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
 <body>
   <script>
   (function () {
-    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v199-stable";
+    var TARGET_CACHE = window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v202-stable";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -28437,20 +28452,27 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
       <div id="kdParentPendingTicketsPinBar" class="kd-parent-ticket-pinbar hidden" role="status" aria-live="polite"></div>
       <div id="kdParentTabsBar" class="kd-parent-tabs-bar" role="tablist" aria-label="Parent Control Categories">
         <button type="button" class="kd-ptab-btn active" role="tab" aria-selected="true" data-ptab-btn="now">&#128338; Now <span id="kdPtabNowDot" class="kd-ptab-dot hidden">!</span></button>
-        <button type="button" class="kd-ptab-btn" role="tab" aria-selected="false" data-ptab-btn="talk">&#128172; Talk About</button>
+        <button type="button" class="kd-ptab-btn" role="tab" aria-selected="false" data-ptab-btn="talk">&#128172; Talk About <span id="kdPtabTalkDot" class="kd-ptab-dot hidden">!</span></button>
         <button type="button" class="kd-ptab-btn" role="tab" aria-selected="false" data-ptab-btn="limits">&#128737;&#65039; Limits</button>
         <button type="button" class="kd-ptab-btn" role="tab" aria-selected="false" data-ptab-btn="tools">&#129520; Tools</button>
         <button type="button" class="kd-ptab-btn" role="tab" aria-selected="false" data-ptab-btn="account">&#128273; Account</button>
       </div>
       <div class="parent-body" data-active-ptab="now">
+        <div id="kdParentLatestMomentStrip" class="parent-max-usage-card hidden" data-parent-tab="now" style="background:linear-gradient(180deg,#f0fdf4 0%,#dcfce7 100%);border:2px solid #16a34a;padding:9px 12px;"></div>
         <div id="kdParentNowRecommendationBanner" class="parent-max-usage-card hidden" data-parent-tab="now" style="background:linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%);border:2px solid #d97706;"></div>
         <div id="kdParentTalkAboutSection" class="parent-max-usage-card" data-parent-tab="talk">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
             <div>
-              <strong style="font-size:15.5px;color:#1e3a29;">&#128172; Something to Talk About Together</strong>
-              <p style="margin:2px 0 0;font-size:12.5px;color:#5c4023;">Replay drawings your child made, see questions they asked Orbie, and spark easy dinner-table conversations.</p>
+              <strong style="font-size:15.5px;color:#1e3a29;">&#128248; Shareable Moments &amp; Something to Talk About</strong>
+              <p style="margin:2px 0 0;font-size:12.5px;color:#5c4023;">1-click text or post custom Orbies, paintings &amp; books your child made, replay brush strokes, and get dinner-table prompts.</p>
             </div>
-            <button type="button" id="kdOpenChildPortfolioFromParentBtn" class="studio-action-pill gold" style="font-size:12px;">&#127912; Open Portfolio Book</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.8px;font-weight:800;color:#3b2611;cursor:pointer;background:#fff8eb;padding:4px 9px;border-radius:999px;border:1.5px solid #cbb084;">
+                <input type="checkbox" id="kdShareIncludeKidNameChk" checked style="width:14px;height:14px;accent-color:#15803d;cursor:pointer;" />
+                <span>Name on Card</span>
+              </label>
+              <button type="button" id="kdOpenChildPortfolioFromParentBtn" class="studio-action-pill gold" style="font-size:12px;">&#127912; Portfolio Book</button>
+            </div>
           </div>
           <div id="kdTalkAboutFeedMount" style="display:flex;flex-direction:column;gap:10px;"></div>
         </div>
@@ -42509,7 +42531,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           artBytes += ab.byteLength;
           mediaUrls.push(artCandidates[ai]);
           if (typeof caches !== "undefined") {
-            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v199-stable");
+            const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v202-stable");
             await c.put(artCandidates[ai], ar);
           }
         }
@@ -42648,7 +42670,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (urlsToPurge.length) {
       try {
         if (typeof caches !== "undefined") {
-          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v199-stable");
+          const c = await caches.open(window.__KD_ACTIVE_CACHE_NAME__ || "kidsdesk-pwa-v202-stable");
           for (let ui = 0; ui < urlsToPurge.length; ui++) {
             await c.delete(urlsToPurge[ui]).catch(function () {});
           }
@@ -50070,6 +50092,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         desk.saveState();
         populateVoiceDropdowns();
       }
+      try {
+        const orbSnapUrl = renderOrbieAppIconDataUrl(640);
+        if (window.KidsDeskConnectedMemory && typeof window.KidsDeskConnectedMemory.recordOrbieMoment === "function") {
+          window.KidsDeskConnectedMemory.recordOrbieMoment({ imageDataUrl: orbSnapUrl });
+        }
+      } catch (_omErr) {}
       setTimeout(refreshLiveOrbieHomeScreenIcons, 1200);
       closeOrbEditor();
       playCelebrationChime();
@@ -50577,6 +50605,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     probeImmediateAutoplay: probeImmediateAutoplay,
     onNeedsTapToHear: function (fn) { if (typeof fn === "function") tapToHearListeners.push(fn); },
     refreshHomeScreenIcon: refreshLiveOrbieHomeScreenIcons,
+    renderAppIconDataUrl: renderOrbieAppIconDataUrl,
     ORBIE_OFFICIAL_VOICE_ID: ORBIE_OFFICIAL_VOICE_ID,
     isKittenReady: function () { return true; },
     getKittenError: function () { return ""; },
@@ -55398,7 +55427,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           window.KidsDeskConnectedMemory.recordPainting({
             id: rec.id,
             title: (window.__kdActiveGuidedUnit && window.__kdActiveGuidedUnit.title) ? (window.__kdActiveGuidedUnit.title + " Study") : rec.title,
-            imageDataUrl: thumbUrl || rec.compositeDataUrl,
+            imageDataUrl: (typeof comp !== "undefined" && comp && comp.toDataURL) ? comp.toDataURL("image/jpeg", 0.84) : (thumbUrl || rec.compositeDataUrl),
             strokes: (window.__kdCurrentPaintStrokes || []).slice(0, 1200),
             unitId: (window.__kdActiveGuidedUnit && window.__kdActiveGuidedUnit.id) || "",
             factText: (window.__kdActiveGuidedUnit && window.__kdActiveGuidedUnit.selectedFact) || ""
@@ -83463,6 +83492,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     } else {
       desk.state.createdBooks.unshift(bookObj);
     }
+    try {
+      if (window.KidsDeskConnectedMemory && typeof window.KidsDeskConnectedMemory.recordBookMoment === "function") {
+        window.KidsDeskConnectedMemory.recordBookMoment(bookObj);
+      }
+    } catch (_bmMomErr) {}
     desk.saveState();
     if (window.KidsDeskAuth && typeof window.KidsDeskAuth.syncCreatedBooksToCloud === "function") {
       window.KidsDeskAuth.syncCreatedBooksToCloud();
@@ -147521,7 +147555,7 @@ window.NintendoGames = {
         mapcatapult: "orbie-map.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=199";
+      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=202";
       return targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam;
     }
 
@@ -148177,7 +148211,7 @@ window.NintendoGames = {
         }
       });
       var curG = (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile && window.kidsDesk.state.profile.grade != null) ? String(window.kidsDesk.state.profile.grade) : "2";
-      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=199";
+      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=202";
       frame.setAttribute("data-loaded", "1");
     }
 
@@ -148219,7 +148253,7 @@ window.NintendoGames = {
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
         var curG = (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile && window.kidsDesk.state.profile.grade != null) ? String(window.kidsDesk.state.profile.grade) : "2";
-      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=199";
+      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=202";
         frame.setAttribute("data-loaded", "1");
       } else if (!frame._kdCalcReady) {
         pendingMsg = msg;
@@ -153723,7 +153757,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=199"></script>
+<script src="./playrug-library.js?v=202"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";
@@ -155139,46 +155173,462 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     renderSpread();
   }
 
-  // ---------------- 4. PARENT "SOMETHING TO TALK ABOUT" REPLAY FEED ----------------
+  // ---------------- 4. 1-CLICK SHAREABLE MOMENTS & "SOMETHING TO TALK ABOUT" ----------------
+  var SHARE_NAME_PREF_KEY = "kd_share_include_name_v1";
+  var UNREAD_MOMENT_KEY = "kd_unread_share_moment_v1";
+
+  function shouldIncludeKidNameOnShare() {
+    var chk = document.getElementById("kdShareIncludeKidNameChk");
+    if (chk) return Boolean(chk.checked);
+    try {
+      return localStorage.getItem(SHARE_NAME_PREF_KEY) !== "0";
+    } catch (_e) {
+      return true;
+    }
+  }
+
+  function getKidFirstNameClean() {
+    var d = window.kidsDesk;
+    var raw = String((d && d.state && d.state.profile && d.state.profile.name) || "").trim();
+    if (!raw || /^my\s*desk$/i.test(raw) || /^friend$/i.test(raw)) return "";
+    return raw.split(/\s+/)[0].slice(0, 18);
+  }
+
+  function getCompanionDisplayName() {
+    var d = window.kidsDesk;
+    if (d && typeof d.getCompanionName === "function") return d.getCompanionName() || "Orbie";
+    return (d && d.state && d.state.profile && d.state.profile.sidekickName) || "Orbie";
+  }
+
+  function setUnreadMomentFlag(flag) {
+    try { localStorage.setItem(UNREAD_MOMENT_KEY, flag ? "1" : "0"); } catch (_e) {}
+    var dot = document.getElementById("kdPtabTalkDot");
+    if (dot) dot.classList.toggle("hidden", !flag);
+  }
+
+  function buildEffectiveMomentsList() {
+    var list = loadPortfolioEntries();
+    var hasOrbieCard = list.some(function (x) { return x && x.kind === "custom_orbie"; });
+    if (!hasOrbieCard && window.KidsDeskOrb && typeof window.KidsDeskOrb.renderAppIconDataUrl === "function") {
+      try {
+        var liveOrbUrl = window.KidsDeskOrb.renderAppIconDataUrl(512);
+        var compName = getCompanionDisplayName();
+        list = list.concat([{
+          id: "live_current_orbie",
+          kind: "custom_orbie",
+          title: "Meet Our Custom " + compName + "!",
+          factText: "Hand-styled companion on kidsDesk.",
+          imageDataUrl: liveOrbUrl,
+          dinnerPrompts: [
+            "Ask your child: 'Which eyes, mouth, or accessories did you pick for " + compName + " and why?'",
+            "Ask: 'If you gave " + compName + " a brand-new hat or sticker tomorrow, what would it be?'"
+          ]
+        }]);
+      } catch (_lo) {}
+    }
+    return list;
+  }
+
+  function drawRoundedRectPath(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function wrapCanvasLines(ctx, text, maxW, maxLines) {
+    var words = String(text || "").trim().split(/\s+/).filter(Boolean);
+    var lines = [];
+    var cur = "";
+    for (var i = 0; i < words.length; i++) {
+      var test = cur ? (cur + " " + words[i]) : words[i];
+      if (ctx.measureText(test).width > maxW && cur) {
+        lines.push(cur);
+        cur = words[i];
+        if (lines.length >= maxLines) break;
+      } else {
+        cur = test;
+      }
+    }
+    if (cur && lines.length < maxLines) lines.push(cur);
+    return lines;
+  }
+
+  function buildShareHeadlineAndCaption(item) {
+    var includeName = shouldIncludeKidNameOnShare();
+    var kid = includeName ? getKidFirstNameClean() : "";
+    var compName = getCompanionDisplayName();
+    var headline = item.title || "Look What Was Made Today!";
+    var badge = "MADE ON KIDSDESK";
+    if (item.kind === "custom_orbie") {
+      badge = "CUSTOM DRAWN COMPANION";
+      headline = kid ? ("Meet the " + compName + " " + kid + " Drew!") : ("Look at This Custom-Drawn " + compName + "!");
+    } else if (item.kind === "guided_unit") {
+      badge = "EXPLORE & CREATE WONDER STUDY";
+      headline = kid ? (kid + "'s " + (item.title || "Science & Art Study")) : (item.title || "Explore & Create Study");
+    } else if (item.kind === "painting") {
+      badge = "ORIGINAL STUDIO ARTWORK";
+      headline = kid ? ("Painted Today by " + kid) : "Original Studio Painting";
+    } else if (item.kind === "custom_story") {
+      badge = "ORIGINAL KID-AUTHORED BOOK";
+      headline = kid ? (kid + "'s Book: \"" + (item.bookTitle || item.title) + "\"") : ("Original Storybook: \"" + (item.bookTitle || item.title) + "\"");
+    } else if (item.kind === "curiosity") {
+      badge = "BIG CURIOSITY QUESTION";
+      headline = item.title || "A Great Question Asked Today";
+    }
+    var shareText = headline + " — created on kidsDesk! https://kidsdesk.alongwithyou.app";
+    return { badge: badge, headline: headline, shareText: shareText };
+  }
+
+  // Composes a crisp 1080x1080 Oak & Gallery-Mat Polaroid Keepsake PNG ready for iMessage, Instagram, Facebook & X!
+  function composeKeepsakeShareCardBlob(item) {
+    return new Promise(function (resolve) {
+      var S = 1080;
+      var cv = document.createElement("canvas");
+      cv.width = S;
+      cv.height = S;
+      var ctx = cv.getContext("2d");
+      var meta = buildShareHeadlineAndCaption(item);
+
+      // 1. Warm Hand-Rubbed Oak Woodgrain Outer Frame
+      var woodG = ctx.createLinearGradient(0, 0, S, S);
+      woodG.addColorStop(0, "#c89b62");
+      woodG.addColorStop(0.5, "#a6753e");
+      woodG.addColorStop(1, "#7c5125");
+      ctx.fillStyle = woodG;
+      ctx.fillRect(0, 0, S, S);
+
+      // Subtle woodgrain lines
+      ctx.strokeStyle = "rgba(62, 34, 10, 0.10)";
+      ctx.lineWidth = 2;
+      for (var gy = 18; gy < S; gy += 26) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.bezierCurveTo(S * 0.33, gy - 8, S * 0.66, gy + 8, S, gy - 3);
+        ctx.stroke();
+      }
+
+      // 2. Cream Gallery Mat Card
+      ctx.save();
+      ctx.shadowColor = "rgba(24, 12, 3, 0.34)";
+      ctx.shadowBlur = 28;
+      ctx.shadowOffsetY = 10;
+      drawRoundedRectPath(ctx, 44, 44, S - 88, S - 88, 38);
+      ctx.fillStyle = "#fffdf8";
+      ctx.fill();
+      ctx.restore();
+
+      drawRoundedRectPath(ctx, 44, 44, S - 88, S - 88, 38);
+      ctx.strokeStyle = "#d9be93";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // 4 Brass Corner Pins
+      [[78, 78], [S - 78, 78], [78, S - 78], [S - 78, S - 78]].forEach(function (pt) {
+        ctx.beginPath();
+        ctx.arc(pt[0], pt[1], 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#eab308";
+        ctx.fill();
+        ctx.strokeStyle = "#854d0e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      // 3. Top Ribbon Pill
+      ctx.font = "800 22px system-ui, -apple-system, sans-serif";
+      var bw = Math.min(S - 220, ctx.measureText(meta.badge).width + 52);
+      drawRoundedRectPath(ctx, (S - bw) * 0.5, 76, bw, 44, 22);
+      ctx.fillStyle = "#dcfce7";
+      ctx.fill();
+      ctx.strokeStyle = "#15803d";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = "#064e3b";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(meta.badge, S * 0.5, 99);
+
+      function finishTextAndExport(artImg) {
+        // 4. Focal Artwork Well (x=96, y=142, w=888, h=630)
+        var wx = 96, wy = 142, ww = 888, wh = 624;
+        ctx.save();
+        drawRoundedRectPath(ctx, wx, wy, ww, wh, 26);
+        ctx.fillStyle = (item.kind === "custom_orbie") ? "#f7ecd5" : "#fdf8ee";
+        ctx.fill();
+        ctx.clip();
+
+        if (artImg) {
+          var pad = (item.kind === "custom_orbie") ? 28 : 14;
+          var availW = ww - pad * 2, availH = wh - pad * 2;
+          var sc = Math.min(availW / Math.max(1, artImg.width), availH / Math.max(1, artImg.height));
+          var dw = artImg.width * sc, dh = artImg.height * sc;
+          var dx = wx + (ww - dw) * 0.5, dy = wy + (wh - dh) * 0.5;
+          if (item.kind === "custom_orbie") {
+            ctx.save();
+            drawRoundedRectPath(ctx, dx, dy, dw, dh, 36);
+            ctx.clip();
+            ctx.drawImage(artImg, dx, dy, dw, dh);
+            ctx.restore();
+          } else {
+            ctx.drawImage(artImg, dx, dy, dw, dh);
+          }
+        } else {
+          // Warm Story / Curiosity Quote Plate when no raster image is attached
+          var qG = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+          qG.addColorStop(0, "#fef9c3");
+          qG.addColorStop(1, "#fde68a");
+          ctx.fillStyle = qG;
+          ctx.fillRect(wx, wy, ww, wh);
+          ctx.fillStyle = "#422006";
+          ctx.font = "700 40px Georgia, serif";
+          ctx.textAlign = "center";
+          var quoteLines = wrapCanvasLines(ctx, "\"" + String(item.factText || item.detail || item.title || "") + "\"", ww - 110, 6);
+          var startY = wy + wh * 0.5 - ((quoteLines.length - 1) * 28);
+          quoteLines.forEach(function (ln, li) {
+            ctx.fillText(ln, S * 0.5, startY + li * 56);
+          });
+        }
+        ctx.restore();
+
+        drawRoundedRectPath(ctx, wx, wy, ww, wh, 26);
+        ctx.strokeStyle = "#cbb084";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // 5. Headline & Subtitle on Polaroid Chin
+        ctx.fillStyle = "#14261c";
+        ctx.font = "800 39px Georgia, serif";
+        ctx.textAlign = "center";
+        var hLines = wrapCanvasLines(ctx, meta.headline, S - 180, 2);
+        hLines.forEach(function (hl, hi) {
+          ctx.fillText(hl, S * 0.5, 816 + hi * 46);
+        });
+
+        var subStr = String(item.factText || item.detail || "").trim();
+        if (subStr && hLines.length === 1) {
+          ctx.fillStyle = "#5c4023";
+          ctx.font = "600 24px system-ui, -apple-system, sans-serif";
+          var sLines = wrapCanvasLines(ctx, subStr, S - 200, 1);
+          if (sLines[0]) ctx.fillText(sLines[0], S * 0.5, 868);
+        }
+
+        // 6. Subtle Organic Brand Watermark Footer
+        drawRoundedRectPath(ctx, 210, 950, S - 420, 54, 27);
+        ctx.fillStyle = "#14532d";
+        ctx.fill();
+        ctx.fillStyle = "#fef9c3";
+        ctx.font = "800 23px system-ui, -apple-system, sans-serif";
+        ctx.fillText("kidsDesk  \u2022  kidsdesk.alongwithyou.app", S * 0.5, 978);
+
+        var dataUrl = cv.toDataURL("image/png");
+        if (cv.toBlob) {
+          cv.toBlob(function (blob) {
+            resolve({ blob: blob, dataUrl: dataUrl, meta: meta });
+          }, "image/png");
+        } else {
+          resolve({ blob: null, dataUrl: dataUrl, meta: meta });
+        }
+      }
+
+      var srcImg = item.imageDataUrl;
+      if (!srcImg && window.KidsDeskOrb && typeof window.KidsDeskOrb.renderAppIconDataUrl === "function" && item.kind === "custom_orbie") {
+        try { srcImg = window.KidsDeskOrb.renderAppIconDataUrl(640); } catch (_r) {}
+      }
+      if (srcImg) {
+        var im = new Image();
+        im.onload = function () { finishTextAndExport(im); };
+        im.onerror = function () { finishTextAndExport(null); };
+        im.src = srcImg;
+      } else {
+        finishTextAndExport(null);
+      }
+    });
+  }
+
+  function triggerDownloadDataUrl(dataUrl, filename) {
+    var a = document.createElement("a");
+    a.href = dataUrl;
+    a.download = filename || "kidsdesk-moment.png";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { a.remove(); }, 150);
+  }
+
+  function shareMomentOneClick(item, statusHostEl, forceFallbackTray) {
+    composeKeepsakeShareCardBlob(item).then(function (pkg) {
+      var file = null;
+      if (pkg.blob && typeof File === "function") {
+        try { file = new File([pkg.blob], "kidsdesk-moment.png", { type: "image/png" }); } catch (_fe) {}
+      }
+      // 1-Click Native iOS / Android / macOS Share Sheet (iMessage Text with image attached, Instagram, Facebook, WhatsApp, AirDrop!)
+      if (!forceFallbackTray && file && navigator.canShare && navigator.share) {
+        var shareData = {
+          files: [file],
+          title: pkg.meta.headline,
+          text: pkg.meta.shareText
+        };
+        var canFileShare = false;
+        try { canFileShare = navigator.canShare({ files: [file] }); } catch (_cs) {}
+        if (canFileShare) {
+          navigator.share(shareData).catch(function (err) {
+            if (err && err.name === "AbortError") return;
+            renderInlineQuickShareFallback(pkg, statusHostEl);
+          });
+          return;
+        }
+      }
+      // Desktop / Preview iframe clean inline 1-line Quick-Share drawer (zero popup clutter!)
+      renderInlineQuickShareFallback(pkg, statusHostEl);
+    });
+  }
+
+  function renderInlineQuickShareFallback(pkg, hostEl) {
+    if (!hostEl) {
+      triggerDownloadDataUrl(pkg.dataUrl, "kidsdesk-moment.png");
+      return;
+    }
+    hostEl.classList.remove("hidden");
+    var smsHref = "sms:?&body=" + encodeURIComponent(pkg.meta.shareText);
+    var fbHref = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent("https://kidsdesk.alongwithyou.app") + "&quote=" + encodeURIComponent(pkg.meta.headline);
+    var xHref = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(pkg.meta.shareText);
+    hostEl.innerHTML =
+      '<div style="margin-top:6px;padding:9px 10px;border-radius:12px;background:#f0fdf4;border:1.5px solid #16a34a;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+        '<img src="' + pkg.dataUrl + '" alt="Shareable Keepsake Card" style="width:68px;height:68px;border-radius:10px;border:1.5px solid #86efac;object-fit:cover;flex-shrink:0;" />' +
+        '<div style="flex:1;min-width:170px;">' +
+          '<div style="font-size:12px;font-weight:900;color:#064e3b;margin-bottom:5px;">Ready-to-Post Keepsake Card Created:</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" data-qs-act="copy" style="padding:5px 10px;border-radius:999px;border:1.5px solid #15803d;background:#16a34a;color:#fff;font-size:11.5px;font-weight:900;cursor:pointer;">&#128203; Copy Card Image</button>' +
+            '<button type="button" data-qs-act="save" style="padding:5px 10px;border-radius:999px;border:1.5px solid #1e3a8a;background:#eff6ff;color:#1e3a8a;font-size:11.5px;font-weight:900;cursor:pointer;">&#128190; Save Photo</button>' +
+            '<a href="' + smsHref + '" style="padding:5px 10px;border-radius:999px;border:1.5px solid #15803d;background:#dcfce7;color:#064e3b;font-size:11.5px;font-weight:900;text-decoration:none;">&#128172; Text</a>' +
+            '<a href="' + fbHref + '" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:999px;border:1.5px solid #1d4ed8;background:#fff;color:#1d4ed8;font-size:11.5px;font-weight:900;text-decoration:none;">Facebook</a>' +
+            '<a href="' + xHref + '" target="_blank" rel="noopener noreferrer" style="padding:5px 10px;border-radius:999px;border:1.5px solid #334155;background:#fff;color:#0f172a;font-size:11.5px;font-weight:900;text-decoration:none;">Post / X</a>' +
+          '</div>' +
+          '<div data-qs-toast="1" style="font-size:11.2px;color:#15803d;font-weight:800;margin-top:4px;"></div>' +
+        '</div>' +
+      '</div>';
+    var toastEl = hostEl.querySelector('[data-qs-toast="1"]');
+    var copyBtn = hostEl.querySelector('[data-qs-act="copy"]');
+    if (copyBtn) {
+      copyBtn.addEventListener("click", function () {
+        if (pkg.blob && navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem === "function") {
+          navigator.clipboard.write([new ClipboardItem({ "image/png": pkg.blob })]).then(function () {
+            if (toastEl) toastEl.textContent = "Copied card image! Paste straight into Messages, Instagram, or Facebook.";
+          }).catch(function () {
+            triggerDownloadDataUrl(pkg.dataUrl, "kidsdesk-moment.png");
+            if (toastEl) toastEl.textContent = "Saved photo card! Ready to attach to any text or post.";
+          });
+        } else {
+          triggerDownloadDataUrl(pkg.dataUrl, "kidsdesk-moment.png");
+          if (toastEl) toastEl.textContent = "Saved photo card! Ready to attach to any text or post.";
+        }
+      });
+    }
+    var saveBtn = hostEl.querySelector('[data-qs-act="save"]');
+    if (saveBtn) {
+      saveBtn.addEventListener("click", function () {
+        triggerDownloadDataUrl(pkg.dataUrl, "kidsdesk-moment.png");
+        if (toastEl) toastEl.textContent = "Saved 1080x1080 keepsake photo!";
+      });
+    }
+  }
+
+  function renderLatestMomentNowStrip(effectiveList) {
+    var strip = document.getElementById("kdParentLatestMomentStrip");
+    if (!strip) return;
+    var topVisual = effectiveList.find(function (x) { return x && (x.imageDataUrl || x.kind === "custom_orbie" || x.kind === "custom_story"); });
+    if (!topVisual) {
+      strip.classList.add("hidden");
+      return;
+    }
+    strip.classList.remove("hidden");
+    strip.innerHTML =
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">' +
+        '<div style="display:flex;align-items:center;gap:9px;min-width:0;">' +
+          (topVisual.imageDataUrl
+            ? ('<img src="' + topVisual.imageDataUrl + '" alt="Latest Moment" style="width:46px;height:46px;border-radius:10px;border:1.5px solid #16a34a;object-fit:cover;background:#fffdf8;flex-shrink:0;" />')
+            : '<span style="font-size:26px;">&#128248;</span>') +
+          '<div style="min-width:0;">' +
+            '<div style="font-size:11px;font-weight:900;color:#15803d;letter-spacing:0.02em;">SHAREABLE MOMENT READY</div>' +
+            '<strong style="font-size:13.8px;color:#064e3b;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:250px;">' + (topVisual.title || "New Creation") + '</strong>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+          '<button type="button" id="kdNowOneClickShareBtn" style="padding:6px 13px;border-radius:999px;border:1.5px solid #14532d;background:linear-gradient(180deg,#22c55e 0%,#15803d 100%);color:#fff;font-size:12px;font-weight:900;cursor:pointer;box-shadow:0 2px 0 #14532d;">&#128228; 1-Click Share / Text</button>' +
+          '<button type="button" id="kdNowSeeAllMomentsBtn" style="padding:6px 10px;border-radius:999px;border:1.5px solid #86efac;background:#ffffff;color:#14532d;font-size:11.5px;font-weight:800;cursor:pointer;">All &#8594;</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="kdNowInlineShareTray" class="hidden"></div>';
+    var shBtn = strip.querySelector("#kdNowOneClickShareBtn");
+    var tray = strip.querySelector("#kdNowInlineShareTray");
+    if (shBtn) shBtn.addEventListener("click", function () { shareMomentOneClick(topVisual, tray, false); });
+    var allBtn = strip.querySelector("#kdNowSeeAllMomentsBtn");
+    if (allBtn) {
+      allBtn.addEventListener("click", function () {
+        var tb = document.querySelector('#kdParentTabsBar [data-ptab-btn="talk"]');
+        if (tb) tb.click();
+      });
+    }
+  }
+
   function renderParentTalkAboutFeed() {
+    var effectiveList = buildEffectiveMomentsList();
+    renderLatestMomentNowStrip(effectiveList);
     var mount = document.getElementById("kdTalkAboutFeedMount");
     if (!mount) return;
-    var list = loadPortfolioEntries();
-    if (!list.length) {
+    if (!effectiveList.length) {
       mount.innerHTML =
         '<div style="padding:14px;border-radius:14px;background:#fffdf8;border:1.5px dashed #b48a58;color:#4a2e10;font-size:13.2px;line-height:1.48;">' +
-          '<strong>No saved replays yet today.</strong> When your child paints a picture, completes an <em>Explore &amp; Create</em> study (like Honeybees or Volcanoes), asks Orbie a <em>Why/How</em> curiosity question, flips rhymes, or tests Moon vs. Jupiter gravity, a visual replay and 2 dinner-table questions appear right here!' +
+          '<strong>No moments yet today.</strong> When your child draws a custom Orbie, paints a picture, finishes an <em>Explore &amp; Create</em> study, or makes a book, it lands right here for 1-click texting &amp; social sharing!' +
         '</div>';
       return;
     }
-    mount.innerHTML = list.slice(0, 8).map(function (it, i) {
+    mount.innerHTML = effectiveList.slice(0, 10).map(function (it, i) {
       var prompts = Array.isArray(it.dinnerPrompts) && it.dinnerPrompts.length
         ? it.dinnerPrompts
         : ["Show this to your child and ask what their favorite part to make or figure out was!", "Ask what they want to explore or draw next time on their desk."];
-      var hasCanvas = Boolean(it.imageDataUrl || (Array.isArray(it.strokes) && it.strokes.length >= 3));
+      var hasStrokes = Boolean(Array.isArray(it.strokes) && it.strokes.length >= 3);
+      var hasImg = Boolean(it.imageDataUrl);
+      var canvasW = (it.kind === "custom_orbie") ? 220 : 320;
+      var canvasH = (it.kind === "custom_orbie") ? 220 : 180;
       return (
-        '<div style="padding:11px 13px;border-radius:14px;background:#fffdf9;border:2px solid #d4b483;display:flex;flex-direction:column;gap:8px;">' +
+        '<div style="padding:12px 13px;border-radius:14px;background:#fffdf9;border:2px solid #d4b483;display:flex;flex-direction:column;gap:8px;">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">' +
-            '<strong style="font-size:14.5px;color:#14532d;">' + escCmHtml(it.title || "Desk Discovery") + '</strong>' +
-            (hasCanvas ? ('<button type="button" data-talk-replay="' + i + '" style="padding:4px 11px;border-radius:999px;border:1.5px solid #1d4ed8;background:#eff6ff;color:#1e3a8a;font-size:11.8px;font-weight:900;cursor:pointer;">&#9654; Replay Drawing (3s)</button>') : '') +
+            '<strong style="font-size:14.5px;color:#14532d;">' + (it.title || "Desk Discovery") + '</strong>' +
+            '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+              (hasStrokes ? ('<button type="button" data-talk-replay="' + i + '" style="padding:5px 11px;border-radius:999px;border:1.5px solid #1d4ed8;background:#eff6ff;color:#1e3a8a;font-size:11.6px;font-weight:900;cursor:pointer;">&#9654; Replay (3s)</button>') : '') +
+              '<button type="button" data-talk-share="' + i + '" style="padding:5px 12px;border-radius:999px;border:1.5px solid #14532d;background:linear-gradient(180deg,#22c55e 0%,#15803d 100%);color:#fff;font-size:11.8px;font-weight:900;cursor:pointer;box-shadow:0 2px 0 #14532d;">&#128228; 1-Click Share / Text</button>' +
+            '</div>' +
           '</div>' +
-          (hasCanvas ? ('<canvas data-talk-cv="' + i + '" width="320" height="180" style="width:100%;max-width:320px;height:auto;border-radius:10px;border:1.5px solid #e5d2b5;background:#fdf6e7;"></canvas>') : '') +
-          (it.detail || it.factText ? ('<div style="font-size:12.8px;color:#334155;font-weight:600;">' + escCmHtml(it.detail || it.factText) + '</div>') : '') +
+          ((hasImg || hasStrokes)
+            ? ('<canvas data-talk-cv="' + i + '" width="' + canvasW + '" height="' + canvasH + '" style="width:100%;max-width:' + canvasW + 'px;height:auto;border-radius:12px;border:1.5px solid #e5d2b5;background:#fdf6e7;"></canvas>')
+            : '') +
+          '<div data-talk-share-tray="' + i + '" class="hidden"></div>' +
+          (it.detail || it.factText ? ('<div style="font-size:12.8px;color:#334155;font-weight:600;">' + (it.detail || it.factText) + '</div>') : '') +
           '<div style="padding:8px 10px;border-radius:10px;background:#fefce8;border:1.5px solid #fde047;font-size:12.4px;color:#422006;font-weight:700;line-height:1.42;">' +
-            '<div>&#128172; ' + escCmHtml(prompts[0]) + '</div>' +
-            (prompts[1] ? ('<div style="margin-top:4px;">&#128172; ' + escCmHtml(prompts[1]) + '</div>') : '') +
+            '<div>&#128172; ' + prompts[0] + '</div>' +
+            (prompts[1] ? ('<div style="margin-top:4px;">&#128172; ' + prompts[1] + '</div>') : '') +
           '</div>' +
         '</div>'
       );
     }).join("");
 
-    list.slice(0, 8).forEach(function (it, i) {
+    effectiveList.slice(0, 10).forEach(function (it, i) {
       var cv = mount.querySelector('[data-talk-cv="' + i + '"]');
       if (cv && it.imageDataUrl) replayStrokesOnCanvas(cv, [], it.imageDataUrl);
       var btn = mount.querySelector('[data-talk-replay="' + i + '"]');
       if (btn && cv) {
         btn.addEventListener("click", function () {
           replayStrokesOnCanvas(cv, it.strokes, it.imageDataUrl);
+        });
+      }
+      var shB = mount.querySelector('[data-talk-share="' + i + '"]');
+      var shTray = mount.querySelector('[data-talk-share-tray="' + i + '"]');
+      if (shB) {
+        shB.addEventListener("click", function () {
+          shareMomentOneClick(it, shTray, false);
         });
       }
     });
@@ -155263,6 +155713,23 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     if (_cmDomBound) return;
     _cmDomBound = true;
     mountWaldorfPullCord();
+    renderParentTalkAboutFeed();  try {
+      var nmChk = document.getElementById("kdShareIncludeKidNameChk");
+      if (nmChk) {
+        nmChk.checked = (localStorage.getItem(SHARE_NAME_PREF_KEY) !== "0");
+        nmChk.addEventListener("change", function () {
+          try { localStorage.setItem(SHARE_NAME_PREF_KEY, nmChk.checked ? "1" : "0"); } catch (_s) {}
+        });
+      }
+      if (localStorage.getItem(UNREAD_MOMENT_KEY) === "1") setUnreadMomentFlag(true);
+    } catch (_initErr) {}
+    document.addEventListener("click", function (ev) {
+      var tab = ev.target && ev.target.closest ? ev.target.closest('[data-ptab-btn="talk"]') : null;
+      if (tab) setUnreadMomentFlag(false);
+      var pOpen = ev.target && ev.target.closest ? ev.target.closest('#menuParentBtn') : null;
+      if (pOpen) setTimeout(renderParentTalkAboutFeed, 80);
+    });
+    setTimeout(renderParentTalkAboutFeed, 180);
     renderParentTalkAboutFeed();
     var pwBtn = document.getElementById("kdParentWalkthroughBtn");
     if (pwBtn) {
@@ -155294,8 +155761,45 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     openWaldorfGoodnightCurtain: openWaldorfGoodnightCurtain,
     replayStrokesOnCanvas: replayStrokesOnCanvas,
     renderParentTalkAboutFeed: renderParentTalkAboutFeed,
+    composeKeepsakeShareCardBlob: composeKeepsakeShareCardBlob,
+    shareMomentOneClick: shareMomentOneClick,
+    recordOrbieMoment: function (spec) {
+      var compName = getCompanionDisplayName();
+      setUnreadMomentFlag(true);
+      return pushPortfolioEntry({
+        id: "orbie_" + Date.now().toString(36),
+        kind: "custom_orbie",
+        title: "Drew a New Custom " + compName + "!",
+        factText: "Custom-styled face, expression & gear in Draw " + compName + ".",
+        imageDataUrl: (spec && spec.imageDataUrl) || "",
+        dinnerPrompts: [
+          "Show them their custom " + compName + " and ask: 'What expression or personality did you give " + compName + " today?'",
+          "Ask: 'If " + compName + " went on an adventure tonight, where would they go?'"
+        ]
+      });
+    },
+    recordBookMoment: function (bookObj) {
+      if (!bookObj) return null;
+      setUnreadMomentFlag(true);
+      var bTitle = String(bookObj.title || "My Storybook").trim();
+      var coverImg = bookObj.coverDataUrl || (Array.isArray(bookObj.pageImages) && bookObj.pageImages[0]) || "";
+      var excerpt = (Array.isArray(bookObj.pages) && bookObj.pages[0]) ? String(bookObj.pages[0]).slice(0, 140) : "Original illustrated book created in Bookmaker.";
+      return pushPortfolioEntry({
+        id: "bookmom_" + String(bookObj.id || bTitle),
+        kind: "custom_story",
+        bookTitle: bTitle,
+        title: "Authored Storybook: '" + bTitle + "'",
+        factText: excerpt,
+        imageDataUrl: coverImg,
+        dinnerPrompts: [
+          "Read '" + bTitle + "' together and ask: How did you come up with the main character?",
+          "Ask: 'What should happen in the sequel?'"
+        ]
+      });
+    },
     recordPainting: function (spec) {
       var unit = spec.unitId ? GUIDED_WONDER_UNITS.find(function (u) { return u.id === spec.unitId; }) : null;
+      setUnreadMomentFlag(true);
       return pushPortfolioEntry({
         id: spec.id,
         kind: unit ? "guided_unit" : "painting",
