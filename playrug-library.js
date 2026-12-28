@@ -52,14 +52,31 @@
     return _binPromise;
   }
 
+  var _binFailedOffline = false;
+  function makeWatercolorFallbackPlateSvg(relPath) {
+    var clean = String(relPath || "Story").replace(/^.*\//, "").replace(/\.[a-z]+$/i, "").replace(/[_-]+/g, " ");
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360">' +
+      '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="68%" stop-color="#fef9c3"/><stop offset="100%" stop-color="#bbf7d0"/></linearGradient></defs>' +
+      '<rect width="480" height="360" rx="18" fill="url(#sky)"/>' +
+      '<circle cx="392" cy="68" r="34" fill="#fde047" opacity="0.85"/>' +
+      '<path d="M0 268 Q120 232 245 264 T480 258 L480 360 L0 360 Z" fill="#86efac" opacity="0.85"/>' +
+      '<circle cx="240" cy="182" r="46" fill="#22c55e" stroke="#14532d" stroke-width="4"/>' +
+      '<circle cx="225" cy="172" r="5.5" fill="#0f172a"/><circle cx="255" cy="172" r="5.5" fill="#0f172a"/>' +
+      '<path d="M224 194 Q240 208 256 194" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>' +
+      '<text x="240" y="318" text-anchor="middle" font-family="Georgia,serif" font-size="20" font-weight="bold" fill="#14532d">playRug Storybook</text>' +
+      '</svg>';
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  }
+
   function resolveBookImgSrc(relPath) {
     var p = String(relPath || "");
     if (!p) return "";
     if (p.indexOf("data:") === 0 || p.indexOf("blob:") === 0 || p.indexOf("http") === 0) return p;
     var map = window.PLAYRUG_BOOK_IMGS;
     if (map && map[p]) return map[p];
-    ensurePlayRugArtUnpacked();
-    return p;
+    if (_binFailedOffline) return makeWatercolorFallbackPlateSvg(p);
+    ensurePlayRugArtUnpacked().catch(function () { _binFailedOffline = true; });
+    return makeWatercolorFallbackPlateSvg(p);
   }
 
   function getKidsDeskClassroomPreviewSrc() {
@@ -140,6 +157,22 @@
       localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(frState.booksRead));
       localStorage.setItem(MODE_STORAGE_KEY, frState.readerMode);
     } catch (_e) {}
+  }
+
+  function isPlayRugTouchOnlyMode() {
+    return Boolean(
+      window.__KD_TOUCH_ONLY_MODE__ ||
+      (window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.parent && window.kidsDesk.state.parent.touchOnlyNoMic)
+    );
+  }
+
+  function shouldAutoTurnByDefault() {
+    try {
+      var saved = localStorage.getItem("kd_playrug_autoturn_v1");
+      if (saved === "1") return true;
+      if (saved === "0") return false;
+    } catch (_e) {}
+    return Boolean(isPlayRugTouchOnlyMode() || isNonReaderActive());
   }
 
   function isNonReaderActive() {
@@ -297,7 +330,7 @@
       "#firstReadersModal .fr-lines-mount.is-cover .fr-story-line{justify-content:center;}" +
       "#firstReadersModal .fr-word-chip{font-family:'Century Gothic','Avenir Next Rounded','Trebuchet MS',sans-serif;font-weight:900;font-size:clamp(22px,3.1vw,34px);color:#1e1208;background:rgba(254,243,199,0.45);border:2.5px solid rgba(217,119,6,0.30);border-radius:13px;padding:4px 10px;cursor:pointer;display:inline-flex;align-items:baseline;transition:transform 0.12s ease,background 0.12s ease,border-color 0.12s ease;}" +
       "#firstReadersModal .fr-word-chip.is-heart-word{border-bottom:3.5px dashed #fb7185;}" +
-      "#firstReadersModal .fr-word-chip.is-speaking{background:linear-gradient(180deg,#fef08a 0%,#facc15 100%);border-color:#b45309;color:#1c0f04;transform:scale(1.10);box-shadow:0 4px 12px rgba(245,158,11,0.45);z-index:2;}" +
+      "#firstReadersModal .fr-word-chip.is-rhyme-twin-glow{box-shadow:0 3px 0 #d97706,0 0 12px rgba(250,204,21,0.55);border-bottom:3.5px solid #d97706;background:rgba(254,240,138,0.68);}#firstReadersModal .fr-word-chip.is-speaking{background:linear-gradient(180deg,#fef08a 0%,#facc15 100%);border-color:#b45309;color:#1c0f04;transform:scale(1.10);box-shadow:0 4px 12px rgba(245,158,11,0.45);z-index:2;}" +
       "#firstReadersModal .fr-word-chip.is-spelling{background:linear-gradient(180deg,#dcfce7 0%,#86efac 100%);border-color:#15803d;transform:scale(1.08);z-index:2;}" +
       "#firstReadersModal .fr-spell-stage{min-height:60px;background:linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%);border:2.5px solid #d97706;border-radius:16px;padding:8px 12px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;flex-shrink:0;}" +
       "#firstReadersModal .fr-spell-hint{font-size:13.5px;font-weight:800;color:#78350f;text-align:center;}" +
@@ -417,6 +450,7 @@
         '<div id="frBottomControls" class="fr-bottom-controls">' +
           '<button id="frPrevPageBtn" class="fr-page-btn" type="button" data-orbie-what="Turn back to the previous page.">&#9664; Back</button>' +
           '<button id="frHearPageBtn" class="fr-hear-btn" type="button" data-orbie-what="Read this page out loud!">&#128266; Read Page</button>' +
+          '<button id="frAutoTurnBtn" class="fr-page-btn" type="button" data-orbie-what="Automatically turn pages while Orbie reads!">&#128214; Auto-Turn</button>' +
           '<div id="frPageDots" class="fr-dots-row"></div>' +
           '<button id="frNextPageBtn" class="fr-page-btn" type="button" data-orbie-what="Turn to the next page!">&#9654; Next</button>' +
         '</div>' +
@@ -692,6 +726,32 @@
     var fullText = lines.join(" ").replace(/[“”"]/g, "").trim();
     if (!fullText) return;
 
+    // Uninterrupted passive golden rhyme-pair pulse during read-aloud (zero tap interruption!)
+    (function highlightSpreadRhymeTwins() {
+      chips.forEach(function (c) { c.classList.remove("is-rhyme-twin-glow"); });
+      if (!bk || frState.pageIdx < 0 || chips.length < 2) return;
+      var byRime = {};
+      chips.forEach(function (c) {
+        var w = String(c.dataset.cleanWord || c.textContent || "").toLowerCase().replace(/[^a-z]/g, "");
+        if (w.length < 3) return;
+        var m = w.match(/([aeiou][a-z]{1,3})$/);
+        if (!m) return;
+        var rime = m[1];
+        if (!byRime[rime]) byRime[rime] = [];
+        if (!byRime[rime].some(function (x) { return x.w === w; })) {
+          byRime[rime].push({ w: w, chip: c });
+        } else {
+          byRime[rime].push({ w: w, chip: c, dup: true });
+        }
+      });
+      Object.keys(byRime).forEach(function (rk) {
+        var distinct = {};
+        byRime[rk].forEach(function (it) { distinct[it.w] = true; });
+        if (Object.keys(distinct).length >= 2) {
+          byRime[rk].forEach(function (it) { it.chip.classList.add("is-rhyme-twin-glow"); });
+        }
+      });
+    })();
     var weights = chips.map(function (c) { return Math.max(2, (c.dataset.cleanWord || c.textContent || "").length + 1.2); });
     var totalW = weights.reduce(function (a, b) { return a + b; }, 0) || 1;
     var bounds = [];
@@ -702,8 +762,18 @@
       bounds.push([start, acc / totalW]);
     });
 
+    if (typeof frState.autoTurnPages !== "boolean") frState.autoTurnPages = shouldAutoTurnByDefault();
+    if (typeof window.__syncFrAutoTurnBtnUI === "function") window.__syncFrAutoTurnBtnUI();
     speakFrOrbie(fullText, function () {
-      if (myRun === frState.readRunId) clearFrWordHighlights();
+      if (myRun !== frState.readRunId) return;
+      clearFrWordHighlights();
+      if (frState.autoTurnPages && frState.isOpen && frState.step === "reading" && frState.activeBook === bk) {
+        setTimeout(function () {
+          if (myRun === frState.readRunId && frState.autoTurnPages && frState.isOpen && frState.step === "reading" && frState.activeBook === bk) {
+            stepFrPage(1);
+          }
+        }, 1150);
+      }
     }, {
       forceSound: true,
       onProgress: function (u) {
@@ -800,6 +870,13 @@
   function pullBookSpineFromShelf(bk) {
     if (!bk) return;
     stopFrSpeech();
+    if (!bk.isKidsDeskPortal && (isNonReaderActive() || isPlayRugTouchOnlyMode())) {
+      frState.autoTurnPages = shouldAutoTurnByDefault();
+      if (typeof window.__syncFrAutoTurnBtnUI === "function") window.__syncFrAutoTurnBtnUI();
+      playWoodClack();
+      openFrBook(bk);
+      return;
+    }
     frState.pulledBook = bk;
     frState.step = "pulled";
     playWoodClack();
@@ -1257,6 +1334,12 @@
     frState.step = "room";
     var m = document.getElementById("firstReadersModal");
     if (m) m.classList.add("hidden");
+    if (document.body) {
+      var anyOtherStudio = document.querySelector("#appLandscapeRoot .studio-fullscreen:not(.hidden), #bookshelfModal:not(.hidden)");
+      if (!anyOtherStudio) {
+        document.body.classList.remove("studio-modal-open");
+      }
+    }
     playWoodClack();
   }
 
@@ -1295,6 +1378,28 @@
     document.getElementById("frPrevPageBtn").addEventListener("click", function () { stepFrPage(-1); });
     document.getElementById("frNextPageBtn").addEventListener("click", function () { stepFrPage(1); });
     document.getElementById("frHearPageBtn").addEventListener("click", function () { readCurrentBookPageAloud(); });
+    var autoTurnBtn = document.getElementById("frAutoTurnBtn");
+    function syncFrAutoTurnBtnUI() {
+      if (!autoTurnBtn) return;
+      if (typeof frState.autoTurnPages !== "boolean") frState.autoTurnPages = shouldAutoTurnByDefault();
+      autoTurnBtn.innerHTML = frState.autoTurnPages ? "&#9989; Auto-Turn" : "&#128214; Auto-Turn";
+      autoTurnBtn.style.background = frState.autoTurnPages
+        ? "linear-gradient(180deg,#bbf7d0 0%,#4ade80 100%)"
+        : "linear-gradient(180deg,#fde68a 0%,#f59e0b 100%)";
+      autoTurnBtn.style.borderColor = frState.autoTurnPages ? "#14532d" : "#451a03";
+    }
+    window.__syncFrAutoTurnBtnUI = syncFrAutoTurnBtnUI;
+    if (autoTurnBtn) {
+      syncFrAutoTurnBtnUI();
+      autoTurnBtn.addEventListener("click", function () {
+        frState.autoTurnPages = !Boolean(frState.autoTurnPages);
+        try { localStorage.setItem("kd_playrug_autoturn_v1", frState.autoTurnPages ? "1" : "0"); } catch (_s) {}
+        syncFrAutoTurnBtnUI();
+        if (frState.autoTurnPages && frState.step === "reading") {
+          readCurrentBookPageAloud();
+        }
+      });
+    }
 
     var orbBtn = document.getElementById("frOrbieCompanionBtn");
     orbBtn.addEventListener("click", function (e) {

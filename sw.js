@@ -1,20 +1,20 @@
 // === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v188-stable";
+const CACHE_NAME = "kidsdesk-pwa-v199-stable";
 const BASE_SHELL_ASSETS = [
-  "/",
-  "/index.html",
-  "/playrug-library.js",
-  "/meet-josh.html",
-  "/orbie-calculator.html",
-  "/orbie-munch.html",
-  "/orbie-crossword.html",
-  "/orbie-clock.html",
-  "/orbie-map.html",
-  "/manifest.json",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/parent-icon-192.png",
-  "/parent-icon-512.png"
+  "./",
+  "./index.html",
+  "./playrug-library.js",
+  "./meet-josh.html",
+  "./orbie-calculator.html",
+  "./orbie-munch.html",
+  "./orbie-crossword.html",
+  "./orbie-clock.html",
+  "./orbie-map.html",
+  "./manifest.json",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./parent-icon-192.png",
+  "./parent-icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -85,13 +85,13 @@ self.addEventListener("fetch", (event) => {
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;
 
-  const isMedia = u.pathname.startsWith("/api/kids/r2-media/") || u.pathname === "/api/book-art" || u.pathname === "/playrug-art.bin" || u.pathname === "/core-art.bin";
+  const isMedia = u.pathname.startsWith("/api/kids/r2-media/") || u.pathname === "/api/book-art" || u.pathname === "./playrug-art.bin" || u.pathname === "./core-art.bin";
   if (u.pathname.startsWith("/api/") && !isMedia) return;
   if (u.pathname === "/r" || u.pathname.startsWith("/r/") || u.pathname === "/parent-remote" || u.pathname.startsWith("/parent-remote/") || u.pathname.startsWith("/p/")) return;
 
-  const isDeskPath = u.pathname === "/" || u.pathname === "/index.html" || /^\/(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(u.pathname);
+  const isDeskPath = u.pathname === "./" || u.pathname === "./index.html" || /^\/(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(u.pathname);
   const isHtmlNav = isDeskPath;
-  const isCatalogOrChunk = u.pathname === "/catalog.json" ||
+  const isCatalogOrChunk = u.pathname === "./catalog.json" ||
     u.pathname === "/books/catalog-index.json" ||
     u.pathname.startsWith("/books/shelf-") ||
     u.pathname.startsWith("/packs/");
@@ -100,8 +100,8 @@ self.addEventListener("fetch", (event) => {
     const cache = await caches.open(CACHE_NAME);
     const lookupCached = async () => {
       if (isHtmlNav) {
-        return (await cache.match("/index.html", { ignoreSearch: true })) ||
-          (await cache.match("/", { ignoreSearch: true }));
+        return (await cache.match("./index.html", { ignoreSearch: true })) ||
+          (await cache.match("./", { ignoreSearch: true }));
       }
       const exactHit = await cache.match(req);
       if (exactHit) return exactHit;
@@ -119,7 +119,7 @@ self.addEventListener("fetch", (event) => {
     if (isMedia || isCatalogOrChunk) {
       const cachedHit = await lookupCached();
       if (cachedHit) {
-        if (u.pathname === "/catalog.json" || u.pathname === "/books/catalog-index.json") {
+        if (u.pathname === "./catalog.json" || u.pathname === "/books/catalog-index.json") {
           event.waitUntil(
             fetchWithTimeout(req, { cache: "no-cache", credentials: "same-origin" }, 4500)
               .then((fresh) => {
@@ -143,7 +143,7 @@ self.addEventListener("fetch", (event) => {
         isHtmlNav ? 15000 : 8000
       );
       if (netRes && netRes.status === 200) {
-        const keyToStore = isHtmlNav ? "/index.html" : (isCatalogOrChunk ? u.pathname : req);
+        const keyToStore = isHtmlNav ? "./index.html" : (isCatalogOrChunk ? u.pathname : req);
         cache.put(keyToStore, netRes.clone()).catch(() => {});
       }
       return netRes;
