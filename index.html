@@ -66,16 +66,53 @@
         };
         (function installGithubPagesApiBridge() {
           try {
-            if (!window.__kdNeedsRemoteApiOrigin || !window.__kdNeedsRemoteApiOrigin() || typeof window.fetch !== "function") return;
-            var origFetch = window.fetch.bind(window);
-            window.fetch = function (input, init) {
-              if (typeof input === "string" && input.indexOf("/api/") === 0) {
-                input = window.__KD_CLOUD_API_ORIGIN__ + input;
-              } else if (typeof input === "string" && input.indexOf("api/") === 0) {
-                input = window.__KD_CLOUD_API_ORIGIN__ + "/" + input;
+            if (!window.__kdNeedsRemoteApiOrigin || !window.__kdNeedsRemoteApiOrigin()) return;
+            var originBase = window.__KD_CLOUD_API_ORIGIN__;
+            function mapStaticApiUrl(u) {
+              if (typeof u !== "string") return u;
+              var s = u.trim();
+              if (s.indexOf("/api/") === 0) return originBase + s;
+              if (s.indexOf("api/") === 0) return originBase + "/" + s;
+              if (s === "catalog.json" || s === "./catalog.json" || s === "/catalog.json") return originBase + "/catalog.json";
+              if (s === "books/catalog-index.json" || s === "./books/catalog-index.json" || s === "/books/catalog-index.json") return originBase + "/books/catalog-index.json";
+              return u;
+            }
+            if (typeof window.fetch === "function") {
+              var origFetch = window.fetch.bind(window);
+              window.fetch = function (input, init) {
+                if (typeof input === "string") {
+                  input = mapStaticApiUrl(input);
+                } else if (typeof Request !== "undefined" && input instanceof Request && input.url) {
+                  try {
+                    var parsed = new URL(input.url);
+                    if (parsed.hostname === window.location.hostname && parsed.pathname.indexOf("/api/") === 0) {
+                      input = new Request(originBase + parsed.pathname + parsed.search, input);
+                    }
+                  } catch (_rqE) {}
+                }
+                return origFetch(input, init);
+              };
+            }
+            if (typeof HTMLImageElement !== "undefined" && HTMLImageElement.prototype) {
+              var srcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+              if (srcDesc && typeof srcDesc.set === "function" && typeof srcDesc.get === "function") {
+                Object.defineProperty(HTMLImageElement.prototype, "src", {
+                  configurable: true,
+                  enumerable: srcDesc.enumerable,
+                  get: function () { return srcDesc.get.call(this); },
+                  set: function (val) { return srcDesc.set.call(this, mapStaticApiUrl(val)); }
+                });
               }
-              return origFetch(input, init);
-            };
+              var origSetAttr = Element.prototype.setAttribute;
+              if (typeof origSetAttr === "function") {
+                HTMLImageElement.prototype.setAttribute = function (name, val) {
+                  if (name && String(name).toLowerCase() === "src") {
+                    val = mapStaticApiUrl(val);
+                  }
+                  return origSetAttr.call(this, name, val);
+                };
+              }
+            }
           } catch (_gb) {}
         })();
         (function captureEarlySharedDeskNameInHead() {
@@ -28227,9 +28264,7 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
               <!-- Desk-style clean white curved glass reflection arc -->
               <path d="M 48 53 A 52 52 0 0 1 114 40" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="4.4" stroke-linecap="round"/>
             </svg>
-            <button type="button" id="fdBrassRewindBtn" class="fd-brass-rewind-btn" title="Zoom Out Step" aria-label="Zoom Out Step" data-orbie-what="Zoom Out button! Tap this to step zoom back.">&#8722;</button>
-            <button type="button" id="fdBrassZoomBtn" class="fd-brass-zoom-btn" title="Zoom In Here" aria-label="Zoom In Here" data-orbie-what="Zoom In button! Tap this to zoom in right where the magnifying glass is.">+</button>
-            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Shrink Magnifying Glass" aria-label="Shrink Magnifying Glass" data-orbie-what="Shrink button! Tap this to shrink the magnifying glass right in place.">&times;</button>
+            <button type="button" id="fdBrassCloseBtn" class="fd-brass-close-x" title="Shrink Magnifying Glass" aria-label="Shrink Magnifying Glass" data-orbie-what="Put Away button! Tap this to shrink the magnifying glass.">&times;</button>
             <span id="fdBrassDragHintPill" class="fd-brass-tap-pill hidden" aria-hidden="true"></span>
           </div>
         </div>
@@ -29016,12 +29051,16 @@ body.is-native-portrait #appLandscapeRoot #hamburgerDrawer .meet-josh-drawer-pil
         </div>
 
         <div id="omQuestionsView" class="om-questions-stage hidden">
-          <button id="omShowWorkBtn" class="om-show-work-btn" type="button" title="Show me a helpful hint" aria-label="Show me a helpful hint" data-orbie-what="Hint button! Tap this if you want me to show you how to solve it.">
-            <span class="om-sw-ico">&#128161;</span>
-            <span class="om-sw-lbl">Hint</span>
-          </button>
-          <div id="omQHeadline" class="om-problem-headline"></div>
-          <p id="omQCaption" class="om-companion-caption kd-kid-step-banner"></p>
+          <div class="om-q-header-stack">
+            <div class="om-q-top-bar">
+              <button id="omShowWorkBtn" class="om-show-work-btn" type="button" title="Show me a helpful hint" aria-label="Show me a helpful hint" data-orbie-what="Hint button! Tap this if you want me to show you how to solve it.">
+                <span class="om-sw-ico">&#128161;</span>
+                <span class="om-sw-lbl">Hint</span>
+              </button>
+              <div id="omQHeadline" class="om-problem-headline"></div>
+            </div>
+            <p id="omQCaption" class="om-companion-caption kd-kid-step-banner"></p>
+          </div>
           <canvas id="omQuestionsCanvas"></canvas>
           <div id="omQChoices" class="kd-q-choices"></div>
           <div id="omQHint" class="om-hint-note hidden"></div>
@@ -36895,11 +36934,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function syncStudioModalBodyFlag() {
     if (typeof document === "undefined" || !document.body) return;
-    const anyOpen = Array.from(document.querySelectorAll(".studio-fullscreen, #firstReadersModal, #kdOrbieGameCartridgeModal, #kdParentBookUploaderModal, #kdPortfolioBookModal, #kdGuidedWonderModal, #parentModal, #orbFaceModal, #packMyDeskModal, #rewardClipboardModal, #meetJoshCreatorModal")).some(function (el) {
+    const anyOpen = Array.from(document.querySelectorAll(".studio-fullscreen, #firstReadersModal, #kdPacksStudioModal, #kdShareDeskLinkModal, #kdOrbieGameCartridgeModal, #kdParentBookUploaderModal, #kdPortfolioBookModal, #kdGuidedWonderModal, #parentModal, #orbFaceModal, #packMyDeskModal, #rewardClipboardModal, #meetJoshCreatorModal")).some(function (el) {
       if (el.id === "kdPortfolioBookModal" || el.id === "kdGuidedWonderModal") {
-        return el.style && el.style.display && el.style.display !== "none" && !el.classList.contains("hidden");
+        return Boolean(el.style && el.style.display && el.style.display !== "none" && !el.classList.contains("hidden"));
       }
-      return !el.classList.contains("hidden");
+      if (el.classList.contains("hidden")) return false;
+      if (el.style && el.style.display === "none") return false;
+      return true;
     });
     document.body.classList.toggle("kd-studio-modal-open", anyOpen);
     document.body.classList.toggle("studio-modal-open", anyOpen);
@@ -36909,7 +36950,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const _stObs = new MutationObserver(syncStudioModalBodyFlag);
     const _observedModalEls = new WeakSet();
     const _wireStObs = function () {
-      Array.from(document.querySelectorAll(".studio-fullscreen, .modal-backdrop, #firstReadersModal, #kdOrbieGameCartridgeModal, #kdParentBookUploaderModal, #kdPortfolioBookModal, #kdGuidedWonderModal, #meetJoshCreatorModal")).forEach(function (el) {
+      Array.from(document.querySelectorAll(".studio-fullscreen, .modal-backdrop, #firstReadersModal, #kdPacksStudioModal, #kdShareDeskLinkModal, #kdOrbieGameCartridgeModal, #kdParentBookUploaderModal, #kdPortfolioBookModal, #kdGuidedWonderModal, #meetJoshCreatorModal")).forEach(function (el) {
         if (!_observedModalEls.has(el)) {
           _observedModalEls.add(el);
           _stObs.observe(el, { attributes: true, attributeFilter: ["class", "style"] });
@@ -36918,8 +36959,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       syncStudioModalBodyFlag();
     };
     window.__kdRefreshStudioModalObservers = _wireStObs;
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { _wireStObs(); setTimeout(_wireStObs, 1200); });
-    else { setTimeout(_wireStObs, 0); setTimeout(_wireStObs, 1200); }
+    const _mountDynamicObs = function () {
+      _wireStObs();
+      const _childObs = new MutationObserver(function (muts) {
+        for (let i = 0; i < muts.length; i++) {
+          if (muts[i].addedNodes && muts[i].addedNodes.length) {
+            _wireStObs();
+            break;
+          }
+        }
+      });
+      if (document.body) _childObs.observe(document.body, { childList: true });
+      const appRootEl = document.getElementById("appLandscapeRoot");
+      if (appRootEl) _childObs.observe(appRootEl, { childList: true });
+    };
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { _mountDynamicObs(); setTimeout(_wireStObs, 1200); });
+    else { setTimeout(_mountDynamicObs, 0); setTimeout(_wireStObs, 1200); }
   }
 
   function syncDynamicNameTagMetrics() {
@@ -44841,7 +44896,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       externalAbortCtrl.signal.addEventListener("abort", onExtAbort, { once: true });
     }
     let timedOut = false;
-    const timeoutMs = (ep.indexOf("/") === 0) ? 5800 : 6800;
+    const timeoutMs = (ep.indexOf("/") === 0) ? 6200 : 9500;
     const tid = setTimeout(function () {
       timedOut = true;
       try { ctrl.abort(); } catch (_ab) {}
@@ -44890,7 +44945,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
       const extAborted = Boolean(externalAbortCtrl && externalAbortCtrl.signal && externalAbortCtrl.signal.aborted);
       if (!extAborted && timedOut) {
-        markAuthorTtsEpFailed(ep, 75000);
+        markAuthorTtsEpFailed(ep, 12000);
       }
       return null;
     }
@@ -45231,21 +45286,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       } catch (_e) {}
       activeWebAudioSrc = null;
     }
-    if (activeAudioEl) {
+    const elToClean = activeAudioEl;
+    if (elToClean) {
       try {
-        activeAudioEl.onended = null;
-        activeAudioEl.onerror = null;
-        activeAudioEl.ondurationchange = null;
-        activeAudioEl.onpause = null;
-        activeAudioEl.pause();
+        elToClean.onended = null;
+        elToClean.onerror = null;
+        elToClean.ondurationchange = null;
+        elToClean.onpause = null;
+        elToClean.pause();
       } catch (_e) {}
       activeAudioEl = null;
     }
     activeClipEnv = null;
     activeClipRoundEnv = null;
     if (activeBlobUrl) {
-      try { URL.revokeObjectURL(activeBlobUrl); } catch (_e) {}
+      const oldBlob = activeBlobUrl;
       activeBlobUrl = null;
+      if (elToClean && elToClean.src === oldBlob) {
+        try { elToClean.removeAttribute("src"); } catch (_rs) {}
+      }
+      setTimeout(function () {
+        try { URL.revokeObjectURL(oldBlob); } catch (_e) {}
+      }, 250);
     }
   }
 
@@ -45538,10 +45600,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       });
     };
 
-    // PRIMARY ENGINE: Single-Stream `<audio>` Media Element (`sharedMediaEl`)!
-    // - Plays through iOS MEDIA PLAYBACK channel (AUDIBLE EVEN WHEN IPHONE PHYSICAL SILENT SWITCH IS ON!)
-    // - Plays all stitched sentences in ONE `.play()` call so iOS Safari NEVER blocks Sentence 2+!
-    const playedOnMediaEl = window.__KD_FORCE_WEBAUDIO_FOR_RECORD__ ? false : await new Promise(function (resolve) {
+    // On iOS Safari, if a cold network synthesis took >850ms so transient user activation expired AND WebAudio is already running,
+    // prefer WebAudio directly if sharedMediaEl hasn't been unlocked yet; otherwise try sharedMediaEl with instant WebAudio failover!
+    const acReadyNow = (desk && desk.getAudioContext) ? desk.getAudioContext() : null;
+    const preferRunningWebAudioFirst = Boolean(
+      window.__KD_FORCE_WEBAUDIO_FOR_RECORD__ ||
+      (IS_IOS_FIXED_MEDIA_VOL && !mediaElUnlocked && acReadyNow && acReadyNow.state === "running" && (Date.now() - lastDirectUserGestureAt) > 850)
+    );
+    const playedOnMediaEl = preferRunningWebAudioFirst ? false : await new Promise(function (resolve) {
       let finished = false;
       let safetyTimer = null;
       const doneMedia = function (ok) {
@@ -45886,8 +45952,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
-    // Sandbox/Offline Preview Last-Resort Safety Net: Only if running in a sandboxed preview AND every /api/tts network fetch failed, speak cleanly via Web Speech so Orbie is never mute!
-    if (window.__KD_IS_SANDBOX_PREVIEW_HOST__ && typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance === "function") {
+    // Sandbox / Static Preview / Offline Last-Resort Safety Net: Only if EVERY /api/tts network fetch & audio engine failed, speak cleanly via Web Speech so books are never mute!
+    if ((window.__KD_IS_SANDBOX_PREVIEW_HOST__ || IS_STATIC_NO_API_HOST || (typeof navigator !== "undefined" && navigator.onLine === false)) && typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance === "function") {
       try {
         const cleanUtterTxt = normalizeSpokenText(text);
         if (cleanUtterTxt && myTok === speakToken) {
@@ -56452,15 +56518,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     moveBrassMagnifierToBoardPoint(p.x, p.y);
   }
 
-  const FD_MAG_STEP_ZOOMS = [1.0, 1.0, 1.85, 3.0];
+  const FD_MAG_STEP_ZOOMS = [1.0, 1.0, 1.9, 1.9];
 
   function syncMagZoomDockUI() {
+    const isZoomedNow = fdZoom > 1.02;
     if (fdZoomLabel) fdZoomLabel.textContent = "";
     if (fdMagZoomBadge) {
       fdMagZoomBadge.textContent = "";
       fdMagZoomBadge.classList.add("hidden");
     }
-    if (fdZoomBackBtn) fdZoomBackBtn.classList.add("hidden");
+    if (fdZoomBackBtn) {
+      fdZoomBackBtn.textContent = "← Full Page";
+      fdZoomBackBtn.classList.toggle("hidden", !isZoomedNow);
+    }
     if (fdZoomDrawModeBtn) fdZoomDrawModeBtn.classList.add("hidden");
     if (fdZoomFullBtn) fdZoomFullBtn.classList.add("hidden");
     if (fdMagGlassBtn) {
@@ -56471,7 +56541,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (fdBrassOverlay) {
       fdBrassOverlay.classList.remove("hidden");
       fdBrassOverlay.classList.toggle("is-parked", brassGlassState.step === 0);
-      fdBrassOverlay.classList.toggle("is-page-zoomed", fdZoom > 1.02);
+      fdBrassOverlay.classList.toggle("is-page-zoomed", isZoomedNow);
       fdBrassOverlay.setAttribute("data-mag-step", String(brassGlassState.step));
       refreshBrassMagnifierLens();
     }
@@ -56720,6 +56790,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       resetZoomFullPage();
     });
   }
+  if (fdZoomBackBtn) {
+    fdZoomBackBtn.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+    fdZoomBackBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      resetZoomFullPage();
+    });
+  }
 
   // v207 Direct 1:1 Sticky Brass Magnifying Glass Physics:
   // - Drag anywhere (while shrunk or expanded) -> moves 1:1 with finger and STAYS where placed (zero snap to center or bottom!).
@@ -56831,12 +56909,42 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       lensDrag = null;
 
       if (wasTap && wasShrunk) {
-        // Explicit tap on the shrunk magnifying glass button expands it right where it sits (never snapping to middle!)
-        pushExplicitBrassZoomInButton(e);
+        // If page is already zoomed in, tapping the shrunk corner glass smoothly returns to 100% Full Page;
+        // otherwise tapping the shrunk glass expands the brass lens right where it sits!
+        if (fdZoom > 1.02) {
+          resetZoomFullPage();
+        } else {
+          brassGlassState.step = 1;
+          fdState.magMode = true;
+          syncMagZoomDockUI();
+          desk.playSoftPaperRustle();
+        }
         return;
       }
 
-      // Released after dragging (or tapping expanded glass without pushing `+`): stay right at (bx, by) without unexpected zoom jumps!
+      if (wasTap && !wasShrunk) {
+        // Tapping inside the open circular glass lens zooms cleanly (1.9x) onto that exact spot
+        // and tucks the brass ring out of the way so the child can draw right away!
+        const hitZ = classifyBrassOverlayHit(e);
+        if (hitZ === "lens") {
+          if (fdZoom > 1.02) {
+            resetZoomFullPage();
+          } else {
+            const nx = brassGlassState.canvasX / Math.max(1, paintCanvas.width);
+            const ny = brassGlassState.canvasY / Math.max(1, paintCanvas.height);
+            fdZoom = 1.9;
+            fdZoomFocus = clampFocusForZoom(nx, ny, fdZoom);
+            brassGlassState.step = 0;
+            fdState.magMode = false;
+            spawnZoomClickRipple(e, nx, ny);
+            applyFdZoom(true);
+            desk.playSoftPaperRustle();
+          }
+          return;
+        }
+      }
+
+      // Released after dragging: stay parked right at (bx, by) showing live 2.4x optical magnification inside the lens!
       brassGlassState.hasCustomPlacement = true;
       syncMagZoomDockUI();
       refreshBrassMagnifierLens();
@@ -92057,7 +92165,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     bmState.track = "";
-    goToStep("choose_tier", false, true);
+    goToStep("choose_tier", false, false);
   }
 
   desk.openPaidCreateABookStudio = function (opts) {
@@ -107886,16 +107994,39 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 </script>
   <script data-inlined="orbies-math-studio.js">
 // === KIDSDESK v81 — ORBIE'S LEARNING (MATH MACHINES, FRACTION SLICING & SOUND BLENDING/SPELLING) ===
-window.ORBIE_MATH_BGS = {
-  soundsLand: "/api/kids/r2-media/core-art/math-soundsLand.webp",
-  soundsPort: "/api/kids/r2-media/core-art/math-soundsPort.webp",
-  workshopLand: "/api/kids/r2-media/core-art/math-workshopLand.webp",
-  workshopPort: "/api/kids/r2-media/core-art/math-workshopPort.webp",
-  muldivLand: "/api/kids/r2-media/core-art/math-muldivLand.webp",
-  addsubLand: "/api/kids/r2-media/core-art/math-addsubLand.webp",
-  muldivPort: "/api/kids/r2-media/core-art/math-muldivPort.webp",
-  addsubPort: "/api/kids/r2-media/core-art/math-addsubPort.webp"
-};
+(function () {
+  var r2Origin = (window.__kdNeedsRemoteApiOrigin && window.__kdNeedsRemoteApiOrigin() && window.__KD_CLOUD_API_ORIGIN__)
+    ? window.__KD_CLOUD_API_ORIGIN__
+    : "";
+  window.ORBIE_MATH_BGS = {
+    soundsLand: r2Origin + "/api/kids/r2-media/core-art/math-soundsLand.webp",
+    soundsPort: r2Origin + "/api/kids/r2-media/core-art/math-soundsPort.webp",
+    workshopLand: r2Origin + "/api/kids/r2-media/core-art/math-workshopLand.webp",
+    workshopPort: r2Origin + "/api/kids/r2-media/core-art/math-workshopPort.webp",
+    muldivLand: r2Origin + "/api/kids/r2-media/core-art/math-muldivLand.webp",
+    addsubLand: r2Origin + "/api/kids/r2-media/core-art/math-addsubLand.webp",
+    muldivPort: r2Origin + "/api/kids/r2-media/core-art/math-muldivPort.webp",
+    addsubPort: r2Origin + "/api/kids/r2-media/core-art/math-addsubPort.webp"
+  };
+  function prewarmMathMachineBgs() {
+    try {
+      var isPort = window.innerHeight > window.innerWidth;
+      var keys = isPort
+        ? ["addsubPort", "muldivPort", "workshopPort", "soundsPort"]
+        : ["addsubLand", "muldivLand", "workshopLand", "soundsLand"];
+      keys.forEach(function (k) {
+        var u = window.ORBIE_MATH_BGS && window.ORBIE_MATH_BGS[k];
+        if (!u) return;
+        var im = new Image();
+        im.decoding = "async";
+        im.src = u;
+        if (window.__kdPinPersistentImage) window.__kdPinPersistentImage(im);
+      });
+    } catch (_pm) {}
+  }
+  if (document.readyState === "complete") setTimeout(prewarmMathMachineBgs, 900);
+  else window.addEventListener("load", function () { setTimeout(prewarmMathMachineBgs, 900); }, { once: true });
+})();
 
 
 // ============================================================================
@@ -117453,11 +117584,11 @@ window.ORBIE_MATH_BGS = {
       var ch = Math.max(2, (qCanvas.height || 480) / dpr);
       var isP = ch > cw * 1.05;
       var hasWorkPad = Boolean(qs && qs.workStep > 0);
-      var workBandTop = isP ? 76 : 72;
-      var workBandH = isP ? 76 : clamp(Math.round(ch * 0.17), 58, 76);
+      var workBandTop = 8;
+      var workBandH = isP ? 74 : clamp(Math.round(ch * 0.17), 56, 74);
       var topSafe = hasWorkPad
-        ? (workBandTop + workBandH + 6)
-        : (isP ? 100 : 94);
+        ? (workBandTop + workBandH + 8)
+        : (isP ? 16 : 14);
       var deskY = isP
         ? Math.round(ch * (hasWorkPad ? 0.585 : 0.555))
         : Math.round(ch * (hasWorkPad ? 0.645 : 0.61));
@@ -118448,8 +118579,9 @@ window.ORBIE_MATH_BGS = {
 
     function setKidFractionBanner(msg) {
       if (!qCaptionEl) return;
-      qCaptionEl.textContent = msg || "";
-      qCaptionEl.classList.toggle("is-empty", !msg);
+      var cleanMsg = String(msg || "").replace(/^\s*\d+\.\s*/, "");
+      qCaptionEl.textContent = cleanMsg;
+      qCaptionEl.classList.toggle("is-empty", !cleanMsg);
     }
 
     function updateQuestHeadline() {
@@ -126115,6 +126247,7 @@ window.ORBIE_MATH_BGS = {
     if (checkOpen("kdShareDeskLinkModal")) return "sharedesk";
     if (checkOpen("meetJoshCreatorModal")) return "meetjosh";
     if (checkOpen("kdOrbieGameCartridgeModal")) return "orbiegame";
+    if (checkOpen("firstReadersModal")) return "playrug";
     if (checkOpen("orbFaceModal")) return "orbeditor";
     if (checkOpen("kdPacksStudioModal") || checkOpen("kdPacksModal")) return "packs";
     if (checkOpen("freeDrawModal")) return "freedraw";
@@ -126140,6 +126273,9 @@ window.ORBIE_MATH_BGS = {
     if (window.KidsDeskPackMyDesk && typeof window.KidsDeskPackMyDesk.close === "function") {
       try { window.KidsDeskPackMyDesk.close(); } catch (_pmC) {}
     }
+    if (window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.close === "function" && window.KidsDeskPlayRugLibrary.isOpen && window.KidsDeskPlayRugLibrary.isOpen()) {
+      try { window.KidsDeskPlayRugLibrary.close(); } catch (_prC) {}
+    }
     ["freeDrawModal", "bookshelfModal", "bookMakerModal", "gameBoxModal", "orbiesMathModal", "homeworkModal", "orbieSpellerCalcModal", "kdOrbieGameCartridgeModal", "orbFaceModal", "meetJoshCreatorModal", "nameTagModal", "rewardClipboardModal", "packMyDeskModal", "kdShareDeskLinkModal"].forEach(function (id) {
       const el = document.getElementById(id);
       if (el && !el.classList.contains("hidden")) {
@@ -126162,6 +126298,7 @@ window.ORBIE_MATH_BGS = {
 
   function isDedicatedStudioMicRoom(roomName) {
     return (
+      roomName === "playrug" ||
       roomName === "homework" ||
       roomName === "spellercalc" ||
       roomName === "bookmaker" ||
@@ -130367,11 +130504,10 @@ window.ORBIE_MATH_BGS = {
           '<button type="button" class="kd-age-band-btn" data-kd-age-band="8_11" style="border:2px solid #8a5a2b;background:linear-gradient(180deg,#fffdf7 0%,#f5e6c8 100%);color:#2c1806;font-family:inherit;font-weight:900;cursor:pointer;box-shadow:0 2px 0 #8a5a2b;">8 &ndash; 11</button>' +
           '<button type="button" class="kd-age-band-btn" data-kd-age-band="12_plus" style="border:2px solid #8a5a2b;background:linear-gradient(180deg,#fffdf7 0%,#f5e6c8 100%);color:#2c1806;font-family:inherit;font-weight:900;cursor:pointer;box-shadow:0 2px 0 #8a5a2b;">12+</button>' +
         '</div>' +
-        '<div id="kdAge12BackroomNote" class="hidden" style="margin-top:6px;padding:7px 9px;border-radius:10px;background:#eff6ff;border:1.8px solid #2563eb;color:#1e3a8a;font-size:11.2px;line-height:1.34;font-weight:700;text-align:left;">' +
-          '&#127891; Built for 12+: check out <a href="#coming-soon" data-kd-coming-soon="backRoom" style="color:#1d4ed8;font-weight:900;text-decoration:underline;">backRoom</a> <span class="kd-coming-soon-inline" style="margin-left:3px;padding:1px 6px;border-radius:999px;background:#1d4ed8;color:#fff;font-size:9.8px;font-weight:900;">Coming Soon!</span>. Everything stays open right now &mdash; shut things off in Settings with your parents&rsquo; help.' +
+        '<div id="kdAge12BackroomNote" class="hidden" style="margin-top:6px;padding:7px 9px;border-radius:10px;background:#eff6ff;border:1.8px solid #2563eb;color:#1e3a8a;font-size:12px;line-height:1.34;font-weight:800;text-align:center;">' +
+          '&#127891; 12+? Check out <a href="#coming-soon" data-kd-coming-soon="backRoom" style="color:#1d4ed8;font-weight:900;text-decoration:underline;">backRoom &#8594;</a>' +
           '<button type="button" id="kdAge12EnterDeskBtn" style="margin-top:6px;width:100%;padding:6px 10px;border-radius:8px;border:1.8px solid #14532d;background:linear-gradient(180deg,#22c55e 0%,#15803d 100%);color:#fff;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;">Open My Desk &#8594;</button>' +
         '</div>' +
-        '<div id="kdAgeOpenAccessSubnote" style="color:#5c3b18;font-weight:700;">Everything stays open &mdash; shut things off anytime in Settings with your parents&rsquo; help.</div>' +
       '</div>' +
       '<button id="orbiePermAllowBtn" type="button" class="orbie-perm-allow-btn hidden" style="display:none !important;">Start</button>' +
       '<button id="orbiePermSkipBtn" type="button" class="orbie-perm-skip-btn hidden" style="display:none !important;">Skip</button>' +
@@ -148634,6 +148770,7 @@ window.NintendoGames = {
       if (typeof window.__kdHealAllAudioNow === "function") {
         try { window.__kdHealAllAudioNow(); } catch (_ha0) {}
       }
+      var prevKind = activeCartridgeKind;
       var modal = document.getElementById("kdOrbieGameCartridgeModal");
       var frame = document.getElementById("kdOrbieGameCartridgeFrame");
       if (frame) {
@@ -148642,8 +148779,14 @@ window.NintendoGames = {
             frame.contentWindow.postMessage({ type: "kidsDesk:pauseGame" }, "*");
           }
         } catch (_pe) {}
-        frame.removeAttribute("data-active-src");
-        frame.src = "about:blank";
+        // Keep prewarmed Word & Math Search alive in memory so reopening is instant with zero 2s dark flash!
+        if (prevKind && prevKind !== "crossword") {
+          frame.removeAttribute("data-active-src");
+          frame.src = "about:blank";
+          setTimeout(function () {
+            if (!isOrbieCartridgeOpen()) prewarmOrbieCartridgeGame("crossword");
+          }, 350);
+        }
       }
       if (modal) {
         modal.classList.remove("has-inframe-exit", "is-map-theme", "is-clock-theme", "is-crossword-theme");
@@ -148701,6 +148844,16 @@ window.NintendoGames = {
         closeOrbieCartridgeGame();
       }
     });
+
+    function scheduleIdleCartridgePrewarm() {
+      setTimeout(function () {
+        try {
+          if (!isOrbieCartridgeOpen()) prewarmOrbieCartridgeGame("crossword");
+        } catch (_pw) {}
+      }, 2100);
+    }
+    if (document.readyState === "complete") scheduleIdleCartridgePrewarm();
+    else window.addEventListener("load", scheduleIdleCartridgePrewarm, { once: true });
 
     window.KidsDeskOrbieGames = {
       openMunch: function () { openOrbieCartridgeGame("orbiemunch"); },
@@ -149245,6 +149398,16 @@ window.NintendoGames = {
       frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(curG) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=203";
       frame.setAttribute("data-loaded", "1");
     }
+
+    (function scheduleIdleCalcPrewarm() {
+      var runWarm = function () {
+        setTimeout(function () {
+          try { prewarmSpellerOrCalcFrame("calc"); } catch (_cw) {}
+        }, 1450);
+      };
+      if (document.readyState === "complete") runWarm();
+      else window.addEventListener("load", runWarm, { once: true });
+    })();
 
     function openSpellerOrCalc(mode, customMsg) {
       var cleanMode = mode === "speller" ? "speller" : "calc";
@@ -154830,7 +154993,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=207"></script>
+<script src="./playrug-library.js?v=210"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";
@@ -159033,6 +159196,140 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
 </style>
 
 
+
+<style id="kd-v210-clean-preview-fixes-css">
+  /* 1. FRACTION SLICER (#omQuestionsView): ZERO OVERLAP + BIG KID-READABLE QUESTIONS */
+  #omQuestionsView.om-questions-stage:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    background: #fdf6e7 !important;
+  }
+  #omQuestionsView .om-q-header-stack {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 6px !important;
+    padding: 8px 12px 6px !important;
+    background: linear-gradient(180deg, #f9ecd2 0%, #fdf6e7 100%) !important;
+    border-bottom: 2px solid rgba(140, 94, 34, 0.22) !important;
+    z-index: 16 !important;
+    position: relative !important;
+  }
+  #omQuestionsView .om-q-top-bar {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: relative !important;
+    min-height: 54px !important;
+    padding-left: 60px !important;
+    padding-right: 8px !important;
+  }
+  #omQuestionsView #omShowWorkBtn.om-show-work-btn {
+    position: absolute !important;
+    left: 2px !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    width: 52px !important;
+    height: 52px !important;
+    margin: 0 !important;
+    z-index: 18 !important;
+  }
+  #omQuestionsView #omShowWorkBtn.om-show-work-btn:active {
+    transform: translateY(-50%) scale(0.93) !important;
+  }
+  #omQuestionsView #omQHeadline.om-problem-headline {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    padding: 6px 16px !important;
+    font-size: clamp(21px, 5.2vw, 32px) !important;
+    z-index: 12 !important;
+  }
+  #omQuestionsView #omQCaption.kd-kid-step-banner {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    max-width: 680px !important;
+    margin: 0 auto !important;
+    padding: 9px 16px !important;
+    border-radius: 16px !important;
+    background: linear-gradient(180deg, #fffef7 0%, #fde68a 100%) !important;
+    border: 2.5px solid #b45309 !important;
+    color: #261202 !important;
+    font-family: "Trebuchet MS", "Avenir Next", Nunito, sans-serif !important;
+    font-size: clamp(18px, 4.4vw, 22.5px) !important;
+    line-height: 1.25 !important;
+    font-weight: 900 !important;
+    text-align: center !important;
+    box-shadow: 0 4px 12px rgba(66, 32, 6, 0.14) !important;
+    box-sizing: border-box !important;
+  }
+  #omQuestionsView #omQCaption.kd-kid-step-banner.is-empty {
+    display: none !important;
+  }
+  #omQuestionsView #omQuestionsCanvas {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  /* 2. PAINT MAGNIFYING GLASS: ZERO `+` OR `-` BUTTON CLUTTER + CLEAN `<- Full Page` PILL WHEN ZOOMED */
+  #fdBrassZoomBtn,
+  #fdBrassRewindBtn,
+  #fdBrassMagnifierOverlay.is-parked #fdBrassCloseBtn {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  #freeDrawModal #fdMagZoomDock {
+    display: flex !important;
+    position: absolute !important;
+    top: 10px !important;
+    left: 12px !important;
+    bottom: auto !important;
+    right: auto !important;
+    z-index: 48 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    pointer-events: none !important;
+  }
+  #freeDrawModal #fdMagZoomDock #fdZoomBackBtn:not(.hidden) {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    pointer-events: auto !important;
+    padding: 8px 16px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(180deg, #1f5e3b 0%, #134027 100%) !important;
+    border: 2.5px solid #fde047 !important;
+    color: #ffffff !important;
+    font-size: 15px !important;
+    font-weight: 900 !important;
+    box-shadow: 0 5px 14px rgba(15, 28, 18, 0.32) !important;
+    cursor: pointer !important;
+  }
+
+  /* 3. WARM PARCHMENT STUDIO BACKDROP (NO JARRING BROWN/BLACK VOID FLASH ON COLD OPENS) */
+  #orbieSpellerCalcModal #orbieSpellerCalcBody,
+  #orbieSpellerCalcFrame {
+    background: #f3e5c8 !important;
+  }
+  #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-crossword-theme:not(.hidden),
+  #appLandscapeRoot #kdOrbieGameCartridgeModal.kd-orbie-cartridge-modal.is-crossword-theme:not(.hidden),
+  #kdOrbieGameCartridgeModal.is-crossword-theme .kd-orbie-cartridge-frame {
+    background: #ebd5b0 !important;
+  }
+</style>
+
 <script src="https://launch.cryptobotman.workers.dev/beacon.js" data-app="kidsdesk" defer></script>
 <script>
 (function () {
@@ -159069,6 +159366,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   var MODAL_MAP = {
     bookMakerModal: "open_book",
     bookshelfModal: "kids_library",
+    firstReadersModal: "kids_library",
     freeDrawModal: "crayons_paint",
     homeworkModal: "comp_book",
     kdOrbieGameCartridgeModal: "calculator",

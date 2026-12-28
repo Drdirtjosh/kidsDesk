@@ -14,23 +14,45 @@
   var _binPromise = null;
   var _binLoaded = false;
 
-  function fetchPlayRugArtBinBuffer() {
-    var needsRemote = Boolean(window.__kdNeedsRemoteApiOrigin && window.__kdNeedsRemoteApiOrigin());
-    var remoteUrl = "https://kidsdesk.alongwithyou.app/playrug-art.bin?v=185";
-    if (needsRemote) {
-      return fetch(remoteUrl, { mode: "cors" }).then(function (r) {
-        if (!r || !r.ok) throw new Error("HTTP " + (r ? r.status : 0));
-        return r.arrayBuffer();
-      });
+  function isValidPlayRugArtBuffer(buf) {
+    if (!buf || buf.byteLength < 1024) return false;
+    try {
+      var dv = new DataView(buf);
+      var hdrLen = dv.getUint32(0, true);
+      if (hdrLen <= 2 || hdrLen > 500000 || 4 + hdrLen > buf.byteLength) return false;
+      var firstCh = new Uint8Array(buf, 4, 1)[0];
+      return firstCh === 0x7b; // '{' JSON directory header
+    } catch (_e) {
+      return false;
     }
-    return fetch("./playrug-art.bin?v=185", { credentials: "same-origin" })
-      .then(function (res) {
-        if (res && res.ok) return res.arrayBuffer();
-        return fetch(remoteUrl, { mode: "cors" }).then(function (r2) {
-          if (!r2 || !r2.ok) throw new Error("HTTP " + (r2 ? r2.status : 0));
-          return r2.arrayBuffer();
+  }
+
+  function fetchPlayRugArtBinBuffer() {
+    var candidates = [
+      { url: "./playrug-art.bin?v=210", opts: { credentials: "same-origin" } },
+      { url: "https://drdirtjosh.github.io/kidsDesk/playrug-art.bin?v=210", opts: { mode: "cors" } },
+      { url: "https://kidsdesk.alongwithyou.app/playrug-art.bin?v=210", opts: { mode: "cors" } }
+    ];
+    var idx = 0;
+    function tryNext() {
+      if (idx >= candidates.length) return Promise.reject(new Error("playrug-art.bin unavailable"));
+      var c = candidates[idx++];
+      return fetch(c.url, c.opts)
+        .then(function (r) {
+          if (!r || !r.ok) throw new Error("HTTP " + (r ? r.status : 0));
+          var ct = String((r.headers && r.headers.get("content-type")) || "").toLowerCase();
+          if (ct.indexOf("text/html") !== -1) throw new Error("HTML fallback");
+          return r.arrayBuffer();
+        })
+        .then(function (buf) {
+          if (!isValidPlayRugArtBuffer(buf)) throw new Error("Invalid bin header");
+          return buf;
+        })
+        .catch(function () {
+          return tryNext();
         });
-      });
+    }
+    return tryNext();
   }
 
   function ensurePlayRugArtUnpacked() {
@@ -160,11 +182,27 @@
   };
 
   var LETTER_SPOKEN_WORDS = {
-    a: "ay", b: "bee", c: "see", d: "dee", e: "ee", f: "eff", g: "jee",
-    h: "aych", i: "eye", j: "jay", k: "kay", l: "ell", m: "em", n: "en",
-    o: "oh", p: "pee", q: "cue", r: "ar", s: "ess", t: "tee", u: "you",
-    v: "vee", w: "double you", x: "ex", y: "why", z: "zee"
+    a: "Eigh", b: "B", c: "C", d: "D", e: "E", f: "F", g: "G",
+    h: "H", i: "I", j: "J", k: "K", l: "L", m: "M", n: "N",
+    o: "O", p: "P", q: "Q", r: "R", s: "S", t: "T", u: "U",
+    v: "V", w: "W", x: "X", y: "Y", z: "Z"
   };
+
+  function unlockPlayRugAudioNow() {
+    try {
+      if (typeof window.__kdHealAllAudioNow === "function") window.__kdHealAllAudioNow();
+      if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+        window.KidsDeskOrb.unlockAudioNow();
+      }
+      var d = window.kidsDesk;
+      if (d && typeof d.getAudioContext === "function") {
+        var ac = d.getAudioContext();
+        if (ac && (ac.state === "suspended" || ac.state === "interrupted")) {
+          ac.resume().catch(function () {});
+        }
+      }
+    } catch (_e) {}
+  }
 
   var READ_STORAGE_KEY = "kd_playrug_books_read_v1";
   var MODE_STORAGE_KEY = "kd_playrug_reader_mode_v1";
@@ -489,7 +527,7 @@
         '</div>' +
         '<div id="frBottomControls" class="fr-bottom-controls">' +
           '<button id="frPrevPageBtn" class="fr-page-btn" type="button" data-orbie-what="Turn back to the previous page.">&#9664; Back</button>' +
-          '<button id="frHearPageBtn" class="fr-hear-btn" type="button" data-orbie-what="Read this page out loud!">&#128266; Read Page</button>' +
+          '<button id="frHearPageBtn" class="fr-hear-btn" type="button" data-orbie-what="Read this page out loud!">&#9654; Play</button>' +
           '<button id="frAutoTurnBtn" class="fr-page-btn" type="button" data-orbie-what="Automatically turn pages while Orbie reads!">&#128214; Auto-Turn</button>' +
           '<div id="frPageDots" class="fr-dots-row"></div>' +
           '<button id="frNextPageBtn" class="fr-page-btn" type="button" data-orbie-what="Turn to the next page!">&#9654; Next</button>' +
@@ -498,6 +536,9 @@
 
     var host = document.getElementById("appLandscapeRoot") || document.body;
     host.appendChild(wrap);
+    if (typeof window.__kdRefreshStudioModalObservers === "function") {
+      try { window.__kdRefreshStudioModalObservers(); } catch (_mo) {}
+    }
 
     wirePlayRugEvents();
     startPlayRugOrbieLoop();
@@ -634,14 +675,12 @@
     var stage = document.getElementById("frSpellStage");
     if (!stage) return;
     if (frState.activeBook && frState.activeBook.isKidsDeskPortal) {
-      stage.innerHTML = '<span class="fr-spell-hint">&#128073; Tap anywhere on this page to enter the kidsDesk Library!</span>';
+      stage.style.display = "";
+      stage.innerHTML = '<span class="fr-spell-hint">&#128073; Tap to open kidsDesk Library</span>';
       return;
     }
-    if (frState.readerMode === "self") {
-      stage.innerHTML = '<span class="fr-spell-hint">&#128070; Tap any word above — Orbie spells each letter and says the word!</span>';
-    } else {
-      stage.innerHTML = '<span class="fr-spell-hint">&#128266; Tap Read Page to hear the page, or tap any word to spell &amp; say it!</span>';
-    }
+    stage.innerHTML = "";
+    stage.style.display = "none";
   }
 
   function syncFrModeButtons() {
@@ -651,7 +690,7 @@
     if (b1) b1.classList.toggle("is-active", isOrbie);
     if (b2) b2.classList.toggle("is-active", !isOrbie);
     var hearBtn = document.getElementById("frHearPageBtn");
-    if (hearBtn) hearBtn.innerHTML = isOrbie ? "&#128266; Read Page" : "&#128266; Hear Page";
+    if (hearBtn && !frState.readingNow) hearBtn.innerHTML = "&#9654; Play";
     renderFrSpellIdleHint();
   }
 
@@ -670,6 +709,11 @@
   }
 
   function handleFrWordTap(rawWord, chipEl) {
+    unlockPlayRugAudioNow();
+    frState.readingNow = false;
+    frState.playLatched = false;
+    var hbIdle = document.getElementById("frHearPageBtn");
+    if (hbIdle) hbIdle.innerHTML = "&#9654; Play";
     stopFrSpeech();
     frState.readRunId++;
     clearFrWordHighlights();
@@ -682,6 +726,7 @@
     var hw = FR_HEART_WORDS[lower];
     var stage = document.getElementById("frSpellStage");
     if (stage) {
+      stage.style.display = "";
       stage.innerHTML = "";
       letters.forEach(function (ch) {
         var tile = document.createElement("span");
@@ -900,6 +945,7 @@
   }
 
   function zoomIntoNurserySpineShelves() {
+    unlockPlayRugAudioNow();
     var scene = document.getElementById("frRoomScene");
     stopFrSpeech();
     playWoodClack();
@@ -911,6 +957,16 @@
       frState.pulledBook = null;
       renderFrShelf();
       syncFrStepUI();
+      if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
+        var starterWarm = ["Tap any book on the shelf to pull it out!"];
+        FR_BOOKS.slice(0, 3).forEach(function (b0) {
+          if (b0 && b0.title) starterWarm.push(b0.title);
+          if (b0 && b0.pages && b0.pages[0] && Array.isArray(b0.pages[0].lines)) {
+            starterWarm.push(b0.pages[0].lines.join(" ").replace(/[“”"]/g, "").trim());
+          }
+        });
+        window.KidsDeskOrb.prefetchPhrases(starterWarm, false);
+      }
       scheduleFrStepPrompt("Tap any book on the shelf to pull it out!", true);
     }, 260);
   }
@@ -920,7 +976,11 @@
     if (window.KidsDeskOrb && typeof window.KidsDeskOrb.prefetchPhrases === "function") {
       var lines = [bk.title];
       bk.pages.forEach(function (pg) {
-        if (pg && pg.text) lines.push(String(pg.text).trim());
+        if (!pg) return;
+        var joined = Array.isArray(pg.lines)
+          ? pg.lines.join(" ").replace(/[“”"]/g, "").trim()
+          : (pg.text ? String(pg.text).trim() : "");
+        if (joined) lines.push(joined);
       });
       lines.push("Great reading! You finished " + bk.title + "!");
       window.KidsDeskOrb.prefetchPhrases(lines, true);
@@ -929,6 +989,7 @@
 
   function pullBookSpineFromShelf(bk) {
     if (!bk) return;
+    unlockPlayRugAudioNow();
     stopFrSpeech();
     prefetchWholePlayRugBookAudio(bk);
     if (!bk.isKidsDeskPortal && (isNonReaderActive() || isPlayRugTouchOnlyMode())) {
@@ -1005,6 +1066,9 @@
     frState.step = "shelves";
     var m = document.getElementById("firstReadersModal");
     if (m) m.classList.add("hidden");
+    if (typeof window.__kdSyncStudioModalBodyFlag === "function") {
+      try { window.__kdSyncStudioModalBodyFlag(); } catch (_s0) {}
+    }
     playWoodClack();
     if (window.kidsDesk && typeof window.kidsDesk.openKidsDeskClassroomLibrary === "function") {
       window.kidsDesk.openKidsDeskClassroomLibrary({ fromOtherLibrary: true });
@@ -1293,6 +1357,7 @@
   }
 
   function openFrBook(bk) {
+    unlockPlayRugAudioNow();
     prefetchWholePlayRugBookAudio(bk);
     frState.activeBook = bk;
     frState.pulledBook = null;
@@ -1320,6 +1385,7 @@
   }
 
   function stepFrPage(delta) {
+    unlockPlayRugAudioNow();
     var bk = frState.activeBook;
     if (!bk || bk.isKidsDeskPortal) return;
     var nextIdx = frState.pageIdx + delta;
@@ -1363,10 +1429,17 @@
     }
     stopFrSpeech();
 
+    unlockPlayRugAudioNow();
     frState.isOpen = true;
     startPlayRugOrbieLoop();
     document.getElementById("firstReadersModal").classList.remove("hidden");
-    if (document.body) document.body.classList.add("studio-modal-open");
+    if (document.body) {
+      document.body.classList.add("studio-modal-open");
+      document.body.classList.add("kd-studio-modal-open");
+    }
+    if (typeof window.__kdSyncStudioModalBodyFlag === "function") {
+      try { window.__kdSyncStudioModalBodyFlag(); } catch (_so) {}
+    }
     syncNurseryBackdropImg();
     renderNurseryWallMiniSpines();
     syncFrModeButtons();
@@ -1399,6 +1472,8 @@
   }
 
   function closeFirstReadersModal() {
+    frState.playLatched = false;
+    frState.readingNow = false;
     stopFrSpeech();
     frState.readRunId++;
     frState.isOpen = false;
@@ -1407,10 +1482,16 @@
     frState.step = "room";
     var m = document.getElementById("firstReadersModal");
     if (m) m.classList.add("hidden");
+    if (typeof window.__kdSyncStudioModalBodyFlag === "function") {
+      try { window.__kdSyncStudioModalBodyFlag(); } catch (_sc) {}
+    }
     if (document.body) {
-      var anyOtherStudio = document.querySelector("#appLandscapeRoot .studio-fullscreen:not(.hidden), #bookshelfModal:not(.hidden)");
+      var anyOtherStudio = Array.from(document.querySelectorAll("#appLandscapeRoot .studio-fullscreen:not(.hidden), #bookshelfModal:not(.hidden)")).some(function (el) {
+        return el.id !== "firstReadersModal" && (!el.style || el.style.display !== "none");
+      });
       if (!anyOtherStudio) {
         document.body.classList.remove("studio-modal-open");
+        document.body.classList.remove("kd-studio-modal-open");
       }
     }
     playWoodClack();
@@ -1453,6 +1534,7 @@
     var frHearBtn = document.getElementById("frHearPageBtn");
     if (frHearBtn) {
       frHearBtn.addEventListener("click", function () {
+        unlockPlayRugAudioNow();
         if (frState.readingNow || frState.playLatched) {
           frState.playLatched = false;
           frState.readingNow = false;
