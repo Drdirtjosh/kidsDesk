@@ -1,23 +1,20 @@
-// === KIDSDESK v207 SUBPATH-SAFE OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v207-stable";
-const SCOPE_URL = new URL("./", self.location.href);
-const SCOPE_PATH = SCOPE_URL.pathname;
-
+// === KIDSDESK v82 FAST OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
+const CACHE_NAME = "kidsdesk-pwa-v208-hub-stable";
 const BASE_SHELL_ASSETS = [
-  "./",
-  "./index.html",
-  "./playrug-library.js",
-  "./meet-josh.html",
-  "./orbie-calculator.html",
-  "./orbie-munch.html",
-  "./orbie-crossword.html",
-  "./orbie-clock.html",
-  "./orbie-map.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./parent-icon-192.png",
-  "./parent-icon-512.png"
+  "/",
+  "/index.html",
+  "/playrug-library.js",
+  "/meet-josh.html",
+  "/orbie-calculator.html",
+  "/orbie-munch.html",
+  "/orbie-crossword.html",
+  "/orbie-clock.html",
+  "/orbie-map.html",
+  "/manifest.json",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/parent-icon-192.png",
+  "/parent-icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -88,52 +85,45 @@ self.addEventListener("fetch", (event) => {
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;
 
-  const relPath = u.pathname.startsWith(SCOPE_PATH)
-    ? u.pathname.slice(SCOPE_PATH.length)
-    : u.pathname.replace(/^\/+/, "");
-
-  const isMedia = u.pathname.startsWith("/api/kids/r2-media/") ||
-    u.pathname === "/api/book-art" ||
-    relPath === "playrug-art.bin" ||
-    relPath === "core-art.bin";
-
+  const isMedia = u.pathname.startsWith("/api/kids/r2-media/") || u.pathname === "/api/book-art" || u.pathname === "/playrug-art.bin" || u.pathname === "/core-art.bin";
   if (u.pathname.startsWith("/api/") && !isMedia) return;
-  if (relPath === "r" || relPath.startsWith("r/") || relPath === "parent-remote" || relPath.startsWith("parent-remote/") || relPath.startsWith("p/")) return;
+  if (u.pathname === "/r" || u.pathname.startsWith("/r/") || u.pathname === "/parent-remote" || u.pathname.startsWith("/parent-remote/") || u.pathname.startsWith("/p/")) return;
 
-  const isDeskPath = relPath === "" || relPath === "index.html" || /^(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(relPath);
+  const isDeskPath = u.pathname === "/" || u.pathname === "/index.html" || /^\/(?:@[^\/]+|(?:for|d|desk)\/[^\/]+)\/?$/i.test(u.pathname);
   const isHtmlNav = isDeskPath;
-  const isCatalogOrChunk = relPath === "catalog.json" ||
-    relPath === "books/catalog-index.json" ||
-    relPath.startsWith("books/shelf-") ||
-    relPath.startsWith("packs/");
+  const isCatalogOrChunk = u.pathname === "/catalog.json" ||
+    u.pathname === "/books/catalog-index.json" ||
+    u.pathname.startsWith("/books/shelf-") ||
+    u.pathname.startsWith("/packs/");
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
     const lookupCached = async () => {
       if (isHtmlNav) {
-        return (await cache.match("./index.html", { ignoreSearch: true })) ||
-          (await cache.match("./", { ignoreSearch: true }));
+        return (await cache.match("/index.html", { ignoreSearch: true })) ||
+          (await cache.match("/", { ignoreSearch: true }));
       }
       const exactHit = await cache.match(req);
       if (exactHit) return exactHit;
       if (u.pathname.startsWith("/api/")) return undefined;
-      return (await cache.match("./" + relPath, { ignoreSearch: true })) ||
-        (await cache.match(u.pathname, { ignoreSearch: true }));
+      return await cache.match(u.pathname, { ignoreSearch: true });
     };
 
+    // 1) Instant 0ms offline response when device has Wi-Fi/Cellular turned off
     if (self.navigator && self.navigator.onLine === false) {
       const hit = await lookupCached();
       if (hit) return hit;
     }
 
+    // 2) R2 book art & static pack/book JSONs: Cache-First with background refresh on catalog indexes
     if (isMedia || isCatalogOrChunk) {
       const cachedHit = await lookupCached();
       if (cachedHit) {
-        if (relPath === "catalog.json" || relPath === "books/catalog-index.json") {
+        if (u.pathname === "/catalog.json" || u.pathname === "/books/catalog-index.json") {
           event.waitUntil(
             fetchWithTimeout(req, { cache: "no-cache", credentials: "same-origin" }, 4500)
               .then((fresh) => {
-                if (fresh && fresh.status === 200) return cache.put("./" + relPath, fresh.clone());
+                if (fresh && fresh.status === 200) return cache.put(u.pathname, fresh.clone());
               })
               .catch(() => {})
           );
@@ -142,6 +132,7 @@ self.addEventListener("fetch", (event) => {
       }
     }
 
+    // 3) Generous 15,000ms network window for full 13 MB HTML updates so mobile Wi-Fi/5G NEVER aborts into stale cached HTML!
     try {
       const netRes = await fetchWithTimeout(
         req,
@@ -152,7 +143,7 @@ self.addEventListener("fetch", (event) => {
         isHtmlNav ? 15000 : 8000
       );
       if (netRes && netRes.status === 200) {
-        const keyToStore = isHtmlNav ? "./index.html" : (isCatalogOrChunk ? ("./" + relPath) : req);
+        const keyToStore = isHtmlNav ? "/index.html" : (isCatalogOrChunk ? u.pathname : req);
         cache.put(keyToStore, netRes.clone()).catch(() => {});
       }
       return netRes;
