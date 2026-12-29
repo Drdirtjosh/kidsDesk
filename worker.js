@@ -1736,16 +1736,32 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
     if (responseSchema) genCfg.responseSchema = responseSchema;
     if (is25) genCfg.thinkingConfig = { thinkingBudget: 0 };
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${modelId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const isVertexKey = String(apiKey).startsWith("AQ.");
+    const endpoint = isVertexKey ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}` : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const sysObj = isVertexKey
+      ? { role: "system", parts: [{ text: systemInstruction }] }
+      : { parts: [{ text: systemInstruction }] };
     let resp = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
+        systemInstruction: sysObj,
         contents: [{ role: "user", parts: userParts }],
         generationConfig: genCfg
       })
     }).catch(() => null);
+    if (isVertexKey && (!resp || !resp.ok)) {
+      const altResp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: "user", parts: userParts }],
+          generationConfig: genCfg
+        })
+      }).catch(() => null);
+      if (altResp && altResp.ok) resp = altResp;
+    }
 
     // Fallback without thinkingConfig/responseSchema if an endpoint rejects optional config fields
     if (resp && resp.status === 400 && (is25 || responseSchema)) {
@@ -1753,7 +1769,7 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
+          systemInstruction: sysObj,
           contents: [{ role: "user", parts: userParts }],
           generationConfig: { temperature, maxOutputTokens: 4096, responseMimeType: "application/json" }
         })
@@ -5310,7 +5326,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v215",
+        version: "v216",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5545,39 +5561,82 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-hubsync2$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v216$2");
           const sh = new Headers(swRes.headers);
+          sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
           return new Response(swTxt, { status: swRes.status, headers: sh });
         }
         return swRes;
       }
-      let assetRes = await env.ASSETS.fetch(request);
+      let assetReq = request;
+      if (url.pathname === "/") {
+        const idxUrl = new URL("/index.html", url.origin);
+        assetReq = new Request(idxUrl.toString(), { method: request.method, headers: request.headers });
+      }
+      let assetRes = await env.ASSETS.fetch(assetReq);
+      if (assetRes && assetRes.status === 404 && url.pathname !== "/" && !url.pathname.includes(".")) {
+        const cleanBase = url.pathname.replace(/\/+$/, "");
+        if (cleanBase) {
+          const htmlTry = await env.ASSETS.fetch(new Request(new URL(cleanBase + ".html", url.origin).toString(), { method: request.method, headers: request.headers }));
+          if (htmlTry && htmlTry.status !== 404) assetRes = htmlTry;
+          else {
+            const dirTry = await env.ASSETS.fetch(new Request(new URL(cleanBase + "/index.html", url.origin).toString(), { method: request.method, headers: request.headers }));
+            if (dirTry && dirTry.status !== 404) assetRes = dirTry;
+          }
+        }
+      }
       if (assetRes && [301, 302, 307, 308].includes(assetRes.status)) {
         const loc = assetRes.headers.get("Location");
         if (loc) {
           const nextU = new URL(loc, url.origin);
           if (nextU.origin === url.origin) {
-            assetRes = await env.ASSETS.fetch(new Request(nextU.toString(), { method: request.method, headers: request.headers }));
+            const resolvedPath = nextU.pathname === "/" ? "/index.html" : nextU.pathname;
+            assetRes = await env.ASSETS.fetch(new Request(new URL(resolvedPath, url.origin).toString(), { method: request.method, headers: request.headers }));
           }
         }
       }
-      if (url.pathname === "/" || url.pathname === "/index.html") {
+      if ((url.pathname === "/" || url.pathname === "/index.html") && assetRes && assetRes.ok) {
+        const sharedNm = String(url.searchParams.get("name") || url.searchParams.get("kid") || "").replace(/[^A-Za-z0-9 '\-\.]/g, " ").replace(/\s+/g, " ").trim().slice(0, 22);
+        const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
+        const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v4-1/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v216/" + etag;
+        let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);
-          if (cachedHtml) return cachedHtml;
+          if (cachedHtml) baseSyncedHtml = await cachedHtml.text();
         } catch (_e) {}
-        const rawHtml = await assetRes.text();
-        const syncedHtml = injectKidsDeskLaunchRoomSync(rawHtml);
+        if (!baseSyncedHtml) {
+          const rawHtml = await assetRes.text();
+          baseSyncedHtml = injectKidsDeskLaunchRoomSync(rawHtml);
+          try {
+            await caches.default.put(cacheKey, new Response(baseSyncedHtml, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } }));
+          } catch (_e) {}
+        }
+        const escMeta = (s) => String(s || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const ogTitle = sharedNm
+          ? (sharedNm + "'s Desk" + (sharedAge ? (" (Age " + sharedAge + ")") : "") + " — kidsDesk")
+          : "kidsDesk — Calm Read-Aloud Books, Visual Math & Printable Bookmaker";
+        const ogDesc = sharedNm
+          ? ("Tap to open " + sharedNm + "'s personalized desk with Orbie — read-aloud stories, visual math scales, and printable paper bookmaker. Free, zero ads.")
+          : "200+ read-aloud stories, 120 early phonics readers, visual math balance scales, and a printable paper bookmaker. Opens free in your browser with zero ads.";
+        const ogTags =
+          '\n  <meta property="og:title" content="' + escMeta(ogTitle) + '" />' +
+          '\n  <meta property="og:description" content="' + escMeta(ogDesc) + '" />' +
+          '\n  <meta property="og:image" content="https://kidsdesk.alongwithyou.app/icon-512.png" />' +
+          '\n  <meta property="og:url" content="' + escMeta(url.href) + '" />' +
+          '\n  <meta property="og:type" content="website" />' +
+          '\n  <meta name="twitter:card" content="summary" />' +
+          '\n  <meta name="description" content="' + escMeta(ogDesc) + '" />';
+        const finalHtml = baseSyncedHtml.indexOf('property="og:title"') === -1
+          ? baseSyncedHtml.replace("<head>", "<head>" + ogTags)
+          : baseSyncedHtml;
         const hdrs = new Headers(assetRes.headers);
         hdrs.delete("Content-Length");
+        hdrs.set("Content-Type", "text/html; charset=utf-8");
         hdrs.set("Cache-Control", "no-cache, must-revalidate");
-        try {
-          await caches.default.put(cacheKey, new Response(syncedHtml, { status: assetRes.status, headers: hdrs }));
-        } catch (_e) {}
-        return new Response(syncedHtml, { status: assetRes.status, headers: hdrs });
+        return new Response(finalHtml, { status: 200, headers: hdrs });
       }
       if (url.pathname === "/assets-vault.js") {
         const hdrs = new Headers(assetRes.headers);
@@ -6436,7 +6495,7 @@ async function handleFamilyGeminiBridge(request, env) {
 
   bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
   const isVertexKey = String(apiKey).startsWith("AQ.");
-  const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
   for (const modelId of models) {
     const is3Plus = modelId.startsWith("gemini-3");
@@ -6485,10 +6544,28 @@ async function handleFamilyGeminiBridge(request, env) {
     }
     const parts = raw?.candidates?.[0]?.content?.parts || [];
     const txt = parts.filter(p => p && !p.thought && typeof p.text === "string").map(p => p.text).join("\n").trim();
-    const parsed = parseJsonSafe(txt);
+    const parsed = parseLooseJsonObject(txt);
     if (parsed && typeof parsed === "object") {
       return jsonResponse({ ok: true, model: modelId, data: parsed });
     }
+  }
+
+  if (env && env.AI && typeof env.AI.run === "function") {
+    try {
+      const aiRes = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+        messages: [
+          { role: "system", content: String(systemInstruction || "") + "\nReturn ONLY valid JSON." },
+          { role: "user", content: userPrompt.slice(0, 12000) }
+        ],
+        temperature: temperature || 0.5,
+        max_tokens: 3072
+      });
+      const rawAi = String((aiRes && (aiRes.response || aiRes.result)) || "").trim();
+      const parsedAi = parseLooseJsonObject(rawAi);
+      if (parsedAi && typeof parsedAi === "object") {
+        return jsonResponse({ ok: true, model: "workers-ai-llama-3.3-70b", data: parsedAi });
+      }
+    } catch (_aiBridgeErr) {}
   }
 
   return jsonResponse({ ok: false, error: "Gemini text generation unavailable right now." }, 502);
