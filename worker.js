@@ -1807,9 +1807,10 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
         temperature: temperature || 0.35,
         max_tokens: 2200
       });
-      const rawTxt = String((aiRes && (aiRes.response || aiRes.result)) || "").trim();
-      const mJson = rawTxt.match(/\{[\s\S]*\}/);
-      if (mJson) return JSON.parse(mJson[0]);
+      const rawVal = aiRes && (aiRes.response !== undefined ? aiRes.response : aiRes.result);
+      if (rawVal && typeof rawVal === "object") return rawVal;
+      const parsedObj = parseLooseJsonObject(String(rawVal || "").trim());
+      if (parsedObj) return parsedObj;
     } catch (_aiErr) {}
   }
   return null;
@@ -5326,7 +5327,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v216",
+        version: "v217",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5561,7 +5562,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v216$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v217$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -5601,7 +5602,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v216/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v217/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);
@@ -6560,8 +6561,8 @@ async function handleFamilyGeminiBridge(request, env) {
         temperature: temperature || 0.5,
         max_tokens: 3072
       });
-      const rawAi = String((aiRes && (aiRes.response || aiRes.result)) || "").trim();
-      const parsedAi = parseLooseJsonObject(rawAi);
+      const rawAiVal = aiRes && (aiRes.response !== undefined ? aiRes.response : aiRes.result);
+      const parsedAi = (rawAiVal && typeof rawAiVal === "object") ? rawAiVal : parseLooseJsonObject(String(rawAiVal || "").trim());
       if (parsedAi && typeof parsedAi === "object") {
         return jsonResponse({ ok: true, model: "workers-ai-llama-3.3-70b", data: parsedAi });
       }
@@ -7023,12 +7024,12 @@ function injectKidsDeskLaunchRoomSync(html) {
     'if (!window.__kdHubIsHidden("openBook")) Art.drawOpenStorybook(targetCtx, metrics, state);'
   );
   out = out.replace(
-    '// Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right',
-    '// Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right\n    if (!window.__kdHubIsHidden("chalkboardCrossword")) {'
+    '// Real intersecting 4x4 kid crossword: STAR (row 0), NETS (row 2), SUN (col 0), ANTS (col 2)!',
+    'if (!window.__kdHubIsHidden("chalkboardCrossword")) { // Real intersecting 4x4 kid crossword: STAR (row 0), NETS (row 2), SUN (col 0), ANTS (col 2)!'
   );
   out = out.replace(
-    '// Right-hand classroom chalk text balanced beside the crossword picture',
-    '} // end chalkboardCrossword guard\n    // Right-hand classroom chalk text balanced beside the crossword picture'
+    '// Right-hand classroom chalk text balanced beside the crossword picture\n    const textLeft = gx + gridS + 7;',
+    '} // end chalkboardCrossword guard\n    // Right-hand classroom chalk text balanced beside the crossword picture\n    const textLeft = window.__kdHubIsHidden("chalkboardCrossword") ? (cbX + 8) : (gx + gridS + 7);'
   );
   out = out.replace(
     'function isMagnifyingGlassEntryModeActive() {',

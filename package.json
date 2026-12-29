@@ -1,10 +1,10 @@
 {
   "name": "thekidsdesk",
-  "version": "216.0.0",
+  "version": "217.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "node -e \"const fs=require('fs');if(fs.existsSync('worker-v216.js'))fs.copyFileSync('worker-v216.js','worker.js');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\"",
-    "build": "node -e \"const fs=require('fs');if(fs.existsSync('worker-v216.js'))fs.copyFileSync('worker-v216.js','worker.js');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\""
+    "postinstall": "node -e \"const fs=require('fs');if(fs.existsSync('worker-v217.js'))fs.copyFileSync('worker-v217.js','worker.js');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker-v217.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\"",
+    "build": "node -e \"const fs=require('fs');if(fs.existsSync('worker-v217.js'))fs.copyFileSync('worker-v217.js','worker.js');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker-v217.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\""
   }
 }
