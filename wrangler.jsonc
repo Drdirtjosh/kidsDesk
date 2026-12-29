@@ -1,6 +1,6 @@
 {
   "name": "thekidsdesk",
-  "main": "./worker.js",
+  "main": "./worker-v215.js",
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
   "keep_vars": true,
@@ -16,6 +16,7 @@
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
+    "html_handling": "none",
     "run_worker_first": true
   }
 }

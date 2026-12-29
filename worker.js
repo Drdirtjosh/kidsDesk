@@ -482,9 +482,12 @@ async function bumpKidsDeskHqMetrics(env, delta = {}) {
       };
       if (delta.revenue) cur.revenue = Number((Number(cur.revenue || 0) + Number(delta.revenue)).toFixed(2));
       if (delta.elevenLabsChars) cur.elevenLabsChars = Number(cur.elevenLabsChars || 0) + Number(delta.elevenLabsChars);
+      if (delta.paidElevenLabsChars) cur.paidElevenLabsChars = Number(cur.paidElevenLabsChars || 0) + Number(delta.paidElevenLabsChars);
       if (delta.geminiCalls) cur.geminiCalls = Number(cur.geminiCalls || 0) + Number(delta.geminiCalls);
       if (delta.geminiTextCalls) cur.geminiTextCalls = Number(cur.geminiTextCalls || 0) + Number(delta.geminiTextCalls);
       if (delta.geminiImageCalls) cur.geminiImageCalls = Number(cur.geminiImageCalls || 0) + Number(delta.geminiImageCalls);
+      if (delta.paidGeminiTextCalls) cur.paidGeminiTextCalls = Number(cur.paidGeminiTextCalls || 0) + Number(delta.paidGeminiTextCalls);
+      if (delta.paidGeminiImageCalls) cur.paidGeminiImageCalls = Number(cur.paidGeminiImageCalls || 0) + Number(delta.paidGeminiImageCalls);
       if (delta.guestVisits) cur.guestVisits = Number(cur.guestVisits || 0) + Number(delta.guestVisits);
       if (delta.cachedPlays) cur.cachedPlays = Number(cur.cachedPlays || 0) + Number(delta.cachedPlays);
       if (delta.livePaidPlays) cur.livePaidPlays = Number(cur.livePaidPlays || 0) + Number(delta.livePaidPlays);
@@ -502,15 +505,24 @@ async function bumpKidsDeskHqMetrics(env, delta = {}) {
   } catch (_) {}
 }
 
-async function isKidsDeskWalletGuardTripped(env) {
+async function isKidsDeskWalletGuardTripped(env, opts = {}) {
   const kv = getEdgeKV(env);
+  const isPaidPass = Boolean(opts && (opts.paidPass || opts.bypassFreeWalletGuard));
   try {
     const wg = (await kv.get("global:hq_wallet_guard", "json").catch(() => null)) || {};
     if (wg.manualTrip) return true;
     if (wg.enabled === false) return false;
-    const capUsd = Number(wg.dailyCapUsd != null ? wg.dailyCapUsd : 8.0);
     const dayKey = `hq:metrics:${new Date().toISOString().slice(0, 10)}`;
     const m = (await kv.get(dayKey, "json").catch(() => null)) || {};
+    if (isPaidPass) {
+      const paidCapUsd = Number(wg.paidDailyCapUsd != null ? wg.paidDailyCapUsd : 75.0);
+      const pImg = Number(m.paidGeminiImageCalls || 0);
+      const pTxt = Number(m.paidGeminiTextCalls || 0);
+      const pEl  = Number(m.paidElevenLabsChars || 0);
+      const paidEstUsd = (pEl * 0.00004) + (pImg * 0.040) + (pTxt * 0.0012);
+      return paidEstUsd >= paidCapUsd;
+    }
+    const capUsd = Number(wg.dailyCapUsd != null ? wg.dailyCapUsd : 8.0);
     const imgCalls = Number(m.geminiImageCalls || 0);
     const txtCalls = Number(m.geminiTextCalls != null ? m.geminiTextCalls : Math.max(0, Number(m.geminiCalls || 0) - imgCalls));
     const estUsd =
@@ -1706,12 +1718,13 @@ function parseLooseJsonObject(rawTxt) {
   return null;
 }
 
-async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null) {
+async function callGeminiJson(env, systemInstruction, userParts, temperature = 0.4, responseSchema = null, opts = {}) {
   const apiKey = getGeminiKey(env);
   if (!apiKey) return null;
-  if (await isKidsDeskWalletGuardTripped(env)) return null;
-  bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
-  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const isPaid = Boolean(opts && (opts.paidPass || opts.bypassFreeWalletGuard));
+  if (await isKidsDeskWalletGuardTripped(env, { paidPass: isPaid })) return null;
+  bumpKidsDeskHqMetrics(env, isPaid ? { paidGeminiTextCalls: 1, livePaidPlays: 1 } : { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
+  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 
   for (const modelId of textModels) {
     const is25 = modelId.startsWith("gemini-2.5");
@@ -1767,20 +1780,36 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
       if (parsedPart) return parsedPart;
     }
   }
+  if (env && env.AI && typeof env.AI.run === "function") {
+    try {
+      const userTxt = Array.isArray(userParts) ? userParts.map(p => (p && p.text) || "").join("\n") : String(userParts || "");
+      const aiRes = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+        messages: [
+          { role: "system", content: String(systemInstruction || "") + "\nReturn ONLY valid JSON." },
+          { role: "user", content: userTxt.slice(0, 12000) }
+        ],
+        temperature: temperature || 0.35,
+        max_tokens: 2200
+      });
+      const rawTxt = String((aiRes && (aiRes.response || aiRes.result)) || "").trim();
+      const mJson = rawTxt.match(/\{[\s\S]*\}/);
+      if (mJson) return JSON.parse(mJson[0]);
+    } catch (_aiErr) {}
+  }
   return null;
 }
-
-async function callGeminiMultimodalImage(env, promptText, referenceImages = [], aspectRatio = "") {
+async function callGeminiMultimodalImage(env, promptText, referenceImages = [], aspectRatio = "", opts = {}) {
   const apiKey = getGeminiKey(env);
   if (!apiKey) {
     _lastGeminiImageDiag = { code: "missing_key", status: 503, detail: "Our storybook illustrator is resting right now — please try again shortly." };
     return null;
   }
-  if (await isKidsDeskWalletGuardTripped(env)) {
+  const isPaid = Boolean(opts && (opts.paidPass || opts.bypassFreeWalletGuard));
+  if (await isKidsDeskWalletGuardTripped(env, { paidPass: isPaid })) {
     _lastGeminiImageDiag = { code: "wallet_guard", status: 429, detail: "Daily AI safety spend cap reached — try again tomorrow." };
     return null;
   }
-  bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
+  bumpKidsDeskHqMetrics(env, isPaid ? { paidGeminiImageCalls: 1, livePaidPlays: 1 } : { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
 
   const parts = [];
   for (const ref of referenceImages) {
@@ -1950,7 +1979,7 @@ async function ensureIsolatedOrbieAnchorRef(env) {
     "Isolated clean character cutout on a plain solid cream-ivory backdrop (#F5F2EB) with zero scenery, zero wooden walls, and zero text: " +
     "Orbie is a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy pink cheeks, a tiny cute nose dot, and a happy open black-ink smile and cheerful eyes. " +
     "STRICT SHAPE LOCK: Smooth round sphere ONLY — strictly NO arms, NO legs, NO hands, and strictly NO detached planetary or Saturn rings.";
-  const gen = await callGeminiMultimodalImage(env, orbiePrompt, [], "1:1");
+  const gen = await callGeminiMultimodalImage(env, orbiePrompt, [], "1:1", { paidPass: true });
   if (gen) {
     _memOrbieAnchorRef = gen;
     await storeImageInR2OrDataUrl(env, r2Key, gen);
@@ -2064,7 +2093,7 @@ async function handleExtractCharacterDNA(request, env) {
 
     parts.push({ text: `Extract 180+ word anatomical CharacterDNA JSON for ${heroName} (approx age ${heroAge}).` });
 
-    const extracted = await callGeminiJson(env, sys, parts, 0.2);
+    const extracted = await callGeminiJson(env, sys, parts, 0.2, null, { paidPass: true });
 
     // IMMEDIATE RAM DISPOSAL OF ALL IMAGE PARTS!
     for (let i = 0; i < parts.length; i++) parts[i] = null;
@@ -2225,7 +2254,7 @@ async function handleGenerateHeroAnchor(request, env) {
        "on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with ZERO scenery, ZERO background props, ZERO furniture, and ZERO text/letters anywhere. " +
        "Visual Art Medium: " + styleSpec.anchorStyleClause + " " + dnaPrompt);
 
-  const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1");
+  const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1", { paidPass: true });
   if (!img) {
     const hasKey = Boolean(getGeminiKey(env));
     const code = hasKey ? (_lastGeminiImageDiag.code || "image_unavailable") : "missing_key";
@@ -2396,7 +2425,8 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       `Return JSON: { "title": "Exciting Comic Title", "panels": [ { "speakerRole": "hero", "dialogue": "...", "storyBeat": "1-sentence description of what happens visually in this panel" } ] }`,
       [{ text: fullCreativeBrief }],
       0.62,
-      comicSchema
+      comicSchema,
+      { paidPass: true }
     );
     bookTitle = String((comicAuthorJson && (comicAuthorJson.title || comicAuthorJson.bookTitle)) || `${heroName} & the ${storySetting} Adventure`).trim();
     const candPanels = (comicAuthorJson && (comicAuthorJson.panels || comicAuthorJson.scenes || comicAuthorJson.items)) || [];
@@ -2428,7 +2458,8 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       `Return JSON: { "title": "Memorable Storybook Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
       [{ text: fullCreativeBrief }],
       0.62,
-      storySchema
+      storySchema,
+      { paidPass: true }
     );
     bookTitle = String((storyAuthorJson && (storyAuthorJson.title || storyAuthorJson.bookTitle)) || `${heroName}'s ${storySetting} Surprise`).trim();
     const rawArr = (storyAuthorJson && (storyAuthorJson.pages || storyAuthorJson.storyPages || storyAuthorJson.spreads || storyAuthorJson.chapters)) || [];
@@ -2506,7 +2537,9 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
     env,
     directorSys,
     [{ text: `Book Title: ${bookTitle}\nHero Summary: ${dnaPrompt.slice(0, 320)}\nCompanions: ${storyCompanion}\nSetting: ${storySetting}\n\nStory Text:\n${unitsForDirector}` }],
-    0.35
+    0.35,
+    null,
+    { paidPass: true }
   );
 
   const companionVisualBlueprint = hasCompanion
@@ -2655,9 +2688,9 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
     orbieRefIdx
   });
 
-  let colorImg = await callGeminiMultimodalImage(env, scenePrompt, refs, aspectRatio);
+  let colorImg = await callGeminiMultimodalImage(env, scenePrompt, refs, aspectRatio, { paidPass: true });
   if (!colorImg && refs.length > 0) {
-    colorImg = await callGeminiMultimodalImage(env, scenePrompt, [], "");
+    colorImg = await callGeminiMultimodalImage(env, scenePrompt, [], "", { paidPass: true });
   }
   if (!colorImg) {
     // Graceful Storybook Canvas Fallback when AI Studio key is on Free-Tier text-only quota (never crash the child's book!)
@@ -2707,7 +2740,8 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
       env,
       "Convert this exact children's book illustration 1-to-1 into a pure heirloom coloring-book plate: closed-contour solid #000000 black ink outlines on a pure #FFFFFF white background. Preserve exact character poses, hair length, facial features, companion details, Orbie's smooth ringless sphere, and background layout 1-to-1 with ZERO gray shading, ZERO halftones, ZERO solid black fills, ZERO mirroring, and ZERO text.",
       [colorImg],
-      aspectRatio
+      aspectRatio,
+      { paidPass: true }
     );
     if (lineImg) {
       const r2LinePath = isComic ? `books/${jobId}/panel_${idx + 1}_line.png` : `books/${jobId}/page_${idx + 1}_line.png`;
@@ -3142,7 +3176,8 @@ async function handlePaidBookJob(request, env, ctx) {
         env,
         "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + cleanHeroDnaPrompt,
         [],
-        "1:1"
+        "1:1",
+        { paidPass: true }
       );
       if (ancGen) {
         heroRef = ancGen;
@@ -3156,7 +3191,8 @@ async function handlePaidBookJob(request, env, ctx) {
           env,
           "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + customSibling.dnaPrompt,
           [],
-          "1:1"
+          "1:1",
+          { paidPass: true }
         );
         if (sibGen) {
           sibRef = sibGen;
@@ -4200,7 +4236,7 @@ async function handleRedrawSinglePage(request, env) {
     (`Full-bleed high-definition children's hardcover storybook illustration matching the attached HeroAnchor character reference faithfully. Lively storybook action pose for: ${pageText}. Render ZERO text inside the artwork.` + longHairReminder)) + changeDirective;
 
   const redrawAspect = bk.isComicBook ? "1:1" : "3:4";
-  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with crisp facial expression and natural hands.", refs, redrawAspect);
+  const colorImg = await callGeminiMultimodalImage(env, basePrompt + " Refresh composition cleanly with crisp facial expression and natural hands.", refs, redrawAspect, { paidPass: true });
   if (!colorImg) return jsonResponse({ ok: false, error: "Could not redraw page right now." }, 503);
   if (redrawJti) {
     await kv.put(`kd_sp_completed:${redrawJti}`, "1", { expirationTtl: 86400 * 2 }).catch(() => {});
@@ -4216,7 +4252,8 @@ async function handleRedrawSinglePage(request, env) {
       env,
       "Convert this exact storybook illustration 1-to-1 into a pure children's coloring book plate: closed-contour solid #000000 black ink outlines on a pure #FFFFFF white background with ZERO gray shading, ZERO halftones, ZERO mirroring, and ZERO text.",
       [colorImg],
-      redrawAspect
+      redrawAspect,
+      { paidPass: true }
     );
     if (lineImg) {
       const lineUrl = await storeImageInR2OrDataUrl(env, `books/${bookId}/page_${pageIndex + 1}_line_${stamp}.png`, lineImg);
@@ -4381,7 +4418,7 @@ async function handleCloneVoice(request, env, ctx) {
     return jsonResponse({ ok: false, error: cap.reason || "Daily Family Voice Clone limit reached — please try again tomorrow." }, 429);
   }
 
-  const wgTripped = await isKidsDeskWalletGuardTripped(env);
+  const wgTripped = await isKidsDeskWalletGuardTripped(env, { paidPass: true });
   if (wgTripped && !acc.isCreator) {
     return jsonResponse({ ok: false, error: "Our voice studio is resting for today — please try again shortly." }, 503);
   }
@@ -5008,13 +5045,16 @@ async function handleAuthRoutes(request, env, pathname) {
 // Build 61 Preserved AI Endpoints: Comprehension (/api/book-quiz, /api/book-eval, /api/book-qa) & Homeschool Packs (/api/pack-eval, /api/custom-deck, /api/spelling-custom-word)
 async function handleBookQuiz(request, env) {
   const body = await request.json().catch(() => ({}));
-  const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 40, "daily");
-  if (!cap.allowed || !getGeminiKey(env)) return jsonResponse({ ok: false }, 503);
-  const title = String(body.title || "Storybook").slice(0, 100);
-  const text = String(body.text || "").slice(0, 5500);
+  const cap = await checkAndIncrementRateCap(env, request, body, "book_quiz", 80, "daily");
+  if (!cap.allowed) return jsonResponse({ ok: false }, 503);
+  const title = String(body.title || "Storybook").slice(0, 120);
+  const pagesArr = Array.isArray(body.pages) ? body.pages : null;
+  const text = pagesArr
+    ? pagesArr.map((p, idx) => `[Page ${idx + 1}] ${String(p || "").trim()}`).join("\n").slice(0, 8500)
+    : String(body.text || "").slice(0, 8500);
   const j = await callGeminiJson(
     env,
-    `Create age-tiered reading comprehension questions grounded strictly in the provided story text. Output 3 tiers ('sprout' ages 4-6, 'explorer' ages 7-9, 'scholar' ages 10-12) with 3 questions each. Return JSON: { "quiz": { "sprout": [{"q":"...","accept":["keyword1","keyword2"],"hint":"..."}], "explorer": [...], "scholar": [...] } }`,
+    `Create warm, story-grounded reading comprehension questions strictly about facts explicitly stated in the provided story. Output 3 tiers ('sprout' ages 4-6, 'explorer' ages 7-9, 'scholar' ages 10-12) with 3 chronological questions per tier. Every question MUST include 4 distinct multiple-choice options, correctIndex (0..3), accept keywords, a gentle hint, whyRight praise, and 0-based pageIndex. Return JSON: { "quiz": { "sprout": [{"q":"...","options":["A","B","C","D"],"correctIndex":0,"accept":["keyword"],"hint":"...","whyRight":"...","pageIndex":0}], "explorer": [...], "scholar": [...] } }`,
     [{ text: `Title: ${title}\nStory:\n${text}` }],
     0.35
   );
@@ -5270,7 +5310,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v51",
+        version: "v215",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5297,7 +5337,7 @@ export default {
         headers: corsHeaders({ "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" })
       });
     }
-    if (url.pathname === "/sw.js" && request.method === "GET") {
+    if (url.pathname === "/sw.js" && request.method === "GET" && !(env && env.ASSETS)) {
       const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
 const CACHE_NAME = "kidsdesk-pwa-v60-live";
 
@@ -5470,6 +5510,26 @@ self.addEventListener("fetch", (event) => {
     }
 
     // Dr. Dirt Family App Shared Gemini Bridge (lets backRoom & playRug share kidsDesk's GEMINI_API_KEY + $8/day wallet guard!)
+    // First-Time Parent Proximity Lock (60s QR + Same-Wi-Fi 6-Digit Code + 256-bit Bearer Token)
+    if (url.pathname === "/api/parent-pair/init" && request.method === "POST") {
+      return handleParentPairInit(request, env, url);
+    }
+    if (url.pathname === "/api/parent-pair/claim" && request.method === "POST") {
+      return handleParentPairClaim(request, env, url);
+    }
+    if (url.pathname === "/api/parent-pair/revoke" && request.method === "POST") {
+      return handleParentPairRevoke(request, env);
+    }
+    if (url.pathname === "/api/kids/parent-remote" && (request.method === "GET" || request.method === "POST")) {
+      return handleParentRemoteApi(request, env, url);
+    }
+    if (url.pathname === "/parent-remote" && request.method === "GET") {
+      return new Response(renderParentRemoteMobileHtml(), {
+        status: 200,
+        headers: corsHeaders({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" })
+      });
+    }
+
     if (url.pathname === "/api/family-gemini-bridge" && request.method === "POST") {
       return handleFamilyGeminiBridge(request, env);
     }
@@ -5481,8 +5541,45 @@ self.addEventListener("fetch", (event) => {
 
     // Static Cloudflare Pages Assets (/index.html, /books/*.json, /packs/*.json, /book-art/*.jpg, JS, CSS)
     if (env && env.ASSETS) {
-      const assetRes = await env.ASSETS.fetch(request);
-      if (url.pathname === "/" || url.pathname === "/index.html" || url.pathname === "/assets-vault.js") {
+      if (url.pathname === "/sw.js") {
+        const swRes = await env.ASSETS.fetch(request);
+        if (swRes.ok) {
+          let swTxt = await swRes.text();
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-hubsync2$2");
+          const sh = new Headers(swRes.headers);
+          sh.set("Cache-Control", "no-cache, must-revalidate");
+          return new Response(swTxt, { status: swRes.status, headers: sh });
+        }
+        return swRes;
+      }
+      let assetRes = await env.ASSETS.fetch(request);
+      if (assetRes && [301, 302, 307, 308].includes(assetRes.status)) {
+        const loc = assetRes.headers.get("Location");
+        if (loc) {
+          const nextU = new URL(loc, url.origin);
+          if (nextU.origin === url.origin) {
+            assetRes = await env.ASSETS.fetch(new Request(nextU.toString(), { method: request.method, headers: request.headers }));
+          }
+        }
+      }
+      if (url.pathname === "/" || url.pathname === "/index.html") {
+        const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v4-1/" + etag;
+        try {
+          const cachedHtml = await caches.default.match(cacheKey);
+          if (cachedHtml) return cachedHtml;
+        } catch (_e) {}
+        const rawHtml = await assetRes.text();
+        const syncedHtml = injectKidsDeskLaunchRoomSync(rawHtml);
+        const hdrs = new Headers(assetRes.headers);
+        hdrs.delete("Content-Length");
+        hdrs.set("Cache-Control", "no-cache, must-revalidate");
+        try {
+          await caches.default.put(cacheKey, new Response(syncedHtml, { status: assetRes.status, headers: hdrs }));
+        } catch (_e) {}
+        return new Response(syncedHtml, { status: assetRes.status, headers: hdrs });
+      }
+      if (url.pathname === "/assets-vault.js") {
         const hdrs = new Headers(assetRes.headers);
         hdrs.set("Cache-Control", "no-cache, must-revalidate");
         return new Response(assetRes.body, { status: assetRes.status, headers: hdrs });
@@ -5573,6 +5670,601 @@ async function handleOrbieSketchStrokes(request, env) {
 // DR. DIRT FAMILY APP SHARED GEMINI BRIDGE (/api/family-gemini-bridge)
 // Lets backRoom reuse kidsDesk's configured GEMINI_API_KEY & $8/day Wallet Guard
 // ============================================================================
+
+// ============================================================================
+// FIRST-TIME PARENT PROXIMITY LOCK & ENCRYPTED REMOTE CAPABILITY SUITE
+// - Path A: 128-bit single-use 60s Camera QR secret (works on 5G or Wi-Fi)
+// - Path B: 60s 6-digit numeric code locked to Same-Home-Wi-Fi CF-Connecting-IP
+//           (exact IPv4 or normalized IPv6 /64 prefix) with 3-strike burn
+// - Mints SHA-256 hashed 256-bit parentDeviceToken for permanent remote access
+// ============================================================================
+const _MEM_PAIR_STORE = new Map();
+
+async function _pairKvGet(env, key) {
+  const kv = getEdgeKV(env);
+  if (kv) {
+    const v = await kv.get(key, "json").catch(() => null);
+    if (v) return v;
+  }
+  const mem = _MEM_PAIR_STORE.get(key);
+  if (!mem) return null;
+  if (mem.exp && Date.now() > mem.exp) {
+    _MEM_PAIR_STORE.delete(key);
+    return null;
+  }
+  return mem.val;
+}
+
+async function _pairKvPut(env, key, val, ttlSec = 86400 * 90) {
+  _MEM_PAIR_STORE.set(key, { val, exp: Date.now() + ttlSec * 1000 });
+  const kv = getEdgeKV(env);
+  if (kv) {
+    await kv.put(key, JSON.stringify(val), { expirationTtl: Math.max(60, ttlSec) }).catch(() => {});
+  }
+}
+
+async function _pairKvDel(env, key) {
+  _MEM_PAIR_STORE.delete(key);
+  const kv = getEdgeKV(env);
+  if (kv) {
+    await kv.delete(key).catch(() => {});
+  }
+}
+
+function normalizeHomeNetworkIp(rawIp) {
+  const ip = String(rawIp || "").trim().toLowerCase();
+  if (!ip) return "local";
+  if (ip.includes(":")) {
+    // Normalize IPv6 to /64 home-router prefix so dual-stack iPhones on same Wi-Fi match cleanly
+    const expanded = ip.split("%")[0];
+    const parts = expanded.split(":");
+    if (parts.length >= 4) {
+      return "v6:" + parts.slice(0, 4).map(h => h.padStart(4, "0")).join(":");
+    }
+    return "v6:" + expanded;
+  }
+  return "v4:" + ip;
+}
+
+function getClientProximityIp(request) {
+  const cfIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "";
+  const first = String(cfIp).split(",")[0].trim();
+  return normalizeHomeNetworkIp(first);
+}
+
+function randomHexToken(bytesLen) {
+  const u8 = new Uint8Array(bytesLen);
+  crypto.getRandomValues(u8);
+  return Array.from(u8).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function randomSixDigitNumeric() {
+  const u32 = new Uint32Array(1);
+  crypto.getRandomValues(u32);
+  return String(100000 + (u32[0] % 900000));
+}
+
+async function sha256HexStr(input) {
+  const buf = new TextEncoder().encode(String(input || ""));
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function handleParentPairInit(request, env, url) {
+  const body = await request.json().catch(() => ({}));
+  const pairId = String(body.pairId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || ("kd_" + randomHexToken(8));
+  const deviceToken = String(body.deviceToken || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80) || randomHexToken(24);
+  const kidName = String(body.kidName || "Explorer").slice(0, 28);
+  const companionName = String(body.companionName || "Orbie").slice(0, 28);
+  const appName = String(body.app || "kidsDesk").slice(0, 20);
+
+  let room = (await _pairKvGet(env, `kd_pair_room:${pairId}`)) || {
+    pairId,
+    deviceToken,
+    remoteKey: randomHexToken(16),
+    kidName,
+    companionName,
+    appName,
+    schedule: body.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", fiveMinWarning: true, offerBedtimeStory: true },
+    authorizedParentHashes: [],
+    activeCommand: null,
+    artInbox: [],
+    artInboxSeq: 0,
+    moments: [],
+    updatedAt: Date.now()
+  };
+
+  if (room.deviceToken && body.deviceToken && room.deviceToken !== deviceToken) {
+    // Mint clean pairId if mismatched stale ID
+    return handleParentPairInit(
+      new Request(request.url, {
+        method: "POST",
+        headers: request.headers,
+        body: JSON.stringify(Object.assign({}, body, { pairId: "kd_" + randomHexToken(8) }))
+      }),
+      env,
+      url
+    );
+  }
+
+  room.deviceToken = deviceToken;
+  room.kidName = kidName;
+  room.companionName = companionName;
+  if (body.schedule && typeof body.schedule === "object") room.schedule = body.schedule;
+  if (Array.isArray(body.moments)) room.moments = body.moments.slice(0, 12);
+  room.updatedAt = Date.now();
+  await _pairKvPut(env, `kd_pair_room:${pairId}`, room, 86400 * 90);
+
+  const code = randomSixDigitNumeric();
+  const qrSecret = randomHexToken(16); // 128-bit single-use QR secret
+  const childIp = getClientProximityIp(request);
+  const expiresAt = Date.now() + 60000; // Strictly 60 seconds
+  const sessionId = randomHexToken(12);
+
+  const sessionRec = {
+    sessionId,
+    pairId,
+    code,
+    qrSecret,
+    childIp,
+    expiresAt,
+    attempts: 0
+  };
+
+  await _pairKvPut(env, `kd_pair_sess:${sessionId}`, sessionRec, 75);
+  await _pairKvPut(env, `kd_pair_code:${code}`, { sessionId }, 75);
+  await _pairKvPut(env, `kd_pair_qr:${qrSecret}`, { sessionId }, 75);
+
+  const originBase = `${url.protocol}//${url.host}`;
+  const qrUrl = `${originBase}/parent-remote?pair=${encodeURIComponent(qrSecret)}`;
+
+  return jsonResponse({
+    ok: true,
+    pairId,
+    deviceToken,
+    code,
+    qrSecret,
+    qrUrl,
+    expiresAt
+  });
+}
+
+async function burnPairingSession(env, sess) {
+  if (!sess) return;
+  await Promise.all([
+    _pairKvDel(env, `kd_pair_sess:${sess.sessionId}`),
+    _pairKvDel(env, `kd_pair_code:${sess.code}`),
+    _pairKvDel(env, `kd_pair_qr:${sess.qrSecret}`)
+  ]);
+}
+
+async function handleParentPairClaim(request, env, url) {
+  const body = await request.json().catch(() => ({}));
+  const qrSecret = String(body.qrSecret || "").trim().toLowerCase();
+  const rawCode = String(body.code || "").replace(/\D/g, "").trim();
+
+  let sess = null;
+  let viaQr = false;
+
+  if (qrSecret && /^[a-f0-9]{24,64}$/.test(qrSecret)) {
+    const ptr = await _pairKvGet(env, `kd_pair_qr:${qrSecret}`);
+    if (ptr && ptr.sessionId) {
+      sess = await _pairKvGet(env, `kd_pair_sess:${ptr.sessionId}`);
+      viaQr = true;
+    }
+    if (!sess || Date.now() >= Number(sess.expiresAt || 0)) {
+      if (sess) await burnPairingSession(env, sess);
+      return jsonResponse({ ok: false, error: "This 60-second QR code expired — tap Connect Phone on your child's screen for a fresh code." }, 410);
+    }
+  } else if (rawCode) {
+    // Lookup by 6-digit code (or active session check)
+    const ptr = await _pairKvGet(env, `kd_pair_code:${rawCode}`);
+    if (!ptr || !ptr.sessionId) {
+      // Check if pairId was passed to record failed strike on active room session
+      if (body.sessionId) {
+        const sTry = await _pairKvGet(env, `kd_pair_sess:${String(body.sessionId)}`);
+        if (sTry) {
+          sTry.attempts = Number(sTry.attempts || 0) + 1;
+          if (sTry.attempts >= 3) {
+            await burnPairingSession(env, sTry);
+            return jsonResponse({ ok: false, burned: true, error: "3 wrong tries — code expired for safety. Check your child's screen for the new 6-digit code." }, 403);
+          }
+          await _pairKvPut(env, `kd_pair_sess:${sTry.sessionId}`, sTry, 60);
+        }
+      }
+      return jsonResponse({ ok: false, error: "Invalid or expired 6-digit code. Check the active 60-second code on your child's screen." }, 403);
+    }
+    sess = await _pairKvGet(env, `kd_pair_sess:${ptr.sessionId}`);
+    if (!sess || Date.now() >= Number(sess.expiresAt || 0)) {
+      if (sess) await burnPairingSession(env, sess);
+      return jsonResponse({ ok: false, error: "That 60-second code expired — use the fresh code on your child's screen." }, 410);
+    }
+    // Enforce Same-Home-Wi-Fi IP Proximity Lock on 6-digit numeric entry!
+    const parentIp = getClientProximityIp(request);
+    if (sess.childIp && parentIp && sess.childIp !== parentIp) {
+      sess.attempts = Number(sess.attempts || 0) + 1;
+      if (sess.attempts >= 3) {
+        await burnPairingSession(env, sess);
+      } else {
+        await _pairKvPut(env, `kd_pair_sess:${sess.sessionId}`, sess, 60);
+      }
+      return jsonResponse({
+        ok: false,
+        proximityMismatch: true,
+        error: "Connect both phones to the same Wi-Fi—or scan the QR code above with your camera."
+      }, 403);
+    }
+  } else {
+    return jsonResponse({ ok: false, error: "Scan the QR code or enter the 6-digit code shown in Parent Controls." }, 400);
+  }
+
+  // Single-use burn of temporary 60s pairing session
+  await burnPairingSession(env, sess);
+
+  const room = await _pairKvGet(env, `kd_pair_room:${sess.pairId}`);
+  if (!room) {
+    return jsonResponse({ ok: false, error: "Desk pairing record not found." }, 404);
+  }
+
+  // Mint 256-bit long-lived parent capability token (stored SHA-256 hashed only!)
+  const parentDeviceToken = randomHexToken(32);
+  const tokenHash = await sha256HexStr(parentDeviceToken);
+  room.authorizedParentHashes = Array.isArray(room.authorizedParentHashes) ? room.authorizedParentHashes : [];
+  room.authorizedParentHashes.unshift(tokenHash);
+  if (room.authorizedParentHashes.length > 8) room.authorizedParentHashes.length = 8;
+  room.updatedAt = Date.now();
+  await _pairKvPut(env, `kd_pair_room:${room.pairId}`, room, 86400 * 90);
+
+  const originBase = `${url.protocol}//${url.host}`;
+  const remoteUrl = `${originBase}/parent-remote?pairId=${encodeURIComponent(room.pairId)}#ptok=${encodeURIComponent(parentDeviceToken)}`;
+
+  return jsonResponse({
+    ok: true,
+    via: viaQr ? "qr" : "wifi_code",
+    pairId: room.pairId,
+    kidName: room.kidName,
+    companionName: room.companionName,
+    parentDeviceToken,
+    remoteUrl
+  });
+}
+
+async function isAuthorizedParentToken(room, rawToken) {
+  if (!room || !rawToken) return false;
+  const hashes = Array.isArray(room.authorizedParentHashes) ? room.authorizedParentHashes : [];
+  if (!hashes.length) return false;
+  const h = await sha256HexStr(String(rawToken).trim());
+  return hashes.includes(h);
+}
+
+function extractBearerParentToken(request, body) {
+  const auth = String(request.headers.get("Authorization") || "").trim();
+  if (/^Bearer\s+/i.test(auth)) return auth.replace(/^Bearer\s+/i, "").trim();
+  if (body && body.parentDeviceToken) return String(body.parentDeviceToken).trim();
+  return "";
+}
+
+async function handleParentPairRevoke(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const pairId = String(body.pairId || "").trim();
+  if (!pairId) return jsonResponse({ ok: true, revoked: true });
+  const room = await _pairKvGet(env, `kd_pair_room:${pairId}`);
+  if (!room) return jsonResponse({ ok: true, revoked: true });
+
+  const childDevMatch = body.deviceToken && room.deviceToken && String(body.deviceToken) === String(room.deviceToken);
+  const parentTok = extractBearerParentToken(request, body);
+  const parentMatch = parentTok ? (await isAuthorizedParentToken(room, parentTok)) : false;
+
+  if (!childDevMatch && !parentMatch) {
+    return jsonResponse({ ok: false, error: "Unauthorized revoke request." }, 403);
+  }
+  room.authorizedParentHashes = [];
+  room.remoteKey = randomHexToken(16);
+  room.activeCommand = null;
+  room.updatedAt = Date.now();
+  await _pairKvPut(env, `kd_pair_room:${pairId}`, room, 86400 * 90);
+  return jsonResponse({ ok: true, revoked: true });
+}
+
+async function handleParentRemoteApi(request, env, url) {
+  if (request.method === "GET") {
+    const pairId = String(url.searchParams.get("pairId") || "").trim();
+    if (!pairId) return jsonResponse({ ok: false, error: "Missing pairId" }, 400);
+    const room = await _pairKvGet(env, `kd_pair_room:${pairId}`);
+    if (!room) return jsonResponse({ ok: false, error: "Not paired" }, 404);
+
+    const childToken = String(url.searchParams.get("d") || "").trim();
+    const parentToken = extractBearerParentToken(request, null);
+    const isChild = Boolean(childToken && room.deviceToken && childToken === room.deviceToken);
+    const isParent = parentToken ? (await isAuthorizedParentToken(room, parentToken)) : false;
+
+    if (!isChild && !isParent) {
+      return jsonResponse({ ok: false, error: "Parent link expired or unlinked — pair again in Parent Controls." }, 401);
+    }
+
+    return jsonResponse({
+      ok: true,
+      pairId: room.pairId,
+      kidName: room.kidName,
+      companionName: room.companionName,
+      schedule: room.schedule,
+      activeCommand: room.activeCommand,
+      artInboxSeq: Number(room.artInboxSeq || 0),
+      moments: isParent ? (room.moments || []) : undefined,
+      deskStatus: room.deskStatus || null,
+      linkedPhonesCount: Array.isArray(room.authorizedParentHashes) ? room.authorizedParentHashes.length : 0
+    });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const action = String(body.action || "").trim();
+  const pairId = String(body.pairId || "").trim() || ("kd_" + randomHexToken(8));
+  let room = await _pairKvGet(env, `kd_pair_room:${pairId}`);
+
+  if (action === "pair") {
+    if (!room) {
+      room = {
+        pairId,
+        deviceToken: String(body.deviceToken || randomHexToken(24)),
+        remoteKey: String(body.remoteKey || randomHexToken(16)),
+        kidName: String(body.kidName || "Explorer").slice(0, 28),
+        companionName: String(body.companionName || "Orbie").slice(0, 28),
+        schedule: body.schedule || { enabled: false, bedtimeHHMM: "20:00", wakeHHMM: "06:30", fiveMinWarning: true, offerBedtimeStory: true },
+        authorizedParentHashes: [],
+        activeCommand: null,
+        artInbox: [],
+        artInboxSeq: 0,
+        moments: [],
+        updatedAt: Date.now()
+      };
+      await _pairKvPut(env, `kd_pair_room:${pairId}`, room, 86400 * 90);
+    }
+    const originBase = `${url.protocol}//${url.host}`;
+    return jsonResponse({
+      ok: true,
+      pairId: room.pairId,
+      deviceToken: room.deviceToken,
+      remoteKey: room.remoteKey,
+      remoteUrl: `${originBase}/parent-remote?pairId=${encodeURIComponent(room.pairId)}`
+    });
+  }
+
+  if (!room) return jsonResponse({ ok: false, error: "Room not found" }, 404);
+
+  const isChild = Boolean(body.deviceToken && room.deviceToken && String(body.deviceToken) === String(room.deviceToken));
+  const parentToken = extractBearerParentToken(request, body);
+  const isParent = parentToken ? (await isAuthorizedParentToken(room, parentToken)) : false;
+
+  // Child-originated telemetry / ack / coloring pull
+  if (isChild && (action === "ack" || action === "telemetry" || action === "pull_coloring_pages" || action === "update_schedule")) {
+    if (action === "pull_coloring_pages") {
+      const afterSeq = Number(body.afterSeq || 0);
+      const items = (room.artInbox || []).filter(it => Number(it.seq || 0) > afterSeq);
+      return jsonResponse({ ok: true, items, latestSeq: Number(room.artInboxSeq || 0) });
+    }
+    if (action === "update_schedule") {
+      room.schedule = {
+        enabled: Boolean(body.enabled),
+        bedtimeHHMM: String(body.bedtimeHHMM || "20:00"),
+        wakeHHMM: String(body.wakeHHMM || "06:30"),
+        fiveMinWarning: body.fiveMinWarning !== false,
+        offerBedtimeStory: body.offerBedtimeStory !== false
+      };
+    }
+    if (Array.isArray(body.moments)) room.moments = body.moments.slice(0, 12);
+    if (body.cmdId && room.activeCommand && room.activeCommand.cmdId === body.cmdId) {
+      room.activeCommand.status = body.ackStatus || "acknowledged";
+      room.activeCommand.ackLabel = String(body.ackLabel || "");
+    }
+    room.deskStatus = {
+      deskState: String(body.deskState || "awake"),
+      deskDetail: String(body.deskDetail || ""),
+      updatedAt: Date.now()
+    };
+    room.updatedAt = Date.now();
+    await _pairKvPut(env, `kd_pair_room:${pairId}`, room, 86400 * 90);
+    return jsonResponse({ ok: true });
+  }
+
+  // All remote parent actions strictly require 256-bit Bearer parentDeviceToken!
+  if (!isParent) {
+    return jsonResponse({ ok: false, error: "Unauthorized — scan the 60-second QR code or enter the Same-Wi-Fi 6-digit code in Parent Controls." }, 401);
+  }
+
+  if (action === "send_command") {
+    const msg = String(body.message || "").trim().slice(0, 220);
+    if (msg && hasServerKidSafeViolation(msg)) {
+      return jsonResponse({ ok: false, error: "Please keep custom Orbie messages kid-safe." }, 400);
+    }
+    room.activeCommand = {
+      cmdId: "cmd_" + randomHexToken(8),
+      kind: String(body.kind || "custom_instruction"),
+      message: msg,
+      minutes: Number(body.minutes || 20),
+      timerOp: String(body.timerOp || "set"),
+      offerBedtimeStory: body.offerBedtimeStory !== false,
+      ticketId: String(body.ticketId || ""),
+      ticketTitle: String(body.ticketTitle || ""),
+      holdOff: Boolean(body.holdOff),
+      status: "pending",
+      createdAt: Date.now()
+    };
+    room.updatedAt = Date.now();
+    await _pairKvPut(env, `kd_pair_room:${pairId}`, room, 86400 * 90);
+    return jsonResponse({ ok: true, command: room.activeCommand });
+  }
+
+  if (action === "update_schedule") {
+    room.schedule = {
+      enabled: Boolean(body.enabled),
+      bedtimeHHMM: String(body.bedtimeHHMM || "20:00"),
+      wakeHHMM: String(body.wakeHHMM || "06:30"),
+      fiveMinWarning: body.fiveMinWarning !== false,
+      offerBedtimeStory: body.offerBedtimeStory !== false
+    };
+    room.updatedAt = Date.now();
+    await _pairKvPut(env, `kd_pair_room:${pairId}`, room, 86400 * 90);
+    return jsonResponse({ ok: true, schedule: room.schedule });
+  }
+
+  return jsonResponse({ ok: false, error: "Unknown remote action" }, 400);
+}
+
+function renderParentRemoteMobileHtml() {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>Parent Link • kidsDesk & playRug</title>
+<style>
+  body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#f7f1e3; color:#23170b; padding:16px; }
+  .card { max-width:460px; margin:0 auto 14px; background:#fffdf8; border:2px solid #c9a66b; border-radius:18px; padding:16px; box-shadow:0 6px 20px rgba(40,22,6,0.08); }
+  h1 { font-size:1.2rem; margin:0 0 4px; color:#14532d; }
+  .sub { font-size:0.84rem; color:#5c3d20; margin:0 0 12px; }
+  input, button { font-size:16px; border-radius:12px; }
+  input[type="text"] { width:100%; box-sizing:border-box; padding:11px 12px; border:1.5px solid #b48a58; background:#fff; margin-bottom:8px; }
+  .btn { padding:10px 14px; border:1.5px solid #14532d; background:linear-gradient(180deg,#22c55e,#15803d); color:#fff; font-weight:800; cursor:pointer; }
+  .btn-amber { border-color:#92400e; background:linear-gradient(180deg,#fde68a,#f59e0b); color:#451a03; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .moment { padding:10px; border-radius:12px; background:#fefce8; border:1.5px solid #fde047; margin-top:8px; font-size:0.86rem; line-height:1.42; }
+  .status { font-size:0.84rem; font-weight:700; color:#15803d; margin-top:8px; }
+  .err { color:#b91c1c; }
+</style>
+</head>
+<body>
+  <div class="card" id="pairCard">
+    <h1>Connect to Your Child's Desk</h1>
+    <p class="sub">Enter the 60-second 6-digit code on the same Wi-Fi, or scan the camera QR code.</p>
+    <input type="text" id="codeInp" inputmode="numeric" maxlength="7" placeholder="6-digit code (e.g. 482 910)" />
+    <button class="btn" id="claimCodeBtn" type="button" style="width:100%;">Link Phone</button>
+    <div id="pairMsg" class="status"></div>
+  </div>
+  <div class="card" id="remoteCard" style="display:none;">
+    <h1 id="remTitle">Connected to Desk</h1>
+    <p class="sub" id="remSub">Encrypted parent key saved on this phone — works anywhere.</p>
+    <input type="text" id="sayInp" maxlength="220" placeholder="Type a message for Orbie to say..." />
+    <div class="row">
+      <button class="btn" id="sayBtn" type="button">Speak Now</button>
+      <button class="btn btn-amber" id="warn5Btn" type="button">5-Min Heads-Up</button>
+      <button class="btn btn-amber" id="bedBtn" type="button">Bedtime Now</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button class="btn btn-amber" data-t="15" type="button">15m Timer</button>
+      <button class="btn btn-amber" data-t="30" type="button">30m Timer</button>
+      <button class="btn btn-amber" data-toff="1" type="button">Timer Off</button>
+    </div>
+    <div id="remStatus" class="status"></div>
+    <div id="momentsBox" style="margin-top:12px;"></div>
+  </div>
+<script>
+(function(){
+  var sp = new URLSearchParams(location.search);
+  var hashP = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  var pairQr = sp.get("pair") || "";
+  var pairId = sp.get("pairId") || localStorage.getItem("kd_remote_pair_id_v1") || "";
+  var pTok = hashP.get("ptok") || localStorage.getItem("kd_parent_device_token_v1") || "";
+  if (hashP.get("ptok")) {
+    localStorage.setItem("kd_parent_device_token_v1", pTok);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  function setMsg(id, txt, isErr) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.textContent = txt || "";
+    el.className = "status" + (isErr ? " err" : "");
+  }
+  function showRemote() {
+    document.getElementById("pairCard").style.display = "none";
+    document.getElementById("remoteCard").style.display = "block";
+    refreshDesk();
+  }
+  function claim(payload) {
+    setMsg("pairMsg", "Linking securely...", false);
+    fetch("/api/parent-pair/claim", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (!d || !d.ok) {
+        setMsg("pairMsg", (d && d.error) || "Could not link phone.", true);
+        return;
+      }
+      pairId = d.pairId;
+      pTok = d.parentDeviceToken;
+      localStorage.setItem("kd_remote_pair_id_v1", pairId);
+      localStorage.setItem("kd_parent_device_token_v1", pTok);
+      history.replaceState(null, "", "/parent-remote?pairId=" + encodeURIComponent(pairId));
+      showRemote();
+    }).catch(function(){ setMsg("pairMsg", "Network error — try again.", true); });
+  }
+  if (pairQr) {
+    claim({ qrSecret: pairQr });
+  } else if (pairId && pTok) {
+    showRemote();
+  }
+  document.getElementById("claimCodeBtn").addEventListener("click", function(){
+    var c = (document.getElementById("codeInp").value || "").replace(/\D/g, "");
+    if (c.length !== 6) { setMsg("pairMsg", "Enter the 6-digit code shown on your child's screen.", true); return; }
+    claim({ code: c });
+  });
+  function sendCmd(extra) {
+    fetch("/api/kids/parent-remote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + pTok },
+      body: JSON.stringify(Object.assign({ action: "send_command", pairId: pairId }, extra))
+    }).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.ok) setMsg("remStatus", "Sent to " + (window._kidNm || "desk") + "!", false);
+      else setMsg("remStatus", (d && d.error) || "Could not send.", true);
+    });
+  }
+  document.getElementById("sayBtn").addEventListener("click", function(){
+    var m = (document.getElementById("sayInp").value || "").trim();
+    if (!m) return;
+    document.getElementById("sayInp").value = "";
+    sendCmd({ kind: "custom_instruction", message: m });
+  });
+  document.getElementById("warn5Btn").addEventListener("click", function(){ sendCmd({ kind: "bedtime_warning" }); });
+  document.getElementById("bedBtn").addEventListener("click", function(){ sendCmd({ kind: "bedtime_now" }); });
+  document.querySelectorAll("[data-t]").forEach(function(b){
+    b.addEventListener("click", function(){ sendCmd({ kind: "session_timer", timerOp: "set", minutes: Number(b.dataset.t) }); });
+  });
+  document.querySelector("[data-toff]").addEventListener("click", function(){
+    sendCmd({ kind: "session_timer", timerOp: "off" });
+  });
+  function refreshDesk() {
+    if (!pairId || !pTok) return;
+    fetch("/api/kids/parent-remote?pairId=" + encodeURIComponent(pairId), {
+      headers: { "Authorization": "Bearer " + pTok }
+    }).then(function(r){
+      if (r.status === 401) {
+        document.getElementById("remoteCard").style.display = "none";
+        document.getElementById("pairCard").style.display = "block";
+        setMsg("pairMsg", "Phone was unlinked — scan or enter a fresh 60s code to reconnect.", true);
+        return null;
+      }
+      return r.json();
+    }).then(function(d){
+      if (!d || !d.ok) return;
+      window._kidNm = d.kidName || "Desk";
+      document.getElementById("remTitle").textContent = (d.kidName || "Child") + "'s Desk • " + (d.companionName || "Orbie");
+      var mBox = document.getElementById("momentsBox");
+      var list = Array.isArray(d.moments) ? d.moments : [];
+      if (list.length) {
+        mBox.innerHTML = "<strong>Something to Talk About:</strong>" + list.slice(0, 5).map(function(it){
+          var p0 = (it.dinnerPrompts && it.dinnerPrompts[0]) || it.q1 || "";
+          return '<div class="moment"><strong>' + String(it.title || "").replace(/</g,"&lt;") + '</strong>' + (p0 ? '<div style="margin-top:4px;">' + String(p0).replace(/</g,"&lt;") + '</div>' : '') + '</div>';
+        }).join("");
+      }
+    }).catch(function(){});
+  }
+  setInterval(refreshDesk, 6000);
+})();
+</script>
+</body>
+</html>`;
+}
+
 async function handleFamilyGeminiBridge(request, env) {
   const origin = String(request.headers.get("Origin") || request.headers.get("Referer") || "");
   const appHeader = String(request.headers.get("X-DrDirt-Family-App") || "").trim();
@@ -5594,6 +6286,116 @@ async function handleFamilyGeminiBridge(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const kind = String(body.kind || "json").trim();
+
+  if (kind === "poster_art") {
+    const promptText =
+      `Create a vertical 3:4 framed wall poster artwork. Style: ${String(body.stylePrompt || "vintage screenprint").slice(0, 220)}. ` +
+      `Subject: ${String(body.subjectPrompt || "treehouse night sky").slice(0, 260)}. ` +
+      (body.paletteNote ? `Color mood: ${String(body.paletteNote).slice(0, 80)}. ` : "") +
+      `Strictly G/PG youth-friendly artistic wall poster illustration. Clean full-bleed composition, zero text, no words, no watermarks.`;
+    if (hasServerKidSafeViolation(promptText)) {
+      return jsonResponse({ ok: false, _safetyBlocked: true, reason: "Keep poster themes kid- and teen-safe!" }, 400);
+    }
+    bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
+    for (const imgModel of ["gemini-3-pro-image-preview", "gemini-2.5-flash-image"]) {
+      const u = `https://generativelanguage.googleapis.com/v1beta/models/${imgModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const r = await fetch(u, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: promptText }] }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] }
+        })
+      }).catch(() => null);
+      if (!r || !r.ok) continue;
+      const dj = await r.json().catch(() => null);
+      const parts = dj?.candidates?.[0]?.content?.parts || [];
+      for (const p of parts) {
+        if (p?.inlineData?.data) {
+          const mime = p.inlineData.mimeType || "image/png";
+          return jsonResponse({ ok: true, model: imgModel, dataUrl: `data:${mime};base64,${p.inlineData.data}` });
+        }
+      }
+    }
+    return jsonResponse({ ok: false, error: "Image model unavailable" }, 502);
+  }
+
+  if (kind === "comic_sheet") {
+    const viewAngle = String(body.angle || "front").toLowerCase() === "side" ? "90-degree side profile" : "straight-on front full-body";
+    const styleMode = String(body.styleMode || "manga").toLowerCase();
+    const styleDesc = styleMode === "rubberhose"
+      ? "1930s vintage rubber-hose pie-eye black-and-white ink animation sheet on clean solid #FFFFFF white paper"
+      : (styleMode === "toon90s"
+        ? "1990s bold Saturday-morning cel-shaded full-color cartoon turnaround character on clean solid #FFFFFF white background"
+        : "crisp black-and-white Japanese sumi-ink and halftone screentone manga character sheet on pure solid #FFFFFF white background");
+    const extraPrompt = String(body.characterNotes || "").slice(0, 260);
+    if (extraPrompt && hasServerKidSafeViolation(extraPrompt)) {
+      return jsonResponse({ ok: false, _safetyBlocked: true, reason: "Keep character notes teen-safe!" }, 400);
+    }
+    const promptText =
+      `Draw ONE single full-body standing character (${viewAngle} marionette rigging pose, arms slightly clear of torso, full head to shoes visible, ` +
+      `strictly ONE figure only, zero text, zero labels, zero borders) in ${styleDesc}. ` +
+      (extraPrompt ? `Character details: ${extraPrompt}. ` : "") +
+      `Keep proportions clean and teen-appropriate.`;
+    const userParts = [];
+    const refDataUrl = String(body.referenceImage || "").trim();
+    const mRef = refDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    if (mRef) {
+      userParts.push({ inlineData: { mimeType: mRef[1], data: mRef[2] } });
+    }
+    userParts.push({ text: promptText });
+    bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1 }).catch(() => {});
+    for (const imgModel of ["gemini-2.5-flash-image", "gemini-3-pro-image-preview"]) {
+      const u = `https://generativelanguage.googleapis.com/v1beta/models/${imgModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const r = await fetch(u, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: userParts }],
+          generationConfig: { responseModalities: ["IMAGE", "TEXT"] }
+        })
+      }).catch(() => null);
+      if (!r || !r.ok) continue;
+      const dj = await r.json().catch(() => null);
+      const parts = dj?.candidates?.[0]?.content?.parts || [];
+      for (const p of parts) {
+        if (p?.inlineData?.data) {
+          const mime = p.inlineData.mimeType || "image/png";
+          return jsonResponse({ ok: true, model: imgModel, dataUrl: `data:${mime};base64,${p.inlineData.data}` });
+        }
+      }
+    }
+    return jsonResponse({ ok: false, error: "Comic character sheet model unavailable" }, 502);
+  }
+
+  if (kind === "vision_ocr") {
+    const refDataUrl = String(body.imageDataUrl || "").trim();
+    const mRef = refDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+    if (!mRef) return jsonResponse({ ok: false, error: "Missing imageDataUrl" }, 400);
+    bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
+    for (const mId of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+      const u = `https://generativelanguage.googleapis.com/v1beta/models/${mId}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const r = await fetch(u, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [
+              { inlineData: { mimeType: mRef[1], data: mRef[2] } },
+              { text: "Transcribe all readable study notes, textbook paragraphs, formulas, and definitions from this image cleanly as plain text." }
+            ]
+          }],
+          generationConfig: { temperature: 0.1, maxOutputTokens: 3072 }
+        })
+      }).catch(() => null);
+      if (!r || !r.ok) continue;
+      const dj = await r.json().catch(() => null);
+      const txt = (dj?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join(String.fromCharCode(10)).trim();
+      if (txt) return jsonResponse({ ok: true, text: txt, model: mId });
+    }
+    return jsonResponse({ ok: false, error: "Vision OCR unavailable" }, 502);
+  }
 
   if (kind === "sprite_quad") {
     const promptText =
@@ -5690,4 +6492,780 @@ async function handleFamilyGeminiBridge(request, env) {
   }
 
   return jsonResponse({ ok: false, error: "Gemini text generation unavailable right now." }, 502);
+}
+
+
+const __HUB_SHARED_ON_ITEM_UI_CODE = `
+(function () {
+  if (window.__hubOnItemUiInstalled) return;
+  window.__hubOnItemUiInstalled = true;
+
+  var activePopup = null;
+  var pinResolver = null;
+  var popEl = null;
+  var arrowEl = null;
+  var titleEl = null;
+  var openBtnEl = null;
+  var toggleBtnEl = null;
+  var closeBtnEl = null;
+  var pinsWrapEl = null;
+  var pinDomMap = {};
+
+  function getVisState() {
+    return window.__HUB_VISIBILITY__ || {
+      hiddenProps: [],
+      hiddenSet: new Set(),
+      isCreatorVerified: false,
+      viewMode: 'creator',
+      creatorBypass: false
+    };
+  }
+
+  function isHiddenInHub(propId) {
+    var st = getVisState();
+    if (st.hiddenSet && typeof st.hiddenSet.has === 'function') {
+      return st.hiddenSet.has(propId);
+    }
+    return Array.isArray(st.hiddenProps) && st.hiddenProps.indexOf(propId) !== -1;
+  }
+
+  function ensureDom() {
+    if (popEl && document.body && document.body.contains(popEl)) return;
+    if (!document.body) return;
+
+    pinsWrapEl = document.createElement('div');
+    pinsWrapEl.id = 'hub-only-me-pins';
+    pinsWrapEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483642;overflow:hidden;';
+    document.body.appendChild(pinsWrapEl);
+
+    popEl = document.createElement('div');
+    popEl.id = 'hub-on-item-pop';
+    popEl.style.cssText = [
+      'position:fixed',
+      'left:0',
+      'top:0',
+      'z-index:2147483646',
+      'display:none',
+      'flex-direction:column',
+      'gap:6px',
+      'background:rgba(17,24,39,0.97)',
+      'color:#FFFFFF',
+      'border:1.5px solid rgba(251,191,36,0.75)',
+      'border-radius:16px',
+      'padding:8px 10px 9px',
+      'box-shadow:0 14px 32px rgba(0,0,0,0.45)',
+      'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',
+      'min-width:196px',
+      'max-width:min(268px, 90vw)',
+      'user-select:none',
+      '-webkit-user-select:none',
+      'touch-action:manipulation'
+    ].join(';');
+
+    var topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+
+    titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-size:13px;font-weight:800;color:#FDE68A;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+
+    closeBtnEl = document.createElement('button');
+    closeBtnEl.type = 'button';
+    closeBtnEl.textContent = '✕';
+    closeBtnEl.setAttribute('aria-label', 'Close');
+    closeBtnEl.style.cssText = 'background:rgba(255,255,255,0.12);border:none;color:#E5E7EB;border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;';
+
+    topRow.appendChild(titleEl);
+    topRow.appendChild(closeBtnEl);
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+    openBtnEl = document.createElement('button');
+    openBtnEl.type = 'button';
+    openBtnEl.style.cssText = 'flex:1;min-height:36px;padding:0 11px;border-radius:10px;border:none;background:#FFFFFF;color:#111827;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;';
+
+    toggleBtnEl = document.createElement('button');
+    toggleBtnEl.type = 'button';
+    toggleBtnEl.style.cssText = 'flex:1;min-height:36px;padding:0 11px;border-radius:10px;border:none;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;';
+
+    btnRow.appendChild(openBtnEl);
+    btnRow.appendChild(toggleBtnEl);
+
+    arrowEl = document.createElement('div');
+    arrowEl.style.cssText = 'position:absolute;width:12px;height:12px;background:rgba(17,24,39,0.97);transform:rotate(45deg);pointer-events:none;';
+
+    popEl.appendChild(topRow);
+    popEl.appendChild(btnRow);
+    popEl.appendChild(arrowEl);
+    document.body.appendChild(popEl);
+
+    ['pointerdown', 'pointerup', 'click', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function (evtName) {
+      popEl.addEventListener(evtName, function (ev) {
+        ev.stopPropagation();
+      });
+    });
+
+    closeBtnEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.__hubHideOnItemMenu();
+    });
+
+    openBtnEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!activePopup) return;
+      var fn = activePopup.onOpenFn;
+      window.__hubHideOnItemMenu();
+      if (typeof fn === 'function') fn();
+    });
+
+    toggleBtnEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!activePopup) return;
+      var pid = activePopup.propId;
+      var nextHide = !isHiddenInHub(pid);
+      if (typeof window.__hubRequestToggleHidden === 'function') {
+        window.__hubRequestToggleHidden(pid, nextHide, activePopup.label);
+      }
+      syncPopupVisuals();
+    });
+
+    document.addEventListener('pointerdown', function (ev) {
+      if (!activePopup || !popEl || popEl.style.display === 'none') return;
+      if (popEl.contains(ev.target)) return;
+      if (pinsWrapEl && pinsWrapEl.contains(ev.target)) return;
+      window.__hubHideOnItemMenu();
+    }, true);
+  }
+
+  function syncPopupVisuals() {
+    if (!activePopup || !popEl) return;
+    var hid = isHiddenInHub(activePopup.propId);
+    titleEl.textContent = (hid ? '🔒 ' : '') + activePopup.label + (hid ? ' (Only Me)' : '');
+    openBtnEl.textContent = '▶ ' + (activePopup.openLabel || 'Open');
+    if (hid) {
+      toggleBtnEl.textContent = '＋ Put On';
+      toggleBtnEl.style.background = '#16A34A';
+      toggleBtnEl.style.color = '#FFFFFF';
+    } else {
+      toggleBtnEl.textContent = '✕ Remove';
+      toggleBtnEl.style.background = '#DC2626';
+      toggleBtnEl.style.color = '#FFFFFF';
+    }
+  }
+
+  function positionPopupAt(pt) {
+    if (!popEl || !pt || !pt.visible) {
+      if (popEl) popEl.style.display = 'none';
+      return;
+    }
+    if (popEl.style.display === 'none') {
+      popEl.style.display = 'flex';
+    }
+    var vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 700;
+    var rect = popEl.getBoundingClientRect();
+    var bw = rect.width || 220;
+    var bh = rect.height || 82;
+
+    var ix = Math.max(16, Math.min(vw - 16, pt.x));
+    var iy = Math.max(16, Math.min(vh - 16, pt.y));
+
+    var placeBelow = iy < (bh + 28);
+    var left = Math.max(10, Math.min(vw - bw - 10, ix - bw * 0.5));
+    var top = placeBelow
+      ? Math.min(vh - bh - 10, iy + 16)
+      : Math.max(10, iy - bh - 16);
+
+    popEl.style.left = Math.round(left) + 'px';
+    popEl.style.top = Math.round(top) + 'px';
+
+    var arrowLeft = Math.max(16, Math.min(bw - 26, ix - left - 6));
+    arrowEl.style.left = Math.round(arrowLeft) + 'px';
+    if (placeBelow) {
+      arrowEl.style.top = '-7px';
+      arrowEl.style.bottom = 'auto';
+      arrowEl.style.borderLeft = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderTop = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderRight = 'none';
+      arrowEl.style.borderBottom = 'none';
+    } else {
+      arrowEl.style.bottom = '-7px';
+      arrowEl.style.top = 'auto';
+      arrowEl.style.borderRight = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderBottom = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderLeft = 'none';
+      arrowEl.style.borderTop = 'none';
+    }
+  }
+
+  function updatePins() {
+    if (!pinsWrapEl) return;
+    var st = getVisState();
+    if (!st.creatorBypass || typeof pinResolver !== 'function') {
+      pinsWrapEl.style.display = 'none';
+      return;
+    }
+    var items = pinResolver() || [];
+    if (!items.length) {
+      pinsWrapEl.style.display = 'none';
+      return;
+    }
+    pinsWrapEl.style.display = 'block';
+    var seen = {};
+    var vw = window.innerWidth || 390;
+    var vh = window.innerHeight || 700;
+
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || !it.propId || !it.visible) continue;
+      if (it.x < -20 || it.x > vw + 20 || it.y < -20 || it.y > vh + 20) continue;
+      seen[it.propId] = true;
+      var badge = pinDomMap[it.propId];
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.type = 'button';
+        badge.style.cssText = [
+          'position:absolute',
+          'transform:translate(-50%,-50%)',
+          'pointer-events:auto',
+          'background:rgba(17,24,39,0.92)',
+          'color:#FDE68A',
+          'border:1.5px solid #F59E0B',
+          'border-radius:999px',
+          'padding:2px 8px',
+          'font-family:-apple-system,sans-serif',
+          'font-size:11px',
+          'font-weight:800',
+          'box-shadow:0 4px 10px rgba(0,0,0,0.3)',
+          'cursor:pointer',
+          'white-space:nowrap'
+        ].join(';');
+        badge.textContent = '🔒 Only Me';
+        (function (captured) {
+          ['pointerdown', 'pointerup'].forEach(function (en) {
+            badge.addEventListener(en, function (e) { e.stopPropagation(); });
+          });
+          badge.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var cur = captured.latest;
+            if (!cur) return;
+            window.__hubShowOnItemMenu({
+              propId: cur.propId,
+              label: cur.label || cur.propId,
+              openLabel: cur.openLabel || 'Open',
+              getPointFn: function () { return { x: cur.x, y: cur.y, visible: true }; },
+              onOpenFn: cur.onOpenFn
+            });
+          });
+          badge.__holder = captured;
+        })({ latest: it });
+        pinDomMap[it.propId] = badge;
+        pinsWrapEl.appendChild(badge);
+      }
+      badge.__holder.latest = it;
+      badge.style.display = 'inline-flex';
+      badge.style.left = Math.round(it.x) + 'px';
+      badge.style.top = Math.round(it.y) + 'px';
+    }
+
+    Object.keys(pinDomMap).forEach(function (k) {
+      if (!seen[k]) pinDomMap[k].style.display = 'none';
+    });
+  }
+
+  function tickLoop() {
+    if (activePopup) {
+      var st = getVisState();
+      if (!st.creatorBypass) {
+        window.__hubHideOnItemMenu();
+      } else {
+        var pt = typeof activePopup.getPointFn === 'function'
+          ? activePopup.getPointFn()
+          : { x: activePopup.fallbackX || 180, y: activePopup.fallbackY || 220, visible: true };
+        positionPopupAt(pt);
+      }
+    }
+    updatePins();
+    requestAnimationFrame(tickLoop);
+  }
+
+  window.__hubShowOnItemMenu = function (opts) {
+    if (!opts || !opts.propId) return;
+    ensureDom();
+    activePopup = {
+      propId: String(opts.propId),
+      label: String(opts.label || opts.propId),
+      openLabel: String(opts.openLabel || 'Open'),
+      getPointFn: opts.getPointFn,
+      fallbackX: opts.x || 180,
+      fallbackY: opts.y || 220,
+      onOpenFn: opts.onOpenFn
+    };
+    syncPopupVisuals();
+    var pt = typeof activePopup.getPointFn === 'function'
+      ? activePopup.getPointFn()
+      : { x: activePopup.fallbackX, y: activePopup.fallbackY, visible: true };
+    positionPopupAt(pt);
+  };
+
+  window.__hubHideOnItemMenu = function () {
+    activePopup = null;
+    if (popEl) popEl.style.display = 'none';
+  };
+
+  window.__hubRegisterPinResolver = function (fn) {
+    ensureDom();
+    pinResolver = fn;
+  };
+
+  window.addEventListener('hub:visibility_changed', function () {
+    if (activePopup) syncPopupVisuals();
+    updatePins();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      ensureDom();
+      requestAnimationFrame(tickLoop);
+    });
+  } else {
+    ensureDom();
+    requestAnimationFrame(tickLoop);
+  }
+})();
+`;
+
+// --- 1. KIDSDESK TRANSFORMER ---
+const KD_LAUNCH_SYNC_BOOT = `<script>
+window.__kdHubOnItemReady = true;
+window.__kdHubHiddenSet = new Set();
+window.__kdHubCreatorBypass = false;
+window.__kdHubDirectOpenBypass = false;
+window.__kdHubIsHidden = function (id) {
+  return !window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(id);
+};
+window.__kdHubInLaunchCreator = function () {
+  var vis = window.__HUB_VISIBILITY__;
+  return Boolean(vis && vis.inLaunchFrame && window.__kdHubCreatorBypass);
+};
+window.__kdHubPropNames = {
+  openBook: "Open Storybook",
+  smallBook: "Kids Library Book",
+  crayons: "Crayons & Paint Box",
+  compBook: "Composition Book",
+  digitalWatch: "Digital Wristwatch",
+  nameTag: "Wooden Name Tag",
+  glassRest: "Wooden Magnifying Glass",
+  letterBlocks: "ABC Letter Blocks",
+  hackySack: "Hacky Sack Math",
+  gameBox: "gameBox Arcade",
+  calculator: "Solar Calculator",
+  chalkboardCrossword: "Chalkboard Crossword",
+  hiddenOrbie: "Peekaboo Orbie"
+};
+window.__kdHubStudioToProp = {
+  bookmaker: "openBook",
+  bookcreator: "openBook",
+  bookshelf: "smallBook",
+  freedraw: "crayons",
+  homework: "compBook",
+  packmydesk: "compBook",
+  clockmachine: "digitalWatch",
+  herocreator: "nameTag",
+  speller: "letterBlocks",
+  orbiesmath: "hackySack",
+  gamebox: "gameBox",
+  calculator: "calculator",
+  crossword: "chalkboardCrossword",
+  orbiemunch: "hiddenOrbie"
+};
+window.__kdHubSyncDrawer = function () {
+  var btns = document.querySelectorAll(".drawer-jump-btn[data-jump]");
+  btns.forEach(function (btn) {
+    var j = btn.getAttribute("data-jump") || "";
+    var pid = window.__kdHubStudioToProp[j] || j;
+    var hideNow = window.__kdHubIsHidden(pid);
+    btn.style.display = hideNow ? "none" : "";
+    btn.style.opacity = (window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(pid)) ? "0.7" : "";
+    btn.style.outline = (window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(pid)) ? "2px dashed #d97706" : "";
+  });
+};
+window.__kdHubApplyVisibility = function (hiddenList, creatorBypass) {
+  window.__kdHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+  window.__kdHubCreatorBypass = Boolean(creatorBypass);
+  window.__kdHubSyncDrawer();
+};
+window.__kdHubOpenItem = function (propId) {
+  var kd = window.kidsDesk;
+  if (!kd) return;
+  window.__kdHubDirectOpenBypass = true;
+  try {
+    var map = {
+      openBook: function () { kd.launchStudio("bookmaker"); },
+      smallBook: function () { kd.launchStudio("bookshelf"); },
+      crayons: function () { kd.launchStudio("freedraw"); },
+      compBook: function () { kd.launchStudio("homework", "helper"); },
+      digitalWatch: function () { kd.launchStudio("clockmachine"); },
+      nameTag: function () { var m = document.getElementById("nameTagModal"); if (m) m.classList.remove("hidden"); },
+      letterBlocks: function () { kd.launchStudio("speller"); },
+      hackySack: function () { kd.launchStudio("orbiesmath"); },
+      gameBox: function () { kd.launchStudio("gamebox"); },
+      calculator: function () { kd.launchStudio("calculator"); },
+      chalkboardCrossword: function () { kd.launchStudio("crossword"); },
+      hiddenOrbie: function () { kd.launchStudio("orbiemunch"); }
+    };
+    if (map[propId]) map[propId]();
+  } finally {
+    setTimeout(function () { window.__kdHubDirectOpenBypass = false; }, 220);
+  }
+};
+` + __HUB_SHARED_ON_ITEM_UI_CODE + `</script>`;
+
+function injectKidsDeskLaunchRoomSync(html) {
+  if (html.indexOf("window.__kdHubOnItemReady") !== -1) return html;
+  let out = html;
+  out = out.replace("<body>", "<body>\n" + KD_LAUNCH_SYNC_BOOT);
+  out = out.replace(
+    'const ntRec = (state.props && state.props.nameTag) ? state.props.nameTag : DEFAULT_PROPS.nameTag;\n    if (ntRec.zone === zone) {',
+    'const ntRec = (state.props && state.props.nameTag) ? state.props.nameTag : DEFAULT_PROPS.nameTag;\n    if (ntRec.zone === zone && !window.__kdHubIsHidden("nameTag")) {'
+  );
+  out = out.replace(
+    'const list = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "digitalWatch", "gameBox", "hackySack"];\n    list.forEach(function (id) {',
+    'const list = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "digitalWatch", "gameBox", "hackySack"];\n    list.forEach(function (id) {\n      if (window.__kdHubIsHidden(id)) return;'
+  );
+  out = out.replace(
+    'if (!state.glass.grabbed && !insideLens && state.props.glassRest.zone === zone) {',
+    'if (!state.glass.grabbed && !insideLens && state.props.glassRest.zone === zone && !window.__kdHubIsHidden("glassRest")) {'
+  );
+  out = out.replace(
+    'Art.drawOpenStorybook(targetCtx, metrics, state);',
+    'if (!window.__kdHubIsHidden("openBook")) Art.drawOpenStorybook(targetCtx, metrics, state);'
+  );
+  out = out.replace(
+    '// Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right',
+    '// Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right\n    if (!window.__kdHubIsHidden("chalkboardCrossword")) {'
+  );
+  out = out.replace(
+    '// Right-hand classroom chalk text balanced beside the crossword picture',
+    '} // end chalkboardCrossword guard\n    // Right-hand classroom chalk text balanced beside the crossword picture'
+  );
+  out = out.replace(
+    'function isMagnifyingGlassEntryModeActive() {',
+    'function isMagnifyingGlassEntryModeActive() {\n    if (window.__kdHubIsHidden("glassRest")) return false;'
+  );
+  out = out.replace(
+    'function hitTestRestingGlass(wx, wy) {',
+    'function hitTestRestingGlass(wx, wy) {\n    if (window.__kdHubIsHidden("glassRest")) return false;'
+  );
+  out = out.replace(
+    'function hitTestNameTag(wx, wy) {',
+    'function hitTestNameTag(wx, wy) {\n    if (window.__kdHubIsHidden("nameTag")) return false;'
+  );
+  out = out.replace(
+    'function hitTestOpenBook(wx, wy) {',
+    'function hitTestOpenBook(wx, wy) {\n    if (window.__kdHubIsHidden("openBook")) return false;'
+  );
+  out = out.replace(
+    'function hitTestChalkboardBoard(wx, wy) {',
+    'function hitTestChalkboardBoard(wx, wy) {\n    if (window.__kdHubIsHidden("chalkboardCrossword")) return false;'
+  );
+  out = out.replace(
+    'function hitTestHiddenOrbieSecret(wx, wy) {',
+    'function hitTestHiddenOrbieSecret(wx, wy) {\n    if (window.__kdHubIsHidden("hiddenOrbie")) return false;'
+  );
+  out = out.replace(
+    'if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const pos = propToScreen(state.props[id], metrics);',
+    'if (window.__kdHubIsHidden(id)) continue;\n      if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const pos = propToScreen(state.props[id], metrics);'
+  );
+  out = out.replace(
+    'if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const rec = state.props[id];',
+    'if (window.__kdHubIsHidden(id)) continue;\n      if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const rec = state.props[id];'
+  );
+  out = out.replace(
+    'function launchStudio(studioKey, extraMode) {',
+    'function launchStudio(studioKey, extraMode) {\n' +
+    '    const __mappedPid = window.__kdHubStudioToProp && window.__kdHubStudioToProp[studioKey];\n' +
+    '    if (__mappedPid && window.__kdHubIsHidden(__mappedPid)) return;\n' +
+    '    if (typeof window.__hubHideOnItemMenu === "function") window.__hubHideOnItemMenu();'
+  );
+  out = out.replace(
+    'inspectDeskPointAtClient: function (clientX, clientY) {',
+    'getPropClientScreenSpot: function (propId) {\n' +
+    '      if (!canvas || !metrics) return { x: 180, y: 220, visible: false };\n' +
+    '      const modalOpen = document.body.classList.contains("kd-studio-modal-open") ||\n' +
+    '        (document.getElementById("nameTagModal") && !document.getElementById("nameTagModal").classList.contains("hidden")) ||\n' +
+    '        (document.getElementById("hamburgerBackdrop") && !document.getElementById("hamburgerBackdrop").classList.contains("hidden"));\n' +
+    '      if (modalOpen) return { x: 0, y: 0, visible: false };\n' +
+    '      let wx = metrics.W * 0.5, wy = metrics.H * 0.5;\n' +
+    '      if (propId === "openBook" && metrics.book) {\n' +
+    '        wx = metrics.book.x + metrics.book.w * 0.5;\n' +
+    '        wy = metrics.book.y + metrics.book.h * 0.42;\n' +
+    '      } else {\n' +
+    '        const wc = getPropScreenCenter(propId);\n' +
+    '        wx = wc.x; wy = wc.y;\n' +
+    '      }\n' +
+    '      const cam = state.camera;\n' +
+    '      const sx = (wx - cam.focusX) * cam.zoom + metrics.W * 0.5;\n' +
+    '      const sy = (wy - cam.focusY) * cam.zoom + metrics.H * 0.5;\n' +
+    '      const rect = canvas.getBoundingClientRect();\n' +
+    '      const scaleX = rect.width / Math.max(1, metrics.W);\n' +
+    '      const scaleY = rect.height / Math.max(1, metrics.H);\n' +
+    '      return { x: rect.left + sx * scaleX, y: rect.top + sy * scaleY, visible: true };\n' +
+    '    },\n' +
+    '    grabMagnifyingGlassNow: function () {\n' +
+    '      const gPos = propToScreen(state.props.glassRest, metrics);\n' +
+    '      state.glass.grabbed = true;\n' +
+    '      state.glass.parkedProp = null;\n' +
+    '      state.glass.x = gPos.x;\n' +
+    '      state.glass.y = gPos.y - 24;\n' +
+    '    },\n' +
+    '    inspectDeskPointAtClient: function (clientX, clientY) {'
+  );
+
+  const beaconAndTapHook = `\n<script src="https://launch.cryptobotman.workers.dev/beacon.js" data-app="kidsdesk" defer></script>\n<script>
+(function () {
+  var downInfo = null;
+  var dc = document.getElementById("deskCanvas");
+  if (dc) {
+    dc.addEventListener("pointerdown", function (e) {
+      if (!window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) { downInfo = null; return; }
+      if (document.body.classList.contains("kd-studio-modal-open")) { downInfo = null; return; }
+      var kd = window.kidsDesk;
+      if (!kd || typeof kd.inspectDeskPointAtClient !== "function") return;
+      var raw = kd.inspectDeskPointAtClient(e.clientX, e.clientY);
+      if (!raw) { downInfo = null; return; }
+      var pid = raw === "openBookMaker" ? "openBook" : raw;
+      downInfo = { propId: pid, startX: e.clientX, startY: e.clientY, t: Date.now() };
+    }, true);
+
+    dc.addEventListener("pointerup", function (e) {
+      if (!downInfo || !window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) return;
+      var info = downInfo;
+      downInfo = null;
+      var moved = Math.hypot(e.clientX - info.startX, e.clientY - info.startY);
+      var elapsed = Date.now() - info.t;
+      if (moved > 12 || elapsed > 550) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      var kd = window.kidsDesk;
+      var pid = info.propId;
+      var lbl = (window.__kdHubPropNames && window.__kdHubPropNames[pid]) || pid;
+      window.__hubShowOnItemMenu({
+        propId: pid,
+        label: lbl,
+        openLabel: pid === "glassRest" ? "Use Lens" : "Open",
+        getPointFn: function () {
+          if (kd && typeof kd.getPropClientScreenSpot === "function") return kd.getPropClientScreenSpot(pid);
+          return { x: info.startX, y: info.startY, visible: true };
+        },
+        onOpenFn: function () {
+          if (pid === "glassRest") {
+            if (kd && typeof kd.grabMagnifyingGlassNow === "function") kd.grabMagnifyingGlassNow();
+          } else {
+            window.__kdHubOpenItem(pid);
+          }
+        }
+      });
+    }, true);
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) return;
+    var btn = e.target && e.target.closest ? e.target.closest(".drawer-jump-btn[data-jump]") : null;
+    if (!btn) return;
+    var j = btn.getAttribute("data-jump") || "";
+    var pid = (window.__kdHubStudioToProp && window.__kdHubStudioToProp[j]) || "";
+    if (!pid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    var lbl = (window.__kdHubPropNames && window.__kdHubPropNames[pid]) || (btn.textContent || pid).trim();
+    window.__hubShowOnItemMenu({
+      propId: pid,
+      label: lbl,
+      openLabel: "Open",
+      getPointFn: function () {
+        var r = btn.getBoundingClientRect();
+        if (!r.width && !r.height) return { x: 0, y: 0, visible: false };
+        return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.35, visible: true };
+      },
+      onOpenFn: function () {
+        var hb = document.getElementById("hamburgerBackdrop");
+        if (hb) hb.classList.add("hidden");
+        window.__kdHubOpenItem(pid);
+      }
+    });
+  }, true);
+
+  if (typeof window.__hubRegisterPinResolver === "function") {
+    window.__hubRegisterPinResolver(function () {
+      if (!window.__kdHubInLaunchCreator() || !window.kidsDesk || typeof window.kidsDesk.getPropClientScreenSpot !== "function") return [];
+      var outPins = [];
+      window.__kdHubHiddenSet.forEach(function (pid) {
+        var sp = window.kidsDesk.getPropClientScreenSpot(pid);
+        if (sp && sp.visible) {
+          outPins.push({
+            propId: pid,
+            label: (window.__kdHubPropNames && window.__kdHubPropNames[pid]) || pid,
+            openLabel: pid === "glassRest" ? "Use Lens" : "Open",
+            x: sp.x,
+            y: sp.y,
+            visible: true,
+            onOpenFn: function () {
+              if (pid === "glassRest" && window.kidsDesk.grabMagnifyingGlassNow) window.kidsDesk.grabMagnifyingGlassNow();
+              else window.__kdHubOpenItem(pid);
+            }
+          });
+        }
+      });
+      return outPins;
+    });
+  }
+})();
+</script>\n</body>`;
+  const lastBodyIdx = out.lastIndexOf("</body>");
+  if (lastBodyIdx !== -1) {
+    out = out.slice(0, lastBodyIdx) + beaconAndTapHook + out.slice(lastBodyIdx + 7);
+  }
+  return out;
+}
+
+// --- 2. BACKROOM EDGE TRANSFORMER (Used by Launch/worker.js /live-room/backroom/ before backRoom sync zip is uploaded) ---
+function injectBackroomLaunchRoomSync(html) {
+  if (html.indexOf("window.__brHubOnItemReady") !== -1) return html;
+  let out = html;
+  const brHook = `  SPIDER_SETTINGS_ITEMS.forEach(it => applyItemVisibility(it, roomVisState[it.key]));
+  window.__brHubOnItemReady = true;
+  let __brHubHiddenSet = new Set();
+  let __brHubCreatorBypass = false;
+  let __brHubDirectOpenBypass = false;
+  const __BR_CART_APP_IDS = ['orbie_chomp', 'marble_madness', 'beast_kombat'];
+  const __BR_CART_NAMES = ['Cartridge 1: Orbie Chomp', 'Cartridge 2: Marble Madness', 'Cartridge 3: Beast Kombat II'];
+  function __brIsInLaunchCreatorRoom() { const v = window.__HUB_VISIBILITY__; return Boolean(v && v.inLaunchFrame && __brHubCreatorBypass); }
+  function __brResolvePropIdentity(prop, isTrapdoor) {
+    if (isTrapdoor) return { id: 'rage_cellar', label: '3D Rage Cellar Trapdoor', openLabel: 'Open' };
+    if (!prop) return null;
+    const cfg = prop.userData && prop.userData.propCfg;
+    if (cfg && cfg.isSettingsSpider) return null;
+    if (typeof tvCartridges !== 'undefined' && Array.isArray(tvCartridges)) {
+      const cIdx = tvCartridges.indexOf(prop);
+      if (cIdx !== -1) return { id: __BR_CART_APP_IDS[cIdx], label: __BR_CART_NAMES[cIdx], openLabel: 'Open' };
+    }
+    if (typeof looseSprayCans !== 'undefined' && Array.isArray(looseSprayCans) && looseSprayCans.includes(prop)) {
+      return { id: 'toon_ink_studio', label: '90s Toon & 1930s Ink Spray Can', openLabel: 'Open' };
+    }
+    const spIt = SPIDER_SETTINGS_ITEMS.find(it => it.props && it.props.includes(prop));
+    if (spIt && !spIt.locked) return { id: spIt.app || spIt.key, label: spIt.name, openLabel: spIt.app ? 'Open' : 'Test' };
+    return null;
+  }
+  const __brProjVec = new THREE.Vector3();
+  const __brBox3 = new THREE.Box3();
+  function __brProjectObjectToScreen(obj3d, fallbackPoint) {
+    const overlayOpen = (appOverlay && appOverlay.style.display === 'block') || (spyOverlay && spyOverlay.classList.contains('active'));
+    if (overlayOpen) return { x: 0, y: 0, visible: false };
+    if (obj3d) {
+      try { __brBox3.setFromObject(obj3d); if (!__brBox3.isEmpty()) { __brBox3.getCenter(__brProjVec); __brProjVec.y = Math.min(__brBox3.max.y, __brProjVec.y + (__brBox3.max.y - __brBox3.min.y) * 0.32); } else obj3d.getWorldPosition(__brProjVec); } catch (_e) { obj3d.getWorldPosition(__brProjVec); }
+    } else if (fallbackPoint) __brProjVec.copy(fallbackPoint); else return { x: 0, y: 0, visible: false };
+    __brProjVec.project(camera);
+    if (__brProjVec.z > 1.0) return { x: 0, y: 0, visible: false };
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + (__brProjVec.x * 0.5 + 0.5) * rect.width, y: rect.top + (-__brProjVec.y * 0.5 + 0.5) * rect.height, visible: true };
+  }
+  window.__brHubApplyVisibility = function (hiddenList, creatorBypass) {
+    __brHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+    __brHubCreatorBypass = Boolean(creatorBypass);
+    SPIDER_SETTINGS_ITEMS.forEach(it => {
+      if (it.locked) return;
+      const publicBlocked = !__brHubCreatorBypass && ((it.app && __brHubHiddenSet.has(it.app)) || __brHubHiddenSet.has(it.key));
+      const finalOn = (roomVisState[it.key] !== false) && !publicBlocked;
+      it.props.forEach(p => { p.visible = finalOn; const cfg = p.userData && p.userData.propCfg; if (cfg && cfg.shadowBlob) cfg.shadowBlob.visible = finalOn; });
+      it.extras.forEach(ex => { ex.visible = finalOn; });
+    });
+  };
+  function __brInterceptRoomObjectTap(prop, isTrapdoor, hitPoint, runOriginalFn) {
+    if (!__brIsInLaunchCreatorRoom() || moveMode || __brHubDirectOpenBypass) { runOriginalFn(); return; }
+    const ident = __brResolvePropIdentity(prop, isTrapdoor);
+    if (!ident || typeof window.__hubShowOnItemMenu !== 'function') { runOriginalFn(); return; }
+    if (prop) triggerInPlaceWiggle(prop);
+    const trapPt = isTrapdoor ? (hitPoint ? hitPoint.clone() : new THREE.Vector3(0.12, 0.08, 1.35)) : null;
+    window.__hubShowOnItemMenu({
+      propId: ident.id, label: ident.label, openLabel: ident.openLabel,
+      getPointFn: () => __brProjectObjectToScreen(prop, trapPt),
+      onOpenFn: () => { __brHubDirectOpenBypass = true; try { runOriginalFn(); } finally { setTimeout(() => { __brHubDirectOpenBypass = false; }, 260); } }
+    });
+  }`;
+  out = out.replace("  SPIDER_SETTINGS_ITEMS.forEach(it => applyItemVisibility(it, roomVisState[it.key]));", brHook);
+  out = out.replace(
+    "      if (input.movedDist < 10 && elapsed < 420) {\n        triggerInPlaceWiggle(prop);\n        if (cfg.onTap) cfg.onTap();\n      }",
+    "      if (input.movedDist < 10 && elapsed < 420) {\n        __brInterceptRoomObjectTap(prop, false, null, () => { triggerInPlaceWiggle(prop); if (cfg.onTap) cfg.onTap(); });\n      }"
+  );
+  out = out.replace(
+    "      if (picked && picked.kind === 'trapdoor') {\n        trapOpenState = true;\n        SFX.woodThud(0.6);\n        if (!moveMode && window.openBackroomApp) {\n          window.openBackroomApp('rage_cellar', '', 'trapdoor');\n        }\n      } else if (picked && picked.kind === 'prop') {\n        const prop = picked.prop;\n        const cfg = prop.userData.propCfg;\n\n        if (!cfg.isSettingsSpider && !cfg.isLiveRoom && cfg.featureTitle) {\n          if (window.showBackroomPropShortcut) window.showBackroomPropShortcut(cfg.id);\n          showPropComingSoon(cfg.areaLabel, cfg.featureTitle, cfg.statusLabel || 'Coming Soon');\n        }\n        if (!moveMode) {\n          triggerInPlaceWiggle(prop);\n        }\n        if (cfg.onTap) {\n          cfg.onTap(picked.point);\n        }",
+    "      if (picked && picked.kind === 'trapdoor') {\n        __brInterceptRoomObjectTap(null, true, picked.point, () => { trapOpenState = true; SFX.woodThud(0.6); if (!moveMode && window.openBackroomApp) window.openBackroomApp('rage_cellar', '', 'trapdoor'); });\n      } else if (picked && picked.kind === 'prop') {\n        const prop = picked.prop;\n        const cfg = prop.userData.propCfg;\n        __brInterceptRoomObjectTap(prop, false, picked.point, () => { if (!cfg.isSettingsSpider && !cfg.isLiveRoom && cfg.featureTitle) { if (window.showBackroomPropShortcut) window.showBackroomPropShortcut(cfg.id); showPropComingSoon(cfg.areaLabel, cfg.featureTitle, cfg.statusLabel || 'Coming Soon'); } if (!moveMode) triggerInPlaceWiggle(prop); if (cfg.onTap) cfg.onTap(picked.point); });"
+  );
+  const lastBody = out.lastIndexOf("</body>");
+  if (lastBody !== -1) {
+    out = out.slice(0, lastBody) + "<script>" + __HUB_SHARED_ON_ITEM_UI_CODE + "</script></body>" + out.slice(lastBody + 7);
+  }
+  return out;
+}
+
+// --- 3. PLAYRUG EDGE TRANSFORMER (Used by Launch/worker.js /live-room/playrug/ before playRug sync zip is uploaded) ---
+function injectPlayRugLaunchRoomSync(html) {
+  if (html.indexOf("window.__prHubOnItemReady") !== -1) return html;
+  let out = html;
+  const prBoot = "<script>window.__prHubOnItemReady=true;window.__prHubHiddenSet=new Set();window.__prHubCreatorBypass=false;window.__prHubDirectOpenBypass=false;" +
+    "window.__prHubIsHidden=function(id){return !window.__prHubCreatorBypass&&window.__prHubHiddenSet.has(id);};" +
+    "window.__prHubInLaunchCreator=function(){var v=window.__HUB_VISIBILITY__;return Boolean(v&&v.inLaunchFrame&&window.__prHubCreatorBypass);};" +
+    __HUB_SHARED_ON_ITEM_UI_CODE + "</script>";
+  out = out.replace("<body>", "<body>\n" + prBoot);
+  out = out.replace("        drawWindowPortalCue(ctx, W, H, m, now);", "        if (!window.__prHubIsHidden('window_portal')) drawWindowPortalCue(ctx, W, H, m, now);");
+  out = out.replace("        drawOrder.forEach(function (id) {", "        drawOrder.forEach(function (id) {\n          if (id !== 'orbie' && window.__prHubIsHidden(id)) return;");
+  const prBridge = `
+      window.__prHubApplyVisibility = function (hiddenList, creatorBypass) {
+        window.__prHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+        window.__prHubCreatorBypass = Boolean(creatorBypass);
+        populateAllToysDrawer();
+      };
+      (function () {
+        var prDown = null;
+        stageCv.addEventListener("pointerdown", function (ev) {
+          if (!window.__prHubInLaunchCreator() || window.__prHubDirectOpenBypass || state.moveMode || state.mode !== "rug") { prDown = null; return; }
+          var hit = hitTestRugItem(ev.clientX, ev.clientY);
+          if (!hit || hit === "orbie") { prDown = null; return; }
+          prDown = { propId: hit, x: ev.clientX, y: ev.clientY, t: Date.now() };
+          ev.stopPropagation(); ev.stopImmediatePropagation();
+        }, true);
+        stageCv.addEventListener("pointerup", function (ev) {
+          if (!prDown || !window.__prHubInLaunchCreator()) return;
+          var info = prDown; prDown = null;
+          ev.stopPropagation(); ev.stopImmediatePropagation();
+          if (Math.hypot(ev.clientX - info.x, ev.clientY - info.y) > 18) return;
+          var pid = info.propId;
+          window.__hubShowOnItemMenu({
+            propId: pid, label: pid.replace(/_/g, " "), openLabel: pid === "window_portal" ? "Go Outside" : "Open",
+            getPointFn: function () { return { x: info.x, y: info.y, visible: state.mode === "rug" }; },
+            onOpenFn: function () {
+              window.__prHubDirectOpenBypass = true;
+              try {
+                if (TourEngine.mode === "kid_intro" || TourEngine.mode === "kid_wait_star") { stopOrbieSpeech(); TourEngine.clearTimersAndDomRings(); TourEngine.runToken++; TourEngine.starPressed = true; TourEngine.mode = "idle"; }
+                if (pid === "library_portal") stepIntoNurseryReadingRoom();
+                else if (pid === "nametag") openNameTagModal();
+                else if (pid === "window_portal") switchRugWorldThroughWindow();
+                else if (pid === "tumbling_portal") stepIntoOrOutOfTumblingRoom();
+                else if (pid === "moon_portal") openGameById("moon_spin_craters");
+                else { var grp = ALL_TOY_GROUPS.find(function (g) { return g.id === pid; }); if (grp && grp.games.length) openGameById(grp.games[0].id); }
+              } finally { setTimeout(function () { window.__prHubDirectOpenBypass = false; }, 220); }
+            }
+          });
+        }, true);
+      })();
+`;
+  out = out.replace("      window.__playRugApp = {", prBridge + "\n      window.__playRugApp = {");
+  return out;
 }
