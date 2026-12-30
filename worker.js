@@ -1724,7 +1724,7 @@ async function callGeminiJson(env, systemInstruction, userParts, temperature = 0
   const isPaid = Boolean(opts && (opts.paidPass || opts.bypassFreeWalletGuard));
   if (await isKidsDeskWalletGuardTripped(env, { paidPass: isPaid })) return null;
   bumpKidsDeskHqMetrics(env, isPaid ? { paidGeminiTextCalls: 1, livePaidPlays: 1 } : { geminiCalls: 1, geminiTextCalls: 1 }).catch(() => {});
-  const textModels = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  const textModels = (opts && opts.preferLite) ? ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"] : ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
 
   for (const modelId of textModels) {
     const is25 = modelId.startsWith("gemini-2.5");
@@ -3899,8 +3899,8 @@ async function handleCheckoutVerifySquare(request, env) {
 // ============================================================================
 async function handleFreeStoryScript(request, env) {
   const body = await request.json().catch(() => ({}));
-  const dailyCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_daily", 3, "daily");
-  const trialCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_trial", 5, "lifetime_trial");
+  const dailyCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_daily", 6, "daily");
+  const trialCap = await checkAndIncrementRateCap(env, request, body, "free_ai_story_trial", 12, "lifetime_trial");
   if (!dailyCap.allowed || !trialCap.allowed || !getGeminiKey(env)) {
     // Automatically triggers $0.00 curated pre-cached script fallback!
     return jsonResponse({ ok: true, cappedFallback: true });
@@ -3927,16 +3927,32 @@ async function handleFreeStoryScript(request, env) {
     if (j && Array.isArray(j.panels) && j.panels.length >= n) return jsonResponse({ ok: true, title: j.title, panels: j.panels.slice(0, n) });
   } else {
     const wantFreeRhyme = (body.writingStyle === "rhyming");
+    const rl = String(body.readingLevel || "young_readers");
+    const les = (body.lessonContext && typeof body.lessonContext === "object") ? body.lessonContext : null;
+    const lesTitle = les ? String(les.title || "").slice(0, 90) : "";
+    const lesFacts = (les && Array.isArray(les.facts)) ? les.facts.map((x) => String(x || "").slice(0, 220)).filter(Boolean).slice(0, 4) : [];
+    const lesMission = les ? String(les.missionLabel || "").slice(0, 90) : "";
+    const lesCheckAns = les ? String(les.checkAnswer || "").slice(0, 80) : "";
+    const lessonClause = lesTitle
+      ? ` This book is a LESSON-FOCUSED ADVENTURE about "${lesTitle}"${lesMission ? ` (Mission: ${lesMission})` : ""}. Naturally weave these real lesson discoveries into the plot and problem-solving (never dry textbook lecturing!): ${lesFacts.join(" | ")}${lesCheckAns ? ` (Key clue: ${lesCheckAns})` : ""}.`
+      : "";
+    const lengthGuide = rl === "young_learners"
+      ? "1–2 very short, simple, early-reader sentences per page (18–32 words per page)"
+      : (rl === "ready_readers"
+          ? "two vivid picture-book paragraphs separated by \n\n (55–80 words per page)"
+          : "two warm, kid-friendly picture-book paragraphs separated by \n\n (38–60 words per page)");
     const freeSys = wantFreeRhyme
-      ? `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter separated by \n\n, placing character names mid-line so rhymes ring clean and natural) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`
-      : `You are a beloved children's picture-book author writing a 4-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}. Write each page as TWO warm, vivid, natural picture-book prose paragraphs separated by \n\n (approx 45–70 words per page, natural expressive sentences — strictly NO rhyming couplets or verse!) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4"] }`;
+      ? `You are a beloved children's picture-book author writing a 5-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}.${lessonClause} Write each page as TWO bouncy, musical 4-line rhyming stanzas (8 lines per page, AABB or ABCB storybook meter separated by \n\n, placing character names mid-line so rhymes ring clean and natural) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4", "page5"] }`
+      : `You are a beloved children's picture-book author writing a 5-page hardcover storybook set in ${world} starring ${k1}${k2 ? " and " + k2 : ""}${sk ? " with " + sk : ""} and floating helper orb ${orbName}.${lessonClause} Write each page as ${lengthGuide} (natural expressive sentences — strictly NO rhyming couplets or verse!) with a real discovery arc and warm humor. Return JSON: { "title": "...", "pages": ["page1", "page2", "page3", "page4", "page5"] }`;
     const j = await callGeminiJson(
       env,
       freeSys,
-      [{ text: `Create a 4-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook in ${world}.` }],
-      0.62
+      [{ text: `Create a 5-page ${wantFreeRhyme ? "rhyming" : "natural prose"} storybook in ${world}${lesTitle ? ` focused on ${lesTitle}` : ""}.` }],
+      0.62,
+      null,
+      { preferLite: true }
     );
-    if (j && Array.isArray(j.pages) && j.pages.length >= 4) return jsonResponse({ ok: true, title: j.title, isVerse: wantFreeRhyme, pages: j.pages.slice(0, 4) });
+    if (j && Array.isArray(j.pages) && j.pages.length >= 5) return jsonResponse({ ok: true, title: j.title, isVerse: wantFreeRhyme, pages: j.pages.slice(0, 5) });
   }
   return jsonResponse({ ok: true, cappedFallback: true });
 }
@@ -5327,7 +5343,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v217",
+        version: "v218",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5562,7 +5578,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v217$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v218$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -5602,7 +5618,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v217/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v218/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);

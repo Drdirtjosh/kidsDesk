@@ -860,6 +860,44 @@
     gap: var(--skey-gap, 6px);
   }
 
+  body.calc-muldiv-unlocked .solar-keys-grid {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+
+  .s-key.muldiv-key {
+    display: none;
+  }
+  body.calc-muldiv-unlocked .s-key.muldiv-key {
+    display: flex;
+  }
+  body.calc-muldiv-unlocked .s-key.eq-tall-key {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    font-size: calc(var(--skey-font, 26px) * 1.16);
+  }
+
+  .solar-muldiv-pill {
+    appearance: none;
+    border-radius: 9px;
+    border: 1.8px solid #8fb1cc;
+    border-bottom-width: 3px;
+    background: linear-gradient(180deg, #3c546b 0%, #243546 100%);
+    color: #e2eef8;
+    font-family: var(--school-font);
+    font-size: clamp(11px, calc(var(--solar-top-btn-sz, 14px) * 0.88), 14px);
+    font-weight: 900;
+    padding: 3px 9px;
+    cursor: pointer;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+  }
+  .solar-muldiv-pill.is-active {
+    background: linear-gradient(180deg, #ffe58f 0%, #eab308 100%);
+    border-color: #78350f;
+    color: #231103;
+  }
+
   .s-key {
     appearance: none;
     min-height: 0;
@@ -1230,6 +1268,7 @@
             </button>
           </div>
           <div class="solar-panel-wrap">
+            <button type="button" id="calcToggleMulDivBtn" class="solar-muldiv-pill" title="Multiply &amp; Divide Blocks" aria-label="Toggle Multiply and Divide Keys">&times; &divide;</button>
             <span class="solar-brand-lbl">SOLAR</span>
             <div class="solar-strip" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
@@ -1253,7 +1292,7 @@
           <button type="button" class="s-key" data-ckey="1">1</button>
           <button type="button" class="s-key" data-ckey="2">2</button>
           <button type="button" class="s-key" data-ckey="3">3</button>
-          <button type="button" id="calcEqualsKeyBtn" class="s-key eq-tall-key" data-ckey="=" aria-label="Equals">=</button>
+          <button type="button" id="calcMulKeyBtn" class="s-key op-key muldiv-key" data-ckey="*" aria-label="Multiply">&times;</button>
 
           <button type="button" class="s-key clear-key" data-ckey="CLEAR">Clear</button>
           <button type="button" class="s-key" data-ckey="0">0</button>
@@ -1262,6 +1301,9 @@
               <path d="M28 18H9M16 10l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </button>
+          <button type="button" id="calcDivKeyBtn" class="s-key op-key muldiv-key" data-ckey="/" aria-label="Divide">&divide;</button>
+
+          <button type="button" id="calcEqualsKeyBtn" class="s-key eq-tall-key" data-ckey="=" aria-label="Equals">=</button>
         </div>
       </div>
 
@@ -1721,7 +1763,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     calcStage.style.setProperty("--skey-gap", (shortScreen ? 5 : 8) + "px");
     calcStage.style.setProperty("--skey-rad", (shortScreen ? 9 : 12) + "px");
     calcStage.style.setProperty("--skey-bevel", (shortScreen ? 3 : 4.5) + "px");
-    calcStage.style.setProperty("--skey-font", clamp(Math.round(calcUnitH * 0.074), 20, 34) + "px");
+    var has5Rows = document.body.classList.contains("calc-muldiv-unlocked");
+    calcStage.style.setProperty("--skey-font", clamp(Math.round(calcUnitH * (has5Rows ? 0.062 : 0.074)), 18, has5Rows ? 30 : 34) + "px");
     calcStage.style.setProperty("--calc-eq-row-h", clamp(Math.round(blockUnitH * 0.195), 52, 82) + "px");
     calcStage.style.setProperty("--calc-big-eq-font", clamp(Math.round(blockUnitH * 0.095), 24, 44) + "px");
     calcStage.style.setProperty("--solar-top-btn-sz", clamp(Math.round(calcUnitH * 0.038), 12, 17) + "px");
@@ -5310,15 +5353,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   function parseSpokenMathEquation(rawStr) {
     var s = String(rawStr || "").toLowerCase()
       .replace(/what\s+is|what's|whats|calculate|solve|can\s+you\s+do|how\s+much\s+is|equals|\?/g, " ")
+      .replace(/divided\s+by|divide\s+by|shared\s+into|split\s+into|\u00f7|\//g, " dividedby ")
+      .replace(/multiplied\s+by|multiply\s+by|groups\s+of|times|\u00d7|\*/g, " times ")
       .replace(/take\s+away|subtract|minus|\-/g, " minus ")
       .replace(/plus|add|\+/g, " plus ")
       .replace(/[^a-z0-9\s]/g, " ")
       .replace(/\s+/g, " ")
       .trim();
     if (!s) return null;
-    var opMatch = s.match(/\b(plus|minus)\b/);
+    var opMatch = s.match(/\b(plus|minus|times|dividedby)\b/);
     if (!opMatch) return null;
-    var opChar = opMatch[1] === "minus" ? "-" : "+";
+    var opWord = opMatch[1];
+    var opChar = opWord === "minus" ? "-" : (opWord === "times" ? "*" : (opWord === "dividedby" ? "/" : "+"));
     var sides = s.split(opMatch[0]);
     if (sides.length < 2) return null;
 
@@ -5328,7 +5374,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         var tk = toks[i];
         if (/^\d+$/.test(tk)) {
           var v = Number(tk);
-          if (v >= 0 && v <= 20) return v;
+          if (v >= 0 && v <= 99) return v;
         }
         if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) {
           return SPOKEN_NUM_MAP[tk];
@@ -5342,7 +5388,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         var tk = toks[i];
         if (/^\d+$/.test(tk)) {
           var v = Number(tk);
-          if (v >= 0 && v <= 20) return v;
+          if (v >= 0 && v <= 99) return v;
         }
         if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) {
           return SPOKEN_NUM_MAP[tk];
@@ -5757,13 +5803,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   var backToAbcBtn = document.getElementById("backToAbcBtn");
   var solarKeyBtns = document.querySelectorAll(".s-key");
 
+  var calcToggleMulDivBtn = document.getElementById("calcToggleMulDivBtn");
+  var calcMulDivUnlocked = false;
+  var calcManualMulDivOverride = null; // null = follow age/grade automatically
+
   var calcState = {
-    aStr: "",         // First operand digits ("5")
-    op: null,         // "+" | "-" | null
-    bStr: "",         // Second operand digits ("5" or "3")
+    aStr: "",         // First operand digits
+    op: null,         // "+" | "-" | "*" | "/" | null
+    bStr: "",         // Second operand digits
     solved: false,    // True after clicking "="; clicking "=" again undoes back to false!
-    result: null,     // Computed integer result
-    animKind: "none", // "none" | "pop_a" | "pop_b" | "add_merge" | "add_undo" | "sub_fly" | "sub_undo"
+    result: null,     // Computed integer result (or quotient for "/")
+    remainder: 0,     // Remainder for division ("/")
+    animKind: "none", // "none" | "pop_a" | "pop_b" | "add_merge" | "add_undo" | "sub_fly" | "sub_undo" | "mul_merge" | "mul_undo" | "div_share" | "div_undo"
     animT: 0,
     animDur: 1,
     squishFired: false,
@@ -5773,6 +5824,62 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     orbBounce: 0,
     gazeX: 5
   };
+
+  function parseGradeNumberSafe(rawG) {
+    if (rawG === undefined || rawG === null || rawG === "") return NaN;
+    var s = String(rawG).trim().toLowerCase();
+    if (s === "prek" || s === "pre-k" || s === "pk") return -1;
+    if (s === "k" || s === "kinder" || s === "kindergarten") return 0;
+    var n = parseInt(s, 10);
+    return isNaN(n) ? NaN : n;
+  }
+
+  function applyMulDivUnlockedVisuals(unlocked) {
+    calcMulDivUnlocked = Boolean(unlocked);
+    document.body.classList.toggle("calc-muldiv-unlocked", calcMulDivUnlocked);
+    if (calcToggleMulDivBtn) {
+      calcToggleMulDivBtn.classList.toggle("is-active", calcMulDivUnlocked);
+      calcToggleMulDivBtn.setAttribute("aria-pressed", calcMulDivUnlocked ? "true" : "false");
+    }
+    applyLandscapeViewportLock();
+  }
+
+  function syncCalculatorGradeFromDeskOrParams(explicitGrade, explicitAge) {
+    var gNum = parseGradeNumberSafe(explicitGrade);
+    var aNum = parseInt(explicitAge, 10);
+    try {
+      if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.profile) {
+        var prof = window.parent.kidsDesk.state.profile;
+        if (isNaN(gNum)) gNum = parseGradeNumberSafe(prof.grade);
+        if (isNaN(aNum)) aNum = parseInt(prof.age, 10);
+      }
+    } catch (_pe) {}
+    if (isNaN(gNum) && _initParams) gNum = parseGradeNumberSafe(_initParams.get("grade"));
+    if (isNaN(aNum) && _initParams) aNum = parseInt(_initParams.get("age") || "", 10);
+    if (isNaN(gNum) && isNaN(aNum)) { gNum = 3; aNum = 8; }
+
+    // Unlock Multiply (×) & Divide (÷) automatically for Age 7+ or 2nd Grade+ (grade >= 2 or age >= 7)!
+    var autoUnlock = (!isNaN(gNum) && gNum >= 2) || (!isNaN(aNum) && aNum >= 7);
+    if (explicitGrade !== undefined || explicitAge !== undefined) {
+      // Whenever age/grade explicitly changes in kidsDesk, follow the new age/grade tier automatically!
+      calcManualMulDivOverride = null;
+    }
+    var shouldUnlock = calcManualMulDivOverride !== null ? calcManualMulDivOverride : autoUnlock;
+    applyMulDivUnlockedVisuals(shouldUnlock);
+  }
+
+  if (calcToggleMulDivBtn) {
+    calcToggleMulDivBtn.addEventListener("click", function () {
+      sfx.unlock();
+      voice.unlock(false);
+      sfx.woodTileClick(1.08);
+      calcManualMulDivOverride = !calcMulDivUnlocked;
+      applyMulDivUnlockedVisuals(calcManualMulDivOverride);
+      if (!calcMulDivUnlocked && (calcState.op === "*" || calcState.op === "/")) {
+        handleCalcClear();
+      }
+    });
+  }
 
   function flashCalcKey(code) {
     for (var i = 0; i < solarKeyBtns.length; i++) {
@@ -5788,11 +5895,25 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   }
 
   function opDisplaySymbol(op) {
-    return op === "-" ? "\u2212" : "+";
+    if (op === "-") return "\u2212";
+    if (op === "*") return "\u00d7";
+    if (op === "/") return "\u00f7";
+    return "+";
   }
 
   function opSpokenWord(op) {
-    return op === "-" ? "minus" : "plus";
+    if (op === "-") return "minus";
+    if (op === "*") return "times";
+    if (op === "/") return "divided by";
+    return "plus";
+  }
+
+  function formatSolvedDisplayAnswer() {
+    if (calcState.result === null) return "";
+    if (calcState.op === "/" && calcState.remainder > 0) {
+      return calcState.result + " R" + calcState.remainder;
+    }
+    return String(calcState.result);
   }
 
   function updateCalcReadouts() {
@@ -5808,12 +5929,19 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     var sym = op ? opDisplaySymbol(op) : "";
     if (calcState.solved && calcState.result !== null) {
-      var showAnswerReady = (calcState.animKind !== "add_merge" && calcState.animKind !== "sub_fly") || (calcState.animT >= calcState.animDur * 0.72);
+      var isSolvingAnim = (
+        calcState.animKind === "add_merge" ||
+        calcState.animKind === "sub_fly" ||
+        calcState.animKind === "mul_merge" ||
+        calcState.animKind === "div_share"
+      );
+      var showAnswerReady = !isSolvingAnim || (calcState.animT >= calcState.animDur * 0.72);
+      var ansText = formatSolvedDisplayAnswer();
       if (showAnswerReady) {
         solarLcdScreen.innerHTML =
-          '<span>' + a + " " + sym + " " + b + ' =</span><span class="lcd-ans-big">' + calcState.result + "</span>";
+          '<span>' + a + " " + sym + " " + b + ' =</span><span class="lcd-ans-big">' + ansText + "</span>";
         calcBigEquationText.innerHTML =
-          '<span>' + a + " " + sym + " " + b + ' =</span><span class="eq-ans-highlight">' + calcState.result + "</span>";
+          '<span>' + a + " " + sym + " " + b + ' =</span><span class="eq-ans-highlight">' + ansText + "</span>";
       } else {
         solarLcdScreen.textContent = a + " " + sym + " " + b + " =";
         calcBigEquationText.textContent = a + " " + sym + " " + b + " = ...";
@@ -5836,14 +5964,31 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     });
   }
 
-  // Kid-friendly 0..20 smart digit entry:
-  // Allows 2-digit numbers up to 20 ("1" then "2" -> 12; "2" then "0" -> 20),
-  // while tapping a new single digit after e.g. "5" replaces "5" with "3" instead of "53"!
-  function appendKidBlockDigit(curStr, digitChar) {
+  // Smart kid block digit entry:
+  // - Early mode (+/- only): 0..20
+  // - Unlocked Multiply/Divide mode: up to 99 for first number (or 12 when typing into ×), up to 12 for ×/÷ second number so visual block arrays/groups stay crisp!
+  function appendKidBlockDigit(curStr, digitChar, isSecondOperand, currentOp) {
     if (!curStr || curStr === "0") return digitChar;
+    var maxCap = 20;
+    if (calcMulDivUnlocked) {
+      if (currentOp === "*") maxCap = 12;
+      else if (currentOp === "/") maxCap = isSecondOperand ? 12 : 99;
+      else maxCap = 50;
+    }
     var candidate = Number(curStr + digitChar);
-    if (candidate <= 20) return String(candidate);
+    if (candidate <= maxCap) return String(candidate);
     return digitChar;
+  }
+
+  function computeCalcForwardOutcome(a, op, b) {
+    if (op === "+") return { res: a + b, rem: 0 };
+    if (op === "-") return { res: a - b, rem: 0 };
+    if (op === "*") return { res: a * b, rem: 0 };
+    if (op === "/") {
+      if (b <= 0) return null;
+      return { res: Math.floor(a / b), rem: a % b };
+    }
+    return { res: a + b, rem: 0 };
   }
 
   function handleCalcDigit(digitChar) {
@@ -5852,23 +5997,23 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     voice.unlock(false);
     flashCalcKey(digitChar);
 
-    // If a problem was already solved and kid types a new number, start fresh with that number!
     if (calcState.solved) {
       calcState.aStr = digitChar;
       calcState.op = null;
       calcState.bStr = "";
       calcState.solved = false;
       calcState.result = null;
+      calcState.remainder = 0;
       calcState.animKind = "pop_a";
       calcState.animT = 0;
       calcState.animDur = 0.28;
     } else if (!calcState.op) {
-      calcState.aStr = appendKidBlockDigit(calcState.aStr, digitChar);
+      calcState.aStr = appendKidBlockDigit(calcState.aStr, digitChar, false, null);
       calcState.animKind = "pop_a";
       calcState.animT = 0;
       calcState.animDur = 0.28;
     } else {
-      calcState.bStr = appendKidBlockDigit(calcState.bStr, digitChar);
+      calcState.bStr = appendKidBlockDigit(calcState.bStr, digitChar, true, calcState.op);
       calcState.animKind = "pop_b";
       calcState.animT = 0;
       calcState.animDur = 0.30;
@@ -5881,21 +6026,28 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     updateCalcReadouts();
     voice.speakPhrase(capitalizeFirst(numberToSpokenEnglish(activeNumStr)) + ".");
 
-    // Pre-fetch & pre-decode the 3 upcoming "=" solve phrases while the second number is being spoken
     if (calcState.aStr && calcState.op && calcState.bStr !== "") {
       var pa = Number(calcState.aStr);
       var pb = Number(calcState.bStr);
       var pop = calcState.op;
-      var pres = pop === "+" ? (pa + pb) : (pa - pb);
-      var paW = capitalizeFirst(numberToSpokenEnglish(pa));
-      var pbW = numberToSpokenEnglish(pb);
-      var presW = numberToSpokenEnglish(pres);
-      var popW = opSpokenWord(pop);
-      setTimeout(function () {
-        voice.prefetchClip(paW + " " + popW + " " + pbW + "...");
-        voice.prefetchClip("Equals " + presW + "!");
-        voice.prefetchClip(paW + " " + popW + " " + pbW + " is " + presW + ".");
-      }, 120);
+      var out = computeCalcForwardOutcome(pa, pop, pb);
+      if (out) {
+        var paW = capitalizeFirst(numberToSpokenEnglish(pa));
+        var pbW = numberToSpokenEnglish(pb);
+        var presW = numberToSpokenEnglish(out.res);
+        var popW = opSpokenWord(pop);
+        var eqLine = out.rem > 0
+          ? ("Equals " + presW + ", with " + numberToSpokenEnglish(out.rem) + " left over!")
+          : ("Equals " + presW + "!");
+        var sumLine = out.rem > 0
+          ? (paW + " " + popW + " " + pbW + " is " + presW + " remainder " + numberToSpokenEnglish(out.rem) + ".")
+          : (paW + " " + popW + " " + pbW + " is " + presW + ".");
+        setTimeout(function () {
+          voice.prefetchClip(paW + " " + popW + " " + pbW + "...");
+          voice.prefetchClip(eqLine);
+          voice.prefetchClip(sumLine);
+        }, 120);
+      }
     }
   }
 
@@ -5903,25 +6055,36 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     tryLockHardwareLandscape();
     sfx.unlock();
     voice.unlock(false);
+    if ((nextOp === "*" || nextOp === "/") && !calcMulDivUnlocked) {
+      calcManualMulDivOverride = true;
+      applyMulDivUnlockedVisuals(true);
+    }
     flashCalcKey(nextOp);
 
     var hadEmptyFirstNumber = (!calcState.solved && !calcState.aStr);
+    var carryMax = nextOp === "*" ? 12 : (calcMulDivUnlocked ? 99 : 20);
 
-    if (calcState.solved && calcState.result !== null && calcState.result >= 0 && calcState.result <= 20) {
+    if (calcState.solved && calcState.result !== null && calcState.result >= 0 && calcState.result <= carryMax) {
       calcState.aStr = String(calcState.result);
       calcState.bStr = "";
       calcState.solved = false;
       calcState.result = null;
+      calcState.remainder = 0;
     } else if (!calcState.aStr) {
       calcState.aStr = "0";
-    } else if (calcState.bStr !== "") {
-      // Changing operator or resetting second side before equals
-      calcState.bStr = "";
+    } else {
+      if (nextOp === "*" && Number(calcState.aStr) > 12) {
+        calcState.aStr = "12";
+      }
+      if (calcState.bStr !== "") {
+        calcState.bStr = "";
+      }
     }
 
     calcState.op = nextOp;
     calcState.solved = false;
     calcState.result = null;
+    calcState.remainder = 0;
     calcState.animKind = "none";
     calcState.orbBounce = 0.85;
     sfx.woodTileClick(0.95);
@@ -5930,8 +6093,6 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var myTok = ++calcState.voiceToken;
     var wOp = opSpokenWord(nextOp);
     var capOp = wOp.charAt(0).toUpperCase() + wOp.slice(1);
-    // Speak ONLY "Plus." or "Minus." after the typed number so "3" -> "+" -> "3"
-    // cleanly reads "Three" -> "Plus" -> "Three" (never "Three... plus three plus"!)
     var opPrompt = hadEmptyFirstNumber ? ("Zero " + wOp + ".") : (capOp + ".");
     await voice.speakPhrase(opPrompt);
     if (calcState.voiceToken !== myTok) return;
@@ -5951,10 +6112,17 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var wOp = opSpokenWord(op);
     var myTok = ++calcState.voiceToken;
 
+    if (op === "/" && b === 0) {
+      calcState.orbBounce = 1;
+      sfx.balloonPopOff();
+      await voice.speakPhrase("We cannot divide into zero groups—try dividing by one, two, or three!");
+      return;
+    }
+
     // TOGGLE BACK (UNDO / BREAK BACK DOWN) WHEN ALREADY SOLVED!
     if (calcState.solved) {
       calcState.solved = false;
-      calcState.animKind = op === "+" ? "add_undo" : "sub_undo";
+      calcState.animKind = op === "+" ? "add_undo" : (op === "-" ? "sub_undo" : (op === "*" ? "mul_undo" : "div_undo"));
       calcState.animT = 0;
       calcState.animDur = 0.56;
       calcState.orbBounce = 0.9;
@@ -5965,13 +6133,20 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
 
     // SOLVE FORWARD!
-    var res = op === "+" ? (a + b) : (a - b);
+    var outcome = computeCalcForwardOutcome(a, op, b);
+    if (!outcome) return;
+    var res = outcome.res;
     calcState.result = res;
+    calcState.remainder = outcome.rem;
     calcState.solved = true;
     calcState.squishFired = false;
     calcState.landedMask = 0;
     calcState.poppedMask = 0;
     calcState.orbBounce = 1;
+
+    var aWord = capitalizeFirst(numberToSpokenEnglish(a));
+    var bWord = numberToSpokenEnglish(b);
+    var resWord = numberToSpokenEnglish(res);
 
     if (op === "+") {
       calcState.animKind = "add_merge";
@@ -5979,21 +6154,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       calcState.animDur = 1.38;
       updateCalcReadouts();
 
-      var aWord = capitalizeFirst(numberToSpokenEnglish(a));
-      var bWord = numberToSpokenEnglish(b);
-      var resWordAdd = numberToSpokenEnglish(res);
-      voice.prefetchClip("Equals " + resWordAdd + "!");
-      voice.prefetchClip(aWord + " plus " + bWord + " is " + resWordAdd + ".");
+      voice.prefetchClip("Equals " + resWord + "!");
+      voice.prefetchClip(aWord + " plus " + bWord + " is " + resWord + ".");
       var pFirst = voice.speakPhrase(aWord + " plus " + bWord + "...");
       await Promise.all([pFirst, waitCalcToken(1060, myTok)]);
       if (calcState.voiceToken !== myTok) return;
 
       updateCalcReadouts();
       sfx.marimbaSuccess();
-      await voice.speakPhrase("Equals " + resWordAdd + "!");
+      await voice.speakPhrase("Equals " + resWord + "!");
       if (!(await waitCalcToken(250, myTok))) return;
-      await voice.speakPhrase(aWord + " plus " + bWord + " is " + resWordAdd + ".");
-    } else {
+      await voice.speakPhrase(aWord + " plus " + bWord + " is " + resWord + ".");
+    } else if (op === "-") {
       var jumpCount = Math.min(a, b);
       var staggerSpan = jumpCount > 1 ? Math.min(0.15, 0.48 / jumpCount) * (jumpCount - 1) : 0;
       var flyTotal = jumpCount > 0 ? (0.10 + staggerSpan + 0.60 + 0.28) : 0.35;
@@ -6002,22 +6174,61 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       calcState.animDur = flyTotal + 0.42;
       updateCalcReadouts();
 
-      var aSubW = capitalizeFirst(numberToSpokenEnglish(a));
-      var bSubW = numberToSpokenEnglish(b);
-      var resWordSub = numberToSpokenEnglish(res);
-      voice.prefetchClip("Equals " + resWordSub + "!");
-      voice.prefetchClip(aSubW + " minus " + bSubW + " is " + resWordSub + ".");
-      var pSub1 = voice.speakPhrase(aSubW + " minus " + bSubW + "...");
+      voice.prefetchClip("Equals " + resWord + "!");
+      voice.prefetchClip(aWord + " minus " + bWord + " is " + resWord + ".");
+      var pSub1 = voice.speakPhrase(aWord + " minus " + bSubW_safe(bWord) + "...");
       await Promise.all([pSub1, waitCalcToken(Math.round(flyTotal * 1000), myTok)]);
       if (calcState.voiceToken !== myTok) return;
 
       updateCalcReadouts();
       sfx.marimbaSuccess();
-      await voice.speakPhrase("Equals " + resWordSub + "!");
+      await voice.speakPhrase("Equals " + resWord + "!");
       if (!(await waitCalcToken(260, myTok))) return;
-      await voice.speakPhrase(aSubW + " minus " + bSubW + " is " + resWordSub + ".");
+      await voice.speakPhrase(aWord + " minus " + bWord + " is " + resWord + ".");
+    } else if (op === "*") {
+      calcState.animKind = "mul_merge";
+      calcState.animT = 0;
+      calcState.animDur = 1.24;
+      updateCalcReadouts();
+
+      voice.prefetchClip("Equals " + resWord + "!");
+      voice.prefetchClip(aWord + " times " + bWord + " is " + resWord + ".");
+      var pMul1 = voice.speakPhrase(aWord + " times " + bWord + "...");
+      await Promise.all([pMul1, waitCalcToken(940, myTok)]);
+      if (calcState.voiceToken !== myTok) return;
+
+      updateCalcReadouts();
+      sfx.marimbaSuccess();
+      await voice.speakPhrase("Equals " + resWord + "!");
+      if (!(await waitCalcToken(240, myTok))) return;
+      await voice.speakPhrase(aWord + " times " + bWord + " is " + resWord + ".");
+    } else if (op === "/") {
+      calcState.animKind = "div_share";
+      calcState.animT = 0;
+      calcState.animDur = 1.28;
+      updateCalcReadouts();
+
+      var remW = outcome.rem > 0 ? numberToSpokenEnglish(outcome.rem) : "";
+      var eqDiv = outcome.rem > 0
+        ? ("Equals " + resWord + ", with " + remW + " left over!")
+        : ("Equals " + resWord + "!");
+      var sumDiv = outcome.rem > 0
+        ? (aWord + " divided by " + bWord + " is " + resWord + " remainder " + remW + ".")
+        : (aWord + " divided by " + bWord + " is " + resWord + ".");
+      voice.prefetchClip(eqDiv);
+      voice.prefetchClip(sumDiv);
+      var pDiv1 = voice.speakPhrase(aWord + " divided by " + bWord + "...");
+      await Promise.all([pDiv1, waitCalcToken(960, myTok)]);
+      if (calcState.voiceToken !== myTok) return;
+
+      updateCalcReadouts();
+      sfx.marimbaSuccess();
+      await voice.speakPhrase(eqDiv);
+      if (!(await waitCalcToken(240, myTok))) return;
+      await voice.speakPhrase(sumDiv);
     }
   }
+  function bSubW_safe(w) { return w; }
 
   function handleCalcBackspace() {
     tryLockHardwareLandscape();
@@ -6030,7 +6241,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       // Break back down first
       calcState.solved = false;
       calcState.result = null;
-      calcState.animKind = calcState.op === "+" ? "add_undo" : "sub_undo";
+      calcState.remainder = 0;
+      calcState.animKind = calcState.op === "+" ? "add_undo" : (calcState.op === "-" ? "sub_undo" : (calcState.op === "*" ? "mul_undo" : "div_undo"));
       calcState.animT = 0;
       calcState.animDur = 0.45;
       sfx.balloonPopOff();
@@ -6070,6 +6282,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     calcState.bStr = "";
     calcState.solved = false;
     calcState.result = null;
+    calcState.remainder = 0;
     calcState.animKind = "none";
     calcState.animT = 0;
     sfx.woodTileClick(0.88);
@@ -6819,6 +7032,302 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       return;
     }
 
+    // ==================== MULTIPLICATION 3D BLOCK GROUPS & ARRAY CONVERGENCE (A × B) ====================
+    if (op === "*") {
+      var groupsN = Math.max(0, Math.min(12, a));
+      var perGroupN = hasB ? Math.max(0, Math.min(12, b)) : 0;
+      var groupColors = ["#2d8653", "#e87a24", "#2563eb", "#9333ea", "#0d9488", "#d97706"];
+
+      if (!hasB) {
+        var gLeftMul = computeTenFrameCenters(groupsN, leftCx, midY, sideW, sideH, blkSize);
+        for (var mli = 0; mli < gLeftMul.pts.length; mli++) {
+          drawSolar3DBlock(ctx, gLeftMul.pts[mli].x, gLeftMul.pts[mli].y, blkSize, groupColors[mli % groupColors.length]);
+        }
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.22), 30, 58) + "px " + '"Avenir Next", "Century Gothic", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("\u00d7", cw * 0.5, midY);
+        ctx.restore();
+        return;
+      }
+
+      var totalMul = groupsN * perGroupN;
+      if (totalMul === 0 && (calcState.solved || calcState.animKind === "mul_merge")) {
+        var zProg = calcState.animKind === "mul_merge" ? easeOutBack(clamp(calcState.animT / Math.max(0.2, calcState.animDur), 0, 1)) : 1;
+        ctx.save();
+        ctx.translate(cw * 0.5, midY);
+        ctx.scale(clamp(zProg, 0.2, 1.1), clamp(zProg, 0.2, 1.1));
+        var zRm = clamp(Math.min(cw, ch) * 0.25, 42, 72);
+        ctx.fillStyle = "#fffdf0";
+        ctx.strokeStyle = "#ca8a04";
+        ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.arc(0, 0, zRm, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#14532d";
+        ctx.font = "900 " + Math.round(zRm * 1.15) + "px " + '"Avenir Next", "Century Gothic", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("0", 0, 2);
+        ctx.restore();
+        ctx.restore();
+        return;
+      }
+
+      if (groupsN > 0 && perGroupN > 0) {
+        // Compute separated group tray positions ("groupsN groups of perGroupN") vs converged Array Grid ("groupsN rows × perGroupN cols")
+        var trayCols = groupsN <= 3 ? groupsN : (groupsN <= 6 ? 3 : 4);
+        var trayRows = Math.ceil(groupsN / trayCols);
+        var padX = cw * 0.06, padY = ch * 0.08;
+        var availW = cw - padX * 2, availH = ch - padY * 2;
+        var trayGapX = Math.max(10, Math.round(availW * 0.035));
+        var trayGapY = Math.max(10, Math.round(availH * 0.05));
+        var eachTrayW = (availW - trayGapX * (trayCols - 1)) / trayCols;
+        var eachTrayH = (availH - trayGapY * (trayRows - 1)) / trayRows;
+
+        var innerCols = Math.min(perGroupN, perGroupN <= 4 ? perGroupN : (perGroupN <= 6 ? 3 : 4));
+        var innerRows = Math.ceil(perGroupN / innerCols);
+        var sepBlkSz = clamp(
+          Math.floor(Math.min(
+            (eachTrayW - 14) / (innerCols + (innerCols - 1) * 0.22),
+            (eachTrayH - 14) / (innerRows + (innerRows - 1) * 0.22)
+          )),
+          9,
+          44
+        );
+        var sepGap = Math.max(2, Math.round(sepBlkSz * 0.20));
+
+        // Array grid target (groupsN rows × perGroupN cols)
+        var arrBlkSz = clamp(
+          Math.floor(Math.min(
+            (cw * 0.84) / (perGroupN + (perGroupN - 1) * 0.18),
+            (ch * 0.82) / (groupsN + (groupsN - 1) * 0.22)
+          )),
+          9,
+          54
+        );
+        var arrGapX = Math.max(2, Math.round(arrBlkSz * 0.18));
+        var arrGapY = Math.max(3, Math.round(arrBlkSz * 0.22));
+        var arrTotalW = perGroupN * arrBlkSz + (perGroupN - 1) * arrGapX;
+        var arrTotalH = groupsN * arrBlkSz + (groupsN - 1) * arrGapY;
+        var arrX0 = cw * 0.5 - arrTotalW * 0.5 + arrBlkSz * 0.5;
+        var arrY0 = midY - arrTotalH * 0.5 + arrBlkSz * 0.5;
+
+        var mergeU = 0;
+        if (calcState.solved) {
+          mergeU = calcState.animKind === "mul_merge"
+            ? smoother(clamp(calcState.animT / Math.max(0.2, calcState.animDur * 0.78), 0, 1))
+            : 1;
+          if (calcState.animKind === "mul_merge" && mergeU > 0.45 && !calcState.squishFired) {
+            calcState.squishFired = true;
+            sfx.metaballSquishSnap();
+          }
+        } else if (calcState.animKind === "mul_undo" && calcState.animT < calcState.animDur) {
+          mergeU = 1 - smoother(clamp(calcState.animT / calcState.animDur, 0, 1));
+        }
+
+        var popMul = (!calcState.solved && calcState.animKind === "pop_b")
+          ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1))
+          : 1;
+
+        var traysTotalW = trayCols * eachTrayW + (trayCols - 1) * trayGapX;
+        var traysTotalH = trayRows * eachTrayH + (trayRows - 1) * trayGapY;
+        var trayStartX = cw * 0.5 - traysTotalW * 0.5;
+        var trayStartY = midY - traysTotalH * 0.5;
+
+        for (var gi = 0; gi < groupsN; gi++) {
+          var tc = gi % trayCols;
+          var tr = Math.floor(gi / trayCols);
+          var tCx = trayStartX + tc * (eachTrayW + trayGapX) + eachTrayW * 0.5;
+          var tCy = trayStartY + tr * (eachTrayH + trayGapY) + eachTrayH * 0.5;
+          var gCol = groupColors[gi % groupColors.length];
+
+          var gGridW = innerCols * sepBlkSz + (innerCols - 1) * sepGap;
+          var gGridH = innerRows * sepBlkSz + (innerRows - 1) * sepGap;
+
+          if (mergeU < 0.96) {
+            ctx.save();
+            ctx.globalAlpha = (1 - mergeU) * 0.85;
+            ctx.fillStyle = "rgba(255, 248, 228, 0.65)";
+            ctx.strokeStyle = gCol;
+            ctx.lineWidth = 2;
+            roundedRectPath(ctx, tCx - gGridW * 0.5 - 6, tCy - gGridH * 0.5 - 6, gGridW + 12, gGridH + 12, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          var gx0 = tCx - gGridW * 0.5 + sepBlkSz * 0.5;
+          var gy0 = tCy - gGridH * 0.5 + sepBlkSz * 0.5;
+          var glowMul = mergeU > 0.7 ? (0.30 + 0.16 * Math.sin(timeSec * 3.4)) : 0;
+
+          for (var biM = 0; biM < perGroupN; biM++) {
+            var ic = biM % innerCols;
+            var ir = Math.floor(biM / innerCols);
+            var sxPt = gx0 + ic * (sepBlkSz + sepGap);
+            var syPt = gy0 + ir * (sepBlkSz + sepGap);
+
+            var axPt = arrX0 + biM * (arrBlkSz + arrGapX);
+            var ayPt = arrY0 + gi * (arrBlkSz + arrGapY);
+
+            var drawX = lerp(sxPt, axPt, mergeU);
+            var drawY = lerp(syPt, ayPt, mergeU);
+            var drawSz = lerp(sepBlkSz, arrBlkSz, mergeU) * clamp(popMul, 0.35, 1.06);
+            drawSolar3DBlock(ctx, drawX, drawY, drawSz, gCol, { glow: glowMul });
+          }
+        }
+        ctx.restore();
+        return;
+      }
+    }
+
+    // ==================== DIVISION 3D EQUAL-SHARING GROUP TRAYS (A ÷ B) ====================
+    if (op === "/") {
+      var totalDiv = Math.max(0, a);
+      var divGroups = hasB ? Math.max(0, Math.min(12, b)) : 0;
+      var shareColors = ["#2d8653", "#0284c7", "#e87a24", "#7c3aed", "#0d9488", "#ca8a04"];
+
+      if (!hasB || divGroups === 0) {
+        var gLeftDiv = computeTenFrameCenters(Math.min(totalDiv, 50), leftCx, midY, sideW, sideH, null);
+        for (var dli = 0; dli < gLeftDiv.pts.length; dli++) {
+          drawSolar3DBlock(ctx, gLeftDiv.pts[dli].x, gLeftDiv.pts[dli].y, gLeftDiv.size, "#2d8653");
+        }
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.22), 30, 58) + "px " + '"Avenir Next", "Century Gothic", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("\u00f7", cw * 0.5, midY);
+        ctx.restore();
+        return;
+      }
+
+      var quot = Math.floor(totalDiv / divGroups);
+      var remD = totalDiv % divGroups;
+
+      var shareU = 0;
+      if (calcState.solved) {
+        shareU = calcState.animKind === "div_share"
+          ? smoother(clamp(calcState.animT / Math.max(0.2, calcState.animDur * 0.80), 0, 1))
+          : 1;
+      } else if (calcState.animKind === "div_undo" && calcState.animT < calcState.animDur) {
+        shareU = 1 - smoother(clamp(calcState.animT / calcState.animDur, 0, 1));
+      }
+
+      // Source pile on left when unsolved
+      var pileGrid = computeTenFrameCenters(totalDiv, leftCx, midY, sideW, sideH, null, 44);
+
+      // Destination: divGroups equal group trays across the board
+      var dCols = divGroups <= 4 ? divGroups : (divGroups <= 6 ? 3 : 4);
+      var dRows = Math.ceil(divGroups / dCols);
+      var dAvailW = cw * (remD > 0 ? 0.76 : 0.88);
+      var dAvailH = ch * 0.82;
+      var dStartCenterX = remD > 0 ? cw * 0.43 : cw * 0.50;
+      var dGapX = Math.max(8, Math.round(dAvailW * 0.03));
+      var dGapY = Math.max(8, Math.round(dAvailH * 0.05));
+      var dTrayW = (dAvailW - dGapX * (dCols - 1)) / dCols;
+      var dTrayH = (dAvailH - dGapY * (dRows - 1)) / dRows;
+
+      var qCols = Math.max(1, Math.min(4, quot <= 3 ? Math.max(1, quot) : (quot <= 6 ? 3 : 4)));
+      var qRows = Math.max(1, Math.ceil(Math.max(1, quot) / qCols));
+      var dBlkSz = clamp(
+        Math.floor(Math.min(
+          (dTrayW - 14) / (qCols + (qCols - 1) * 0.20),
+          (dTrayH - 16) / (qRows + (qRows - 1) * 0.20)
+        )),
+        8,
+        40
+      );
+      var dInnerGap = Math.max(2, Math.round(dBlkSz * 0.18));
+
+      var dTotalW = dCols * dTrayW + (dCols - 1) * dGapX;
+      var dTotalH = dRows * dTrayH + (dRows - 1) * dGapY;
+      var dX0 = dStartCenterX - dTotalW * 0.5;
+      var dY0 = midY - dTotalH * 0.5;
+
+      // Unsolved preview: show left pile + ÷ + divGroups empty dotted group boxes on right!
+      if (shareU <= 0.01) {
+        for (var pi = 0; pi < pileGrid.pts.length; pi++) {
+          drawSolar3DBlock(ctx, pileGrid.pts[pi].x, pileGrid.pts[pi].y, pileGrid.size, "#2d8653");
+        }
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 28, 52) + "px " + '"Avenir Next", "Century Gothic", sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("\u00f7", cw * 0.5, midY);
+
+        var previewSlots = computeTenFrameCenters(divGroups, rightCx, midY, sideW, sideH, null, 46);
+        for (var psi = 0; psi < previewSlots.pts.length; psi++) {
+          drawDottedEmptySlot(ctx, previewSlots.pts[psi].x, previewSlots.pts[psi].y, previewSlots.size, timeSec);
+        }
+        ctx.restore();
+        return;
+      }
+
+      // Draw each group tray frame
+      var trayBoxes = [];
+      for (var dgi = 0; dgi < divGroups; dgi++) {
+        var dc = dgi % dCols;
+        var dr = Math.floor(dgi / dCols);
+        var bx = dX0 + dc * (dTrayW + dGapX);
+        var by = dY0 + dr * (dTrayH + dGapY);
+        var colT = shareColors[dgi % shareColors.length];
+        trayBoxes.push({ x: bx, y: by, w: dTrayW, h: dTrayH, cx: bx + dTrayW * 0.5, cy: by + dTrayH * 0.5, color: colT });
+
+        ctx.save();
+        ctx.globalAlpha = clamp(shareU * 1.2, 0, 0.94);
+        ctx.fillStyle = dgi === 0 ? "rgba(254, 249, 195, 0.82)" : "rgba(255, 250, 238, 0.72)";
+        ctx.strokeStyle = dgi === 0 ? "#ca8a04" : colT;
+        ctx.lineWidth = dgi === 0 ? 3 : 2;
+        roundedRectPath(ctx, bx + 2, by + 2, dTrayW - 4, dTrayH - 4, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Deal blocks evenly into the divGroups trays!
+      for (var biD = 0; biD < totalDiv; biD++) {
+        var srcPt = pileGrid.pts[biD] || { x: leftCx, y: midY };
+        var dstX, dstY, dstCol, dstGlow = 0;
+        if (biD < quot * divGroups) {
+          var grpIdx = biD % divGroups;
+          var slotInGrp = Math.floor(biD / divGroups);
+          var tb = trayBoxes[grpIdx];
+          var sc = slotInGrp % qCols;
+          var sr = Math.floor(slotInGrp / qCols);
+          var gw = Math.min(quot, qCols) * dBlkSz + (Math.min(quot, qCols) - 1) * dInnerGap;
+          var gh = qRows * dBlkSz + (qRows - 1) * dInnerGap;
+          dstX = tb.cx - gw * 0.5 + dBlkSz * 0.5 + sc * (dBlkSz + dInnerGap);
+          dstY = tb.cy - gh * 0.5 + dBlkSz * 0.5 + sr * (dBlkSz + dInnerGap);
+          dstCol = tb.color;
+          dstGlow = grpIdx === 0 && shareU > 0.85 ? (0.42 + 0.18 * Math.sin(timeSec * 3.5)) : 0;
+        } else {
+          // Remainder blocks neatly stacked on the far right
+          var remIdx = biD - quot * divGroups;
+          var remSz = Math.min(dBlkSz, 26);
+          dstX = cw * 0.90;
+          dstY = midY - ((remD - 1) * (remSz + 4)) * 0.5 + remIdx * (remSz + 4);
+          dstCol = "#d97706";
+        }
+        var arcLift = Math.sin(shareU * Math.PI) * 26;
+        var curDx = lerp(srcPt.x, dstX, shareU);
+        var curDy = lerp(srcPt.y, dstY, shareU) - arcLift;
+        var curDsz = lerp(pileGrid.size || dBlkSz, dBlkSz, shareU);
+        drawSolar3DBlock(ctx, curDx, curDy, curDsz, dstCol, { glow: dstGlow });
+      }
+
+      if (quot === 0 && shareU > 0.8) {
+        for (var zi = 0; zi < trayBoxes.length; zi++) {
+          ctx.fillStyle = "rgba(92, 58, 24, 0.45)";
+          ctx.font = "900 " + clamp(Math.round(dTrayH * 0.34), 14, 26) + "px " + '"Avenir Next", sans-serif';
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("0", trayBoxes[zi].cx, trayBoxes[zi].cy);
+        }
+      }
+
+      ctx.restore();
+      return;
+    }
+
     // ==================== UNSOLVED TWO-SIDE STAGE (A + B  or  A - B) ====================
     // Draw Left Solid Blocks (A)
     for (var ui = 0; ui < leftGrid.pts.length; ui++) {
@@ -7001,7 +7510,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         sfx.unlock();
         voice.unlock(false);
         if (/^[0-9]$/.test(code)) handleCalcDigit(code);
-        else if (code === "+" || code === "-") handleCalcOperator(code);
+        else if (code === "+" || code === "-" || code === "*" || code === "/") handleCalcOperator(code);
         else if (code === "=") handleCalcEqualsToggle();
         else if (code === "BACK") handleCalcBackspace();
         else if (code === "CLEAR") handleCalcClear();
@@ -7193,6 +7702,16 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       if (ev.key === "-") {
         ev.preventDefault();
         if (!ev.repeat) handleCalcOperator("-");
+        return;
+      }
+      if (ev.key === "*" || ev.key === "x" || ev.key === "X") {
+        ev.preventDefault();
+        if (!ev.repeat) handleCalcOperator("*");
+        return;
+      }
+      if (ev.key === "/") {
+        ev.preventDefault();
+        if (!ev.repeat) handleCalcOperator("/");
         return;
       }
       if (ev.key === "=" || ev.key === "Enter") {
@@ -7416,6 +7935,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
     } else if (d.type === "kidsDesk:syncVoice") {
       if (d.voiceId) voice.setVoiceId(d.voiceId);
+      if (d.grade !== undefined || d.age !== undefined) {
+        syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
+      }
+    } else if (d.type === "kidsDesk:syncGrade") {
+      syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
     } else if (d.type === "kidsDesk:pushOrbieListen") {
       panelPaused = false;
       kickCalcAnimLoop();
@@ -7437,6 +7961,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       resetOrbieHopStage();
       kickCalcAnimLoop();
       if (d.voiceId) voice.setVoiceId(d.voiceId);
+      syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
       if (typeof d.volume === "number" && isFinite(d.volume)) {
         window.__KD_CALC_VOLUME__ = d.volume;
       }
@@ -7535,6 +8060,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   });
 
   buildAlphabetGrid();
+  syncCalculatorGradeFromDeskOrParams();
   applyLandscapeViewportLock();
   renderSpellingBoard();
   syncInitialModeVisibility();
