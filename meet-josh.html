@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#235335" />
-  <title>Josh Eisman &mdash; Meet Josh &amp; How I Got Here</title>
+  <title>meet-josh</title>
+  <script>document.title = "Josh Eisman — Meet Josh & For Parents";</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
 
@@ -203,7 +204,10 @@
     /* 3-Tab Segmented Navigation (Zero Clutter) */
     .tab-bar {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    @media (max-width: 560px) {
+      .tab-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       gap: 6px;
       background: #e6d2ad;
       padding: 5px;
@@ -1299,6 +1303,10 @@
         <span>&#128161;</span>
         <span>Free Idea Box</span>
       </button>
+      <button id="tabBtnParents" class="tab-btn" data-tab="parents" role="tab" aria-selected="false" type="button">
+        <span>&#127807;</span>
+        <span>For Parents</span>
+      </button>
     </nav>
 
     <!-- ===================================================================
@@ -1337,7 +1345,7 @@
             </button>
             <button id="btnListenStory" type="button" class="tap-btn forest-btn px-4 py-2 text-[14.5px]">
               <span id="listenIcon" aria-hidden="true">&#128266;</span>
-              <span id="listenLabel">Listen in My Voice</span>
+              <span id="listenLabel">Listen with Orbie</span>
             </button>
             <button id="btnStopStory" type="button" class="hidden tap-btn oak-outline-btn px-3.5 py-2 text-[14px]">
               &#9209; Stop
@@ -1966,6 +1974,167 @@
       <span>Josh &middot; Coach Josh &middot; <a class="inline-story-link" href="https://drdirt.earth" target="_blank" rel="noopener">Dr. Dirt</a> &middot; Uncle Josh &middot; Dad</span>
       <button id="openCreatorPinBtn" class="creator-lock-btn" type="button" title="Josh's Private Desk">&#128274; Josh&rsquo;s Desk</button>
     </footer>
+
+    <!-- ===================================================================
+         TAB 4: FOR MOM, DAD & TEACHERS — 6 LIVED MOMENTS + ALL 34 PARENT TOOLS
+         Deep-linkable via #for-parents, #parents, or ?tab=parents
+         =================================================================== -->
+    <section id="panelParents" class="tab-panel" role="tabpanel" aria-labelledby="tabBtnParents">
+      <div id="parentsHeroCard" class="paper-card p-5 sm:p-6 mb-5 border-2 border-[#9c6b3b]">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#eaf4ec] border border-[#2a603d]/30 text-[#183b25] text-[12.5px] font-extrabold uppercase tracking-wide mb-2.5">
+          <span class="orb-dot" aria-hidden="true"></span>
+          <span>playRug &amp; kidsDesk &middot; Zero Room Clutter</span>
+        </div>
+
+        <h2 class="serif-heading text-[24px] sm:text-[29px] font-bold leading-tight text-[#1f140a] m-0 mb-2.5">
+          For Mom, Dad &amp; Teachers: Everything Tucked Under the Hood
+        </h2>
+
+        <p data-parent-voice-chunk="0" data-parent-section="Parent Field Guide" class="text-[16px] text-[#1f140a] m-0 mb-4">
+          When your child opens playRug, kidsDesk, or backRoom Studio, they only see their rug or wooden desk—no pop-ups, no ads, and no floating settings clutter. Behind the two-second hold on playRug&rsquo;s Grown-Ups tab and kidsDesk&rsquo;s Parent Controls live thirty-four tools built for real family life.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnListenParentsGuide" type="button" class="tap-btn forest-btn px-4 py-2 text-[14.5px]">
+            <span id="listenParentsIcon" aria-hidden="true">&#128266;</span>
+            <span id="listenParentsLabel">Listen with Orbie</span>
+          </button>
+          <button id="btnStopParentsGuide" type="button" class="hidden tap-btn oak-outline-btn px-3.5 py-2 text-[14px]">
+            &#9209; Stop
+          </button>
+          <a href="https://playrug.alongwithyou.app" target="_blank" rel="noopener noreferrer" class="tap-btn oak-outline-btn px-3.5 py-2 text-[14px] no-underline">
+            playRug (2&ndash;5) &#8599;
+          </a>
+          <a href="https://kidsdesk.alongwithyou.app" target="_blank" rel="noopener noreferrer" class="tap-btn oak-outline-btn px-3.5 py-2 text-[14px] no-underline">
+            kidsDesk (4&ndash;12) &#8599;
+          </a>
+          <a href="https://studio.alongwithyou.app" target="_blank" rel="noopener noreferrer" class="tap-btn oak-outline-btn px-3.5 py-2 text-[14px] no-underline">
+            Studio Desk &#8599;
+          </a>
+        </div>
+        <div id="parentsVoiceStatusLine" class="hidden text-[13px] font-bold text-[#2a603d] mt-2.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+        <div class="paper-card p-4 border border-[#d7bc91]">
+          <h3 class="serif-heading text-[18px] font-bold text-[#1f140a] m-0 mb-1.5">&ldquo;Grandma lives an ocean away.&rdquo;</h3>
+          <p data-parent-voice-chunk="1" data-parent-section="Family Voices" class="text-[14.8px] text-[#3d2914] m-0 leading-relaxed">
+            Clone Mom, Dad, Grandma, or Grandpa&rsquo;s voice once for five Voice Credits so they can read all one hundred twenty playRug books and kidsDesk stories aloud. Set a Max Cloned-Voice Credit Cap so speech automatically returns to free zero-dollar Orbie whenever the cap is reached.
+          </p>
+        </div>
+
+        <div class="paper-card p-4 border border-[#d7bc91]">
+          <h3 class="serif-heading text-[18px] font-bold text-[#1f140a] m-0 mb-1.5">&ldquo;My child trips over R, L, or TH.&rdquo;</h3>
+          <p data-parent-voice-chunk="2" data-parent-section="Speech &amp; Sensory" class="text-[14.8px] text-[#3d2914] m-0 leading-relaxed">
+            Speech-Friendly Mic gives extra breath pauses without cutting kids off mid-word, matches developing articulation forgivingly, never scolds misheard background noise, and pairs voice with tap choices—or Touch-Only Mode shuts microphones off completely for quiet or pre-verbal play.
+          </p>
+        </div>
+
+        <div class="paper-card p-4 border border-[#d7bc91]">
+          <h3 class="serif-heading text-[18px] font-bold text-[#1f140a] m-0 mb-1.5">&ldquo;Screen time usually ends in a fight.&rdquo;</h3>
+          <p data-parent-voice-chunk="3" data-parent-section="Gentle Routines" class="text-[14.8px] text-[#3d2914] m-0 leading-relaxed">
+            Pair your phone once with a sixty-second camera QR or home Wi-Fi code to speak custom reminders through Orbie&rsquo;s voice from the kitchen, set a twenty-minute timer with a five-minute heads-up, offer one quiz-free bedtime story, or pull Rudolf Steiner&rsquo;s silk Goodnight Curtain for three slow breaths.
+          </p>
+        </div>
+
+        <div class="paper-card p-4 border border-[#d7bc91]">
+          <h3 class="serif-heading text-[18px] font-bold text-[#1f140a] m-0 mb-1.5">&ldquo;We keep a calm, Waldorf-style home.&rdquo;</h3>
+          <p data-parent-voice-chunk="4" data-parent-section="Waldorf &amp; Home Teddy" class="text-[14.8px] text-[#3d2914] m-0 leading-relaxed">
+            Waldorf Mode hushes eight-bit arcade sounds into soft wood-harp chimes, hides retro arcade cabinets and ticket counters for intrinsic play, defaults Paint Studio to watercolor on parchment, and lets you photograph your child&rsquo;s real stuffed animal from home so it sits inside the Reading Room wicker basket.
+          </p>
+        </div>
+
+        <div class="paper-card p-4 border border-[#d7bc91]">
+          <h3 class="serif-heading text-[18px] font-bold text-[#1f140a] m-0 mb-1.5">&ldquo;I want dinner talk, not surveillance.&rdquo;</h3>
+          <p data-parent-voice-chunk="5" data-parent-section="Something to Talk About" class="text-[14.8px] text-[#3d2914] m-0 leading-relaxed">
+            Instead of test-score dashboards, Something to Talk About replays three seconds of your child&rsquo;s actual brush strokes, notes Moral Adventure story choices, hands you two open dinner-table questions, and shares keepsake art cards in one tap with an optional Name on Card privacy switch.
+          </p>
+        </div>
+
+        <div class="paper-card p-4 border border-[#d7bc91]">
+          <h3 class="serif-heading text-[18px] font-bold text-[#1f140a] m-0 mb-1.5">&ldquo;Zero sneaky upsells or stored photos.&rdquo;</h3>
+          <p data-parent-voice-chunk="6" data-parent-section="Privacy &amp; Wallet Firewalls" class="text-[14.8px] text-[#3d2914] m-0 leading-relaxed">
+            Hide Paid Stuff Outside Parent Controls removes every locked pack, price tag, and upgrade button from your child&rsquo;s view. Child photos used to illustrate custom storybooks are extracted in temporary memory and wiped immediately—never stored, sold, or tracked.
+          </p>
+        </div>
+      </div>
+
+      <div class="paper-card p-5 sm:p-6 mb-5 border border-[#c6a67a]">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="serif-heading text-[20px] font-bold text-[#1f140a] m-0">Complete 34-Feature Directory</h3>
+            <p class="text-[13.8px] text-[#543c26] m-0 mt-0.5">Every grown-up switch and homeschool tool across playRug and kidsDesk.</p>
+          </div>
+          <button id="btnToggleAllParentLists" type="button" class="tap-btn oak-outline-btn px-3.5 py-1.5 text-[13.5px]">Open Both Lists</button>
+        </div>
+
+        <div id="parentListsStack" class="space-y-2.5">
+          <div class="chapter-card" data-pguide="1">
+            <button type="button" class="chapter-header-btn" data-toggle-pguide="1" aria-expanded="false">
+              <span class="chapter-title-wrap">
+                <span class="chapter-num-pill">Both Rooms</span>
+                <span class="chapter-title-text">13 Shared Ecosystem &amp; playRug (Ages 2&ndash;5) Parent Tools</span>
+              </span>
+              <span class="chapter-chevron" aria-hidden="true">&#9662;</span>
+            </button>
+            <div class="chapter-body text-[14.8px] text-[#23160b] space-y-2 pt-2">
+              <p class="m-0"><strong>1. Cloned Family Voice Studio:</strong> Clone Mom, Dad, Grandma, or Grandpa (5 Voice Credits) synced across playRug&rsquo;s 120 early readers, kidsDesk, and withYou alongside $0 Classic Orbie.</p>
+              <p class="m-0"><strong>2. Max Cloned-Voice Credit Cap:</strong> Set a 15, 25, 50, 100, or 250-credit limit that automatically reverts speech back to free $0 Orbie.</p>
+              <p class="m-0"><strong>3. 7 Free Heirloom Companions:</strong> Pick Classic Honey Bear, Boy Rag Doll, Girl Rag Doll, Cocoa Patchwork Bear, Stuffed Dragon, Stuffed Unicorn, or Off-White Linen Pillow.</p>
+              <p class="m-0"><strong>4. Bring Your Child&rsquo;s Stuffed Animal From Home:</strong> Turn a photo of their real toy into a watercolor companion in the Reading Room basket &amp; Play Rug tent (40 credits once; 0 credits to swap back later).</p>
+              <p class="m-0"><strong>5. Something to Talk About:</strong> Reggio Emilia dinner-table conversation prompts built from what your child painted, traced, authored, or chose.</p>
+              <p class="m-0"><strong>6. 3-Second Animated Brush-Stroke Replay &amp; 1-Click Share:</strong> Watch their painting come together stroke by stroke and text keepsake cards (with Name on Card privacy toggle).</p>
+              <p class="m-0"><strong>7. Hardcover Portfolio &amp; Framed Playroom Wall Art:</strong> Compiles real creations (skipping accidental 1&ndash;2 dot taps) into a printable Art Book.</p>
+              <p class="m-0"><strong>8. 60-Second Proximity Phone Link:</strong> Single-use 128-bit camera QR or same-Wi-Fi 6-digit pairing + 1-tap Unlink Connected Phones.</p>
+              <p class="m-0"><strong>9. Rudolf Steiner Silk Goodnight Curtain:</strong> Pull-string velvet bedtime curtain where Orbie guides three slow, cozy breaths.</p>
+              <p class="m-0"><strong>10. Spoken Parent Walkthroughs:</strong> Interactive voice tour on playRug (opening corner + Replay in Grown-Ups) and spoken overview in kidsDesk.</p>
+              <p class="m-0"><strong>11. Father&rsquo;s Aloha Note &amp; Direct Note Box:</strong> Write straight to Josh from inside either Parent Area.</p>
+              <p class="m-0"><strong>12. Hand-Built Custom Books/Games &amp; Free Idea Box:</strong> Request personal builds with zero upfront charge right here on Tabs 2 and 3.</p>
+              <p class="m-0"><strong>13. 2-Second Toddler Hold Gates &amp; Touch/Tilt Modes (playRug):</strong> Keeps Grown-Ups, Name &amp; Age, Touch vs. Drag mode, Tilt sensors, Move Toys (1.5s hold), and Tidy Rug safe from toddler taps.</p>
+            </div>
+          </div>
+
+          <div class="chapter-card" data-pguide="2">
+            <button type="button" class="chapter-header-btn" data-toggle-pguide="2" aria-expanded="false">
+              <span class="chapter-title-wrap">
+                <span class="chapter-num-pill">kidsDesk</span>
+                <span class="chapter-title-text">21 Studio, Homeschool, Offline &amp; Firewall Controls (Ages 4&ndash;12)</span>
+              </span>
+              <span class="chapter-chevron" aria-hidden="true">&#9662;</span>
+            </button>
+            <div class="chapter-body text-[14.8px] text-[#23160b] space-y-2 pt-2">
+              <p class="m-0"><strong>14. Quick Daytime Session Timer (Now):</strong> 15, 20, 30, or 45-minute play/study timer (+10 min button) with a warm 5-minute Orbie warning.</p>
+              <p class="m-0"><strong>15. Speak Through Orbie Remote (Now &amp; Phone):</strong> Type any message up to 220 characters and Orbie speaks it aloud at the desk.</p>
+              <p class="m-0"><strong>16. Scheduled Bedtime Clock &amp; Calm Story Option (Now):</strong> Nightly sleep window (e.g. 8:00 PM&ndash;6:30 AM) or instant Bedtime with 1 comprehension-free bedtime story.</p>
+              <p class="m-0"><strong>17. Custom Reward Clipboard &amp; Quick Stars (Now &amp; Tools):</strong> Family-chosen real-life prizes, +1/+5 bonus stars, and PIN-protected ticket stamping.</p>
+              <p class="m-0"><strong>18. Master Grade Level &amp; Grade Lock (Limits):</strong> Sets Pre-K to 8th+ across all desk props and locks the wooden Name Tag against grade-dropping.</p>
+              <p class="m-0"><strong>19. Solar Calculator Math Sign Lock (Limits):</strong> Auto by Grade, Plus Only (+), Plus &amp; Minus (+ &minus;), or All Four (+ &minus; &times; &divide;).</p>
+              <p class="m-0"><strong>20. Non-Reader Mode &amp; playRug Library Bridge (Limits):</strong> Immediate spoken cues, reads tapped chips aloud, and routes the Small Book straight to playRug&rsquo;s 120-book library.</p>
+              <p class="m-0"><strong>21. Older Kid / Quiet Mode for Ages 10+ (Limits):</strong> Turns off preschool coaching chatter and helper glows while keeping every tool active.</p>
+              <p class="m-0"><strong>22. Speech-Friendly Mic &amp; Device Mic Helper (Limits):</strong> Longer breath pauses and forgiving R/L, TH, S/SH, and K/G matching with reassuring age 4&ndash;5 notes.</p>
+              <p class="m-0"><strong>23. Touch-Only Mode — Zero Microphone (Limits):</strong> Shuts off all microphones across every studio, book, and calculator for quiet rooms or pre-verbal learners.</p>
+              <p class="m-0"><strong>24. Waldorf / Natural Rhythm Mode (Limits):</strong> Wood-harp chimes, hides 1980s Retro Arcade &amp; Orbie Munch, watercolor on parchment default, and Ticket-Free play.</p>
+              <p class="m-0"><strong>25. Ticket-Free Intrinsic Play Mode (Limits):</strong> Hides arcade tickets, prize badges, and reward popups room-wide.</p>
+              <p class="m-0"><strong>26. GameBox, Orbie Munch &amp; Magnifying Glass Gates (Limits):</strong> Hide gameBox or Orbie Munch completely, pick allowed cabinets, or require lens-dragging to open props.</p>
+              <p class="m-0"><strong>27. Earn-Your-Answer Curiosity Ladder (Limits):</strong> Kids solve 2 &rarr; 3 &rarr; 5 &rarr; 7 &rarr; 10 &rarr; 20 practice problems before open curiosity Q&amp;A.</p>
+              <p class="m-0"><strong>28. Hide Paid Stuff Outside Parent Controls (Limits):</strong> Hides locked $0.99&ndash;$1.99 packs, $4.99/$6.99 book cards, credit tags, and upgrade buttons.</p>
+              <p class="m-0"><strong>29. Custom Illustrated Books Gate &amp; RAM Photo Wipe (Limits):</strong> Paid custom books off by default ($0 Free Vault open); child photos wiped from RAM immediately.</p>
+              <p class="m-0"><strong>30. Live Per-Game Movement &amp; Sound Calibration Bar (Tools):</strong> Draggable tuner for per-game speed, SFX volume, and spoken voice pace.</p>
+              <p class="m-0"><strong>31. Paint Folder &amp; Photo-to-Coloring Page Maker (Tools):</strong> Trace family photos into black-line coloring sheets, sketch from an idea, or hand-draw into their folder.</p>
+              <p class="m-0"><strong>32. Always-Free Parent Book Uploader (Tools):</strong> Lazy-loaded 0 KB startup uploader to place your own books onto the My Books shelf for $0.</p>
+              <p class="m-0"><strong>33. 50 Individual Homeschool Packs, Co-op Codes &amp; Custom Spelling (Tools):</strong> $0.99&ndash;$1.99 subjects (zero bundles), Custom Question Box (#50) with 6-char Co-op Share Codes, and custom weekly spelling words.</p>
+              <p class="m-0"><strong>34. Pack My Desk Offline Travel Backpack &amp; Zero-Lockout PIN (Tools &amp; Account):</strong> Pre-bakes books, voices &amp; grade packs for airplane mode, alongside Personalized Desk Links and multiplication + optional 4-digit PIN.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2.5 mt-4 pt-3.5 border-t border-[#d7bc91]/70">
+          <button id="parentsToCustomBtn" type="button" class="tap-btn forest-btn px-4 py-2 text-[14px]">&#10024; Request a Custom Book or Game</button>
+          <button id="parentsToIdeasBtn" type="button" class="tap-btn oak-outline-btn px-4 py-2 text-[14px]">&#128161; Drop a Free Idea on My Desk</button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
 <!-- Creator PIN Modal -->
@@ -2014,11 +2183,36 @@
   <!-- Script 1: v16 Voice Narration & Story Accordions -->
   <script>
 (function () {
-  var ENDPOINTS = ["https://alongwithyou.app/api/tts", "https://can-help-studio.pages.dev/api/tts"];
-  var BOOK_VS = { stability: 0.44, similarity_boost: 0.86, style: 0 };
-  var RATE = 0.90;
+  // Single Narrator Switch: set mode to "orbie" for now; change mode to "josh" later when your own voice is ready!
+  var VOICE_READER_CONFIG = {
+    mode: "orbie",
+    orbie: {
+      voiceId: "KCQ1wApH6YWfIiTbVTjf",
+      endpoints: ["https://kidsdesk.alongwithyou.app/api/tts", "https://alongwithyou.app/api/tts", "https://can-help-studio.pages.dev/api/tts"],
+      rate: 0.98,
+      voiceSettings: { stability: 0.48, similarity_boost: 0.85, style: 0 },
+      extraBody: {},
+      idleLabel: "Listen with Orbie",
+      loadingStatus: "Preparing Orbie's voice…",
+      fallbackVoices: ["Samantha", "Karen", "Moira", "Tessa", "Google US English"]
+    },
+    josh: {
+      voiceId: "dr_dirt_gardener",
+      endpoints: ["https://alongwithyou.app/api/tts", "https://can-help-studio.pages.dev/api/tts"],
+      rate: 0.90,
+      voiceSettings: { stability: 0.44, similarity_boost: 0.86, style: 0 },
+      extraBody: { bookId: "the-last-gardener", cachedBook: true },
+      idleLabel: "Listen in My Voice",
+      loadingStatus: "Preparing Josh's voice…",
+      fallbackVoices: ["Daniel", "Aaron", "Alex", "Arthur", "Google US English"]
+    }
+  };
+  var ACTIVE_VOICE = VOICE_READER_CONFIG[VOICE_READER_CONFIG.mode] || VOICE_READER_CONFIG.orbie;
+  var ENDPOINTS = ACTIVE_VOICE.endpoints;
+  var BOOK_VS = ACTIVE_VOICE.voiceSettings;
+  var RATE = ACTIVE_VOICE.rate;
   var SILENT_WAV = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
-  var cache = {}, inflight = {}, unlocked = false, fallback = false, mode = "idle", sess = 0, idx = 0, units = [], toastT = null, breathT = null;
+  var cache = {}, inflight = {}, unlocked = false, fallback = false, mode = "idle", activeSurface = "story", sess = 0, idx = 0, units = [], toastT = null, breathT = null;
 
   function toast(m) {
     var b = document.getElementById("toastBanner");
@@ -2163,7 +2357,7 @@
     if (!c) return Promise.reject(new Error("empty"));
     if (cache[c]) return Promise.resolve(cache[c]);
     if (inflight[c]) return inflight[c];
-    var body = JSON.stringify({ text: c, voiceId: "dr_dirt_gardener", bookId: "the-last-gardener", cachedBook: true, voiceSettings: BOOK_VS });
+    var body = JSON.stringify(Object.assign({ text: c, voiceId: ACTIVE_VOICE.voiceId, voiceSettings: BOOK_VS }, ACTIVE_VOICE.extraBody || {}));
     function go(i) {
       if (i >= ENDPOINTS.length) return Promise.reject(new Error("offline"));
       return fetchT(ENDPOINTS[i], { method: "POST", headers: { "Content-Type": "application/json" }, body: body }, 8500)
@@ -2246,10 +2440,10 @@
     }
   }
 
-  function ui() {
-    var l = document.getElementById("listenLabel"), ic = document.getElementById("listenIcon"), st = document.getElementById("btnStopStory"), sl = document.getElementById("voiceStatusLine");
-    if (mode === "idle") {
-      if (l) l.textContent = "Listen in My Voice";
+  function syncVoiceBar(lId, icId, stId, slId, isTarget) {
+    var l = document.getElementById(lId), ic = document.getElementById(icId), st = document.getElementById(stId), sl = document.getElementById(slId);
+    if (!isTarget || mode === "idle") {
+      if (l) l.textContent = ACTIVE_VOICE.idleLabel;
       if (ic) ic.innerHTML = "&#128266;";
       if (st) st.classList.add("hidden");
       if (sl) sl.classList.add("hidden");
@@ -2260,7 +2454,7 @@
     if (mode === "loading") {
       if (l) l.textContent = "Loading Voice…";
       if (ic) ic.innerHTML = "&#9203;";
-      if (sl) sl.textContent = "Preparing Josh's voice…";
+      if (sl) sl.textContent = ACTIVE_VOICE.loadingStatus;
     } else if (mode === "playing") {
       if (l) l.textContent = "Pause Voice";
       if (ic) ic.innerHTML = "&#9208;";
@@ -2271,6 +2465,11 @@
       if (ic) ic.innerHTML = "&#9654;";
       if (sl) sl.textContent = "Paused — tap Resume Voice to continue";
     }
+  }
+
+  function ui() {
+    syncVoiceBar("listenLabel", "listenIcon", "btnStopStory", "voiceStatusLine", activeSurface === "story");
+    syncVoiceBar("listenParentsLabel", "listenParentsIcon", "btnStopParentsGuide", "parentsVoiceStatusLine", activeSurface === "parents");
   }
 
   window.__stopJoshVoice = stop;
@@ -2294,7 +2493,7 @@
 
   function pickVoice() {
     if (!("speechSynthesis" in window)) return null;
-    var vs = window.speechSynthesis.getVoices() || [], pf = ["Daniel", "Aaron", "Alex", "Arthur", "Google US English"];
+    var vs = window.speechSynthesis.getVoices() || [], pf = ACTIVE_VOICE.fallbackVoices || ["Samantha", "Google US English"];
     for (var p = 0; p < pf.length; p++) {
       for (var i = 0; i < vs.length; i++) {
         if (vs[i].name && vs[i].name.indexOf(pf[p]) !== -1) return vs[i];
@@ -2386,7 +2585,7 @@
   });
   document.getElementById("btnListenStory").addEventListener("click", function () {
     var a = document.getElementById("joshVoiceAudio");
-    if (mode === "playing") {
+    if (activeSurface === "story" && mode === "playing") {
       if (breathT) { clearTimeout(breathT); breathT = null; }
       if (fallback && "speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_e) {} }
       else if (a) { a.pause(); }
@@ -2394,7 +2593,7 @@
       ui();
       return;
     }
-    if (mode === "paused") {
+    if (activeSurface === "story" && mode === "paused") {
       mode = "playing";
       ui();
       if (fallback) { play(sess); }
@@ -2404,8 +2603,9 @@
       }
       return;
     }
-    if (mode === "loading") { stop(); return; }
+    if (activeSurface === "story" && mode === "loading") { stop(); return; }
     stop();
+    activeSurface = "story";
     unlock();
     var els = Array.prototype.slice.call(document.querySelectorAll("[data-voice-chunk]")), lastC = "0";
     els.sort(function (x, y) { return Number(x.getAttribute("data-voice-chunk")) - Number(y.getAttribute("data-voice-chunk")); });
@@ -2437,6 +2637,84 @@
     play(sess);
   });
   document.getElementById("btnStopStory").addEventListener("click", stop);
+  var pListenBtn = document.getElementById("btnListenParentsGuide");
+  var pStopBtn = document.getElementById("btnStopParentsGuide");
+  if (pStopBtn) pStopBtn.addEventListener("click", stop);
+  if (pListenBtn) {
+    pListenBtn.addEventListener("click", function () {
+      var a = document.getElementById("joshVoiceAudio");
+      if (activeSurface === "parents" && mode === "playing") {
+        if (breathT) { clearTimeout(breathT); breathT = null; }
+        if (fallback && "speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (_e) {} }
+        else if (a) { a.pause(); }
+        mode = "paused";
+        ui();
+        return;
+      }
+      if (activeSurface === "parents" && mode === "paused") {
+        mode = "playing";
+        ui();
+        if (fallback) { play(sess); }
+        else if (a) {
+          if (a.ended || a.currentTime === 0 || !a.src) play(sess);
+          else { applyRate(a); a.play().catch(function () { play(sess); }); }
+        }
+        return;
+      }
+      if (activeSurface === "parents" && mode === "loading") { stop(); return; }
+      stop();
+      activeSurface = "parents";
+      unlock();
+      var pEls = Array.prototype.slice.call(document.querySelectorAll("[data-parent-voice-chunk]"));
+      pEls.sort(function (x, y) { return Number(x.getAttribute("data-parent-voice-chunk")) - Number(y.getAttribute("data-parent-voice-chunk")); });
+      units = [{ el: pEls[0] || null, ct: "For Mom, Dad & Teachers", text: "For Mom, Dad, and Teachers: Everything tucked under the hood.", pm: 800 }];
+      pEls.forEach(function (el) {
+        var secLbl = el.getAttribute("data-parent-section") || "Parent Field Guide";
+        var sents = splitSents(cleanTxt(el));
+        sents.forEach(function (sn, si) {
+          units.push({ el: el, ct: secLbl, text: sn, pm: si === sents.length - 1 ? 1150 : 620 });
+        });
+      });
+      sess += 1;
+      idx = 0;
+      play(sess);
+    });
+  }
+
+  function syncParentListsBtn() {
+    var cards = document.querySelectorAll("#parentListsStack .chapter-card"), n = 0;
+    cards.forEach(function (c) { if (c.classList.contains("open")) n += 1; });
+    var b = document.getElementById("btnToggleAllParentLists");
+    if (b) b.textContent = n > 0 ? "Close Lists" : "Open Both Lists";
+  }
+  document.querySelectorAll("[data-toggle-pguide]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var card = btn.closest(".chapter-card");
+      if (!card) return;
+      var nextOpen = !card.classList.contains("open");
+      card.classList.toggle("open", nextOpen);
+      btn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+      var ch = card.querySelector(".chapter-chevron");
+      if (ch) ch.innerHTML = nextOpen ? "&#9652;" : "&#9662;";
+      syncParentListsBtn();
+    });
+  });
+  var allPBtn = document.getElementById("btnToggleAllParentLists");
+  if (allPBtn) {
+    allPBtn.addEventListener("click", function () {
+      var cards = document.querySelectorAll("#parentListsStack .chapter-card"), anyOpen = false;
+      cards.forEach(function (c) { if (c.classList.contains("open")) anyOpen = true; });
+      var target = !anyOpen;
+      cards.forEach(function (c) {
+        c.classList.toggle("open", target);
+        var b = c.querySelector("[data-toggle-pguide]"), ch = c.querySelector(".chapter-chevron");
+        if (b) b.setAttribute("aria-expanded", target ? "true" : "false");
+        if (ch) ch.innerHTML = target ? "&#9652;" : "&#9662;";
+      });
+      syncParentListsBtn();
+    });
+  }
+
   window.__speakJoshCustomText = function (rawText, labelTitle) {
     var cleaned = cleanTxt({ textContent: rawText || "" });
     if (!cleaned) return;
@@ -2600,9 +2878,9 @@
       }
 
       function setActiveTab(tabName, jumpTargetEl) {
-        const valid = ["story", "custom", "ideas"];
+        const valid = ["story", "custom", "ideas", "parents"];
         const next = valid.indexOf(tabName) !== -1 ? tabName : "story";
-        if (next !== "story" && typeof window.__stopJoshVoice === "function") {
+        if (next !== state.activeTab && typeof window.__stopJoshVoice === "function") {
           try { window.__stopJoshVoice(); } catch (_e) {}
         }
         state.activeTab = next;
@@ -2610,7 +2888,8 @@
         const map = {
           story: { btn: "tabBtnStory", panel: "panelStory" },
           custom: { btn: "tabBtnCustom", panel: "panelCustom" },
-          ideas: { btn: "tabBtnIdeas", panel: "panelIdeas" }
+          ideas: { btn: "tabBtnIdeas", panel: "panelIdeas" },
+          parents: { btn: "tabBtnParents", panel: "panelParents" }
         };
 
         Object.keys(map).forEach(function (k) {
@@ -2632,7 +2911,7 @@
       document.querySelectorAll(".tab-btn[data-tab]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           const tab = btn.getAttribute("data-tab");
-          const panelId = tab === "custom" ? "panelCustom" : (tab === "ideas" ? "panelIdeas" : "panelStory");
+          const panelId = tab === "custom" ? "panelCustom" : (tab === "ideas" ? "panelIdeas" : (tab === "parents" ? "panelParents" : "panelStory"));
           setActiveTab(tab, document.getElementById(panelId));
         });
       });
@@ -2644,6 +2923,20 @@
       document.getElementById("storyToIdeasBtn").addEventListener("click", function () {
         setActiveTab("ideas", document.getElementById("ideasIntroCard"));
       });
+      const pToCustom = document.getElementById("parentsToCustomBtn");
+      if (pToCustom) pToCustom.addEventListener("click", function () { setActiveTab("custom", document.getElementById("customIntroCard")); });
+      const pToIdeas = document.getElementById("parentsToIdeasBtn");
+      if (pToIdeas) pToIdeas.addEventListener("click", function () { setActiveTab("ideas", document.getElementById("ideasIntroCard")); });
+      (function bootDeepLinkTab() {
+        try {
+          const h = String(window.location.hash || "").toLowerCase();
+          const q = new URLSearchParams(window.location.search || "");
+          const t = String(q.get("tab") || "").toLowerCase();
+          if (h === "#for-parents" || h === "#parents" || t === "parents") setActiveTab("parents", null);
+          else if (h === "#custom" || t === "custom") setActiveTab("custom", null);
+          else if (h === "#ideas" || t === "ideas") setActiveTab("ideas", null);
+        } catch (_dl) {}
+      })();
 
       // Context-aware Back Button for kidsDesk, playRug, and backRoom (embedded modal or ?from= / ?return= link)
       (function setupReturnBridge() {
@@ -2667,7 +2960,8 @@
 
         const ref = String(document.referrer || "").toLowerCase();
         if (!fromApp) {
-          if (returnUrl.indexOf("playrug") !== -1 || ref.indexOf("playrug") !== -1) fromApp = "playrug";
+          if (returnUrl.indexOf("studio.alongwithyou") !== -1 || ref.indexOf("studio.alongwithyou") !== -1) fromApp = "studio";
+          else if (returnUrl.indexOf("playrug") !== -1 || ref.indexOf("playrug") !== -1) fromApp = "playrug";
           else if (returnUrl.indexOf("backroom") !== -1 || ref.indexOf("backroom") !== -1) fromApp = "backroom";
           else if (isEmbeddedModal || returnUrl.indexOf("kidsdesk") !== -1 || ref.indexOf("kidsdesk") !== -1) fromApp = "kidsdesk";
         }
@@ -2675,7 +2969,8 @@
         const APP_RETURN_MAP = {
           playrug: { label: "Back to playRug", url: "https://playrug.alongwithyou.app" },
           kidsdesk: { label: "Back to kidsDesk", url: "https://kidsdesk.alongwithyou.app" },
-          backroom: { label: "Back to backRoom", url: "https://backroom.alongwithyou.app" }
+          backroom: { label: "Back to backRoom", url: "https://backroom.alongwithyou.app" },
+          studio: { label: "Back to Studio", url: "https://studio.alongwithyou.app" }
         };
 
         if (isEmbeddedModal || fromApp || returnUrl) {
@@ -2695,6 +2990,7 @@
               window.parent.postMessage({ type: "kidsDesk:closeMeetJosh" }, "*");
               window.parent.postMessage({ type: "playRug:closeMeetJosh" }, "*");
               window.parent.postMessage({ type: "backRoom:closeMeetJosh" }, "*");
+              window.parent.postMessage({ type: "BACKROOM_CLOSE_APP" }, "*");
             } catch (_pm) {}
             if (isEmbeddedModal || window.__KD_EMBED_MODAL__) return;
             if (!isLiveWorkerOrigin()) {
@@ -3457,7 +3753,7 @@
               '<div class="inbox-actions" style="justify-content:space-between;margin-top:8px;">' +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px;">' +
                   '<button type="button" class="mini-btn" style="background:var(--forest-top);color:#fff;border-color:var(--forest-bot);font-weight:800;" data-bio-copy="' + escapeHtml(b.id) + '">&#128203; Copy</button>' +
-                  (showHear ? '<button type="button" class="mini-btn" data-bio-hear="' + escapeHtml(b.id) + '">&#128266; Hear in My Voice</button>' : '') +
+                  (showHear ? '<button type="button" class="mini-btn" data-bio-hear="' + escapeHtml(b.id) + '">&#128266; Hear with Orbie</button>' : '') +
                 '</div>' +
                 '<button type="button" class="mini-btn' + (isEdited ? '' : ' hidden') + '" data-bio-reset="' + escapeHtml(b.id) + '">&#8634; Reset</button>' +
               '</div>' +
