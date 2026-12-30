@@ -1092,6 +1092,16 @@ async function handleAuthorizeSpend(request, env) {
     method = String(body.fallbackMethod).trim();
   }
 
+  const launchCfgAuth = await getLiveLaunchKidsDeskControls();
+  if (!acc.isCreator && action !== "promo_verify") {
+    if (body.artStyle && isStyleStoppedInLaunchCfg(launchCfgAuth, body.artStyle)) {
+      return jsonResponse({ ok: false, stylePaused: true, error: "That comic / art style is still being built right now — purchases are closed for it until release! Please pick another open art style." }, 403);
+    }
+    if (launchCfgAuth.purchasesPaused && method !== "promo_code") {
+      return jsonResponse({ ok: false, purchasesPaused: true, error: "Purchases are temporarily paused right now." }, 403);
+    }
+  }
+
   // 1. Creator bypass (only when Creator requested bypass or didn't explicitly ask to test a Pass / Voice Credits!)
   if (acc.isCreator && action !== "promo_verify" && (method === "creator_bypass" || !explicitSpendMethod)) {
     const kind = action === "char_change" ? "char_change" : (action === "page_redraw" ? "page_redraw" : (action === "sibling_create" ? "sibling_create" : (action === "sibling_reuse" ? "sibling_reuse" : "book_session")));
@@ -3643,8 +3653,70 @@ async function handleParentUnlockRequest(request, env) {
   return jsonResponse({ ok: true, requestId: reqId, approvalCode: code, smsSent, notifiedWithYouApp });
 }
 
+
+let _launchCfgMemo = { ts: 0, data: null };
+const _KD_COMIC_STYLE_SET = new Set(["style_sakuga_multi", "style_13", "style_15", "style_peanuts_strip", "comic_ink", "manga_bw", "style_manga_straight", "manga_color"]);
+
+async function getLiveLaunchKidsDeskControls() {
+  const now = Date.now();
+  if (_launchCfgMemo.data && (now - _launchCfgMemo.ts) < 12000) {
+    return _launchCfgMemo.data;
+  }
+  const fallback = {
+    purchasesPaused: false,
+    allComicsPaused: true,
+    pausedArtStyles: []
+  };
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => { try { ctrl.abort(); } catch (_e) {} }, 2800);
+    const resp = await fetch("https://launch.cryptobotman.workers.dev/api/config?app=kidsdesk", {
+      headers: { "Cache-Control": "no-cache" },
+      signal: ctrl.signal
+    });
+    clearTimeout(tid);
+    if (resp && resp.ok) {
+      const d = await resp.json().catch(() => null);
+      if (d && d.ok) {
+        const resolved = {
+          purchasesPaused: Boolean(d.purchasesPaused),
+          allComicsPaused: d.comicsGateReady ? Boolean(d.allComicsPaused) : true,
+          pausedArtStyles: Array.isArray(d.pausedArtStyles) ? d.pausedArtStyles : []
+        };
+        _launchCfgMemo = { ts: now, data: resolved };
+        return resolved;
+      }
+    }
+  } catch (_e) {}
+  return _launchCfgMemo.data || fallback;
+}
+
+function isStyleStoppedInLaunchCfg(launchCfg, rawStyleId) {
+  if (!launchCfg || !rawStyleId) return false;
+  const sid = String(rawStyleId || "").trim().toLowerCase();
+  if (!sid) return false;
+  if (launchCfg.allComicsPaused && _KD_COMIC_STYLE_SET.has(sid)) return true;
+  if (Array.isArray(launchCfg.pausedArtStyles) && launchCfg.pausedArtStyles.some(x => String(x || "").trim().toLowerCase() === sid)) return true;
+  return false;
+}
+
 async function handleCheckoutBookSquare(request, env) {
   const body = await request.json().catch(() => ({}));
+  const launchCfg = await getLiveLaunchKidsDeskControls();
+  if (body.artStyle && isStyleStoppedInLaunchCfg(launchCfg, body.artStyle)) {
+    return jsonResponse({
+      ok: false,
+      stylePaused: true,
+      error: "Comics & this art style are still being built right now — purchases are closed for this style and your card was not charged! Please pick another open art style."
+    }, 403);
+  }
+  if (launchCfg.purchasesPaused) {
+    return jsonResponse({
+      ok: false,
+      purchasesPaused: true,
+      error: "Purchases are temporarily paused right now and your card was not charged."
+    }, 403);
+  }
   const email = (await resolveVerifiedEmail(request, body, env)) || "";
   const itemType = String(body.itemType || "anthology_story").trim();
   const itemId = String(body.itemId || "").trim();
@@ -5578,7 +5650,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v218$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v221$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -5672,12 +5744,12 @@ self.addEventListener("fetch", (event) => {
 // ============================================================================
 async function handleOrbieSketchStrokes(request, env) {
   const body = await request.json().catch(() => ({}));
-  const subject = String(body.subject || "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const subject = String(body.subject || "").replace(/\s+/g, " ").trim().slice(0, 95);
   if (!subject) return jsonResponse({ ok: false, error: "Tell Orbie what to draw!" }, 400);
   if (hasServerKidSafeViolation(subject)) {
-    return jsonResponse({ ok: false, error: "Let's pick something friendly and kid-safe to draw!" }, 400);
+    return jsonResponse({ ok: false, kidSafeBlocked: true, error: "Let's pick something friendly and kid-safe to draw!" }, 200);
   }
-  const cap = await checkAndIncrementRateCap(env, request, body, "orbie_sketch_strokes_daily", 35, "daily");
+  const cap = await checkAndIncrementRateCap(env, request, body, "orbie_sketch_strokes_daily", 160, "daily");
   if (!cap.allowed) {
     return jsonResponse({ ok: false, error: "Orbie sketched lots of custom pictures today — pick from 160+ instant drawings anytime!" }, 429);
   }
@@ -5685,6 +5757,7 @@ async function handleOrbieSketchStrokes(request, env) {
   const sketchSchema = {
     type: "OBJECT",
     properties: {
+      kidSafe: { type: "BOOLEAN" },
       label: { type: "STRING" },
       strokes: {
         type: "ARRAY",
@@ -5704,19 +5777,29 @@ async function handleOrbieSketchStrokes(request, env) {
         }
       }
     },
-    required: ["label", "strokes"]
+    required: ["kidSafe", "label", "strokes"]
   };
 
   const parsed = await callGeminiJson(
     env,
-    "You are Orbie drawing a cute, recognizable, kid-friendly coloring-book vector illustration on a 200x200 coordinate canvas (x: 12..188, y: 12..188, top-left is [0,0]). " +
-    "Create 10 to 24 clean polylines forming closed, Paint-Bucket-fillable regions (main body, head, eyes, cheerful smile, limbs/wheels/wings, and signature details) for the requested subject. " +
-    "Use smooth rounded shapes (8–18 [x,y] points per curved shape) centered nicely around [100,100]. Keep 100% G-rated and joyful. " +
-    "Return JSON: { \"label\": \"friendly short name\", \"strokes\": [ { \"closed\": true, \"pts\": [[x,y], ...] } ] }",
-    [{ text: `Draw kid-friendly coloring-book vector polylines for: "${subject}"` }],
-    0.35,
-    sketchSchema
+    "You are Orbie, a warm children's picture-book illustrator drawing a crisp, super-recognizable G-rated coloring-book line drawing on a 200x200 canvas (x: 10..190, y: 10..190, top-left is [0,0], center is [100,100]). " +
+    "SAFETY RULE: First verify the requested subject is 100% kid-safe (ages 4-11, strictly G-rated: NO weapons/guns/knives/blood/gore, NO horror/scary monsters, NO adult/sexual/drug/profane/hate content). If unsafe, return { \"kidSafe\": false, \"label\": \"\", \"strokes\": [] }. " +
+    "ARTWORK RULE: For any kid-safe subject (animals, combos like 'surfing kangaroo' or 'astronaut puppy', vehicles, dinosaurs, foods, sports, castles, nature, space, everyday objects, fantasy creatures), set kidSafe=true and draw 14 to 28 distinct polylines forming clear, closed Paint-Bucket-fillable shapes: " +
+    "1) unmistakable outer silhouette & proportions, 2) head/face with expressive eyes, pupils & happy smile, 3) limbs/ears/tail/wheels/wings, and 4) every specifically requested prop or action detail (e.g. surfboard + wave, space helmet, crown, skateboard). " +
+    "Give curved shapes 10 to 22 well-ordered [x,y] points around their perimeter so curves render silky-smooth without self-crossing.",
+    [{ text: `Draw a clean, recognizable kid-safe coloring-book line illustration on a 200x200 canvas for: "${subject}"` }],
+    0.32,
+    sketchSchema,
+    { preferLite: false }
   );
+
+  if (parsed && parsed.kidSafe === false) {
+    return jsonResponse({
+      ok: false,
+      kidSafeBlocked: true,
+      error: "Let's pick something friendly and kid-safe to draw!"
+    }, 200);
+  }
 
   if (parsed && Array.isArray(parsed.strokes) && parsed.strokes.length >= 2) {
     const cleanStrokes = parsed.strokes
@@ -5724,16 +5807,16 @@ async function handleOrbieSketchStrokes(request, env) {
         closed: Boolean(st && st.closed),
         pts: (Array.isArray(st && st.pts) ? st.pts : [])
           .filter((p) => Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1]))
-          .slice(0, 48)
+          .slice(0, 56)
           .map((p) => [Math.round(Math.max(4, Math.min(196, Number(p[0])))), Math.round(Math.max(4, Math.min(196, Number(p[1]))))])
       }))
       .filter((st) => st.pts.length >= 2)
-      .slice(0, 36);
+      .slice(0, 40);
 
     if (cleanStrokes.length >= 2) {
       return jsonResponse({
         ok: true,
-        label: String(parsed.label || subject).slice(0, 50),
+        label: String(parsed.label || subject).slice(0, 56),
         strokes: cleanStrokes
       });
     }

@@ -3778,32 +3778,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         resolve(false);
         return;
       }
-      var c = null;
-      try { c = voice && voice.isReady ? null : null; } catch (_e0) {}
-      try {
-        if (window.parent && window.parent !== window && window.parent.kidsDesk && typeof window.parent.kidsDesk.speakText === "function") {
-          var settled = false;
-          var done = function () {
-            if (settled) return;
-            settled = true;
-            spWalk.parentSpeaking = false;
-            resolve(spWalk.active && !spWalk.done && spWalk.seq === mySeq && !isSpellerWalkBlocked());
-          };
-          spWalk.parentSpeaking = true;
-          setTimeout(done, clamp(Math.round(String(lineText || "").length * 76) + 900, 700, 5200));
-          window.parent.kidsDesk.speakText(lineText, {
-            forceSound: true,
-            onEnd: done,
-            onCancel: done
-          });
-          return;
-        }
-      } catch (_e) {
+      var settled = false;
+      var finishCue = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guardTid);
         spWalk.parentSpeaking = false;
-      }
-      voice.speakPhrase(lineText).then(function () {
-        resolve(spWalk.active && !spWalk.done && spWalk.seq === mySeq && !isSpellerWalkBlocked());
-      });
+        resolve(Boolean(spWalk.active && !spWalk.done && spWalk.seq === mySeq && !isSpellerWalkBlocked()));
+      };
+      var guardTid = setTimeout(finishCue, clamp(Math.round(String(lineText || "").length * 82) + 1250, 1300, 4200));
+      // Speak directly through Spell Helper's own unlocked Orbie voice engine so the Spell Helper Orbie
+      // animates her mouth in-frame and parent tour/ambient state transitions never cancel C -> A -> T!
+      voice.speakPhrase(lineText).then(finishCue).catch(finishCue);
     });
   }
 
@@ -3820,8 +3806,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     // 1. Brief friendly invite, then actively SHOW the child how to spell "cat"!
     if (!(await speakWalkCueAwait("Watch me spell cat!", mySeq)) || !stillValid()) return;
-    try { await warmCatLettersP; } catch (_wErr) {}
-    await waitMs(85);
+    try { await Promise.race([warmCatLettersP, waitMs(850)]); } catch (_wErr) {}
+    await waitMs(65);
     if (!stillValid()) return;
 
     var demoToken = ++appState.enterRunToken;
@@ -3864,7 +3850,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       appState.lastSpokenValue = ch;
       renderSpellingBoard();
 
-      await voice.speakLetter(ch);
+      await Promise.race([voice.speakLetter(ch), waitMs(1550)]);
       if (!stillValid() || appState.enterRunToken !== demoToken) {
         resetOrbieHopStage();
         return;
@@ -4325,7 +4311,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       appState.lastSpokenValue = ch;
       renderSpellingBoard();
 
-      await voice.speakLetter(ch);
+      await Promise.race([voice.speakLetter(ch), waitMs(1550)]);
       if (appState.enterRunToken !== myToken) { resetOrbieHopStage(); return; }
       var holdAfterLetterMs = (i === charsToHop.length - 1) ? 130 : 45;
       if (!(await waitTokenMs(holdAfterLetterMs, myToken))) { resetOrbieHopStage(); return; }
@@ -4656,7 +4642,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         renderSpellingBoard();
         flashAlphabetTile(ch, 360);
 
-        await voice.speakLetter(ch);
+        await Promise.race([voice.speakLetter(ch), waitMs(1550)]);
         if (appState.enterRunToken !== myToken) return;
         if (!(await waitTokenMs(130, myToken))) return;
       }
@@ -7380,7 +7366,18 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     if (activeViewMode === "speller") {
       requestAnimationFrame(recomputeMaxLetterSizes);
-      maybeStartSpellerWalkthrough();
+      var isEmbeddedPanel = false;
+      try { isEmbeddedPanel = (window.location.search || "").indexOf("inpanel=1") !== -1 && window.parent && window.parent !== window; } catch (_ep) {}
+      if (!isEmbeddedPanel) {
+        maybeStartSpellerWalkthrough();
+      } else {
+        // Fallback only if parent activateCalcPanel message didn't arrive within 650ms
+        setTimeout(function () {
+          if (activeViewMode === "speller" && !panelPaused && !spWalk.active && !spWalk.done && !spWalk.spokeStep1) {
+            maybeStartSpellerWalkthrough();
+          }
+        }, 650);
+      }
     } else {
       cancelSpellerWalkthrough(false);
       updateCalcReadouts();

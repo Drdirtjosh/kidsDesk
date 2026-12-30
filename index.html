@@ -27816,11 +27816,120 @@ window.__kdHubSyncDrawer = function () {
     btn.style.outline = (window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(pid)) ? "2px dashed #d97706" : "";
   });
 };
-window.__kdHubApplyVisibility = function (hiddenList, creatorBypass) {
+window.__KD_LAUNCH_CONTROLS__ = window.__KD_LAUNCH_CONTROLS__ || {
+  purchasesPaused: false,
+  comicsGateReady: false,
+  allComicsPaused: true,
+  pausedArtStyles: [],
+  pausedArtStylesSet: new Set(),
+  creatorBypass: false
+};
+
+window.__kdSyncLaunchControlsObj = function (visPayload, creatorBypass) {
+  var ctl = window.__KD_LAUNCH_CONTROLS__;
+  ctl.creatorBypass = Boolean(creatorBypass);
+  if (visPayload && typeof visPayload === "object") {
+    if (typeof visPayload.purchasesPaused === "boolean") {
+      ctl.purchasesPaused = visPayload.purchasesPaused;
+    }
+    if (visPayload.comicsGateReady) {
+      ctl.comicsGateReady = true;
+      ctl.allComicsPaused = Boolean(visPayload.allComicsPaused);
+    } else if (typeof visPayload.allComicsPaused === "boolean") {
+      ctl.allComicsPaused = visPayload.allComicsPaused;
+    }
+    if (Array.isArray(visPayload.pausedArtStyles)) {
+      ctl.pausedArtStyles = visPayload.pausedArtStyles.slice();
+      ctl.pausedArtStylesSet = new Set(ctl.pausedArtStyles);
+    }
+  }
+  try {
+    window.dispatchEvent(new CustomEvent("kidsDesk:launchControlsUpdated", { detail: ctl }));
+  } catch (_ce) {}
+};
+
+window.__kdIsAllComicsPausedByLaunch = function () {
+  var ctl = window.__KD_LAUNCH_CONTROLS__;
+  if (!ctl) return true;
+  if (ctl.creatorBypass) return false;
+  return Boolean(ctl.allComicsPaused);
+};
+
+window.__kdIsBookmakerStylePausedByLaunch = function (styleObjOrId) {
+  var ctl = window.__KD_LAUNCH_CONTROLS__;
+  if (!ctl) return false;
+  if (ctl.creatorBypass) return false;
+  var sid = "";
+  var isCom = false;
+  var COMIC_IDS = ["style_sakuga_multi", "style_13", "style_15", "style_peanuts_strip", "comic_ink", "manga_bw", "style_manga_straight", "manga_color"];
+  if (styleObjOrId && typeof styleObjOrId === "object") {
+    sid = String(styleObjOrId.id || "").trim();
+    isCom = Boolean(styleObjOrId.isComic || styleObjOrId.isMultiPanelSpread || COMIC_IDS.indexOf(sid) !== -1);
+  } else {
+    sid = String(styleObjOrId || "").trim();
+    isCom = COMIC_IDS.indexOf(sid) !== -1;
+  }
+  if (ctl.allComicsPaused && isCom) return true;
+  if (ctl.pausedArtStylesSet && ctl.pausedArtStylesSet.has(sid)) return true;
+  return false;
+};
+
+window.__kdShowStyleStillBuildingModal = function (styleLabel, isComicStyle) {
+  var oldM = document.getElementById("kdStyleStillBuildingModal");
+  if (oldM) oldM.remove();
+  var m = document.createElement("div");
+  m.id = "kdStyleStillBuildingModal";
+  m.className = "modal-backdrop";
+  var cleanLbl = String(styleLabel || (isComicStyle ? "Comics" : "This Art Style")).replace(/</g, "&lt;");
+  var bodyCopy = isComicStyle
+    ? "Comics are still being built right now! Comic purchases are closed until we release them — pick any of our other open storybook art styles!"
+    : (cleanLbl + " is still being built right now! Purchases are paused for this style until it's released — pick any other open art style!");
+  m.innerHTML =
+    '<div class="parchment-card narrow" style="max-width:450px;text-align:center;">' +
+      '<div class="card-header">' +
+        '<h2>&#128736;&#65039; ' + cleanLbl + ' — Still Building</h2>' +
+        '<button type="button" class="close-card-btn" id="kdCloseStyleBuildingBtn">&times;</button>' +
+      '</div>' +
+      '<div style="padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px;align-items:center;">' +
+        '<p style="margin:0;font-size:1.0rem;line-height:1.48;color:#1e3a29;font-weight:700;">' + bodyCopy + '</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px;">' +
+          '<button type="button" class="primary-forest-btn" id="kdPickOpenStyleBtn">&#127912; Pick an Open Art Style</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(m);
+  var closeIt = function () { m.remove(); };
+  document.getElementById("kdCloseStyleBuildingBtn").onclick = closeIt;
+  document.getElementById("kdPickOpenStyleBtn").onclick = closeIt;
+  m.addEventListener("click", function (ev) { if (ev.target === m) closeIt(); });
+};
+
+window.__kdHubApplyVisibility = function (hiddenList, creatorBypass, fullVis) {
   window.__kdHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
   window.__kdHubCreatorBypass = Boolean(creatorBypass);
+  window.__kdSyncLaunchControlsObj(fullVis || window.__HUB_VISIBILITY__, creatorBypass);
   window.__kdHubSyncDrawer();
 };
+
+(function () {
+  var syncNow = function () { window.__kdSyncLaunchControlsObj(window.__HUB_VISIBILITY__, window.__kdHubCreatorBypass); };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", syncNow, { once: true });
+  else setTimeout(syncNow, 30);
+  try {
+    var cKey = "";
+    try { cKey = localStorage.getItem("hub_creator_key_v1") || ""; } catch (_k) {}
+    fetch("https://launch.cryptobotman.workers.dev/api/config?app=kidsdesk" + (cKey ? ("&creator=" + encodeURIComponent(cKey)) : ""), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (cfg) {
+        if (cfg && cfg.ok) {
+          var inFrame = Boolean(window.parent && window.parent !== window && /[?&]hub_(?:creator|view)=/.test(location.search || ""));
+          var bypass = Boolean((cfg.isCreator || inFrame) && !/[?&]hub_view=public/.test(location.search || ""));
+          window.__kdSyncLaunchControlsObj(cfg, bypass);
+        }
+      })
+      .catch(function () {});
+  } catch (_fe) {}
+})();
 window.__kdHubOpenItem = function (propId) {
   var kd = window.kidsDesk;
   if (!kd) return;
@@ -46252,6 +46361,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const acReadyNow = (desk && desk.getAudioContext) ? desk.getAudioContext() : null;
     const preferRunningWebAudioFirst = Boolean(
       window.__KD_FORCE_WEBAUDIO_FOR_RECORD__ ||
+      (window.__KD_TOUR_ACTIVE__ && acReadyNow && acReadyNow.state === "running") ||
       (IS_IOS_FIXED_MEDIA_VOL && !mediaElUnlocked && acReadyNow && acReadyNow.state === "running" && (Date.now() - lastDirectUserGestureAt) > 850)
     );
     const playedOnMediaEl = preferRunningWebAudioFirst ? false : await new Promise(function (resolve) {
@@ -46406,7 +46516,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
               src.buffer = ab;
               src.playbackRate.value = pRate;
               const outBus = (desk && desk.getMasterGainNode) ? (desk.getMasterGainNode() || ac.destination) : ac.destination;
-              src.connect(outBus);
+              if (window.__KD_TOUR_ACTIVE__) {
+                const tourBoost = ac.createGain();
+                tourBoost.gain.value = 1.62;
+                src.connect(tourBoost);
+                tourBoost.connect(outBus);
+              } else {
+                src.connect(outBus);
+              }
               if (window.__KD_RECORD_AUDIO_DEST__) {
                 try { src.connect(window.__KD_RECORD_AUDIO_DEST__); } catch (_recTapErr) {}
               }
@@ -47823,11 +47940,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       ctx.fill();
     }
 
-    // Gleaming white cartoon upper teeth strip tucked cleanly under the top lip!
-    if (openDrive > 0.16 && bounds.spanY >= 7) {
-      const teethH = Math.min(6.2, Math.max(2.6, bounds.spanY * 0.23));
-      ctx.fillStyle = "#fffdf9";
-      ctx.fillRect(bounds.cx - bounds.spanX * 0.46, bounds.minY - 1, bounds.spanX * 0.92, teethH + 1.2);
+    // Subtle soft upper teeth hint only on wide custom drawn loops (no harsh white rectangle bar)
+    if (openDrive > 0.38 && bounds.spanY >= 12) {
+      const teethH = Math.min(3.4, Math.max(1.8, bounds.spanY * 0.15));
+      ctx.fillStyle = "rgba(255, 253, 249, 0.88)";
+      ctx.beginPath();
+      ctx.ellipse(bounds.cx, bounds.minY + teethH * 0.35, bounds.spanX * 0.34, teethH, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -47844,7 +47963,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const inEditorCanvas = Boolean(o.isEditorPreview);
     const jawAmt = Art.clamp(Number(jaw) || 0, 0, 1);
     const vRound = Art.clamp(Number(visemeRound) || 0, -0.65, 1.0);
-    const openDrive = freezeMotion ? 0 : Math.pow(Art.clamp((jawAmt - 0.012) / 0.60, 0, 1), 0.54);
+    const openDrive = freezeMotion ? 0 : Math.pow(Art.clamp((jawAmt - 0.032) / 0.72, 0, 1), 0.76);
 
     const items = [];
     for (let i = 0; i < valid.length; i++) {
@@ -47957,7 +48076,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
 
         const openSpan = Math.max(20, Math.min(48, totalL));
-        const maxPart = openDrive * Math.max(21 + lw * 1.1, Art.clamp(openSpan * 0.78, 21, 33)) * (1 + Math.max(0, vRound) * 0.14);
+        const maxPart = openDrive * Art.clamp(openSpan * 0.34, 8.5, 14.5) * (1 + Math.max(0, vRound) * 0.10);
         let chordDx = sampled[M - 1][0] - sampled[0][0];
         let chordDy = sampled[M - 1][1] - sampled[0][1];
         const chordLen = Math.hypot(chordDx, chordDy);
@@ -51619,6 +51738,63 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         ctx.lineWidth = 3.8;
         ctx.beginPath(); ctx.arc(mx - (18 + 4 * pf), my + 1, 7 + 3 * pf, Math.PI * 0.58, Math.PI * 1.42); ctx.stroke();
         ctx.beginPath(); ctx.arc(mx + (18 + 4 * pf), my + 1, 7 + 3 * pf, -Math.PI * 0.42, Math.PI * 0.42); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (face && face.isStarterLayer && face.isStarterLayer.mouth) {
+      // Clean, natural, proportional Orbie smile & gentle talking mouth (no stretched pink throat or blocky teeth bar!)
+      const vRound = Art.clamp((f.visemeRound !== undefined) ? Number(f.visemeRound) : (puppet.visemeRound || 0), -0.6, 1.0);
+      const talkAmt = Art.clamp((jaw - 0.032) / 0.72, 0, 1);
+      ctx.save();
+      ctx.strokeStyle = "#13231a";
+      ctx.lineWidth = 5.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      if (talkAmt <= 0.02) {
+        if (mouthKind === "o") {
+          ctx.fillStyle = "#13231a";
+          ctx.beginPath();
+          ctx.ellipse(mx, my + 1.5, 6.2, 7.0, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(mx - 20.5, my - 3.5);
+          ctx.quadraticCurveTo(mx, my + 14.5, mx + 20.5, my - 3.5);
+          ctx.stroke();
+        }
+      } else {
+        // Gentle rounded D-smile / vowel mouth synced smoothly to speech envelope
+        const roundFactor = Math.max(0, vRound);
+        const halfW = Art.lerp(18.5, 13.0, roundFactor * 0.55) * (0.94 + talkAmt * 0.08);
+        const openH = Art.lerp(4.2, 13.8, Math.pow(talkAmt, 0.78));
+        const topY = my - 2.2 - openH * 0.16;
+        const botY = topY + openH;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(mx - halfW, topY);
+        ctx.quadraticCurveTo(mx, topY + 2.2 * (1 - roundFactor * 0.5), mx + halfW, topY);
+        ctx.quadraticCurveTo(mx + halfW * 0.88, botY + openH * 0.34, mx, botY + openH * 0.36);
+        ctx.quadraticCurveTo(mx - halfW * 0.88, botY + openH * 0.34, mx - halfW, topY);
+        ctx.closePath();
+        ctx.fillStyle = "#152329";
+        ctx.fill();
+        if (talkAmt > 0.16) {
+          ctx.clip();
+          ctx.fillStyle = "#f27a94";
+          ctx.beginPath();
+          ctx.ellipse(mx, botY + openH * 0.34, halfW * 0.54, Math.max(2.6, openH * 0.42), 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(mx - halfW, topY);
+        ctx.quadraticCurveTo(mx, topY + 2.2 * (1 - roundFactor * 0.5), mx + halfW, topY);
+        ctx.quadraticCurveTo(mx + halfW * 0.88, botY + openH * 0.34, mx, botY + openH * 0.36);
+        ctx.quadraticCurveTo(mx - halfW * 0.88, botY + openH * 0.34, mx - halfW, topY);
+        ctx.closePath();
+        ctx.stroke();
       }
       ctx.restore();
     } else if (mouthStrokes.length) {
@@ -59454,7 +59630,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
     const wantDotted = Boolean(o.forceDotted || orbieDrawDotted || /\b(dotted|dots|dashed|let\s+me\s+trace|trace\s+(?:over|letter|number|the|a|an))\b/.test(s) ||
       (matchedItem && matchedItem.cat === "letters" && /\btrace\b/.test(s)));
-    if (matchedItem) {
+
+    const subjectClean = raw
+      .replace(/^(?:hey\s+orbie[,\s]*|orbie[,\s]*|please\s+|can\s+you\s+|could\s+you\s+|will\s+you\s+|i\s+want\s+(?:to\s+draw\s+)?)+/i, "")
+      .replace(/^(?:draw|trace|sketch|make|paint|outline|give\s+me|create)\s+(?:me\s+)?(?:a\s+coloring\s+page\s+of\s+|dotted\s+lines\s+for\s+|an?\s+|the\s+|some\s+)?/i, "")
+      .replace(/^(?:an?|the|some)\s+/i, "")
+      .replace(/[.!?]+$/g, "")
+      .trim()
+      .slice(0, 85);
+
+    const subjNorm = subjectClean.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    const matchedNorm = matchedItem ? String(matchedItem.label || "").split("/")[0].replace(/\([^)]*\)/g, "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim() : "";
+    // Use instant offline stamp ONLY when it's an exact single item/letter/number match (no extra custom adjectives/actions like "surfing kangaroo" or "puppy astronaut"!)
+    const isExactSimpleStamp = Boolean(
+      matchedItem && (
+        matchedItem.cat === "letters" ||
+        subjNorm === matchedNorm ||
+        subjNorm === matchedItem.id.toLowerCase() ||
+        subjNorm.split(" ").filter(Boolean).length <= 1
+      )
+    );
+
+    if (matchedItem && isExactSimpleStamp) {
       if (matchedCol) desk.paintApi.setColor(matchedCol.hex);
       if (fdState.tool === "eraser") setActiveTool("bucket");
       const outlineInkHex = wantDotted ? "#334155" : "#232323";
@@ -59473,14 +59670,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       else if (o.speakFeedback && desk && desk.speakText) desk.speakText(msg, { forceSound: true });
       return true;
     }
-
-    // Open-Ended Live AI Vector Sketch Fallback for ANY kid-safe subject not in the 160+ offline library!
-    const subjectClean = raw
-      .replace(/^(?:hey\s+orbie[,\s]*|orbie[,\s]*|please\s+|can\s+you\s+|could\s+you\s+|will\s+you\s+|i\s+want\s+(?:to\s+draw\s+)?)+/i, "")
-      .replace(/^(?:draw|trace|sketch|make|paint|outline|give\s+me|create)\s+(?:me\s+)?(?:a\s+coloring\s+page\s+of\s+|dotted\s+lines\s+for\s+|an?\s+|the\s+|some\s+)?/i, "")
-      .replace(/[.!?]+$/g, "")
-      .trim()
-      .slice(0, 75);
 
     if (/^(?:what\s+should\s+we\s+draw|should\s+we\s+draw|what\s+to\s+draw|tell\s+me\s+what\s+to\s+draw)$/i.test(s.replace(/[^a-z0-9\s]/g, "").trim())) {
       return false;
@@ -59510,15 +59699,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       return false;
     }
 
-    // Guard against background room conversation ("And then you'll be able to swallow pills...") so Orbie opens the picture catalog right away instead of echoing chatter!
+    // Guard against long background room chatter while allowing creative 2..12 word kid drawing requests!
     const subjWords = subjectClean.split(/\s+/).filter(Boolean);
     const looksLikeRoomChatter = Boolean(
-      subjWords.length > 5 ||
-      /\b(you'll|won't|don't|can't|didn't|shouldn't|wouldn't|couldn't|have\s+to|able\s+to|going\s+to|want\s+to|because|then\s+you|and\s+then|what\s+if|did\s+you|are\s+you|is\s+that|swallow|pills|medicine|talking|told\s+me|said\s+that)\b/i.test(subjectClean)
+      !o.fromCustomInput && (
+        subjWords.length > 12 ||
+        /\b(you'll|won't|didn't|shouldn't|wouldn't|couldn't|have\s+to|able\s+to|because|then\s+you|and\s+then|what\s+if|did\s+you|are\s+you|is\s+that|swallow|pills|medicine|told\s+me|said\s+that)\b/i.test(subjectClean)
+      )
     );
     if (looksLikeRoomChatter) {
       openOrbieDrawCatalogModal();
-      const pickMsg = "Tap any picture card for me to draw, or say one thing like dinosaur or rocket!";
+      const pickMsg = "Tap any picture card or tell me what to draw!";
       if (o.onSpokenReply) o.onSpokenReply(pickMsg);
       else if (o.speakFeedback && desk && desk.speakText) desk.speakText(pickMsg, { forceSound: true });
       return true;
@@ -59539,9 +59730,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         ? (isMainHost ? ["/api/kids/orbie-sketch-strokes"] : ["/api/kids/orbie-sketch-strokes", "https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"])
         : ["https://kidsdesk.alongwithyou.app/api/kids/orbie-sketch-strokes"];
       let sketchRes = null;
+      let unsafeBlockedMsg = "";
       for (let ei = 0; ei < endpoints.length; ei++) {
         const skCtrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const skTid = skCtrl ? setTimeout(function () { try { skCtrl.abort(); } catch (_a) {} }, 2500) : 0;
+        const skTid = skCtrl ? setTimeout(function () { try { skCtrl.abort(); } catch (_a) {} }, 13500) : 0;
         try {
           const r = await fetch(endpoints[ei], {
             method: "POST",
@@ -59550,8 +59742,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             signal: skCtrl ? skCtrl.signal : undefined
           });
           if (skTid) clearTimeout(skTid);
-          if (r && r.ok) {
+          if (r) {
             const d = await r.json().catch(function () { return null; });
+            if (d && d.kidSafeBlocked) {
+              unsafeBlockedMsg = d.error || "Let's pick something friendly and kid-safe to draw!";
+              break;
+            }
             if (d && d.ok && Array.isArray(d.strokes) && d.strokes.length) {
               sketchRes = d;
               break;
@@ -59562,14 +59758,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         }
       }
       if (stickerHintEl) stickerHintEl.classList.add("hidden");
+      if (unsafeBlockedMsg) {
+        if (desk && desk.speakText) desk.speakText(unsafeBlockedMsg, { forceSound: true });
+        return;
+      }
       if (matchedCol) desk.paintApi.setColor(matchedCol.hex);
       if (sketchRes) {
+        if (fdState.tool === "eraser") setActiveTool("bucket");
         desk.paintApi.traceNormalizedPolylines(sketchRes.strokes, sketchRes.label || subjectClean, {
           dotted: wantDotted,
-          color: wantDotted ? "#334155" : "#232323"
+          color: wantDotted ? "#334155" : "#232323",
+          smoothCurves: true
         });
         setTimeout(verifyAndRecoverFreeDrawCanvases, 350);
         setTimeout(verifyAndRecoverFreeDrawCanvases, 1600);
+      } else if (matchedItem) {
+        if (fdState.tool === "eraser") setActiveTool("bucket");
+        desk.paintApi.drawShapeCenter(matchedItem.id, wantDotted ? "#334155" : "#232323", {
+          useLineLayer: true,
+          dotted: wantDotted
+        });
+        setTimeout(verifyAndRecoverFreeDrawCanvases, 350);
       } else if (/minecraft|creeper|voxel|pickaxe|block/i.test(subjectClean)) {
         desk.paintApi.drawShapeCenter("minecraft", "#232323", { useLineLayer: true, dotted: wantDotted });
       } else {
@@ -59649,7 +59858,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (!val) return;
         orbieDrawModalEl.classList.add("hidden");
         inp.value = "";
-        askOrbieToDrawOrTracePhrase(val, { forceDrawIntent: true, forceDotted: orbieDrawDotted, speakFeedback: true });
+        askOrbieToDrawOrTracePhrase(val, { forceDrawIntent: true, fromCustomInput: true, forceDotted: orbieDrawDotted, speakFeedback: true });
       };
       document.getElementById("fdOrbieCustomGoBtn").onclick = runCustom;
       inp.addEventListener("keydown", function (e) {
@@ -59948,11 +60157,28 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       strokesList.forEach(function (st) {
         const rawPts = Array.isArray(st) ? st : (st && Array.isArray(st.pts) ? st.pts : []);
         if (rawPts.length < 2) return;
-        const pts = rawPts.map(function (p) {
+        let pts = rawPts.map(function (p) {
           const nx = Math.max(0, Math.min(200, Number(Array.isArray(p) ? p[0] : p.x) || 0));
           const ny = Math.max(0, Math.min(200, Number(Array.isArray(p) ? p[1] : p.y) || 0));
           return { x: ox + (nx / 200) * box, y: oy + (ny / 200) * box };
         });
+        if (o.smoothCurves && pts.length >= 4) {
+          const isClosed = Boolean(st && st.closed);
+          for (let pass = 0; pass < 2; pass++) {
+            const nextPts = [];
+            const n = pts.length;
+            if (!isClosed) nextPts.push(pts[0]);
+            const limit = isClosed ? n : (n - 1);
+            for (let k = 0; k < limit; k++) {
+              const p0 = pts[k];
+              const p1 = pts[(k + 1) % n];
+              nextPts.push({ x: p0.x * 0.75 + p1.x * 0.25, y: p0.y * 0.75 + p1.y * 0.25 });
+              nextPts.push({ x: p0.x * 0.25 + p1.x * 0.75, y: p0.y * 0.25 + p1.y * 0.75 });
+            }
+            if (!isClosed) nextPts.push(pts[n - 1]);
+            pts = nextPts;
+          }
+        }
         if (st && st.closed && pts.length > 2) {
           pts.push({ x: pts[0].x, y: pts[0].y });
         }
@@ -75179,6 +75405,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (typeof onApproved === "function") onApproved({ approvedBy: "creator_bypass", method: "bypass" });
       return;
     }
+    if (purchaseSpec && purchaseSpec.artStyle && window.__kdIsBookmakerStylePausedByLaunch && window.__kdIsBookmakerStylePausedByLaunch(purchaseSpec.artStyle)) {
+      if (window.__kdShowStyleStillBuildingModal) {
+        var isComReq = ["style_sakuga_multi", "style_13", "style_15", "style_peanuts_strip", "comic_ink", "manga_bw", "style_manga_straight", "manga_color"].indexOf(String(purchaseSpec.artStyle)) !== -1;
+        window.__kdShowStyleStillBuildingModal(purchaseSpec.artStyleLabel || (isComReq ? "Comics" : "This Art Style"), isComReq);
+      }
+      return;
+    }
 
     var spec = purchaseSpec || {};
     var itemTitle = spec.title || "Unlock kidsDesk Book";
@@ -75592,6 +75825,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             title: itemTitle,
             amountUsd: spec.cardAmountUsd || 0.83,
             netProfitUsd: spec.netProfitUsd || 0.50,
+            artStyle: spec.artStyle || "",
             token: (window.KidsDeskAuth && window.KidsDeskAuth.getToken()) || ""
           })
         }).then(function (r) { return r.json().catch(function () { return null; }); })
@@ -85476,9 +85710,32 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return LEGACY_ART_STYLE_ALIAS[k] || k;
   }
 
+  function isBmStylePausedNow(st) {
+    if (!st || isCreatorAdmin()) return false;
+    return Boolean(window.__kdIsBookmakerStylePausedByLaunch && window.__kdIsBookmakerStylePausedByLaunch(st));
+  }
+
+  function isFreeComicPausedNow(kindObjOrId) {
+    if (isCreatorAdmin()) return false;
+    var kid = (kindObjOrId && typeof kindObjOrId === "object") ? String(kindObjOrId.id || "") : String(kindObjOrId || "");
+    var fk = (kindObjOrId && typeof kindObjOrId === "object") ? String(kindObjOrId.formatKind || "") : "";
+    if (kid === "comic" || fk.indexOf("comic") === 0) {
+      return Boolean(window.__kdIsAllComicsPausedByLaunch && window.__kdIsAllComicsPausedByLaunch());
+    }
+    return false;
+  }
+
   function getSelectedArtStyleObj() {
     const cur = normalizeArtStyleId((bmState && bmState.artStyle) || "style_01");
-    return PAID_ART_STYLES.find(function (s) { return s.id === cur; }) || PAID_ART_STYLES[0];
+    const found = PAID_ART_STYLES.find(function (s) { return s.id === cur; }) || PAID_ART_STYLES[0];
+    if (isBmStylePausedNow(found)) {
+      const firstLive = PAID_ART_STYLES.find(function (s) { return !isBmStylePausedNow(s); });
+      if (firstLive) {
+        if (bmState) bmState.artStyle = firstLive.id;
+        return firstLive;
+      }
+    }
+    return found;
   }
 
   // Strictly NO non-custom human characters allowed for free! Custom Brothers & Sisters are PIN-gated paid add-ons saved to Family Vault.
@@ -86340,7 +86597,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function applyKindSelection(kindId) {
-    const obj = BOOK_KIND_OPTIONS.find(function (k) { return k.id === kindId; }) || BOOK_KIND_OPTIONS[0];
+    let obj = BOOK_KIND_OPTIONS.find(function (k) { return k.id === kindId; }) || BOOK_KIND_OPTIONS[0];
+    if (isFreeComicPausedNow(obj)) {
+      obj = BOOK_KIND_OPTIONS[0];
+    }
     bmState.bookKindId = obj.id;
     bmState.formatKind = obj.formatKind;
     bmState.writingStyle = obj.writingStyle || "prose";
@@ -86349,7 +86609,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function applyArtStyleLock(styleId) {
     const normId = normalizeArtStyleId(styleId);
-    const st = PAID_ART_STYLES.find(function (s) { return s.id === normId; }) || PAID_ART_STYLES[0];
+    let st = PAID_ART_STYLES.find(function (s) { return s.id === normId; }) || PAID_ART_STYLES[0];
+    if (isBmStylePausedNow(st)) {
+      st = PAID_ART_STYLES.find(function (s) { return !isBmStylePausedNow(s); }) || st;
+    }
     bmState.artStyle = st.id;
     bmState.writingStyle = st.writingStyle || "prose";
     if (st.allowColoring === false && bmState.paidTier === "tier2_699") {
@@ -87364,9 +87627,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const selectedInSec = (bmState.track === "paid")
             ? secStyles.find(function (st) { return st.id === curStyleId; })
             : null;
-          const coverStyle = secStyles.find(function (st) { return st.id === sec.coverStyleId; })
-            || secStyles.find(function (st) { return st.id === sec.fallbackStyleId; })
-            || secStyles.find(function (st) { return st.id !== "style_blueprint"; })
+          const coverStyle = secStyles.find(function (st) { return st.id === sec.coverStyleId && !isBmStylePausedNow(st); })
+            || secStyles.find(function (st) { return st.id === sec.fallbackStyleId && !isBmStylePausedNow(st); })
+            || secStyles.find(function (st) { return !isBmStylePausedNow(st) && st.id !== "style_blueprint"; })
+            || secStyles.find(function (st) { return st.id === sec.coverStyleId; })
             || secStyles[0];
           const isDarkCard = Boolean(coverStyle && (coverStyle.id === "style_20" || coverStyle.id === "style_blueprint" || coverStyle.id === "style_chalkboard"));
           return (
@@ -87374,7 +87638,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
               '<div class="kd-bm-univ-img-wrap">' +
                 '<img src="' + esc(coverStyle.thumb) + '" alt="' + esc(sec.title) + '" class="kd-bm-pic-only-img" loading="lazy" />' +
                 '<span class="kd-bm-pic-check-pill">' + (selectedInSec ? "&#10003;" : "") + '</span>' +
-                '<span class="kd-bm-card-special-chip">' + secStyles.length + ' Styles &rarr;</span>' +
+                '<span class="kd-bm-card-special-chip">' + (function () { var liveCnt = secStyles.filter(function (x) { return !isBmStylePausedNow(x); }).length; return liveCnt === 0 ? "🛠️ Still Building" : (liveCnt === 1 ? "1 Style &rarr;" : (liveCnt + " Styles &rarr;")); })() + '</span>' +
               '</div>' +
               '<strong class="kd-bm-univ-name">' + esc(sec.shortTab) + '</strong>' +
               '<span class="kd-bm-card-voice-sub">' + esc(sec.sub) + '</span>' +
@@ -87400,20 +87664,22 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const showPanelToggle = !isAnth && activeSec.id === "sec_cartoons";
 
       const renderStyleCardBtn = function (st) {
-        const isSel = bmState.track === "paid" && curStyleId === st.id;
+        const pausedNow = isBmStylePausedNow(st);
+        const isSel = !pausedNow && bmState.track === "paid" && curStyleId === st.id;
         const isBl = (st.id === "style_20" || st.id === "style_blueprint" || st.id === "style_chalkboard");
-        const chipTxt = st.isComic
-          ? (bmState.comicPanelsPref === 8 ? "8 Panels" : "6 Panels")
-          : (st.specialChip || "");
+        const chipTxt = pausedNow
+          ? "🛠️ Still Building"
+          : (st.isComic ? (bmState.comicPanelsPref === 8 ? "8 Panels" : "6 Panels") : (st.specialChip || ""));
+        const dimStyle = pausedNow ? ' style="opacity:0.62;filter:grayscale(0.32);"' : '';
         return (
-          '<button type="button" class="kd-bm-style-card kd-bm-univ-card' + (isBl ? " is-blacklight-card" : "") + (isSel ? " checked" : "") + '" data-bm-pick-gallery-style="' + esc(st.id) + '" aria-label="' + esc(st.label) + '">' +
+          '<button type="button" class="kd-bm-style-card kd-bm-univ-card' + (isBl ? " is-blacklight-card" : "") + (isSel ? " checked" : "") + '"' + dimStyle + ' data-bm-pick-gallery-style="' + esc(st.id) + '" aria-label="' + esc(st.label) + '">' +
             '<div class="kd-bm-univ-img-wrap">' +
               '<img src="' + esc(st.thumb) + '" alt="' + esc(st.label) + '" class="kd-bm-pic-only-img" loading="lazy" />' +
               '<span class="kd-bm-pic-check-pill">' + (isSel ? "&#10003;" : "") + '</span>' +
               (chipTxt ? '<span class="kd-bm-card-special-chip">' + esc(chipTxt) + '</span>' : '') +
             '</div>' +
             '<strong class="kd-bm-univ-name">' + esc(st.label) + '</strong>' +
-            '<span class="kd-bm-card-voice-sub">' + esc(st.voiceLabel || "") + '</span>' +
+            '<span class="kd-bm-card-voice-sub">' + esc(pausedNow ? "Still building — coming soon!" : (st.voiceLabel || "")) + '</span>' +
           '</button>'
         );
       };
@@ -88221,11 +88487,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           buildFreeReadingLevelBarHtml(false) +
           '<div class="kd-bm-big-choices two-col">' +
             BOOK_KIND_OPTIONS.map(function (k) {
-              const on = bmState.bookKindId === k.id;
+              const pausedFreeCom = isFreeComicPausedNow(k);
+              const on = !pausedFreeCom && bmState.bookKindId === k.id;
+              const dimFree = pausedFreeCom ? ' style="opacity:0.62;"' : '';
               return (
-                '<button type="button" class="kd-bm-check-card' + (on ? " checked" : "") + '" data-bm-pick-kind="' + esc(k.id) + '">' +
-                  '<span class="kd-bm-box">' + (on ? "&#9745;" : "&#9744;") + '</span>' +
-                  '<div class="kd-bm-card-copy"><strong>' + k.icon + ' ' + esc(k.label) + '</strong><span>' + esc(k.sub) + '</span></div>' +
+                '<button type="button" class="kd-bm-check-card' + (on ? " checked" : "") + '"' + dimFree + ' data-bm-pick-kind="' + esc(k.id) + '">' +
+                  '<span class="kd-bm-box">' + (pausedFreeCom ? "&#128736;&#65039;" : (on ? "&#9745;" : "&#9744;")) + '</span>' +
+                  '<div class="kd-bm-card-copy"><strong>' + k.icon + ' ' + esc(k.label) + (pausedFreeCom ? ' (Still Building)' : '') + '</strong><span>' + esc(pausedFreeCom ? "Still building — pick Adventure, Rhyming, Funny, or Mystery!" : k.sub) + '</span></div>' +
                 '</button>'
               );
             }).join("") +
@@ -89518,6 +89786,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         const fromVoice = Boolean(ev && ev._fromVoice);
         if (!checkSubStudioDoorOrAlert("kidsdesk_paid_books", "Custom Illustrated Books")) return;
         const pickedId = sCard.getAttribute("data-bm-pick-gallery-style") || "watercolor";
+        const candObj = PAID_ART_STYLES.find(function (x) { return x.id === normalizeArtStyleId(pickedId); });
+        if (candObj && isBmStylePausedNow(candObj)) {
+          const isComCand = Boolean(candObj.isComic || candObj.isMultiPanelSpread);
+          const holdNote = isComCand
+            ? "Comics are still building right now! Pick any of our other open storybook art styles!"
+            : (candObj.label + " is still building right now! Pick another open art style!");
+          if (desk && typeof desk.speakText === "function") desk.speakText(holdNote, { forceSound: true });
+          if (window.__kdShowStyleStillBuildingModal) {
+            window.__kdShowStyleStillBuildingModal(candObj.label, isComCand);
+          }
+          return;
+        }
         const prevStyle = bmState.artStyle;
         const lockedObj = applyArtStyleLock(pickedId);
         bmState.track = "paid";
@@ -89735,6 +90015,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           itemType: "paid_custom_book",
           itemId: isT2 ? "tier2_699" : "tier1_499",
           passTier: isT2 ? "tier2_699" : "tier1_499",
+          artStyle: bmState.artStyle || "",
+          artStyleLabel: (getSelectedArtStyleObj() && getSelectedArtStyleObj().label) || "",
           title: isT2 ? "Full-Color + Coloring Custom Book Pass" : "Full-Color Custom Illustrated Book Pass",
           priceSummary: isT2 ? "480 Credits or $6.99 Card Pass" : "350 Credits or $4.99 Card Pass",
           voiceCreditCost: isT2 ? 480 : 350,
@@ -89881,6 +90163,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             body: JSON.stringify({
               action: "book_unlock",
               tier: bmState.paidTier,
+              artStyle: bmState.artStyle || "",
               method: activeMethod,
               explicitSpendMethod: !overrideMethod && activeMethod !== "creator_bypass",
               fallbackMethod: hasMatchingPass ? "prepaid_pass" : (bmState.promoPassActive ? "promo_code" : "voice_credits"),
@@ -90001,6 +90284,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     Array.from(hdRightEl.querySelectorAll("[data-bm-pick-art-style]")).forEach(function (sBtn) {
       sBtn.onclick = function () {
         const pickedStyle = sBtn.getAttribute("data-bm-pick-art-style") || "watercolor";
+        const candSub = PAID_ART_STYLES.find(function (x) { return x.id === normalizeArtStyleId(pickedStyle); });
+        if (candSub && isBmStylePausedNow(candSub)) {
+          const isComSub = Boolean(candSub.isComic || candSub.isMultiPanelSpread);
+          if (window.__kdShowStyleStillBuildingModal) window.__kdShowStyleStillBuildingModal(candSub.label, isComSub);
+          return;
+        }
         if (bmState.artStyle !== pickedStyle) {
           bmState.artStyle = pickedStyle;
           // If a vault hero is active, switch to its cached anchor for this style (or empty so included preview paints this style)
@@ -91370,7 +91659,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     Array.from(hdRightEl.querySelectorAll("[data-bm-pick-kind]")).forEach(function (btn) {
       btn.onclick = function (ev) {
         const fromVoice = Boolean(ev && ev._fromVoice);
-        const pickedObj = applyKindSelection(btn.getAttribute("data-bm-pick-kind") || "adventure");
+        const rawKindId = btn.getAttribute("data-bm-pick-kind") || "adventure";
+        if (isFreeComicPausedNow(rawKindId)) {
+          const holdFreeMsg = "Comics are still building right now! Pick Adventure, Rhyming, Funny, or Mystery!";
+          if (desk && typeof desk.speakText === "function") desk.speakText(holdFreeMsg, { forceSound: true });
+          if (window.__kdShowStyleStillBuildingModal) window.__kdShowStyleStillBuildingModal("6-Panel Comic Book", true);
+          return;
+        }
+        const pickedObj = applyKindSelection(rawKindId);
         const isFreeCom = pickedObj.formatKind.indexOf("comic") === 0;
         if (isFreeCom) bmState.writingStyle = "prose";
         selectAndAdvance(pickedObj.label, function () {
@@ -92816,6 +93112,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       performImmediateBookMakerExit();
     });
   }
+
+  window.addEventListener("kidsDesk:launchControlsUpdated", function () {
+    if (bmState && bmState.open && bmState.phase !== "generating") {
+      try { renderOpenBookWizardStage(); } catch (_re) {}
+    }
+  });
 
   desk.bookMakerApi = {
     closeToDesk: performImmediateBookMakerExit,
@@ -130260,7 +130562,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           armSpotlightFollowupIdleTimer(18000);
         }, 110);
       };
-      setTimeout(releaseGreetHold, 2200);
+      setTimeout(releaseGreetHold, 1250);
       desk.speakText(snappyGreet, {
         forceSound: true,
         rate: 1.0,
@@ -130387,6 +130689,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   });
 
+  // Pre-warm snappy Orbie Help greetings right after startup so tapping Orbie Help speaks with zero network wait!
+  setTimeout(function () {
+    try { warmQuickGreetingsOnce(); } catch (_wg) {}
+  }, 1100);
+
   function toggleGlobalOrbieSpotlight() {
     mountGlobalOrbieBadges();
     helperState.userExplicitlyMuted = false;
@@ -130396,6 +130703,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) {
       window.KidsDeskOrb.unlockAudioNow();
+    }
+    // Inside Spell Helper or Solar Block Calculator, top-bar Orbie triggers the studio's own instant
+    // Spell/Math voice helper (instead of pausing the studio iframe!)
+    const activeRoomNow = getActiveRoomName();
+    if (activeRoomNow === "spellercalc" && window.KidsDeskSpellerCalc && typeof window.KidsDeskSpellerCalc.pushOrbieListen === "function") {
+      window.KidsDeskSpellerCalc.pushOrbieListen();
+      return;
+    }
+    // Instant 0ms tactile chime so the child immediately feels & hears Orbie wake up on tap!
+    if (desk && typeof desk.playSoftPaperRustle === "function") {
+      try { desk.playSoftPaperRustle(); } catch (_pr) {}
     }
     if (helperState.sessionActive || helperState.listening) {
       desk.stopSpeech();
@@ -135311,10 +135629,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     hostEl.classList.add("hidden");
     emitBridgeProgress({ type: "ended", completed: false, stoppedByUserClick: true });
     setTimeout(function () {
-      if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
+      if (!isAnyStudioModalOpen() && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.ensureAmbientListening === "function") {
         try { window.KidsDeskGlobalOrbie.ensureAmbientListening(); } catch (_ea) {}
       }
-    }, 200);
+    }, 220);
   }
 
   // Stop walkthrough immediately if ANYTHING is clicked/tapped (including inside same-origin studio iframes!)
@@ -135554,7 +135872,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
   }
 
+  setTimeout(function () { try { prefetchUpcomingTourLines(0, 3); } catch (_pt) {} }, 650);
   function startPart1IntroWithFollowup() {
+    try { const ac = desk && desk.getAudioContext ? desk.getAudioContext() : null; if (ac && ac.state !== 'running') ac.resume(); } catch (_ar) {}
     runCustomVideoStudioChapters({ chapters: INTRO_PART1_CHAPTERS, promptFollowupAfterPart1: true });
   }
 
@@ -152277,7 +152597,7 @@ window.NintendoGames = {
         }
       });
       var ga = getDeskCalcGradeAndAge();
-      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(ga.grade) + "&age=" + encodeURIComponent(ga.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=219";
+      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(ga.grade) + "&age=" + encodeURIComponent(ga.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=221";
       frame.setAttribute("data-loaded", "1");
     }
 
@@ -152330,7 +152650,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(gaNow.grade) + "&age=" + encodeURIComponent(gaNow.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=219";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(gaNow.grade) + "&age=" + encodeURIComponent(gaNow.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=221";
         frame.setAttribute("data-loaded", "1");
       } else if (!frame._kdCalcReady) {
         pendingMsg = msg;
