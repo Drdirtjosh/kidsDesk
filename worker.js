@@ -23,6 +23,12 @@ function applyKidsDeskGiftOrBundleToProfile(profile, rawBid, qty = 1) {
     if (profile.kidsDeskEntitlements && typeof profile.kidsDeskEntitlements === "object") {
       profile.kidsDeskEntitlements.parentUploaderUnlocked = true;
     }
+  } else if (bid === "teddy_voice_pack_599" || bid === "teddy_voice_pack") {
+    set.add("teddy_voice_pack_599");
+    const curVc = Math.max(0, Math.floor(Number(profile.voiceCredits != null ? profile.voiceCredits : (profile.minutesBalance || 0))));
+    profile.voiceCredits = curVc + 250 * q;
+    profile.minutesBalance = profile.voiceCredits;
+    profile.hasAdminMinutes = true;
   } else if (bid === "kids-image-pack-25") {
     set.add("kids-image-pack-25");
     profile.bonusKidsImageCredits = Number(profile.bonusKidsImageCredits || 0) + 25 * q;
@@ -120,7 +126,8 @@ function corsHeaders(extra = {}) {
   return Object.assign({
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email, X-DrDirt-Family-App, X-DrDirt-Family-Key"
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-KidsDesk-Email, X-DrDirt-Family-App, X-DrDirt-Family-Key",
+    "Access-Control-Expose-Headers": "X-WithYou-Cache, X-KidsDesk-Credits-Remaining"
   }, extra);
 }
 
@@ -1606,13 +1613,43 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
     } catch (_) {}
   }
 
-  const ttsCap = await checkAndIncrementRateCap(env, request, body, "uncached_tts_daily", 180, "daily");
-  if (!ttsCap.allowed) {
+  const ttsAcc = await resolveVerifiedAccount(request, body, env);
+  const ttsCreditCost = Math.max(1, Math.ceil(text.length / 250));
+  let ttsD1Row = null;
+  let ttsD1Prof = null;
+  let ttsKvRec = null;
+  let ttsAvailCredits = ttsAcc.isCreator ? 999999 : null;
+  if (ttsAcc.email && !ttsAcc.isCreator) {
+    const dbTts = await ensureD1Schema(env);
+    const kvTts = getEdgeKV(env);
+    if (dbTts) {
+      ttsD1Row = ttsAcc.d1Row || (await dbTts.prepare("SELECT email, profile_json FROM kidsdesk_accounts WHERE email = ?").bind(ttsAcc.email).first().catch(() => null));
+      if (ttsD1Row && ttsD1Row.profile_json) {
+        try { ttsD1Prof = JSON.parse(ttsD1Row.profile_json); } catch (_) { ttsD1Prof = null; }
+        if (ttsD1Prof) {
+          ttsAvailCredits = Math.max(0, Math.floor(Number(ttsD1Prof.voiceCredits != null ? ttsD1Prof.voiceCredits : (ttsD1Prof.minutesBalance || 0))));
+        }
+      }
+    }
+    if (kvTts) {
+      ttsKvRec = await kvTts.get(`user:${ttsAcc.email}`, "json").catch(() => null);
+      if (ttsKvRec && ttsKvRec.profile) {
+        const kvBal = Math.max(0, Math.floor(Number(ttsKvRec.profile.voiceCredits != null ? ttsKvRec.profile.voiceCredits : (ttsKvRec.profile.minutesBalance || 0))));
+        ttsAvailCredits = ttsAvailCredits == null ? kvBal : Math.max(ttsAvailCredits, kvBal);
+      }
+    }
+    if (ttsAvailCredits != null && ttsAvailCredits < ttsCreditCost) {
+      return jsonResponse({ error: "Out of Voice Credits — switched back to free Orbie.", needsCredits: true, available: ttsAvailCredits, fallback: true }, 402);
+    }
+  }
+
+  const ttsCap = await checkAndIncrementRateCap(env, request, body, "uncached_tts_daily", 240, "daily");
+  if (!ttsCap.allowed && !ttsAcc.isCreator) {
     return jsonResponse({ error: ttsCap.reason || "Daily voice synthesis limit reached.", fallback: true }, 429);
   }
 
-  const wgTripped = await isKidsDeskWalletGuardTripped(env);
-  if (env && env.ELEVENLABS_API_KEY && !wgTripped) {
+  const wgTripped = await isKidsDeskWalletGuardTripped(env, { paidPass: Boolean(ttsAcc.isCreator || (ttsAvailCredits != null && ttsAvailCredits >= ttsCreditCost)) });
+  if (env && env.ELEVENLABS_API_KEY && (!wgTripped || ttsAcc.isCreator)) {
     try {
       const elResp = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(requestedVoice)}`, {
         method: "POST",
@@ -1638,15 +1675,40 @@ async function handleElevenLabsOrCachedTTS(request, env, ctx) {
             ]).catch(() => {});
             if (ctx && ctx.waitUntil) ctx.waitUntil(p);
           }
-          const billTask = bumpKidsDeskHqMetrics(env, { elevenLabsChars: text.length, livePaidPlays: 1 });
+          let newRemainingHeader = "";
+          if (ttsAcc.email && !ttsAcc.isCreator && ttsAvailCredits != null) {
+            const rem = Math.max(0, ttsAvailCredits - ttsCreditCost);
+            newRemainingHeader = String(rem);
+            const deductWork = (async () => {
+              const dbT = await ensureD1Schema(env);
+              const kvT = getEdgeKV(env);
+              if (dbT && ttsD1Prof) {
+                ttsD1Prof.voiceCredits = rem;
+                ttsD1Prof.minutesBalance = rem;
+                await dbT.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+                  .bind(JSON.stringify(ttsD1Prof), Date.now(), ttsAcc.email).run().catch(() => {});
+              }
+              if (kvT && ttsKvRec && ttsKvRec.profile) {
+                ttsKvRec.profile.voiceCredits = rem;
+                ttsKvRec.profile.minutesBalance = rem;
+                ttsKvRec.updatedAt = Date.now();
+                await kvT.put(`user:${ttsAcc.email}`, JSON.stringify(ttsKvRec)).catch(() => {});
+              }
+            })();
+            if (ctx && ctx.waitUntil) ctx.waitUntil(deductWork);
+            else await deductWork;
+          }
+          const billTask = bumpKidsDeskHqMetrics(env, { elevenLabsChars: text.length, paidElevenLabsChars: text.length, livePaidPlays: 1 });
           if (ctx && ctx.waitUntil) ctx.waitUntil(billTask);
+          const extraHdrs = {
+            "Content-Type": "audio/mpeg",
+            "Cache-Control": "public, max-age=31536000, immutable",
+            "X-WithYou-Cache": r2 ? "MISS-SAVED-R2" : "MISS-SAVED-EDGE"
+          };
+          if (newRemainingHeader) extraHdrs["X-KidsDesk-Credits-Remaining"] = newRemainingHeader;
           const savedResp = new Response(audioBuf, {
             status: 200,
-            headers: corsHeaders({
-              "Content-Type": "audio/mpeg",
-              "Cache-Control": "public, max-age=31536000, immutable",
-              "X-WithYou-Cache": r2 ? "MISS-SAVED-R2" : "MISS-SAVED-EDGE"
-            })
+            headers: corsHeaders(extraHdrs)
           });
           if (edgeCache && ctx && ctx.waitUntil) ctx.waitUntil(edgeCache.put(cacheReq, savedResp.clone()).catch(() => {}));
           return savedResp;
@@ -3742,7 +3804,11 @@ async function handleCheckoutBookSquare(request, env) {
 
   let unitUsd = 0.83;
   let netProfitUsd = 0.50;
-  if (itemId === "tier2_699" || (itemType === "paid_custom_book" && Number(body.amountUsd) >= 5.5)) {
+  if (itemId === "teddy_voice_pack_599" || itemType === "teddy_voice_pack") {
+    // Unified $5.99 Family Voice & Teddy Maker Pack (+250 shared Voice Credits across playRug & kidsDesk)
+    unitUsd = 5.99;
+    netProfitUsd = 4.25;
+  } else if (itemId === "tier2_699" || (itemType === "paid_custom_book" && Number(body.amountUsd) >= 5.5)) {
     unitUsd = Math.max(2.79, Number((6.99 * planMult).toFixed(2)));
     netProfitUsd = Number(Math.max(2.20, unitUsd - 1.39).toFixed(2));
   } else if (itemId === "tier1_499" || itemType === "paid_custom_book") {
@@ -3761,6 +3827,10 @@ async function handleCheckoutBookSquare(request, env) {
   const unitCents = Math.round(unitUsd * 100);
   const orderToken = "kdord_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
   const reqOrigin = new URL(request.url).origin;
+  const rawReturnOrigin = String(body.returnOrigin || "").trim().replace(/\/+$/, "");
+  const safeReturnOrigin = /^https:\/\/(?:[a-z0-9-]+\.)?(?:alongwithyou\.app|cryptobotman\.workers\.dev|pages\.dev)$/i.test(rawReturnOrigin)
+    ? rawReturnOrigin
+    : reqOrigin;
 
   if (env.SQUARE_ACCESS_TOKEN) {
     const locId = await resolveKidsDeskSquareLocationId(env);
@@ -3787,7 +3857,7 @@ async function handleCheckoutBookSquare(request, env) {
             }]
           },
           checkout_options: {
-            redirect_url: `${reqOrigin}/?wy_checkout_token=${encodeURIComponent(orderToken)}`
+            redirect_url: `${safeReturnOrigin}/?wy_checkout_token=${encodeURIComponent(orderToken)}`
           }
         })
       });
@@ -3836,11 +3906,13 @@ async function handleCheckoutVerifySquare(request, env) {
   if (!record) {
     return jsonResponse({ ok: false, verified: false, error: "Order token expired or not found." }, 404);
   }
+  const isTeddyVoicePack = (record.itemId === "teddy_voice_pack_599" || record.itemType === "teddy_voice_pack");
   if (record.fulfilled) {
     return jsonResponse({
       ok: true,
       verified: true,
       alreadyFulfilled: true,
+      creditsGranted: isTeddyVoicePack ? 250 : 0,
       receiptId: record.receiptId || orderToken,
       orderClaimTicket: record.pendingGuestClaimTicket || "",
       itemType: record.itemType,
@@ -3887,33 +3959,54 @@ async function handleCheckoutVerifySquare(request, env) {
     await bumpKidsDeskHqMetrics(env, { revenue: Number(record.totalUsd || 0) });
   } catch (_) {}
 
-  // Glitch 1 Fix: Persist verified Square purchase straight onto user:<email> in WITHYOU_KV so cloud sync never overwrites it!
+  // Glitch 1 Fix: Persist verified Square purchase straight onto BOTH D1 kidsdesk_accounts AND user:<email> in WITHYOU_KV!
+  const db = await ensureD1Schema(env);
   try {
-    const buyerEmail = String(record.email || (await resolveVerifiedEmail(request, body, env)) || "").trim().toLowerCase();
+    const rawBuyer = String((record.email && record.email !== "guest" ? record.email : "") || (await resolveVerifiedEmail(request, body, env)) || "").trim().toLowerCase();
+    const buyerEmail = rawBuyer && rawBuyer !== "guest" ? rawBuyer : "";
+    const applyPurchaseToProfileObj = (prof) => {
+      const pBooks = new Set(Array.isArray(prof.purchasedBooks) ? prof.purchasedBooks : []);
+      const kde = (prof.kidsDeskEntitlements && typeof prof.kidsDeskEntitlements === "object")
+        ? prof.kidsDeskEntitlements
+        : { freeLinearPicks: [], freeDrDirtPicks: [], unlockedLinearIds: [], unlockedDrDirtIds: [] };
+      if (isTeddyVoicePack) {
+        pBooks.add("teddy_voice_pack_599");
+        const curBal = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+        prof.voiceCredits = curBal + 250;
+        prof.minutesBalance = prof.voiceCredits;
+        prof.hasAdminMinutes = true;
+      } else if (record.itemType === "anthology_story" && record.itemId) {
+        kde.unlockedLinearIds = Array.from(new Set([...(kde.unlockedLinearIds || []), record.itemId]));
+      } else if (record.itemType === "dr_dirt_book" && record.itemId) {
+        pBooks.add(record.itemId);
+        kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), record.itemId]));
+      } else if (record.itemId === "tier2_699") {
+        pBooks.add("kids-twin-coloring-pass");
+        prof.kidsTwinColoringPasses = Number(prof.kidsTwinColoringPasses || 0) + 1;
+        prof.bonusKidsImageCredits = Number(prof.bonusKidsImageCredits || 0) + 24;
+      } else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") {
+        pBooks.add("kids-book-pass");
+        prof.kidsBookPasses = Number(prof.kidsBookPasses || 0) + 1;
+        prof.bonusKidsImageCredits = Number(prof.bonusKidsImageCredits || 0) + 12;
+      }
+      prof.purchasedBooks = Array.from(pBooks);
+      prof.kidsDeskEntitlements = kde;
+    };
     if (buyerEmail) {
+      if (db) {
+        const d1Row = await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(buyerEmail).first().catch(() => null);
+        if (d1Row) {
+          const d1Prof = d1Row.profile_json ? JSON.parse(d1Row.profile_json) : { minutesBalance: 0, voiceCredits: 0 };
+          applyPurchaseToProfileObj(d1Prof);
+          await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+            .bind(JSON.stringify(d1Prof), Date.now(), buyerEmail).run().catch(() => {});
+          record._appliedToAccount = true;
+        }
+      }
       const uRec = await getEdgeKV(env).get(`user:${buyerEmail}`, "json").catch(() => null);
       if (uRec) {
         uRec.profile = uRec.profile || {};
-        const pBooks = new Set(Array.isArray(uRec.profile.purchasedBooks) ? uRec.profile.purchasedBooks : []);
-        const kde = (uRec.profile.kidsDeskEntitlements && typeof uRec.profile.kidsDeskEntitlements === "object")
-          ? uRec.profile.kidsDeskEntitlements
-          : { freeLinearPicks: [], freeDrDirtPicks: [], unlockedLinearIds: [], unlockedDrDirtIds: [] };
-        if (record.itemType === "anthology_story" && record.itemId) {
-          kde.unlockedLinearIds = Array.from(new Set([...(kde.unlockedLinearIds || []), record.itemId]));
-        } else if (record.itemType === "dr_dirt_book" && record.itemId) {
-          pBooks.add(record.itemId);
-          kde.unlockedDrDirtIds = Array.from(new Set([...(kde.unlockedDrDirtIds || []), record.itemId]));
-        } else if (record.itemId === "tier2_699") {
-          pBooks.add("kids-twin-coloring-pass");
-          uRec.profile.kidsTwinColoringPasses = Number(uRec.profile.kidsTwinColoringPasses || 0) + 1;
-          uRec.profile.bonusKidsImageCredits = Number(uRec.profile.bonusKidsImageCredits || 0) + 24;
-        } else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") {
-          pBooks.add("kids-book-pass");
-          uRec.profile.kidsBookPasses = Number(uRec.profile.kidsBookPasses || 0) + 1;
-          uRec.profile.bonusKidsImageCredits = Number(uRec.profile.bonusKidsImageCredits || 0) + 12;
-        }
-        uRec.profile.purchasedBooks = Array.from(pBooks);
-        uRec.profile.kidsDeskEntitlements = kde;
+        applyPurchaseToProfileObj(uRec.profile);
         uRec.updatedAt = Date.now();
         await getEdgeKV(env).put(`user:${buyerEmail}`, JSON.stringify(uRec));
         record._appliedToAccount = true;
@@ -3930,13 +4023,15 @@ async function handleCheckoutVerifySquare(request, env) {
       const mappedItems = [];
       let kidsLinearStoryId = "";
       let kidsDrDirtBookId = "";
-      if (record.itemType === "anthology_story" && record.itemId) kidsLinearStoryId = String(record.itemId);
+      if (isTeddyVoicePack) mappedItems.push({ id: "teddy_voice_pack_599", qty: 1 });
+      else if (record.itemType === "anthology_story" && record.itemId) kidsLinearStoryId = String(record.itemId);
       else if (record.itemType === "dr_dirt_book" && record.itemId) kidsDrDirtBookId = String(record.itemId);
       else if (record.itemId === "tier2_699") mappedItems.push({ id: "kids-twin-coloring-pass", qty: 1 });
       else if (record.itemId === "tier1_499" || record.itemType === "paid_custom_book") mappedItems.push({ id: "kids-book-pass", qty: 1 });
       await getEdgeKV(env).put(`guest_order:${orderClaimTicket}`, JSON.stringify({
         orderToken,
         items: mappedItems,
+        creditsGranted: isTeddyVoicePack ? 250 : 0,
         kidsLinearStoryId,
         kidsDrDirtBookId,
         mintedGiftPasses: [],
@@ -3947,7 +4042,6 @@ async function handleCheckoutVerifySquare(request, env) {
     } catch (_) {}
   }
 
-  const db = await ensureD1Schema(env);
   if (db) {
     await db.prepare(
       `INSERT INTO kidsdesk_receipts (receipt_id, owner_email, item_type, item_id, amount_usd, net_profit_usd, payment_method, created_at)
@@ -3958,6 +4052,7 @@ async function handleCheckoutVerifySquare(request, env) {
   return jsonResponse({
     ok: true,
     verified: true,
+    creditsGranted: isTeddyVoicePack ? 250 : 0,
     receiptId: rcptId,
     orderClaimTicket,
     itemType: record.itemType,
@@ -4097,6 +4192,265 @@ async function handleLogKidWish(request, env) {
   });
   return jsonResponse({ ok: true, wish: logged });
 }
+const CUSTOM_PLUSH_CREDIT_COST = 40;
+
+function sanitizeServerCustomPlushList(prevList, incList) {
+  const map = new Map();
+  for (const item of [...(Array.isArray(prevList) ? prevList : []), ...(Array.isArray(incList) ? incList : [])]) {
+    if (!item || typeof item !== "object") continue;
+    const id = String(item.id || "").trim().replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48);
+    if (!id) continue;
+    const name = String(item.name || "My Stuffed Friend").replace(/\s+/g, " ").trim().slice(0, 32) || "My Stuffed Friend";
+    const imageUrl = String(item.imageUrl || "").trim();
+    const safeUrl = (imageUrl.startsWith("/api/kids/r2-media/") || /^https:\/\/(?:[a-z0-9-]+\.)?(?:alongwithyou\.app|cryptobotman\.workers\.dev)\/api\/kids\/r2-media\//i.test(imageUrl))
+      ? imageUrl.slice(0, 260)
+      : "";
+    const createdAt = Number(item.createdAt || Date.now()) || Date.now();
+    const prev = map.get(id);
+    map.set(id, {
+      id,
+      name,
+      imageUrl: safeUrl || (prev && prev.imageUrl) || "",
+      createdAt: (prev && prev.createdAt) || createdAt
+    });
+  }
+  return Array.from(map.values()).slice(-30);
+}
+
+async function handleMakeCustomPlush(request, env, ctx) {
+  const body = await request.json().catch(() => ({}));
+  if (!getGeminiKey(env)) {
+    return jsonResponse({
+      ok: false,
+      error: "Our storybook plush painter is resting right now — 0 Voice Credits were charged! Please try again shortly."
+    }, 503);
+  }
+
+  const acc = await resolveVerifiedAccount(request, body, env);
+  const kv = getEdgeKV(env);
+  const db = await ensureD1Schema(env);
+
+  let d1Prof = null;
+  let kvUser = null;
+  let availCredits = acc.isCreator ? 999999 : 0;
+  let hasServerWallet = Boolean(acc.isCreator);
+
+  if (!acc.isCreator && acc.email) {
+    if (db) {
+      const d1Row = acc.d1Row || (await db.prepare("SELECT profile_json FROM kidsdesk_accounts WHERE email = ?").bind(acc.email).first().catch(() => null));
+      if (d1Row) {
+        try { d1Prof = d1Row.profile_json ? JSON.parse(d1Row.profile_json) : { minutesBalance: 0, voiceCredits: 0 }; } catch (_) { d1Prof = { minutesBalance: 0, voiceCredits: 0 }; }
+        availCredits = Math.max(0, Math.floor(Number(d1Prof.voiceCredits != null ? d1Prof.voiceCredits : (d1Prof.minutesBalance || 0))));
+        hasServerWallet = true;
+      }
+    }
+    if (kv) {
+      kvUser = await kv.get(`user:${acc.email}`, "json").catch(() => null);
+      if (kvUser && kvUser.profile) {
+        const kvBal = Math.max(0, Math.floor(Number(kvUser.profile.voiceCredits != null ? kvUser.profile.voiceCredits : (kvUser.profile.minutesBalance || 0))));
+        availCredits = hasServerWallet ? Math.max(availCredits, kvBal) : kvBal;
+        hasServerWallet = true;
+      }
+    }
+    if (!hasServerWallet && typeof acc.upstreamBalance === "number") {
+      availCredits = Math.max(0, Math.floor(acc.upstreamBalance));
+      hasServerWallet = true;
+    }
+  } else if (!acc.isCreator) {
+    // Allow guest device that purchased the $5.99 Pack locally (before creating an email login)
+    const localCreds = Math.max(0, Math.floor(Number(body.localCreditsAvailable || 0)));
+    availCredits = Math.min(2500, localCreds);
+  }
+
+  if (!acc.isCreator && availCredits < CUSTOM_PLUSH_CREDIT_COST) {
+    return jsonResponse({
+      ok: false,
+      needsCredits: true,
+      available: availCredits,
+      required: CUSTOM_PLUSH_CREDIT_COST,
+      error: `Need ${CUSTOM_PLUSH_CREDIT_COST} Voice Credits to paint a custom stuffed animal (${availCredits} available). Unlock the $5.99 Pack (+250 Voice Credits) to get started!`
+    }, 402);
+  }
+
+  const plushCap = await checkAndIncrementRateCap(env, request, body, "custom_plush_daily", 12, "daily");
+  if (!plushCap.allowed && !acc.isCreator) {
+    return jsonResponse({ ok: false, error: "Daily custom plush painting limit reached — 0 Voice Credits charged! Please try again tomorrow." }, 429);
+  }
+
+  const rawName = String(body.plushName || "My Stuffed Friend").replace(/\s+/g, " ").trim().slice(0, 32) || "My Stuffed Friend";
+  const rawNotes = String(body.notes || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (hasServerKidSafeViolation(rawName) || hasServerKidSafeViolation(rawNotes)) {
+    return jsonResponse({ ok: false, error: "Please choose a friendly, kid-safe name and description for your stuffed companion (0 credits charged)." }, 400);
+  }
+
+  const rawPhoto = String(body.photoBase64 || "").trim();
+  if (!rawPhoto || rawPhoto.length < 120) {
+    return jsonResponse({ ok: false, error: "Please choose or snap a clear photo of your child's stuffed animal first (0 credits charged)." }, 400);
+  }
+  let mimeType = String(body.mimeType || "image/jpeg").trim();
+  let cleanB64 = rawPhoto;
+  const dataMatch = rawPhoto.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (dataMatch) {
+    mimeType = dataMatch[1];
+    cleanB64 = dataMatch[2];
+  }
+  if (cleanB64.length > 8 * 1024 * 1024) {
+    return jsonResponse({ ok: false, error: "Photo file is too large — please try a regular phone snapshot (0 credits charged)." }, 413);
+  }
+
+  const wgTripped = await isKidsDeskWalletGuardTripped(env, { paidPass: true });
+  if (wgTripped && !acc.isCreator) {
+    return jsonResponse({ ok: false, error: "Our storybook studio is resting briefly — 0 Voice Credits were charged! Please try again shortly." }, 503);
+  }
+
+  const plushPrompt = [
+    "Paint a museum-grade, hand-inked classic children's storybook watercolor and gouache illustration of the exact stuffed animal, rag doll, or cozy pillow shown in the reference photo.",
+    `Companion name: "${rawName}".`,
+    rawNotes ? `Parent details to honor faithfully: ${rawNotes}.` : "",
+    "Keep every recognizable detail from the real home toy faithful and lovable: its exact colors, fabric texture, ears, yarn or plush hair, stitched or button eyes, snout, paws, clothing, ribbons, or wear-marks that make a child love it.",
+    "Pose it sitting upright and cozy, facing gently toward the viewer (slight three-quarter front angle) so it can be tucked warmly into a woven wicker reading basket.",
+    "Show the COMPLETE full-body stuffed toy centered in the frame with generous white margin on all four sides (do NOT crop ears, horns, hat, or paws).",
+    "CRITICAL ISOLATION RULE: Place the stuffed toy on a 100% pure solid flat #FFFFFF white background with ZERO floor shadow, ZERO cast shadow, ZERO basket, ZERO background room, ZERO text, ZERO labels, and ZERO watermarks."
+  ].filter(Boolean).join(" ");
+
+  const imgRes = await callGeminiImageWithRefs(env, plushPrompt, [{ mimeType, base64: cleanB64 }], "1:1");
+  if (!imgRes || !imgRes.base64) {
+    return jsonResponse({
+      ok: false,
+      error: "Our storybook illustrator hit a hiccup — 0 Voice Credits were charged! Please try again in a moment."
+    }, 503);
+  }
+
+  const plushId = "plush_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+  const r2Key = `plush/${plushId}.png`;
+  const reqOrigin = new URL(request.url).origin;
+  const storedRelOrData = await storeImageInR2OrDataUrl(env, r2Key, imgRes);
+  const publicUrl = storedRelOrData.startsWith("/api/")
+    ? `${reqOrigin}${storedRelOrData}`
+    : "";
+
+  const nextCredits = acc.isCreator ? availCredits : Math.max(0, availCredits - CUSTOM_PLUSH_CREDIT_COST);
+
+  if (!acc.isCreator && acc.email) {
+    const newItemMeta = { id: plushId, name: rawName, imageUrl: publicUrl || storedRelOrData.slice(0, 260), createdAt: Date.now() };
+    if (db && d1Prof) {
+      d1Prof.voiceCredits = nextCredits;
+      d1Prof.minutesBalance = nextCredits;
+      if (publicUrl) {
+        d1Prof.customPlushToys = sanitizeServerCustomPlushList(d1Prof.customPlushToys, [newItemMeta]);
+        d1Prof.activePlushId = plushId;
+      }
+      await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
+        .bind(JSON.stringify(d1Prof), Date.now(), acc.email).run().catch(() => {});
+    }
+    if (kv && kvUser && kvUser.profile) {
+      kvUser.profile.voiceCredits = nextCredits;
+      kvUser.profile.minutesBalance = nextCredits;
+      if (publicUrl) {
+        kvUser.profile.customPlushToys = sanitizeServerCustomPlushList(kvUser.profile.customPlushToys, [newItemMeta]);
+        kvUser.profile.activePlushId = plushId;
+      }
+      kvUser.updatedAt = Date.now();
+      await kv.put(`user:${acc.email}`, JSON.stringify(kvUser)).catch(() => {});
+    }
+  }
+
+  const mWork = bumpKidsDeskHqMetrics(env, { geminiCalls: 1, geminiImageCalls: 1, paidGeminiImageCalls: 1 });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(mWork);
+
+  return jsonResponse({
+    ok: true,
+    creditsCharged: acc.isCreator ? 0 : CUSTOM_PLUSH_CREDIT_COST,
+    remainingCredits: acc.isCreator ? (Number(body.localCreditsAvailable) || 500) : nextCredits,
+    plush: {
+      id: plushId,
+      name: rawName,
+      imageUrl: publicUrl,
+      base64DataUrl: `data:${imgRes.mimeType || "image/png"};base64,${imgRes.base64}`
+    }
+  });
+}
+
+async function handleParentNoteToJosh(request, env) {
+  const body = await request.json().catch(() => ({}));
+  const cap = await checkAndIncrementRateCap(env, request, body, "parent_note_daily", 15, "daily");
+  if (!cap.allowed) return jsonResponse({ ok: true, throttled: true });
+
+  const authedEmail = await resolveVerifiedEmail(request, body, env);
+  const replyEmail = String(body.parentEmail || authedEmail || "").trim().slice(0, 120);
+  const sourceApp = String(body.sourceApp || "kidsDesk").trim().slice(0, 32) || "kidsDesk";
+  const kidName = String(body.kidName || "").trim().slice(0, 40);
+  const message = String(body.message || "").trim().slice(0, 2000);
+  if (!message) {
+    return jsonResponse({ ok: false, error: "Please write a short note for Josh first." }, 400);
+  }
+
+  const entry = {
+    id: "pnote_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+    sourceApp,
+    parentEmail: replyEmail || "parent_no_email",
+    kidName,
+    message,
+    to: MASTER_CREATOR_EMAIL,
+    createdAt: Date.now()
+  };
+
+  try {
+    const pList = await mjLoadEntries(env, MJ_NOTES_R2_KEY);
+    pList.unshift(entry);
+    await mjSaveEntries(env, MJ_NOTES_R2_KEY, pList);
+  } catch (_pne) {}
+  try {
+    fetch("https://launch.cryptobotman.workers.dev/api/inbox/ingest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: entry.id,
+        app: "kidsdesk",
+        kind: "parent_aloha_note",
+        nickname: entry.parentName || entry.kidName || "Parent",
+        parentEmail: entry.parentEmail || "",
+        roomContext: "kidsDesk Father's Aloha Note",
+        message: entry.message,
+        createdAt: Date.now()
+      })
+    }).catch(() => {});
+  } catch (_lfe) {}
+
+  try {
+    const kv = getEdgeKV(env);
+    if (kv) {
+      const notes = (await kv.get("hq:parent_notes_to_josh", "json").catch(() => null)) || [];
+      const arr = Array.isArray(notes) ? notes : [];
+      arr.unshift(entry);
+      await kv.put("hq:parent_notes_to_josh", JSON.stringify(arr.slice(0, 500)));
+
+      const inbox = (await kv.get("global:hq_inbox", "json").catch(() => null)) || [];
+      const inArr = Array.isArray(inbox) ? inbox : [];
+      inArr.unshift({
+        id: entry.id,
+        type: "parent_aloha_note",
+        from: entry.parentEmail,
+        sourceApp,
+        kidName,
+        subject: `[${sourceApp} Parent Note to Josh]${kidName ? " For " + kidName : ""}`,
+        body: message,
+        at: entry.createdAt
+      });
+      await kv.put("global:hq_inbox", JSON.stringify(inArr.slice(0, 500)));
+    }
+  } catch (_) {}
+
+  await logUnfulfilledKidWishToHqAndD1(env, {
+    kidName: kidName || "Parent Note",
+    ownerEmail: replyEmail || authedEmail || "",
+    sourceStudio: `aloha_note_${sourceApp}`,
+    wishText: `[From: ${replyEmail || "Parent"}] ${message}`.slice(0, 500)
+  }).catch(() => {});
+
+  return jsonResponse({ ok: true, received: true, noteId: entry.id });
+}
+
 
 async function handleAdminSeedFreeVault(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -4685,6 +5039,12 @@ function sanitizeAndClampIncomingProfile(existingProf, incomingProf, isCreatorAc
   if (Array.isArray(inc.savedHeroes)) {
     next.savedHeroes = sanitizeAndMergeServerSavedHeroes(prev.savedHeroes, inc.savedHeroes);
   }
+  if (Array.isArray(inc.customPlushToys)) {
+    next.customPlushToys = sanitizeServerCustomPlushList(prev.customPlushToys, inc.customPlushToys);
+  }
+  if (typeof inc.activePlushId === "string" && inc.activePlushId.trim()) {
+    next.activePlushId = inc.activePlushId.trim().slice(0, 48);
+  }
   if (inc.kidsParentUploaderUnlocked) next.kidsParentUploaderUnlocked = true;
 
   if (Array.isArray(inc.customVoices) || Array.isArray(inc.clonedVoices) || Array.isArray(inc.deletedVoiceIds)) {
@@ -4942,15 +5302,55 @@ async function handleAuthRoutes(request, env, pathname) {
     if (db) {
       const row = await db.prepare("SELECT * FROM kidsdesk_accounts WHERE token = ?").bind(bearer).first().catch(() => null);
       if (row) {
-        const isCreator = row.email === MASTER_CREATOR_EMAIL || Boolean(row.is_admin);
+        const isCreator = isMasterCreatorEmail(row.email) || Boolean(row.is_admin);
         let prof = row.profile_json ? JSON.parse(row.profile_json) : { minutesBalance: 30, voiceCredits: 30 };
+        let d1Dirty = false;
         if (body && body.profile && typeof body.profile === "object") {
           prof = sanitizeAndClampIncomingProfile(prof, body.profile, isCreator);
+          d1Dirty = true;
+        }
+        const claimedGiftTickets = [];
+        const claimedOrderTickets = [];
+        if (kv) {
+          const inGiftsD1 = Array.isArray(body && body.pendingGiftTickets) ? body.pendingGiftTickets.slice(0, 10) : [];
+          for (const rawT of inGiftsD1) {
+            const tk = String(rawT || "").trim();
+            if (!/^gt_[a-f0-9]{16,40}$/i.test(tk)) continue;
+            const gRec = await kv.get(`guest_gift:${tk}`, "json").catch(() => null);
+            if (gRec && typeof gRec === "object") {
+              applyKidsDeskGiftOrBundleToProfile(prof, gRec.bookId, 1);
+              if (Number(gRec.creditsGranted || 0) > 0) {
+                const curV = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+                prof.voiceCredits = curV + Number(gRec.creditsGranted);
+                prof.minutesBalance = prof.voiceCredits;
+                prof.hasAdminMinutes = true;
+              }
+              await kv.delete(`guest_gift:${tk}`).catch(() => {});
+              d1Dirty = true;
+            }
+            claimedGiftTickets.push(tk);
+          }
+          const inOrdersD1 = Array.isArray(body && body.pendingOrderTickets) ? body.pendingOrderTickets.slice(0, 10) : [];
+          for (const rawO of inOrdersD1) {
+            const otk = String(rawO || "").trim();
+            if (!/^go_[a-f0-9]{16,40}$/i.test(otk)) continue;
+            const oRec = await kv.get(`guest_order:${otk}`, "json").catch(() => null);
+            if (oRec && typeof oRec === "object") {
+              (Array.isArray(oRec.items) ? oRec.items : []).forEach(it => {
+                applyKidsDeskGiftOrBundleToProfile(prof, String((it && it.id) || ""), Math.max(1, Number((it && it.qty) || 1)));
+              });
+              await kv.delete(`guest_order:${otk}`).catch(() => {});
+              d1Dirty = true;
+            }
+            claimedOrderTickets.push(otk);
+          }
+        }
+        if (d1Dirty) {
           await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, updated_at = ? WHERE email = ?")
             .bind(JSON.stringify(prof), Date.now(), row.email).run().catch(() => {});
         }
         const userObj = { name: row.name || "Parent", email: row.email, isAdmin: isCreator, isVip: Boolean(isCreator || row.is_vip), isMilitary: Boolean(row.is_military) };
-        return jsonResponse({ ok: true, user: userObj, profile: prof });
+        return jsonResponse({ ok: true, claimedGiftTickets, claimedOrderTickets, user: userObj, profile: prof });
       }
     }
     // Direct shared WITHYOU_KV spine sync when WITHYOU_KV is bound to kidsDesk!
@@ -4995,6 +5395,12 @@ async function handleAuthRoutes(request, env, pathname) {
             }
             if (Array.isArray(incoming.savedHeroes)) {
               uRec.profile.savedHeroes = sanitizeAndMergeServerSavedHeroes(uRec.profile.savedHeroes, incoming.savedHeroes);
+            }
+            if (Array.isArray(incoming.customPlushToys)) {
+              uRec.profile.customPlushToys = sanitizeServerCustomPlushList(uRec.profile.customPlushToys, incoming.customPlushToys);
+            }
+            if (typeof incoming.activePlushId === "string" && incoming.activePlushId.trim()) {
+              uRec.profile.activePlushId = incoming.activePlushId.trim().slice(0, 48);
             }
             if (Array.isArray(incoming.customVoices) || Array.isArray(incoming.clonedVoices) || Array.isArray(incoming.deletedVoiceIds)) {
               const mergedDelVoicesKv = Array.from(new Set([
@@ -5403,6 +5809,63 @@ async function handleLegacyGenerateIllustration(request, env) {
 // ============================================================================
 // MAIN CLOUDFLARE PAGES + WORKERS FETCH ROUTER
 // ============================================================================
+
+// === MEET JOSH (THE CREATOR) CUSTOM WORK & FREE IDEA R2/KV INBOX ===
+const MJ_REQ_R2_KEY = "meet-josh/custom_requests_v1.json";
+const MJ_IDEA_R2_KEY = "meet-josh/free_ideas_v1.json";
+const MJ_NOTES_R2_KEY = "meet-josh/parent_notes_v1.json";
+const mjMemStore = { [MJ_REQ_R2_KEY]: [], [MJ_IDEA_R2_KEY]: [], [MJ_NOTES_R2_KEY]: [] };
+
+async function mjLoadEntries(env, r2Key) {
+  const bucket = env && (env.KIDSDESK_R2 || env.AUDIO_BUCKET || env.BOOK_ILLUSTRATIONS);
+  if (bucket) {
+    try {
+      const obj = await bucket.get(r2Key);
+      if (obj) {
+        const parsed = JSON.parse(await obj.text());
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (_e) {}
+  }
+  const kv = env && (env.MEET_JOSH_KV || env.KIDSDESK_KV);
+  if (kv) {
+    try {
+      const raw = await kv.get(r2Key);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) return parsed;
+    } catch (_e) {}
+  }
+  return Array.isArray(mjMemStore[r2Key]) ? mjMemStore[r2Key] : [];
+}
+
+async function mjSaveEntries(env, r2Key, list) {
+  const capped = Array.isArray(list) ? list.slice(0, 250) : [];
+  mjMemStore[r2Key] = capped;
+  const bucket = env && (env.KIDSDESK_R2 || env.AUDIO_BUCKET || env.BOOK_ILLUSTRATIONS);
+  if (bucket) {
+    try {
+      await bucket.put(r2Key, JSON.stringify(capped), {
+        httpMetadata: { contentType: "application/json" }
+      });
+      return true;
+    } catch (_e) {}
+  }
+  const kv = env && (env.MEET_JOSH_KV || env.KIDSDESK_KV);
+  if (kv) {
+    try {
+      await kv.put(r2Key, JSON.stringify(capped));
+      return true;
+    } catch (_e) {}
+  }
+  return false;
+}
+
+function mjVerifyCreatorPin(request, env) {
+  const expected = String((env && env.CREATOR_PIN) || "1234").trim();
+  const provided = String(request.headers.get("X-Creator-Pin") || "").trim();
+  return Boolean(provided && provided === expected);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -5415,7 +5878,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v218",
+        version: "v224",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5444,7 +5907,7 @@ export default {
     }
     if (url.pathname === "/sw.js" && request.method === "GET" && !(env && env.ASSETS)) {
       const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v60-live";
+const CACHE_NAME = "kidsdesk-pwa-v224-live";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -5509,6 +5972,98 @@ self.addEventListener("fetch", (event) => {
     }
     if (url.pathname === "/api/kids/log-wish" && request.method === "POST") {
       return handleLogKidWish(request, env);
+    }
+    if (url.pathname === "/api/kids/make-custom-plush" && request.method === "POST") {
+      return handleMakeCustomPlush(request, env, ctx);
+    }
+    if (url.pathname === "/api/kids/parent-note-to-josh" && request.method === "POST") {
+      return handleParentNoteToJosh(request, env);
+    }
+    if (url.pathname === "/api/custom-request" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const parentName = String(body.parentName || "").trim().slice(0, 120);
+        const contact = String(body.contact || "").trim().slice(0, 160);
+        const notes = String(body.notes || "").trim().slice(0, 4000);
+        if (!parentName || !contact || !notes) return jsonResponse({ ok: false, error: "Missing required fields." }, 400);
+        const rawPhotos = Array.isArray(body.photos) ? body.photos.slice(0, 3) : [];
+        const safePhotos = rawPhotos
+          .filter(p => p && typeof p.dataUrl === "string" && p.dataUrl.startsWith("data:image/"))
+          .map(p => ({ name: String(p.name || "photo.jpg").slice(0, 60), dataUrl: p.dataUrl.slice(0, 900000) }));
+        const entry = {
+          id: String(body.id || ("req_" + Date.now().toString(36))),
+          createdAt: new Date().toISOString(),
+          status: "New",
+          projectType: String(body.projectType || "book").slice(0, 32),
+          projectLabel: String(body.projectLabel || "Custom Book ($49.99)").slice(0, 140),
+          wantPaperback: Boolean(body.wantPaperback),
+          wantHardback99: Boolean(body.wantHardback99),
+          parentName,
+          contact,
+          allowCall: Boolean(body.allowCall),
+          kidInfo: String(body.kidInfo || "").trim().slice(0, 200),
+          timeline: String(body.timeline || "").trim().slice(0, 160),
+          notes,
+          photos: safePhotos,
+          photosWipedAt: ""
+        };
+        const list = await mjLoadEntries(env, MJ_REQ_R2_KEY);
+        list.unshift(entry);
+        const kvConnected = await mjSaveEntries(env, MJ_REQ_R2_KEY, list);
+        return jsonResponse({ ok: true, kvConnected });
+      } catch (_e) { return jsonResponse({ ok: false, error: "Could not save request." }, 500); }
+    }
+    if (url.pathname === "/api/free-idea" && request.method === "POST") {
+      try {
+        const body = await request.json();
+        const details = String(body.details || "").trim().slice(0, 4000);
+        if (!details) return jsonResponse({ ok: false, error: "Missing idea details." }, 400);
+        const entry = {
+          id: String(body.id || ("idea_" + Date.now().toString(36))),
+          createdAt: new Date().toISOString(),
+          topic: String(body.topic || "Orbie / kidsDesk Game Idea").slice(0, 100),
+          details,
+          author: String(body.author || "").trim().slice(0, 120),
+          contact: String(body.contact || "").trim().slice(0, 160)
+        };
+        const list = await mjLoadEntries(env, MJ_IDEA_R2_KEY);
+        list.unshift(entry);
+        const kvConnected = await mjSaveEntries(env, MJ_IDEA_R2_KEY, list);
+        return jsonResponse({ ok: true, kvConnected });
+      } catch (_e) { return jsonResponse({ ok: false, error: "Could not save idea." }, 500); }
+    }
+    if (url.pathname === "/api/creator-inbox" && request.method === "GET") {
+      if (!mjVerifyCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      const requests = await mjLoadEntries(env, MJ_REQ_R2_KEY);
+      const ideas = await mjLoadEntries(env, MJ_IDEA_R2_KEY);
+      const parentNotes = await mjLoadEntries(env, MJ_NOTES_R2_KEY);
+      const hasStore = Boolean(env && (env.KIDSDESK_R2 || env.AUDIO_BUCKET || env.BOOK_ILLUSTRATIONS || env.MEET_JOSH_KV || env.KIDSDESK_KV));
+      const items = [...parentNotes.map(x => Object.assign({ type: 'parent_aloha_note' }, x)), ...requests.map(x => Object.assign({ type: 'custom_order' }, x)), ...ideas.map(x => Object.assign({ type: 'free_idea' }, x))];
+      return jsonResponse({ ok: true, kvConnected: hasStore, requests, ideas, parentNotes, items });
+    }
+    if (url.pathname === "/api/creator-wipe-photos" && request.method === "POST") {
+      if (!mjVerifyCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      try {
+        const body = await request.json();
+        const targetId = String(body.id || "");
+        const stamp = new Date().toISOString().slice(0, 10);
+        const list = await mjLoadEntries(env, MJ_REQ_R2_KEY);
+        const updated = list.map(r => (r && r.id === targetId ? { ...r, photos: [], photosWipedAt: stamp } : r));
+        await mjSaveEntries(env, MJ_REQ_R2_KEY, updated);
+        return jsonResponse({ ok: true });
+      } catch (_e) { return jsonResponse({ ok: false }, 500); }
+    }
+    if (url.pathname === "/api/creator-status" && request.method === "POST") {
+      if (!mjVerifyCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      try {
+        const body = await request.json();
+        const targetId = String(body.id || "");
+        const nextStatus = String(body.status || "Talking").slice(0, 32);
+        const list = await mjLoadEntries(env, MJ_REQ_R2_KEY);
+        const updated = list.map(r => (r && r.id === targetId ? { ...r, status: nextStatus } : r));
+        await mjSaveEntries(env, MJ_REQ_R2_KEY, updated);
+        return jsonResponse({ ok: true });
+      } catch (_e) { return jsonResponse({ ok: false }, 500); }
     }
 
     // Voice Narration & Deterministic R2 Audio Cache

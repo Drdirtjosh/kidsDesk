@@ -99,7 +99,25 @@
     padding: 0 4px !important;
   }
 
-  @media (max-width: 760px) {
+  .solar-embedded-badge {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #3c546b 0%, #243546 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    color: #f8fafc;
+    font-family: var(--school-font);
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    user-select: none;
+  }
+  body.in-hw-panel.only-calc .solar-embedded-badge {
+    display: inline-flex;
+  }
+  @media (max-width: 350px) {
     .solar-brand-lbl {
       display: none !important;
     }
@@ -544,8 +562,8 @@
     font-size: clamp(12px, calc(var(--ctrl-font-px, 18px) * 0.82), 20px);
   }
   body.is-portrait-layout #calcStage {
-    grid-template-columns: 1fr;
-    grid-template-rows: 41fr 59fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 41fr) minmax(0, 59fr);
   }
   body.is-portrait-layout #calcBlockBoard {
     order: 1;
@@ -679,18 +697,23 @@
     position: relative;
     z-index: 6;
     width: 100%;
+    max-width: 100%;
     height: 100%;
     display: grid;
-    grid-template-columns: 37fr 63fr;
+    grid-template-columns: minmax(0, 37fr) minmax(0, 63fr);
     gap: var(--stage-gap, 10px);
     padding: var(--pad-v, 7px) var(--pad-h, 12px);
     overflow: hidden;
+    box-sizing: border-box;
   }
 
   /* Left Unit: Authentic kidsDesk Molded Solar Calculator */
   #solarCalcUnit {
+    min-width: 0;
+    max-width: 100%;
     min-height: 0;
     height: 100%;
+    overflow: hidden;
     background: linear-gradient(160deg, #4b657d 0%, #2a3c4d 100%);
     border: 3px solid #6f8ea8;
     border-bottom-width: 7px;
@@ -833,6 +856,9 @@
 
   .solar-lcd-screen {
     position: relative;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
     background: linear-gradient(180deg, #a7bc9f 0%, #c6d9bf 45%, #b7ccb0 100%);
     border: 3px solid #1a2733;
     border-radius: 10px;
@@ -849,6 +875,15 @@
     overflow: hidden;
     white-space: nowrap;
     flex-shrink: 0;
+    box-sizing: border-box;
+  }
+
+  .calc-readout-fit {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.18em;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .solar-keys-grid {
@@ -858,44 +893,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: repeat(4, minmax(0, 1fr));
     gap: var(--skey-gap, 6px);
-  }
-
-  body.calc-muldiv-unlocked .solar-keys-grid {
-    grid-template-rows: repeat(5, minmax(0, 1fr));
-  }
-
-  .s-key.muldiv-key {
-    display: none;
-  }
-  body.calc-muldiv-unlocked .s-key.muldiv-key {
-    display: flex;
-  }
-  body.calc-muldiv-unlocked .s-key.eq-tall-key {
-    grid-column: 1 / -1;
-    grid-row: 5;
-    font-size: calc(var(--skey-font, 26px) * 1.16);
-  }
-
-  .solar-muldiv-pill {
-    appearance: none;
-    border-radius: 9px;
-    border: 1.8px solid #8fb1cc;
-    border-bottom-width: 3px;
-    background: linear-gradient(180deg, #3c546b 0%, #243546 100%);
-    color: #e2eef8;
-    font-family: var(--school-font);
-    font-size: clamp(11px, calc(var(--solar-top-btn-sz, 14px) * 0.88), 14px);
-    font-weight: 900;
-    padding: 3px 9px;
-    cursor: pointer;
-    line-height: 1.1;
-    letter-spacing: 0.04em;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
-  }
-  .solar-muldiv-pill.is-active {
-    background: linear-gradient(180deg, #ffe58f 0%, #eab308 100%);
-    border-color: #78350f;
-    color: #231103;
   }
 
   .s-key {
@@ -943,6 +940,32 @@
     box-shadow: 0 var(--skey-bevel, 4px) 0 #215e20, 0 5px 10px rgba(0, 0, 0, 0.26);
   }
 
+  body.calc-muldiv-unlocked .solar-keys-grid {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+
+  #calcToggleMulDivBtn {
+    display: none !important;
+  }
+  body.calc-ops-add-only .s-key.sub-key {
+    display: none !important;
+  }
+  body.calc-ops-add-only .s-key.eq-tall-key {
+    grid-column: 4;
+    grid-row: 2 / span 3;
+  }
+  .s-key.muldiv-key {
+    display: none !important;
+  }
+  body.calc-muldiv-unlocked .s-key.muldiv-key {
+    display: flex !important;
+  }
+  body.calc-muldiv-unlocked .s-key.eq-tall-key {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    font-size: calc(var(--skey-font, 26px) * 1.16);
+  }
+
   .s-key.clear-key {
     background: linear-gradient(180deg, #ee6863 0%, #cc3f3a 100%);
     color: #ffffff;
@@ -959,8 +982,11 @@
   /* Right Unit: Walnut & Cream-Leaf Animated Solar Block Stage */
   #calcBlockBoard {
     position: relative;
+    min-width: 0;
+    max-width: 100%;
     min-height: 0;
     height: 100%;
+    overflow: hidden;
     border-radius: 18px;
     border: 4.5px solid var(--walnut-frame);
     background: linear-gradient(180deg, #a66f38 0%, #7d4d20 100%);
@@ -974,11 +1000,16 @@
   }
 
   #calcTopEquationRow {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
     display: flex;
     align-items: center;
     gap: 8px;
     height: var(--calc-eq-row-h, 62px);
     flex-shrink: 0;
+    box-sizing: border-box;
     background: linear-gradient(180deg, #fffefb 0%, #f6ead1 100%);
     border: 2px solid #6b4119;
     border-radius: 12px;
@@ -1026,11 +1057,15 @@
   }
 
   #calcBigEquationText {
-    flex: 1 1 auto;
+    flex: 1 1 0%;
+    width: 0;
     min-width: 0;
+    max-width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
+    padding: 0 3px;
+    box-sizing: border-box;
     gap: 0.20em;
     text-align: center;
     font-family: var(--school-font);
@@ -1040,8 +1075,17 @@
     letter-spacing: 0.02em;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
     line-height: 1;
+  }
+  #calcBigEquationText .calc-readout-fit {
+    margin: 0 auto;
+  }
+  #calcBigEquationText .eq-ans-highlight {
+    padding: 0.07em 0.38em !important;
+    border-width: 2px !important;
+  }
+  .solar-lcd-screen .lcd-ans-big {
+    padding: 0.05em 0.32em !important;
   }
 
   #calcBigEquationText .eq-ans-highlight {
@@ -1257,6 +1301,7 @@
       <div id="solarCalcUnit">
         <div class="solar-calc-header">
           <div class="solar-header-left">
+            <span class="solar-embedded-badge" aria-hidden="true">1 2 3</span>
             <button type="button" id="backToAbcBtn" title="Switch back to ABC Speller">ABC</button>
             <button type="button" id="calcFullscreenBtn" title="Full Screen" aria-label="Toggle Full Screen">
               <svg class="fs-icon-expand" viewBox="0 0 24 24" width="56%" height="56%" aria-hidden="true" style="display:block;">
@@ -1287,7 +1332,7 @@
           <button type="button" class="s-key" data-ckey="4">4</button>
           <button type="button" class="s-key" data-ckey="5">5</button>
           <button type="button" class="s-key" data-ckey="6">6</button>
-          <button type="button" class="s-key op-key" data-ckey="-" aria-label="Minus">&minus;</button>
+          <button type="button" id="calcSubKeyBtn" class="s-key op-key sub-key" data-ckey="-" aria-label="Minus">&minus;</button>
 
           <button type="button" class="s-key" data-ckey="1">1</button>
           <button type="button" class="s-key" data-ckey="2">2</button>
@@ -1549,9 +1594,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen",
       "seventeen", "eighteen", "nineteen", "twenty"
     ];
-    if (n >= 0 && n <= 20) return ones[n];
+    if (n >= 0 && n <= 20 && Math.floor(n) === n) return ones[n];
     var tens = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-    if (n < 100) {
+    if (n < 100 && Math.floor(n) === n) {
       var t = Math.floor(n / 10), r = n % 10;
       return r === 0 ? tens[t] : (tens[t] + "-" + ones[r]);
     }
@@ -1559,11 +1604,24 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var h = Math.floor(n / 100), rem = n % 100;
       return ones[h] + " hundred" + (rem ? (" " + numberToSpokenEnglish(rem)) : "");
     }
-    if (n < 10000 && Math.floor(n) === n) {
+    if (n < 1000000 && Math.floor(n) === n) {
       var th = Math.floor(n / 1000), rem2 = n % 1000;
-      return ones[th] + " thousand" + (rem2 ? (" " + numberToSpokenEnglish(rem2)) : "");
+      return numberToSpokenEnglish(th) + " thousand" + (rem2 ? (" " + numberToSpokenEnglish(rem2)) : "");
+    }
+    if (n < 1000000000 && Math.floor(n) === n) {
+      var mil = Math.floor(n / 1000000), rem3 = n % 1000000;
+      return numberToSpokenEnglish(mil) + " million" + (rem3 ? (" " + numberToSpokenEnglish(rem3)) : "");
     }
     return String(n);
+  }
+
+  function formatCalcNumberComma(numOrStr) {
+    if (numOrStr === "" || numOrStr === null || numOrStr === undefined) return "";
+    var s = String(numOrStr).trim();
+    if (!/^-?\d+$/.test(s)) return s;
+    var neg = s.charAt(0) === "-";
+    var digits = neg ? s.slice(1) : s;
+    return (neg ? "-" : "") + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
   function capitalizeFirst(s) {
@@ -2350,13 +2408,32 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     function buildJawEnvelope(samples, sr) {
       var hop = Math.max(120, Math.floor(sr / 50));
       var len = Math.max(1, Math.ceil(samples.length / hop));
-      var env = new Float32Array(len);
+      var raw = new Float32Array(len);
+      var activeVals = [];
       for (var f = 0; f < len; f++) {
         var a0 = f * hop, a1 = Math.min(samples.length, a0 + hop);
         var sq = 0;
         for (var i = a0; i < a1; i += 2) sq += samples[i] * samples[i];
         var rms = Math.sqrt(sq / Math.max(1, Math.ceil((a1 - a0) / 2)));
-        env[f] = clamp((rms - 0.01) * 5.2, 0, 1);
+        var v = clamp((rms - 0.012) * 5.0, 0, 1);
+        raw[f] = v;
+        if (v > 0.02) activeVals.push(v);
+      }
+      var normGain = 1.0;
+      if (activeVals.length >= 3) {
+        activeVals.sort(function (a, b) { return a - b; });
+        var p92 = activeVals[Math.min(activeVals.length - 1, Math.floor(activeVals.length * 0.92))] || 0.55;
+        if (p92 > 0.03 && p92 < 0.88) normGain = clamp(0.84 / p92, 1.0, 2.35);
+      }
+      var env = new Float32Array(len);
+      for (var k = 0; k < len; k++) {
+        var prev = raw[Math.max(0, k - 1)];
+        var cur = raw[k];
+        var nxt = raw[Math.min(len - 1, k + 1)];
+        var locMean = (prev + cur + nxt) / 3.0;
+        var accent = cur + (cur - locMean) * 0.72;
+        var scaled = clamp(accent * normGain, 0, 0.95);
+        env[k] = scaled < 0.045 ? 0 : scaled;
       }
       return env;
     }
@@ -3008,6 +3085,29 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
             return;
           }
         } catch (_pe) {}
+        try {
+          if (typeof window !== "undefined" && window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
+            var _kdVolFb = (typeof window.__KD_CALC_VOLUME__ === "number" && isFinite(window.__KD_CALC_VOLUME__)) ? clamp(window.__KD_CALC_VOLUME__, 0, 1) : 1.0;
+            if (_kdVolFb > 0.005) {
+              speaking = true;
+              activeEnv = null;
+              fallbackPulseStart = performance.now();
+              var utt = new SpeechSynthesisUtterance(cleanTxt);
+              utt.volume = _kdVolFb;
+              utt.rate = 0.98;
+              utt.pitch = 1.08;
+              utt.onend = finish;
+              utt.onerror = finish;
+              activeOnDone = function () {
+                try { window.speechSynthesis.cancel(); } catch (_ce) {}
+                finish();
+              };
+              safetyEndTimer = setTimeout(finish, Math.min(estMs + 900, 3800));
+              window.speechSynthesis.speak(utt);
+              return;
+            }
+          }
+        } catch (_se) {}
         speaking = true;
         fallbackPulseStart = performance.now();
         activeOnDone = finish;
@@ -3250,22 +3350,34 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     function sampleJaw() {
       if (!speaking) {
-        jawOpen = lerp(jawOpen, 0, 0.35);
+        jawOpen = lerp(jawOpen, 0, 0.44);
+        if (jawOpen < 0.018) jawOpen = 0;
         return jawOpen;
       }
       if (activeEnv) {
         var c = activeEnvAcRef || sharedAC;
-        var dt = activeEnvStartAcTime < 0
-          ? Math.max(0, (performance.now() - fallbackPulseStart) / 1000)
-          : Math.max(0, (c ? c.currentTime : 0) - activeEnvStartAcTime);
+        var dt = 0;
+        if (activeEnvStartAcTime < 0) {
+          if (activeAudio && !activeAudio.paused && isFinite(activeAudio.currentTime) && activeAudio.currentTime > 0) {
+            dt = activeAudio.currentTime;
+          } else {
+            dt = Math.max(0, (performance.now() - fallbackPulseStart) / 1000);
+          }
+        } else {
+          dt = Math.max(0, (c ? c.currentTime : 0) - activeEnvStartAcTime);
+        }
         var idx = Math.floor(dt * 50);
         var tgt = (idx >= 0 && idx < activeEnv.length) ? activeEnv[idx] : 0;
-        jawOpen = lerp(jawOpen, tgt, 0.58);
+        var rate = tgt > jawOpen ? 0.60 : 0.48;
+        jawOpen = lerp(jawOpen, tgt, rate);
+        if (jawOpen < 0.02) jawOpen = 0;
         return jawOpen;
       }
       var el = (performance.now() - fallbackPulseStart) / 1000;
-      var syll = Math.max(0, Math.sin(el * 13.5) * 0.65 + Math.sin(el * 7.2) * 0.35);
-      jawOpen = lerp(jawOpen, clamp(syll, 0.12, 0.85), 0.42);
+      var syllWave = Math.sin(el * 14.2) * 0.56 + Math.sin(el * 31.0) * 0.34;
+      var syllTgt = syllWave < -0.05 ? 0 : clamp(syllWave + 0.18, 0, 0.86);
+      jawOpen = lerp(jawOpen, syllTgt, syllTgt > jawOpen ? 0.52 : 0.44);
+      if (jawOpen < 0.02) jawOpen = 0;
       return jawOpen;
     }
 
@@ -3389,41 +3501,94 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       ctx.restore();
     });
 
-    var nx = gazeX * 0.52;
-    var ny = eyeY + 9.2 * s + gazeY * 0.36;
+    var nx = gazeX * 0.42;
+    var ny = eyeY + 9.4 * s + gazeY * 0.32;
     ctx.save();
-    ctx.strokeStyle = "rgba(8, 19, 31, 0.72)";
-    ctx.lineWidth = Math.max(1.2, 2.2 * s);
+    ctx.strokeStyle = "rgba(8, 19, 31, 0.82)";
+    ctx.lineWidth = Math.max(1.4, 2.5 * s);
     ctx.lineCap = "round";
     ctx.beginPath();
-    ctx.arc(nx, ny, 2.9 * s, Math.PI * 1.12, Math.PI * 1.88, false);
+    ctx.arc(nx, ny, 3.4 * s, Math.PI * 0.10, Math.PI * 0.90, false);
     ctx.stroke();
     ctx.restore();
 
-    var mx = gazeX * 0.46;
-    var my = 15 * s + gazeY * 0.36;
+    var mx = gazeX * 0.42;
+    var my = 16.5 * s + gazeY * 0.34;
     var jaw = clamp(f.jawOpen || 0, 0, 1);
+    var vr = clamp(Number(f.visemeRound) || 0, -0.7, 1.0);
 
     ctx.save();
     ctx.strokeStyle = "#08131f";
-    ctx.lineWidth = Math.max(1.9, 3.5 * s);
+    ctx.lineWidth = Math.max(1.9, 3.7 * s);
     ctx.lineCap = "round";
-    if (jaw > 0.08) {
-      var mw = (8.8 + jaw * 5.6) * s;
-      var mh = (3.0 + jaw * 9.2) * s;
-      ctx.fillStyle = "#121e2b";
-      ctx.beginPath();
-      ctx.ellipse(mx, my + 2.0 * s, mw * 0.74, mh * 0.70, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (f.mouth === "o") {
-      ctx.fillStyle = "#121e2b";
-      ctx.beginPath();
-      ctx.ellipse(mx, my + 2 * s, 5.8 * s, 6.6 * s, 0, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.lineJoin = "round";
+    if (jaw <= 0.022) {
+      if (f.mouth === "o") {
+        ctx.fillStyle = "#1f080e";
+        ctx.beginPath();
+        ctx.ellipse(mx, my + 2 * s, 5.8 * s, 6.6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(mx - 16.8 * s, my - 2.0 * s);
+        ctx.quadraticCurveTo(mx, my + 12.2 * s, mx + 16.8 * s, my - 2.0 * s);
+        ctx.stroke();
+      }
     } else {
+      var uOpen = clamp((jaw - 0.022) / 0.84, 0, 1);
+      var widthMod = clamp(1.0 - vr * 0.16 * Math.min(1, uOpen * 1.45) - Math.max(0, uOpen - 0.60) * 0.08, 0.74, 1.12);
+      var hw = 16.8 * widthMod * s;
+      var cornerY = my - (2.0 + uOpen * 1.3) * s;
+      var relaxU = Math.min(1, uOpen * 1.32);
+      var topCtrlY = lerp(my + 11.4 * s, cornerY + (2.2 - Math.max(0, vr) * 1.4) * s, relaxU);
+      var openDepth = (3.4 + Math.pow(uOpen, 0.78) * 16.8) * s;
+      var botY = cornerY + openDepth;
+
+      var traceMouthShape = function () {
+        ctx.beginPath();
+        ctx.moveTo(mx - hw, cornerY);
+        ctx.quadraticCurveTo(mx, topCtrlY, mx + hw, cornerY);
+        ctx.bezierCurveTo(mx + hw * 0.88, botY + openDepth * 0.18, mx - hw * 0.88, botY + openDepth * 0.18, mx - hw, cornerY);
+        ctx.closePath();
+      };
+
+      ctx.save();
+      traceMouthShape();
+      var cavG = ctx.createLinearGradient(mx, cornerY, mx, botY);
+      cavG.addColorStop(0, "#1f080e");
+      cavG.addColorStop(0.58, "#36111b");
+      cavG.addColorStop(1, "#4a1825");
+      ctx.fillStyle = cavG;
+      ctx.fill();
+      ctx.clip();
+
+      if (uOpen > 0.16 && s >= 0.28) {
+        var topMidY = 0.5 * cornerY + 0.5 * topCtrlY;
+        var toothH = Math.min(4.4 * s, 1.1 * s + openDepth * 0.22);
+        ctx.fillStyle = "#fffdf9";
+        ctx.beginPath();
+        ctx.moveTo(mx - hw * 0.86, cornerY - 1.4 * s);
+        ctx.quadraticCurveTo(mx, topCtrlY - 1.4 * s, mx + hw * 0.86, cornerY - 1.4 * s);
+        ctx.quadraticCurveTo(mx, topMidY + toothH * 1.32, mx - hw * 0.86, cornerY - 1.4 * s);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      var tY = botY - openDepth * 0.04;
+      var tRx = hw * 0.44;
+      var tRy = Math.max(2.0 * s, openDepth * 0.42);
+      var tg = ctx.createLinearGradient(mx, tY - tRy, mx, botY + 1.5 * s);
+      tg.addColorStop(0, "#f68796");
+      tg.addColorStop(1, "#cf4d60");
+      ctx.fillStyle = tg;
       ctx.beginPath();
-      ctx.moveTo(mx - 14.5 * s, my - 1.5 * s);
-      ctx.quadraticCurveTo(mx, my + 13.5 * s, mx + 14.5 * s, my - 1.5 * s);
+      ctx.ellipse(mx - tRx * 0.40, tY, tRx, tRy, -0.12, 0, Math.PI * 2);
+      ctx.ellipse(mx + tRx * 0.40, tY, tRx, tRy,  0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.lineWidth = Math.max(1.7, lerp(3.7, 2.9, uOpen) * s);
+      traceMouthShape();
       ctx.stroke();
     }
     ctx.restore();
@@ -3533,13 +3698,17 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     ctx.lineWidth = Math.max(1.8, R * 0.05);
     ctx.stroke();
 
+    var liveVRound = (parentOrb && typeof parentOrb.isSpeaking === "function" && parentOrb.isSpeaking() && typeof parentOrb.getVisemeRound === "function")
+      ? (Number(parentOrb.getVisemeRound()) || 0)
+      : (speakingNow ? (Math.sin(timeSec * 9.4 + 0.5) * 0.52) : 0);
     var faceExpr = {
       gazeX: gazeTargetX !== null ? gazeTargetX : (4.5 + Math.sin(timeSec * 1.1) * 2.4),
       gazeY: Math.cos(timeSec * 0.9) * 1.5,
       blink: organicBlink(timeSec, 3.77),
       browLift: isListening ? 4.8 : 2.6,
       mouth: "big_smile",
-      jawOpen: jawVal
+      jawOpen: jawVal,
+      visemeRound: liveVRound
     };
     if (parentOrb && typeof parentOrb.renderCustomFaceFeatures === "function") {
       parentOrb.renderCustomFaceFeatures(ctx, R / 82, faceExpr);
@@ -3619,13 +3788,17 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     ctx.lineWidth = Math.max(1.8, R * 0.05);
     ctx.stroke();
 
+    var hopVRound = (parentOrb && typeof parentOrb.isSpeaking === "function" && parentOrb.isSpeaking() && typeof parentOrb.getVisemeRound === "function")
+      ? (Number(parentOrb.getVisemeRound()) || 0)
+      : (speakingNow ? (Math.sin(timeSec * 9.4 + 0.5) * 0.52) : 0);
     var faceExpr = {
       gazeX: gazeX || 0,
       gazeY: gazeY || 0,
       blink: organicBlink(timeSec, 3.77),
       browLift: 3.2,
       mouth: "big_smile",
-      jawOpen: jawVal
+      jawOpen: jawVal,
+      visemeRound: hopVRound
     };
     if (parentOrb && typeof parentOrb.renderCustomFaceFeatures === "function") {
       parentOrb.renderCustomFaceFeatures(ctx, R / 82, faceExpr);
@@ -5406,33 +5579,68 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var sides = s.split(opMatch[0]);
     if (sides.length < 2) return null;
 
-    function parseSideNum(part) {
-      var toks = part.trim().split(/\s+/).filter(Boolean);
-      for (var i = toks.length - 1; i >= 0; i--) {
-        var tk = toks[i];
-        if (/^\d+$/.test(tk)) {
-          var v = Number(tk);
-          if (v >= 0 && v <= 99) return v;
-        }
-        if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) {
-          return SPOKEN_NUM_MAP[tk];
+    function parseCompoundSpokenNumber(tokens, fromEnd) {
+      if (!tokens || !tokens.length) return null;
+      var wordVals = {
+        zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9,
+        ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16,
+        seventeen:17, eighteen:18, nineteen:19, twenty:20, thirty:30, forty:40, fifty:50,
+        sixty:60, seventy:70, eighty:80, ninety:90
+      };
+      var cleanToks = [];
+      for (var k = 0; k < tokens.length; k++) {
+        if (tokens[k] === "and") continue;
+        cleanToks.push(tokens[k]);
+      }
+      var runs = [];
+      var cur = [];
+      for (var i = 0; i < cleanToks.length; i++) {
+        var tk = cleanToks[i];
+        var isNumTok = /^\d+$/.test(tk) || Object.prototype.hasOwnProperty.call(wordVals, tk) || tk === "hundred" || tk === "thousand" || Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk);
+        if (isNumTok) {
+          cur.push(tk);
+        } else if (cur.length) {
+          runs.push(cur);
+          cur = [];
         }
       }
-      return null;
+      if (cur.length) runs.push(cur);
+      if (!runs.length) return null;
+      var chosen = fromEnd ? runs[runs.length - 1] : runs[0];
+      if (chosen.length === 1 && /^\d+$/.test(chosen[0])) {
+        return clamp(Number(chosen[0]), 0, 9999);
+      }
+      var total = 0, group = 0, matched = false;
+      for (var j = 0; j < chosen.length; j++) {
+        var w = chosen[j];
+        if (/^\d+$/.test(w)) {
+          group += Number(w);
+          matched = true;
+        } else if (Object.prototype.hasOwnProperty.call(wordVals, w)) {
+          group += wordVals[w];
+          matched = true;
+        } else if (w === "hundred") {
+          group = (group || 1) * 100;
+          matched = true;
+        } else if (w === "thousand") {
+          total += (group || 1) * 1000;
+          group = 0;
+          matched = true;
+        } else if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, w)) {
+          group += SPOKEN_NUM_MAP[w];
+          matched = true;
+        }
+      }
+      if (!matched) return null;
+      return clamp(total + group, 0, 9999);
+    }
+    function parseSideNum(part) {
+      var toks = part.trim().split(/\s+/).filter(Boolean);
+      return parseCompoundSpokenNumber(toks, true);
     }
     function parseRightSideNum(part) {
       var toks = part.trim().split(/\s+/).filter(Boolean);
-      for (var i = 0; i < toks.length; i++) {
-        var tk = toks[i];
-        if (/^\d+$/.test(tk)) {
-          var v = Number(tk);
-          if (v >= 0 && v <= 99) return v;
-        }
-        if (Object.prototype.hasOwnProperty.call(SPOKEN_NUM_MAP, tk)) {
-          return SPOKEN_NUM_MAP[tk];
-        }
-      }
-      return null;
+      return parseCompoundSpokenNumber(toks, false);
     }
 
     var a = parseSideNum(sides[0]);
@@ -5478,7 +5686,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         return {
           kind: "help",
           speech: modeNow === "calc"
-            ? "Say a math problem like five plus three, or say equals, repeat, clear, spell helper, or back to desk!"
+            ? (calcOpTier === "all_four"
+                ? "Say a math problem like five plus three or four times two, or say equals, repeat, clear, or back to desk!"
+                : (calcOpTier === "add_only"
+                    ? "Say an addition problem like five plus three, or say equals, repeat, clear, or back to desk!"
+                    : "Say a math problem like five plus three or six minus two, or say equals, repeat, clear, or back to desk!"))
             : "Say any word to spell, like spell dinosaur, or say spell it, repeat, backspace, clear, calculator, or back to desk!"
         };
       }
@@ -5589,6 +5801,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
     if (cmd.kind === "math_eq" && cmd.eq) {
       setCalcMicVisualState(false, "");
+      if (!isCalcOpAllowedForAge(cmd.eq.op)) {
+        var gentleOpMsg = calcOpTier === "add_only"
+          ? "Let's practice adding together first! Try asking me a plus problem!"
+          : "Let's practice plus and minus first! Try asking me an adding or taking away problem!";
+        await voice.speakPhrase(gentleOpMsg);
+        return;
+      }
       calcState.aStr = String(cmd.eq.a);
       calcState.op = cmd.eq.op;
       calcState.bStr = String(cmd.eq.b);
@@ -5626,7 +5845,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     tryLockHardwareLandscape();
     calcState.orbBounce = 1;
     var myToken = ++appState.micSessionToken;
-    setCalcMicVisualState(true, 'Listening... Say "5 plus 3", "clear", or "help"!');
+    var micHintEx = calcOpTier === "all_four" ? '"5 plus 3" or "4 times 2"' : (calcOpTier === "add_only" ? '"5 plus 3"' : '"5 plus 3" or "6 minus 2"');
+    setCalcMicVisualState(true, "Listening... Say " + micHintEx + ', "clear", or "help"!');
 
     listenOnceForSpeech(
       myToken,
@@ -5644,7 +5864,12 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         if (calcState.aStr) {
           await handleCalcRepeat();
         } else {
-          await voice.speakPhrase("Try saying a math problem like five plus three, or tap numbers to see blocks!");
+          var spokenHintEx = calcOpTier === "all_four"
+            ? "Try saying five plus three, or four times two, or tap numbers to see blocks!"
+            : (calcOpTier === "add_only"
+                ? "Try saying five plus three, or tap numbers to see blocks!"
+                : "Try saying five plus three, or six minus two, or tap numbers to see blocks!");
+          await voice.speakPhrase(spokenHintEx);
         }
       },
       async function () {
@@ -5843,7 +6068,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
   var calcToggleMulDivBtn = document.getElementById("calcToggleMulDivBtn");
   var calcMulDivUnlocked = false;
-  var calcManualMulDivOverride = null; // null = follow age/grade automatically
+  var calcOpTier = "add_sub"; // "add_only" (Age <= 4 / Pre-K) | "add_sub" (Ages 5-7 / K-2nd) | "all_four" (Ages 8+ / 3rd+)
 
   var calcState = {
     aStr: "",         // First operand digits
@@ -5872,51 +6097,120 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     return isNaN(n) ? NaN : n;
   }
 
-  function applyMulDivUnlockedVisuals(unlocked) {
-    calcMulDivUnlocked = Boolean(unlocked);
+  function isCalcOpAllowedForAge(op) {
+    if (op === "+") return true;
+    if (op === "-") return calcOpTier !== "add_only";
+    if (op === "*" || op === "/") return calcOpTier === "all_four";
+    return false;
+  }
+
+  function ageToExpectedGrade(aNum) {
+    if (isNaN(aNum)) return NaN;
+    if (aNum <= 4) return -1; // Pre-K
+    if (aNum === 5) return 0; // Kindergarten
+    if (aNum === 6) return 1; // 1st Grade
+    if (aNum === 7) return 2; // 2nd Grade
+    if (aNum === 8) return 3; // 3rd Grade
+    if (aNum === 9) return 4; // 4th Grade
+    if (aNum === 10) return 5; // 5th Grade
+    if (aNum === 11) return 6; // 6th Grade
+    return 7; // 12+ (7th Grade+)
+  }
+
+  function applyAgeOperatorTierVisuals(nextTier) {
+    calcOpTier = (nextTier === "add_only" || nextTier === "all_four") ? nextTier : "add_sub";
+    calcMulDivUnlocked = (calcOpTier === "all_four");
+    document.body.classList.toggle("calc-ops-add-only", calcOpTier === "add_only");
+    document.body.classList.toggle("calc-ops-add-sub", calcOpTier === "add_sub");
     document.body.classList.toggle("calc-muldiv-unlocked", calcMulDivUnlocked);
-    if (calcToggleMulDivBtn) {
-      calcToggleMulDivBtn.classList.toggle("is-active", calcMulDivUnlocked);
-      calcToggleMulDivBtn.setAttribute("aria-pressed", calcMulDivUnlocked ? "true" : "false");
+    if (calcState.op && !isCalcOpAllowedForAge(calcState.op)) {
+      calcState.aStr = "";
+      calcState.op = null;
+      calcState.bStr = "";
+      calcState.solved = false;
+      calcState.result = null;
+      calcState.remainder = 0;
+      calcState.animKind = "none";
+      if (typeof updateCalcReadouts === "function") updateCalcReadouts();
     }
     applyLandscapeViewportLock();
   }
 
-  function syncCalculatorGradeFromDeskOrParams(explicitGrade, explicitAge) {
+  function syncCalculatorGradeFromDeskOrParams(explicitGrade, explicitAge, explicitNonReader, explicitOpsMode) {
     var gNum = parseGradeNumberSafe(explicitGrade);
-    var aNum = parseInt(explicitAge, 10);
+    var aNum = (explicitAge !== undefined && explicitAge !== null && explicitAge !== "") ? parseInt(explicitAge, 10) : NaN;
+    var nonReader = typeof explicitNonReader === "boolean" ? explicitNonReader : null;
+    var opsOverride = (explicitOpsMode === "add_only" || explicitOpsMode === "add_sub" || explicitOpsMode === "all_four" || explicitOpsMode === "auto")
+      ? explicitOpsMode
+      : "";
+
     try {
-      if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state && window.parent.kidsDesk.state.profile) {
-        var prof = window.parent.kidsDesk.state.profile;
+      if (window.parent && window.parent !== window && window.parent.kidsDesk && window.parent.kidsDesk.state) {
+        var pst = window.parent.kidsDesk.state;
+        var prof = pst.profile || {};
         if (isNaN(gNum)) gNum = parseGradeNumberSafe(prof.grade);
         if (isNaN(aNum)) aNum = parseInt(prof.age, 10);
+        if (nonReader === null) {
+          nonReader = Boolean(window.parent.__KD_NON_READER_MODE__ || (pst.parent && pst.parent.nonReaderMode));
+        }
+        if (!opsOverride && pst.parent && pst.parent.calcOpsMode) {
+          opsOverride = String(pst.parent.calcOpsMode);
+        }
       }
     } catch (_pe) {}
+
+    if (!opsOverride && _initParams) {
+      var qOps = _initParams.get("ops");
+      if (qOps === "add_only" || qOps === "add_sub" || qOps === "all_four") opsOverride = qOps;
+    }
+
+    if (opsOverride === "add_only" || opsOverride === "add_sub" || opsOverride === "all_four") {
+      applyAgeOperatorTierVisuals(opsOverride);
+      return;
+    }
+
+    // Fallback to same-origin kidsDesk saved profile in localStorage if opened standalone
+    if (isNaN(gNum) && isNaN(aNum)) {
+      try {
+        var rawId = localStorage.getItem("kd_identity_profile_orb_v1") || localStorage.getItem("withYou_kidsDesk_v1");
+        if (rawId) {
+          var parsedId = JSON.parse(rawId);
+          var lProf = (parsedId && parsedId.profile) || {};
+          if (isNaN(gNum)) gNum = parseGradeNumberSafe(lProf.grade);
+          if (isNaN(aNum)) aNum = parseInt(lProf.age, 10);
+          if (nonReader === null && parsedId && parsedId.parent) {
+            nonReader = Boolean(parsedId.parent.nonReaderMode);
+          }
+        }
+      } catch (_le) {}
+    }
+
     if (isNaN(gNum) && _initParams) gNum = parseGradeNumberSafe(_initParams.get("grade"));
     if (isNaN(aNum) && _initParams) aNum = parseInt(_initParams.get("age") || "", 10);
-    if (isNaN(gNum) && isNaN(aNum)) { gNum = 3; aNum = 8; }
 
-    // Unlock Multiply (×) & Divide (÷) automatically for Age 7+ or 2nd Grade+ (grade >= 2 or age >= 7)!
-    var autoUnlock = (!isNaN(gNum) && gNum >= 2) || (!isNaN(aNum) && aNum >= 7);
-    if (explicitGrade !== undefined || explicitAge !== undefined) {
-      // Whenever age/grade explicitly changes in kidsDesk, follow the new age/grade tier automatically!
-      calcManualMulDivOverride = null;
+    var aGrade = ageToExpectedGrade(aNum);
+    var effGrade = 3;
+    if (!isNaN(gNum) && !isNaN(aGrade)) {
+      if (gNum === 3 && aNum !== 8) effGrade = aGrade;
+      else if (aNum === 8 && gNum !== 3) effGrade = gNum;
+      else if (gNum < 3 || aGrade < 3) effGrade = Math.min(gNum, aGrade);
+      else effGrade = Math.max(gNum, aGrade);
+    } else if (!isNaN(gNum)) {
+      effGrade = gNum;
+    } else if (!isNaN(aGrade)) {
+      effGrade = aGrade;
     }
-    var shouldUnlock = calcManualMulDivOverride !== null ? calcManualMulDivOverride : autoUnlock;
-    applyMulDivUnlockedVisuals(shouldUnlock);
-  }
 
-  if (calcToggleMulDivBtn) {
-    calcToggleMulDivBtn.addEventListener("click", function () {
-      sfx.unlock();
-      voice.unlock(false);
-      sfx.woodTileClick(1.08);
-      calcManualMulDivOverride = !calcMulDivUnlocked;
-      applyMulDivUnlockedVisuals(calcManualMulDivOverride);
-      if (!calcMulDivUnlocked && (calcState.op === "*" || calcState.op === "/")) {
-        handleCalcClear();
-      }
-    });
+    if (nonReader && effGrade >= 3 && (isNaN(aNum) || aNum === 8)) {
+      effGrade = 0;
+    }
+
+    // Strict kidsDesk Age-Appropriate Math Progression:
+    // - Pre-K / Age 4 (effGrade <= -1): "+" ONLY
+    // - Kindergarten, 1st & 2nd Grade / Ages 5-7 ("4 & 5" and "6 & 7", effGrade 0..2): "+" and "-" ONLY
+    // - 3rd Grade+ / Ages 8+ ("8-11" and "12+", effGrade >= 3): "+", "-", "×", and "÷"
+    var tier = effGrade <= -1 ? "add_only" : (effGrade <= 2 ? "add_sub" : "all_four");
+    applyAgeOperatorTierVisuals(tier);
   }
 
   function flashCalcKey(code) {
@@ -5949,9 +6243,43 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
   function formatSolvedDisplayAnswer() {
     if (calcState.result === null) return "";
     if (calcState.op === "/" && calcState.remainder > 0) {
-      return calcState.result + " R" + calcState.remainder;
+      return formatCalcNumberComma(calcState.result) + " R" + formatCalcNumberComma(calcState.remainder);
     }
-    return String(calcState.result);
+    return formatCalcNumberComma(calcState.result);
+  }
+
+  function fitReadoutInnerSpan(containerEl, alignRight) {
+    if (!containerEl) return;
+    var inner = containerEl.querySelector(".calc-readout-fit");
+    if (!inner) return;
+    inner.style.fontSize = "";
+    var padReserve = alignRight ? 22 : 12;
+    var availW = Math.max(36, (containerEl.clientWidth || 0) - padReserve);
+    var naturalW = Math.max(inner.scrollWidth || 0, inner.offsetWidth || 0);
+    if (naturalW > availW && availW > 36) {
+      var ratio = clamp((availW / naturalW) * 0.97, 0.30, 1);
+      inner.style.fontSize = (ratio * 100).toFixed(1) + "%";
+      var secondW = Math.max(inner.scrollWidth || 0, inner.offsetWidth || 0);
+      if (secondW > availW) {
+        var ratio2 = clamp(ratio * (availW / secondW) * 0.98, 0.26, 1);
+        inner.style.fontSize = (ratio2 * 100).toFixed(1) + "%";
+      }
+    }
+    if (alignRight) {
+      inner.style.marginLeft = "auto";
+    }
+  }
+
+  function syncAllReadoutFits() {
+    fitReadoutInnerSpan(solarLcdScreen, true);
+    fitReadoutInnerSpan(calcBigEquationText, false);
+  }
+
+  function setReadoutHtmlBoth(lcdInnerHtml, eqInnerHtml) {
+    solarLcdScreen.innerHTML = '<span class="calc-readout-fit">' + lcdInnerHtml + "</span>";
+    calcBigEquationText.innerHTML = eqInnerHtml ? ('<span class="calc-readout-fit">' + eqInnerHtml + "</span>") : "";
+    syncAllReadoutFits();
+    requestAnimationFrame(syncAllReadoutFits);
   }
 
   function updateCalcReadouts() {
@@ -5960,11 +6288,12 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     var b = calcState.bStr;
 
     if (!a && !op) {
-      solarLcdScreen.textContent = "0";
-      calcBigEquationText.innerHTML = "";
+      setReadoutHtmlBoth("0", "");
       return;
     }
 
+    var aDisp = formatCalcNumberComma(a);
+    var bDisp = formatCalcNumberComma(b);
     var sym = op ? opDisplaySymbol(op) : "";
     if (calcState.solved && calcState.result !== null) {
       var isSolvingAnim = (
@@ -5976,25 +6305,30 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var showAnswerReady = !isSolvingAnim || (calcState.animT >= calcState.animDur * 0.72);
       var ansText = formatSolvedDisplayAnswer();
       if (showAnswerReady) {
-        solarLcdScreen.innerHTML =
-          '<span>' + a + " " + sym + " " + b + ' =</span><span class="lcd-ans-big">' + ansText + "</span>";
-        calcBigEquationText.innerHTML =
-          '<span>' + a + " " + sym + " " + b + ' =</span><span class="eq-ans-highlight">' + ansText + "</span>";
+        setReadoutHtmlBoth(
+          '<span>' + aDisp + " " + sym + " " + bDisp + ' =</span><span class="lcd-ans-big">' + ansText + "</span>",
+          '<span>' + aDisp + " " + sym + " " + bDisp + ' =</span><span class="eq-ans-highlight">' + ansText + "</span>"
+        );
       } else {
-        solarLcdScreen.textContent = a + " " + sym + " " + b + " =";
-        calcBigEquationText.textContent = a + " " + sym + " " + b + " = ...";
+        setReadoutHtmlBoth(
+          aDisp + " " + sym + " " + bDisp + " =",
+          aDisp + " " + sym + " " + bDisp + " = ..."
+        );
       }
     } else if (op && b !== "") {
-      solarLcdScreen.textContent = a + " " + sym + " " + b;
-      calcBigEquationText.textContent = a + " " + sym + " " + b;
+      var eqUn = aDisp + " " + sym + " " + bDisp;
+      setReadoutHtmlBoth(eqUn, eqUn);
     } else if (op) {
-      solarLcdScreen.textContent = a + " " + sym;
-      calcBigEquationText.textContent = a + " " + sym;
+      var eqOp = aDisp + " " + sym;
+      setReadoutHtmlBoth(eqOp, eqOp);
     } else {
-      solarLcdScreen.textContent = a;
-      calcBigEquationText.textContent = a;
+      setReadoutHtmlBoth(aDisp, aDisp);
     }
   }
+
+  window.addEventListener("resize", function () {
+    requestAnimationFrame(syncAllReadoutFits);
+  });
 
   function waitCalcToken(ms, tok) {
     return new Promise(function (resolve) {
@@ -6002,20 +6336,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     });
   }
 
-  // Smart kid block digit entry:
-  // - Early mode (+/- only): 0..20
-  // - Unlocked Multiply/Divide mode: up to 99 for first number (or 12 when typing into ×), up to 12 for ×/÷ second number so visual block arrays/groups stay crisp!
-  function appendKidBlockDigit(curStr, digitChar, isSecondOperand, currentOp) {
+  var MAX_OPERAND_DIGITS = 4;
+  function appendKidBlockDigit(curStr, digitChar) {
     if (!curStr || curStr === "0") return digitChar;
-    var maxCap = 20;
-    if (calcMulDivUnlocked) {
-      if (currentOp === "*") maxCap = 12;
-      else if (currentOp === "/") maxCap = isSecondOperand ? 12 : 99;
-      else maxCap = 50;
-    }
-    var candidate = Number(curStr + digitChar);
-    if (candidate <= maxCap) return String(candidate);
-    return digitChar;
+    if (curStr.length >= MAX_OPERAND_DIGITS) return curStr;
+    return String(Number(curStr + digitChar));
   }
 
   function computeCalcForwardOutcome(a, op, b) {
@@ -6046,12 +6371,12 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       calcState.animT = 0;
       calcState.animDur = 0.28;
     } else if (!calcState.op) {
-      calcState.aStr = appendKidBlockDigit(calcState.aStr, digitChar, false, null);
+      calcState.aStr = appendKidBlockDigit(calcState.aStr, digitChar);
       calcState.animKind = "pop_a";
       calcState.animT = 0;
       calcState.animDur = 0.28;
     } else {
-      calcState.bStr = appendKidBlockDigit(calcState.bStr, digitChar, true, calcState.op);
+      calcState.bStr = appendKidBlockDigit(calcState.bStr, digitChar);
       calcState.animKind = "pop_b";
       calcState.animT = 0;
       calcState.animDur = 0.30;
@@ -6093,14 +6418,13 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     tryLockHardwareLandscape();
     sfx.unlock();
     voice.unlock(false);
-    if ((nextOp === "*" || nextOp === "/") && !calcMulDivUnlocked) {
-      calcManualMulDivOverride = true;
-      applyMulDivUnlockedVisuals(true);
+    if (!isCalcOpAllowedForAge(nextOp)) {
+      return;
     }
     flashCalcKey(nextOp);
 
     var hadEmptyFirstNumber = (!calcState.solved && !calcState.aStr);
-    var carryMax = nextOp === "*" ? 12 : (calcMulDivUnlocked ? 99 : 20);
+    var carryMax = 9999;
 
     if (calcState.solved && calcState.result !== null && calcState.result >= 0 && calcState.result <= carryMax) {
       calcState.aStr = String(calcState.result);
@@ -6111,9 +6435,6 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     } else if (!calcState.aStr) {
       calcState.aStr = "0";
     } else {
-      if (nextOp === "*" && Number(calcState.aStr) > 12) {
-        calcState.aStr = "12";
-      }
       if (calcState.bStr !== "") {
         calcState.bStr = "";
       }
@@ -6204,7 +6525,8 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       if (!(await waitCalcToken(250, myTok))) return;
       await voice.speakPhrase(aWord + " plus " + bWord + " is " + resWord + ".");
     } else if (op === "-") {
-      var jumpCount = Math.min(a, b);
+      var rawJump = Math.min(a, b);
+      var jumpCount = (a > 20 || b > 20) ? Math.min(10, Math.max(1, rawJump > 0 ? Math.min(10, Math.ceil(rawJump / 10) + (rawJump % 10 > 0 ? 2 : 0)) : 0)) : rawJump;
       var staggerSpan = jumpCount > 1 ? Math.min(0.15, 0.48 / jumpCount) * (jumpCount - 1) : 0;
       var flyTotal = jumpCount > 0 ? (0.10 + staggerSpan + 0.60 + 0.28) : 0.35;
       calcState.animKind = "sub_fly";
@@ -6674,6 +6996,650 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     ctx.restore();
   }
 
+  // ==========================================================================
+  // HIGH-CLARITY MATTE + BOLD-LINE 10s, 100s & 1,000s PIECE ENGINE (v4)
+  // ==========================================================================
+  var HIGH_3D_BLOCK_THRESHOLD = 20;
+
+  function drawFlatMatteSingleBlock(ctx, x, y, size, baseHex, opts) {
+    opts = opts || {};
+    var dotted = Boolean(opts.dotted);
+    var glow = opts.glow || 0;
+    var strokeW = opts.strokeW || 2.1;
+    var pulsePhase = opts.pulsePhase || 0;
+    var r = Math.max(3.2, size * 0.22);
+
+    ctx.save();
+
+    if (!dotted && glow > 0.02) {
+      var cx = x + size * 0.5, cy = y + size * 0.5;
+      var gr = ctx.createRadialGradient(cx, cy, size * 0.15, cx, cy, size * 0.95);
+      gr.addColorStop(0, "rgba(253, 224, 71, " + (0.55 * glow).toFixed(3) + ")");
+      gr.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = gr;
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.95, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (dotted) {
+      ctx.fillStyle = "rgba(236, 218, 184, 0.50)";
+      roundedRectPath(ctx, x, y, size, size, r);
+      ctx.fill();
+
+      ctx.strokeStyle = "#8a4b14";
+      ctx.lineWidth = strokeW * 1.05;
+      var dLen = Math.max(4, size * 0.18);
+      ctx.setLineDash([dLen, dLen * 0.8]);
+      ctx.lineDashOffset = -pulsePhase * 10;
+      roundedRectPath(ctx, x, y, size, size, r);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
+
+    ctx.fillStyle = "rgba(24, 14, 5, 0.18)";
+    roundedRectPath(ctx, x + 1.5, y + 2.2, size, size, r);
+    ctx.fill();
+
+    ctx.fillStyle = baseHex;
+    roundedRectPath(ctx, x, y, size, size, r);
+    ctx.fill();
+
+    ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+    roundedRectPath(ctx, x + 2.0, y + 2.0, Math.max(2.5, size - 4.0), Math.max(2.5, size * 0.28), Math.max(1.2, r - 1.4));
+    ctx.fill();
+
+    ctx.strokeStyle = glow > 0.35 ? "#b45309" : "#14261a";
+    ctx.lineWidth = strokeW;
+    roundedRectPath(ctx, x, y, size, size, r);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawMattePieceBlock3D(ctx, x, y, w, h, dx, dy, baseHex, opts) {
+    opts = opts || {};
+    var dotted = Boolean(opts.dotted);
+    var glow = opts.glow || 0;
+    var strokeW = opts.strokeW || 2.2;
+    var effScale = opts.effScale || 1;
+    var subX = opts.subX || 1;
+    var subY = opts.subY || 1;
+    var subZ = opts.subZ || 1;
+    var badgeText = opts.badgeText || "";
+    var majorX = opts.majorX || 1;
+    var majorY = opts.majorY || 1;
+    var pulsePhase = opts.pulsePhase || 0;
+
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+
+    if (!dotted && glow > 0.02) {
+      var cxG = x + (w + dx) * 0.5;
+      var cyG = y + h * 0.5 - dy * 0.45;
+      var radG = Math.max(w + dx, h + dy) * 0.76;
+      var gg = ctx.createRadialGradient(cxG, cyG, radG * 0.14, cxG, cyG, radG);
+      gg.addColorStop(0, "rgba(253, 224, 71, " + (0.50 * glow).toFixed(3) + ")");
+      gg.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(cxG, cyG, radG, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (!dotted) {
+      ctx.fillStyle = "rgba(26, 15, 5, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(x + 2, y + h + 2.6);
+      ctx.lineTo(x + w + 2.2, y + h + 2.6);
+      ctx.lineTo(x + w + dx + 2.6, y + h - dy + 2.6);
+      ctx.lineTo(x + dx + 2, y + h - dy + 2.6);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Bright Matte Solar Calculator Palette (high-visibility contrast between top, front, and 3D side!)
+    var topMatte = dotted ? "rgba(249, 239, 217, 0.62)" : lerpHex(baseHex, "#ffffff", 0.35);
+    var frontMatte = dotted ? "rgba(236, 218, 184, 0.52)" : lerpHex(baseHex, "#ffffff", 0.06);
+    var sideMatte = dotted ? "rgba(212, 188, 148, 0.52)" : lerpHex(baseHex, "#0c2214", 0.24);
+    var borderCol = dotted ? "#8a4b14" : (glow > 0.38 ? "#b45309" : "#14261a");
+
+    // 1. Top 3D Matte Face
+    if (dx > 0.2 || dy > 0.2) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + dx, y - dy);
+      ctx.lineTo(x + w + dx, y - dy);
+      ctx.lineTo(x + w, y);
+      ctx.closePath();
+      ctx.fillStyle = topMatte;
+      ctx.fill();
+
+      // 2. Right 3D Matte Depth Face
+      ctx.beginPath();
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x + w + dx, y - dy);
+      ctx.lineTo(x + w + dx, y + h - dy);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+      ctx.fillStyle = sideMatte;
+      ctx.fill();
+    }
+
+    // 3. Front Matte Face
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.fillStyle = frontMatte;
+    ctx.fill();
+
+    // For 10-bars (subX === 1 && subY === 10), add a subtle bright top bevel lip inside each of the 10 stacked squares
+    // so every single square in a 10-bar pops like 10 real stacked solar blocks!
+    if (!dotted && subX === 1 && subY === 10) {
+      var segH = h / 10;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      for (var s10 = 0; s10 < 10; s10++) {
+        ctx.fillRect(x + 1.4, y + s10 * segH + 1.1, Math.max(2, w - 2.8), Math.max(1.2, segH * 0.25));
+      }
+    } else if (!dotted && subX === 10 && subY === 10) {
+      // Subtle top sheen across the 100-plate / 1,000-cube front
+      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+      ctx.fillRect(x + 1.5, y + 1.5, Math.max(3, w - 3), Math.max(3, h * 0.10));
+    }
+
+    // 4. BOLD, HIGH-CONTRAST PIECE LINES (#14261a dark ink — unmistakably shows every single piece in 10s, 100s, and 1,000s!)
+    if (subX > 1 || subY > 1 || subZ > 1) {
+      var pieceInk = dotted ? "rgba(138, 75, 20, 0.52)" : "rgba(20, 38, 26, 0.72)";
+      var midInk = dotted ? "rgba(115, 56, 10, 0.78)" : "rgba(14, 28, 19, 0.94)";
+
+      // Vertical piece lines on Front (+ wrapping back across Top 3D face!)
+      if (subX > 1) {
+        var cellScreenW = (w * effScale) / subX;
+        var lineScreenW = clamp(cellScreenW * 0.28, 0.44, 1.45);
+        var lwX = lineScreenW / effScale;
+        for (var ix = 1; ix < subX; ix++) {
+          var gx = x + (w * ix) / subX;
+          var isMidX = (subX === 10 && ix === 5);
+          ctx.strokeStyle = isMidX ? midInk : pieceInk;
+          ctx.lineWidth = isMidX ? (lwX * 1.48) : lwX;
+          ctx.beginPath();
+          ctx.moveTo(gx, y + h);
+          ctx.lineTo(gx, y);
+          if (dx > 0.5) {
+            ctx.lineTo(gx + dx, y - dy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Horizontal piece lines on Front (+ wrapping back across Right 3D face!)
+      if (subY > 1) {
+        var cellScreenH = (h * effScale) / subY;
+        var isTenRod = (subX === 1 && subY === 10);
+        var lineScreenH = isTenRod
+          ? clamp(cellScreenH * 0.31, 0.62, 1.75)
+          : clamp(cellScreenH * 0.28, 0.44, 1.45);
+        var lwY = lineScreenH / effScale;
+        for (var iy = 1; iy < subY; iy++) {
+          var gy = y + (h * iy) / subY;
+          var isMidY = (subY === 10 && iy === 5);
+          ctx.strokeStyle = isMidY ? midInk : (isTenRod && !dotted ? "rgba(20, 38, 26, 0.84)" : pieceInk);
+          ctx.lineWidth = isMidY ? (lwY * 1.48) : lwY;
+          ctx.beginPath();
+          ctx.moveTo(x, gy);
+          ctx.lineTo(x + w, gy);
+          if (dx > 0.5) {
+            ctx.lineTo(x + w + dx, gy - dy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // 3D Depth-Layer piece lines on Top & Right faces (for 1,000 cubes!)
+      if (subZ > 1 && dx > 1.5) {
+        var depthScreenSpan = Math.hypot(dx, dy) * effScale;
+        var cellScreenZ = depthScreenSpan / subZ;
+        var lineScreenZ = clamp(Math.min(1.25, cellScreenZ * 0.25), 0.58, 1.30);
+        var lwZ = lineScreenZ / effScale;
+        for (var iz = 1; iz < subZ; iz++) {
+          var fz = iz / subZ;
+          var zx = dx * fz;
+          var zy = dy * fz;
+          var isMidZ = (subZ === 10 && iz === 5);
+          ctx.strokeStyle = isMidZ ? midInk : pieceInk;
+          ctx.lineWidth = isMidZ ? (lwZ * 1.45) : lwZ;
+          ctx.beginPath();
+          ctx.moveTo(x + zx, y - zy);
+          ctx.lineTo(x + w + zx, y - zy);
+          ctx.lineTo(x + w + zx, y + h - zy);
+          ctx.stroke();
+        }
+      }
+
+      // Bold 1,000-block structural seams on Mega Blocks (10K = 2x5 = 10 fused 1,000-cubes, 100K, 1M)
+      if (majorX > 1 || majorY > 1) {
+        var seamInk = dotted ? "rgba(115, 56, 10, 0.92)" : "#14261a";
+        var seamW = Math.max(strokeW * 0.88, 1.55 / effScale);
+        ctx.strokeStyle = seamInk;
+        ctx.lineWidth = seamW;
+        for (var mx = 1; mx < majorX; mx++) {
+          var mgx = x + (w * mx) / majorX;
+          ctx.beginPath();
+          ctx.moveTo(mgx, y + h);
+          ctx.lineTo(mgx, y);
+          if (dx > 0.5) ctx.lineTo(mgx + dx, y - dy);
+          ctx.stroke();
+        }
+        for (var my = 1; my < majorY; my++) {
+          var mgy = y + (h * my) / majorY;
+          ctx.beginPath();
+          ctx.moveTo(x, mgy);
+          ctx.lineTo(x + w, mgy);
+          if (dx > 0.5) ctx.lineTo(x + w + dx, mgy - dy);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 5. Bold Dark Outer Silhouette & Front 3D Crease Lines
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = strokeW;
+    if (dotted) {
+      var dashL = Math.max(4.2, Math.min(w, h) * 0.22);
+      ctx.setLineDash([dashL, dashL * 0.80]);
+      ctx.lineDashOffset = -pulsePhase * 10;
+    }
+
+    if (dx > 0.2 || dy > 0.2) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + dx, y - dy);
+      ctx.lineTo(x + w + dx, y - dy);
+      ctx.lineTo(x + w + dx, y + h - dy);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w, y + h);
+      ctx.moveTo(x + w, y);
+      ctx.lineTo(x + w + dx, y - dy);
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(x, y, w, h);
+    }
+    ctx.setLineDash([]);
+
+    if (badgeText) {
+      var bPx = clamp(Math.floor(w * 0.22), 16, 28);
+      ctx.font = "900 " + bPx + 'px "Avenir Next", "Century Gothic", sans-serif';
+      var bW = ctx.measureText(badgeText).width + 16;
+      var bH = bPx + 9;
+      var bCx = x + w * 0.5, bCy = y + h * 0.52;
+      ctx.fillStyle = "rgba(255, 251, 239, 0.94)";
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = strokeW * 0.78;
+      roundedRectPath(ctx, bCx - bW * 0.5, bCy - bH * 0.5, bW, bH, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#14261a";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(badgeText, bCx, bCy + 0.5);
+    }
+
+    ctx.restore();
+  }
+
+  function decomposeMattePlaceGroups(rawVal, baseHex) {
+    var n = Math.max(0, Math.round(Math.abs(rawVal)));
+    if (n === 0) return [];
+
+    var millions = Math.floor(n / 1000000);
+    var remM = n % 1000000;
+    var hundredK = Math.floor(remM / 100000);
+    var tenK = Math.floor((remM % 100000) / 10000);
+    var thousands = Math.floor((remM % 10000) / 1000);
+    var hundreds = Math.floor((n % 1000) / 100);
+    var tens = Math.floor((n % 100) / 10);
+    var ones = n % 10;
+
+    var groups = [];
+    if (millions > 0) {
+      // 1,000,000 = Titan 3D Million Monolith (strictly larger than 100K!)
+      groups.push({ kind: "millions", count: Math.min(9, millions), exactVal: millions * 1000000, w: 218, h: 274, dx: 74, dy: 56, subX: 15, subY: 20, subZ: 10, majorX: 5, majorY: 5, badge: "1M", color: baseHex });
+    }
+    if (hundredK > 0) {
+      // 100,000 = Colossal 3D 100K Block (strictly larger than 10K!)
+      groups.push({ kind: "hundredK", count: hundredK, exactVal: hundredK * 100000, w: 180, h: 258, dx: 60, dy: 45, subX: 15, subY: 20, subZ: 10, majorX: 5, majorY: 2, badge: "100K", color: baseHex });
+    }
+    if (tenK > 0) {
+      // 10,000 = Giant 3D 10K Tower-Monolith of 10 fused 1,000-cubes (2x5 = 10 sections, nearly 3x taller & much wider/deeper than 1,000!)
+      groups.push({ kind: "tenK", count: tenK, exactVal: tenK * 10000, w: 144, h: 242, dx: 50, dy: 38, subX: 10, subY: 25, subZ: 10, majorX: 2, majorY: 5, badge: "10K", color: baseHex });
+    }
+    if (thousands > 0) {
+      // 1,000 = Deep 10x10x10 3D cube (10 stacked 100-plates deep!)
+      groups.push({ kind: "thousands", count: thousands, exactVal: thousands * 1000, w: 84, h: 84, dx: 33, dy: 25, subX: 10, subY: 10, subZ: 10, majorX: 1, majorY: 1, badge: "", color: baseHex });
+    }
+    if (hundreds > 0) {
+      // 100 = Large, crystal-clear 10x10 3D slab (distinct 3D thickness + bold 10x10 piece grid!)
+      groups.push({ kind: "hundreds", count: hundreds, exactVal: hundreds * 100, w: 80, h: 80, dx: 11.5, dy: 8.8, subX: 10, subY: 10, subZ: 1, majorX: 1, majorY: 1, badge: "", color: baseHex });
+    }
+    if (tens > 0) {
+      // 10 = Wide, chunky 1x10 tower (21x94 front + 3D bevel, so every one of the 10 stacked pieces is super clear!)
+      groups.push({ kind: "tens", count: tens, exactVal: tens * 10, w: 21, h: 94, dx: 6.5, dy: 5.0, subX: 1, subY: 10, subZ: 1, badge: "", color: baseHex });
+    }
+    if (ones > 0) {
+      // 1 = Flat 2D regular Solar Calculator square (ZERO 3D!)
+      groups.push({ kind: "ones", count: ones, exactVal: ones, w: 20, h: 20, dx: 0, dy: 0, subX: 1, subY: 1, subZ: 1, badge: "", color: baseHex });
+    }
+    return groups;
+  }
+
+  function drawMatteAmountBlocksInZone(ctx, val, boxCx, boxCy, boxW, boxH, baseHex, opts) {
+    opts = opts || {};
+    var n = Math.max(0, Math.round(Math.abs(val)));
+    if (n <= 0 || boxW < 24 || boxH < 24) return;
+
+    var dotted = Boolean(opts.dotted);
+    var glow = opts.glow || 0;
+    var popScale = opts.scale !== undefined ? opts.scale : 1;
+    var alpha = opts.alpha !== undefined ? opts.alpha : 1;
+    var pulsePhase = opts.pulsePhase || 0;
+
+    // Pure Singles (1..9) ALWAYS render as flat 2D regular Solar Calculator squares (NO 3D!)
+    if (n <= 9) {
+      var gFlat = computeTenFrameCenters(n, boxCx, boxCy, boxW, boxH, null, opts.maxSingleCap || 46);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      var maxBotY = boxCy;
+      for (var fi = 0; fi < gFlat.pts.length; fi++) {
+        var szF = gFlat.size * clamp(popScale, 0.35, 1.08);
+        var pyF = gFlat.pts[fi].y - (opts.showPills !== false ? 10 : 0);
+        if (pyF + szF * 0.5 > maxBotY) maxBotY = pyF + szF * 0.5;
+        drawFlatMatteSingleBlock(
+          ctx,
+          gFlat.pts[fi].x - szF * 0.5,
+          pyF - szF * 0.5,
+          szF,
+          baseHex,
+          { dotted: dotted, glow: glow, strokeW: 2.2, pulsePhase: pulsePhase }
+        );
+      }
+      if (opts.showPills !== false) {
+        var sLbl = String(n);
+        ctx.font = '900 13.5px "Avenir Next", "Century Gothic", sans-serif';
+        var sTw = Math.max(28, ctx.measureText(sLbl).width + 14);
+        var sPy = Math.min(boxCy + boxH * 0.5 - 12, maxBotY + 16);
+        ctx.fillStyle = dotted ? "rgba(245, 232, 204, 0.92)" : "#fffbef";
+        ctx.strokeStyle = dotted ? "#8a4b14" : "#14261a";
+        ctx.lineWidth = 1.7;
+        roundedRectPath(ctx, boxCx - sTw * 0.5, sPy - 10, sTw, 20, 7);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = dotted ? "#6b380d" : "#14261a";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(sLbl, boxCx, sPy + 0.5);
+      }
+      ctx.restore();
+      return;
+    }
+
+    var groups = decomposeMattePlaceGroups(n, baseHex || "#2d8653");
+    if (!groups.length) return;
+
+    var showPills = opts.showPills !== false;
+    var multiGroup = groups.length >= 2;
+    var groupSepGap = groups.length >= 3 ? 28 : 36;
+
+    var hasMultiRowBigNeighbor = false;
+    var hasHundredsNeighbor = false;
+    var hasSingleRowThousandOnly = false;
+    for (var ngi = 0; ngi < groups.length; ngi++) {
+      var ng = groups[ngi];
+      if (ng.kind === "hundreds") {
+        hasHundredsNeighbor = true;
+        if (ng.count >= 3) hasMultiRowBigNeighbor = true;
+      } else if (ng.kind === "tenK" || ng.kind === "hundredK" || ng.kind === "millions") {
+        hasMultiRowBigNeighbor = true;
+      } else if (ng.kind === "thousands") {
+        if (ng.count >= 3) hasMultiRowBigNeighbor = true;
+        else hasSingleRowThousandOnly = true;
+      }
+    }
+    if (hasHundredsNeighbor) hasSingleRowThousandOnly = false;
+
+    var builtGroups = [];
+    for (var gi = 0; gi < groups.length; gi++) {
+      var g = groups[gi];
+      var cnt = g.count;
+      var footW = g.w + g.dx;
+      var footH = g.h + g.dy;
+      var items = [];
+      var grpW = 0;
+      var grpH = 0;
+
+      if (g.kind === "tens") {
+        var rodGap = 9.5;
+        // Wrap 6..9 Ten-towers into 2 clean ten-frame rows (5 on top, 1..4 on bottom) when paired with multi-row 100s/1000s
+        // (like 999), 4-column numbers, wide 100s+70..90, or narrow half-stage panels—while keeping 1,065 balanced on 1 row!
+        var wrapTensTwoRows = (
+          cnt >= 6 && (
+            hasMultiRowBigNeighbor ||
+            boxW < 235 ||
+            groups.length >= 4 ||
+            (hasHundredsNeighbor && cnt >= 7)
+          ) && !(hasSingleRowThousandOnly && boxW >= 235 && groups.length <= 3)
+        );
+        if (!wrapTensTwoRows) {
+          var fiveBonusGap = cnt > 5 ? 10 : 0;
+          grpW = cnt * footW + (cnt - 1) * rodGap + fiveBonusGap;
+          grpH = footH;
+          var curRodX = 0;
+          for (var ti = 0; ti < cnt; ti++) {
+            if (ti === 5) curRodX += fiveBonusGap;
+            items.push({
+              frontX: curRodX,
+              frontY: -footH + g.dy
+            });
+            curRodX += footW + rodGap;
+          }
+        } else {
+          var tCols = 5;
+          var tRows = 2;
+          var tRowGap = 16;
+          grpW = tCols * footW + (tCols - 1) * rodGap;
+          grpH = tRows * footH + tRowGap;
+          for (var trI = 0; trI < cnt; trI++) {
+            var trC = trI % tCols;
+            var trR = Math.floor(trI / tCols);
+            items.push({
+              frontX: trC * (footW + rodGap),
+              frontY: -grpH + trR * (footH + tRowGap) + g.dy
+            });
+          }
+        }
+      } else if (g.kind === "ones") {
+        var oneGap = 7.5;
+        var oneCols = cnt <= 3 ? cnt : 3;
+        var oneRows = Math.ceil(cnt / oneCols);
+        grpW = oneCols * footW + (oneCols - 1) * oneGap;
+        grpH = oneRows * footH + (oneRows - 1) * oneGap;
+        for (var oi = 0; oi < cnt; oi++) {
+          var oc = oi % oneCols;
+          var orow = Math.floor(oi / oneCols);
+          items.push({
+            frontX: oc * (footW + oneGap),
+            frontY: -grpH + orow * (footH + oneGap)
+          });
+        }
+      } else {
+        // Hundreds, Thousands, and Mega 10K/100K/1M blocks:
+        var isTallMega = (g.kind === "tenK" || g.kind === "hundredK" || g.kind === "millions");
+        var cellGapX = isTallMega ? 16 : 13;
+        var cellGapY = isTallMega ? 16 : 13;
+        var gridCols;
+        if (isTallMega) {
+          gridCols = cnt <= 4 ? cnt : 5;
+        } else if (cnt <= 2) {
+          gridCols = cnt;
+        } else if (cnt === 3) {
+          gridCols = (multiGroup || boxW < 240) ? 2 : 3;
+        } else if (cnt === 4) {
+          gridCols = 2;
+        } else if (cnt <= 6) {
+          gridCols = (multiGroup && boxW < 250) ? 2 : 3;
+        } else {
+          gridCols = 3;
+        }
+
+        var gridRows = Math.ceil(cnt / gridCols);
+        grpW = gridCols * footW + (gridCols - 1) * cellGapX;
+        grpH = gridRows * footH + (gridRows - 1) * cellGapY;
+        for (var r = 0; r < gridRows; r++) {
+          for (var c = 0; c < gridCols; c++) {
+            var idx = r * gridCols + c;
+            if (idx >= cnt) continue;
+            items.push({
+              frontX: c * (footW + cellGapX),
+              frontY: -grpH + r * (footH + cellGapY) + g.dy
+            });
+          }
+        }
+      }
+
+      builtGroups.push({
+        spec: g,
+        items: items,
+        w: grpW,
+        h: grpH
+      });
+    }
+
+    var totalW = 0;
+    var maxH = 0;
+    for (var bi = 0; bi < builtGroups.length; bi++) {
+      totalW += builtGroups[bi].w + (bi < builtGroups.length - 1 ? groupSepGap : 0);
+      if (builtGroups[bi].h > maxH) maxH = builtGroups[bi].h;
+    }
+
+    var pillSpaceH = showPills ? 46 : 6;
+    var totalH = maxH + pillSpaceH;
+
+    var maxScaleCap = (groups.length === 1 && groups[0].count <= 3) ? 1.42 : 1.32;
+    var fitScale = clamp(
+      Math.min((boxW - 10) / Math.max(1, totalW), (boxH - 8) / Math.max(1, totalH)),
+      0.18,
+      maxScaleCap
+    );
+
+    var effScale = Math.max(0.20, fitScale * Math.max(0.5, popScale));
+    var normStrokeW = clamp(2.15 / effScale, 1.45, 4.2);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(boxCx, boxCy);
+    ctx.scale(fitScale * popScale, fitScale * popScale);
+
+    var curX = -totalW * 0.5;
+    var baselineY = totalH * 0.5 - pillSpaceH;
+
+    for (var k = 0; k < builtGroups.length; k++) {
+      var bg = builtGroups[k];
+      var sp = bg.spec;
+
+      if (k > 0) {
+        var sepX = curX - groupSepGap * 0.5;
+        ctx.save();
+        ctx.strokeStyle = "rgba(107, 65, 25, 0.20)";
+        ctx.lineWidth = Math.max(1.2, normStrokeW * 0.65);
+        ctx.setLineDash([4.5 / effScale, 4.5 / effScale]);
+        ctx.beginPath();
+        ctx.moveTo(sepX, baselineY - maxH + 2);
+        ctx.lineTo(sepX, baselineY + (showPills ? 24 : 2));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Vertically center shorter columns subtly when maxH is tall (e.g. 3 rows of 100s) so no giant empty gap sits above tens/ones,
+      // while keeping bottom pills strictly aligned along baselineY!
+      var colLiftY = (maxH - bg.h) > 70 ? -((maxH - bg.h) * 0.36) : 0;
+
+      for (var ii = 0; ii < bg.items.length; ii++) {
+        var it = bg.items[ii];
+        if (sp.kind === "ones") {
+          drawFlatMatteSingleBlock(
+            ctx,
+            curX + it.frontX,
+            baselineY + colLiftY + it.frontY,
+            sp.w,
+            sp.color,
+            {
+              dotted: dotted,
+              glow: glow,
+              strokeW: normStrokeW,
+              pulsePhase: pulsePhase
+            }
+          );
+        } else {
+          drawMattePieceBlock3D(
+            ctx,
+            curX + it.frontX,
+            baselineY + colLiftY + it.frontY,
+            sp.w,
+            sp.h,
+            sp.dx,
+            sp.dy,
+            sp.color,
+            {
+              dotted: dotted,
+              glow: glow,
+              strokeW: normStrokeW,
+              effScale: effScale,
+              subX: sp.subX,
+              subY: sp.subY,
+              subZ: sp.subZ,
+              majorX: sp.majorX || 1,
+              majorY: sp.majorY || 1,
+              badgeText: sp.badge,
+              pulsePhase: pulsePhase
+            }
+          );
+        }
+      }
+
+      if (showPills) {
+        var pillTxt = formatCalcNumberComma(sp.exactVal);
+        var pillCx = curX + bg.w * 0.5;
+        var pillCy = baselineY + 25;
+        var fontPx = clamp(Math.round(13 / Math.min(1, Math.max(0.32, fitScale))), 14, 38);
+        ctx.font = "900 " + fontPx + 'px "Avenir Next", "Century Gothic", sans-serif';
+        var tw = ctx.measureText(pillTxt).width;
+        var pw = Math.max(32, tw + 15);
+        var ph = fontPx + 8;
+        ctx.fillStyle = dotted ? "rgba(245, 232, 204, 0.94)" : "#fffbef";
+        ctx.strokeStyle = dotted ? "#8a4b14" : "#14261a";
+        ctx.lineWidth = Math.max(1.45, normStrokeW * 0.82);
+        roundedRectPath(ctx, pillCx - pw * 0.5, pillCy - ph * 0.5, pw, ph, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = dotted ? "#6b380d" : "#14261a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pillTxt, pillCx, pillCy + 0.5);
+      }
+
+      curX += bg.w + groupSepGap;
+    }
+
+    ctx.restore();
+  }
+
   function renderCalcBlocksStage(dt, timeSec) {
     if (activeViewMode !== "calc" || !calcBlocksCanvas) return;
     var cw = calcBlocksCanvas.clientWidth;
@@ -6717,39 +7683,73 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       return;
     }
 
-    // Single first operand before operator is chosen: center the blocks big and clean!
+    function drawZeroGoldenBadge(labelStr, zScaleVal) {
+      ctx.save();
+      var zs = clamp(zScaleVal, 0.2, 1.12);
+      ctx.translate(cw * 0.5, ch * 0.52);
+      ctx.scale(zs, zs);
+      var zR = clamp(Math.min(cw, ch) * 0.25, 40, 70);
+      var zg = ctx.createRadialGradient(0, 0, zR * 0.2, 0, 0, zR * 1.45);
+      zg.addColorStop(0, "rgba(253, 224, 71, 0.82)");
+      zg.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = zg;
+      ctx.beginPath(); ctx.arc(0, 0, zR * 1.45, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fffdf0";
+      ctx.strokeStyle = "#ca8a04";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(0, 0, zR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#14532d";
+      ctx.font = "900 " + Math.round(zR * (labelStr.length > 2 ? 0.68 : (labelStr.length > 1 ? 0.88 : 1.15))) + 'px "Avenir Next", "Century Gothic", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(labelStr, 0, 2);
+      ctx.restore();
+    }
+
     if (!op) {
-      var gSolo = computeTenFrameCenters(a, cw * 0.5, ch * 0.52, cw * 0.78, ch * 0.78, null);
       var popProgA = calcState.animKind === "pop_a" ? easeOutBack(clamp(calcState.animT / 0.26, 0, 1)) : 1;
-      for (var i = 0; i < gSolo.pts.length; i++) {
-        drawSolar3DBlock(ctx, gSolo.pts[i].x, gSolo.pts[i].y, gSolo.size, "#2d8653", {
-          scaleX: popProgA,
-          scaleY: popProgA
-        });
+      if (a === 0) {
+        drawZeroGoldenBadge("0", popProgA);
+      } else if (a > HIGH_3D_BLOCK_THRESHOLD) {
+        drawMatteAmountBlocksInZone(
+          ctx, a, cw * 0.5, ch * 0.51, cw * 0.93, ch * 0.91, "#2d8653",
+          { scale: clamp(popProgA, 0.35, 1.05), showPills: true }
+        );
+      } else {
+        var gSolo = computeTenFrameCenters(a, cw * 0.5, ch * 0.52, cw * 0.78, ch * 0.78, null);
+        for (var i = 0; i < gSolo.pts.length; i++) {
+          drawSolar3DBlock(ctx, gSolo.pts[i].x, gSolo.pts[i].y, gSolo.size, "#2d8653", {
+            scaleX: popProgA,
+            scaleY: popProgA
+          });
+        }
       }
       ctx.restore();
       return;
     }
 
-    // Two-zone layout: Left Block Area | Operator Sign | Right Block Area
-    var leftCx = cw * 0.265;
-    var rightCx = cw * 0.735;
-    var midY = ch * 0.52;
-    var sideW = cw * 0.40;
-    var sideH = ch * 0.78;
+    var opCorridorW = Math.max(46, Math.round(cw * 0.15));
+    var edgeMargin = Math.max(7, Math.round(cw * 0.020));
+    var sideW = Math.max(44, Math.floor((cw - opCorridorW) * 0.5 - edgeMargin * 1.3));
+    var leftCx = edgeMargin + sideW * 0.5;
+    var rightCx = cw - edgeMargin - sideW * 0.5;
+    var midY = ch * 0.51;
+    var sideH = ch * 0.88;
+    var isHighTwoSide = (a > HIGH_3D_BLOCK_THRESHOLD || (hasB && b > HIGH_3D_BLOCK_THRESHOLD));
 
-    var maxCountSide = Math.max(1, a, hasB ? b : 1);
+    var maxCountSide = isHighTwoSide ? 1 : Math.max(1, a, hasB ? b : 1);
     var sharedSample = computeTenFrameCenters(maxCountSide, 0, 0, sideW, sideH, null);
     var blkSize = sharedSample.size;
 
-    var leftGrid = computeTenFrameCenters(a, leftCx, midY, sideW, sideH, blkSize);
-    var rightGrid = computeTenFrameCenters(hasB ? b : 0, rightCx, midY, sideW, sideH, blkSize);
+    var leftGrid = isHighTwoSide ? { pts: [], size: blkSize } : computeTenFrameCenters(a, leftCx, midY, sideW, sideH, blkSize);
+    var rightGrid = isHighTwoSide ? { pts: [], size: blkSize } : computeTenFrameCenters(hasB ? b : 0, rightCx, midY, sideW, sideH, blkSize);
 
     // ==================== ADDITION CONVERGENCE & ORBIE SHORTS BLEND ====================
     if (op === "+" && (calcState.solved || calcState.animKind === "add_undo")) {
       var sum = a + b;
+      var useHigh3DSum = (sum > HIGH_3D_BLOCK_THRESHOLD || isHighTwoSide);
       var solvedAddCap = clamp(Math.floor(Math.min(cw, ch) * 0.54), 58, 114);
-      var sumGrid = computeTenFrameCenters(sum, cw * 0.5, midY, cw * 0.86, ch * 0.84, null, solvedAddCap);
+      var sumGrid = useHigh3DSum ? { pts: [], size: 42 } : computeTenFrameCenters(sum, cw * 0.5, midY, cw * 0.86, ch * 0.84, null, solvedAddCap);
       var blobR = clamp(Math.min(cw, ch) * 0.23, 34, 72);
 
       if (calcState.animKind === "add_merge" && calcState.animT < calcState.animDur) {
@@ -6757,22 +7757,25 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         calcState.gazeX = lerp(-4, 6, smooth(clamp(u * 1.5, 0, 1)));
 
         if (u < 0.28) {
-          // Phase 1: Left & right block sections gather toward group centers & charge inward!
           var p1 = smoother(u / 0.28);
           var lTargetX = lerp(leftCx, cw * 0.5 - blobR * 1.05, p1);
           var rTargetX = lerp(rightCx, cw * 0.5 + blobR * 1.05, p1);
-          for (var la = 0; la < leftGrid.pts.length; la++) {
-            var lx = lerp(leftGrid.pts[la].x, lTargetX + (leftGrid.pts[la].x - leftCx) * (1 - p1 * 0.75), p1);
-            var ly = lerp(leftGrid.pts[la].y, midY + (leftGrid.pts[la].y - midY) * (1 - p1 * 0.75), p1);
-            drawSolar3DBlock(ctx, lx, ly, blkSize, "#2d8653", { scaleX: 1 + p1 * 0.08, scaleY: 1 - p1 * 0.06 });
-          }
-          for (var rb = 0; rb < rightGrid.pts.length; rb++) {
-            var rx = lerp(rightGrid.pts[rb].x, rTargetX + (rightGrid.pts[rb].x - rightCx) * (1 - p1 * 0.75), p1);
-            var ry = lerp(rightGrid.pts[rb].y, midY + (rightGrid.pts[rb].y - midY) * (1 - p1 * 0.75), p1);
-            drawSolar3DBlock(ctx, rx, ry, blkSize, "#e87a24", { scaleX: 1 + p1 * 0.08, scaleY: 1 - p1 * 0.06 });
+          if (isHighTwoSide) {
+            if (a > 0) drawMatteAmountBlocksInZone(ctx, a, lTargetX, midY, sideW, sideH, "#2d8653", { scale: 1 - p1 * 0.22, showPills: false });
+            if (b > 0) drawMatteAmountBlocksInZone(ctx, b, rTargetX, midY, sideW, sideH, "#e87a24", { scale: 1 - p1 * 0.22, showPills: false });
+          } else {
+            for (var la = 0; la < leftGrid.pts.length; la++) {
+              var lx = lerp(leftGrid.pts[la].x, lTargetX + (leftGrid.pts[la].x - leftCx) * (1 - p1 * 0.75), p1);
+              var ly = lerp(leftGrid.pts[la].y, midY + (leftGrid.pts[la].y - midY) * (1 - p1 * 0.75), p1);
+              drawSolar3DBlock(ctx, lx, ly, blkSize, "#2d8653", { scaleX: 1 + p1 * 0.08, scaleY: 1 - p1 * 0.06 });
+            }
+            for (var rb = 0; rb < rightGrid.pts.length; rb++) {
+              var rx = lerp(rightGrid.pts[rb].x, rTargetX + (rightGrid.pts[rb].x - rightCx) * (1 - p1 * 0.75), p1);
+              var ry = lerp(rightGrid.pts[rb].y, midY + (rightGrid.pts[rb].y - midY) * (1 - p1 * 0.75), p1);
+              drawSolar3DBlock(ctx, rx, ry, blkSize, "#e87a24", { scaleX: 1 + p1 * 0.08, scaleY: 1 - p1 * 0.06 });
+            }
           }
         } else if (u < 0.74) {
-          // Phase 2: Authentic Orbie's Show Zero-'X' Metaball Liquid Bridge & Color Blend!
           if (!calcState.squishFired) {
             calcState.squishFired = true;
             sfx.metaballSquishSnap();
@@ -6785,7 +7788,6 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
             CALC_THEMES.leftGreen, CALC_THEMES.rightCoral, p2, timeSec
           );
         } else {
-          // Phase 3: Merged Orbie-blob pops and blooms out into the unified 10-frame blocks!
           var p3 = clamp((u - 0.74) / 0.26, 0, 1);
           var bloom = easeOutBack(p3);
           if (p3 < 0.45) {
@@ -6797,16 +7799,25 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
             );
             ctx.restore();
           }
-          for (var si = 0; si < sumGrid.pts.length; si++) {
-            var sp = sumGrid.pts[si];
-            var bx = lerp(cw * 0.5, sp.x, bloom);
-            var by = lerp(midY, sp.y, bloom);
-            var bCol = si < a ? "#269357" : "#22a06b";
-            drawSolar3DBlock(ctx, bx, by, sumGrid.size, bCol, {
-              scaleX: clamp(bloom, 0.25, 1.12),
-              scaleY: clamp(bloom, 0.25, 1.12),
-              glow: (1 - p3) * 0.8 + 0.35
-            });
+          if (sum === 0) {
+            drawZeroGoldenBadge("0", bloom);
+          } else if (useHigh3DSum) {
+            drawMatteAmountBlocksInZone(
+              ctx, sum, cw * 0.5, midY, cw * 0.93, ch * 0.91, "#269658",
+              { scale: clamp(bloom, 0.25, 1.05), glow: (1 - p3) * 0.75 + 0.32, showPills: true }
+            );
+          } else {
+            for (var si = 0; si < sumGrid.pts.length; si++) {
+              var sp = sumGrid.pts[si];
+              var bx = lerp(cw * 0.5, sp.x, bloom);
+              var by = lerp(midY, sp.y, bloom);
+              var bCol = si < a ? "#269357" : "#22a06b";
+              drawSolar3DBlock(ctx, bx, by, sumGrid.size, bCol, {
+                scaleX: clamp(bloom, 0.25, 1.12),
+                scaleY: clamp(bloom, 0.25, 1.12),
+                glow: (1 - p3) * 0.8 + 0.35
+              });
+            }
           }
         }
         ctx.restore();
@@ -6814,7 +7825,6 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
 
       if (calcState.animKind === "add_undo" && calcState.animT < calcState.animDur) {
-        // Reverse Metaball Split back into 5 + 5!
         var uRev = clamp(calcState.animT / calcState.animDur, 0, 1);
         if (uRev < 0.55) {
           var pSplit = smoother(uRev / 0.55);
@@ -6824,101 +7834,243 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
           );
         } else {
           var pOut = easeOutBack((uRev - 0.55) / 0.45);
-          for (var ula = 0; ula < leftGrid.pts.length; ula++) {
-            drawSolar3DBlock(
-              ctx,
-              lerp(cw * 0.5 - blobR, leftGrid.pts[ula].x, pOut),
-              lerp(midY, leftGrid.pts[ula].y, pOut),
-              blkSize, "#2d8653"
-            );
-          }
-          for (var urb = 0; urb < rightGrid.pts.length; urb++) {
-            drawSolar3DBlock(
-              ctx,
-              lerp(cw * 0.5 + blobR, rightGrid.pts[urb].x, pOut),
-              lerp(midY, rightGrid.pts[urb].y, pOut),
-              blkSize, "#e87a24"
-            );
+          if (isHighTwoSide) {
+            if (a > 0) drawMatteAmountBlocksInZone(ctx, a, lerp(cw * 0.5 - blobR, leftCx, pOut), midY, sideW, sideH, "#2d8653", { scale: clamp(pOut, 0.4, 1.02), showPills: true });
+            if (b > 0) drawMatteAmountBlocksInZone(ctx, b, lerp(cw * 0.5 + blobR, rightCx, pOut), midY, sideW, sideH, "#e87a24", { scale: clamp(pOut, 0.4, 1.02), showPills: true });
+          } else {
+            for (var ula = 0; ula < leftGrid.pts.length; ula++) {
+              drawSolar3DBlock(
+                ctx,
+                lerp(cw * 0.5 - blobR, leftGrid.pts[ula].x, pOut),
+                lerp(midY, leftGrid.pts[ula].y, pOut),
+                blkSize, "#2d8653"
+              );
+            }
+            for (var urb = 0; urb < rightGrid.pts.length; urb++) {
+              drawSolar3DBlock(
+                ctx,
+                lerp(cw * 0.5 + blobR, rightGrid.pts[urb].x, pOut),
+                lerp(midY, rightGrid.pts[urb].y, pOut),
+                blkSize, "#e87a24"
+              );
+            }
           }
         }
         ctx.restore();
         return;
       }
 
-      // Settled Solved Addition State: Unified 10-frame blocks gleaming together!
-      var gentleGlow = 0.32 + 0.16 * Math.sin(timeSec * 3.2);
-      for (var fSi = 0; fSi < sumGrid.pts.length; fSi++) {
-        drawSolar3DBlock(ctx, sumGrid.pts[fSi].x, sumGrid.pts[fSi].y, sumGrid.size, "#269658", {
-          glow: gentleGlow
-        });
+      var gentleGlow = 0.30 + 0.14 * Math.sin(timeSec * 3.2);
+      if (sum === 0) {
+        drawZeroGoldenBadge("0", 1);
+      } else if (useHigh3DSum) {
+        drawMatteAmountBlocksInZone(
+          ctx, sum, cw * 0.5, midY, cw * 0.93, ch * 0.91, "#269658",
+          { glow: gentleGlow, showPills: true }
+        );
+      } else {
+        for (var fSi = 0; fSi < sumGrid.pts.length; fSi++) {
+          drawSolar3DBlock(ctx, sumGrid.pts[fSi].x, sumGrid.pts[fSi].y, sumGrid.size, "#269658", {
+            glow: gentleGlow
+          });
+        }
       }
       ctx.restore();
       return;
     }
 
-    // ==================== SUBTRACTION FLYING PERSONALITIES & REMAINING EXPANSION ====================
+    // ==================== HIGH-NUMBER MATTE PIECE SUBTRACTION (A > 20 or B > 20) ====================
+    if (op === "-" && isHighTwoSide && (calcState.solved || calcState.animKind === "sub_undo")) {
+      var diffVal = a - b;
+      if (calcState.animKind === "sub_undo" && calcState.animT < calcState.animDur) {
+        var uSubRevH = smoother(clamp(calcState.animT / calcState.animDur, 0, 1));
+        if (a > 0) drawMatteAmountBlocksInZone(ctx, a, lerp(cw * 0.5, leftCx, uSubRevH), midY, sideW, sideH, "#2d8653", { showPills: true });
+        if (b > 0) drawMatteAmountBlocksInZone(ctx, b, rightCx, midY, sideW, sideH, "#8a4b14", { dotted: true, alpha: uSubRevH, pulsePhase: timeSec, showPills: true });
+        ctx.restore();
+        return;
+      }
+
+      var rawJumpH = Math.min(a, b);
+      var jumpNH = rawJumpH > 0 ? Math.min(10, Math.max(1, Math.min(10, Math.ceil(rawJumpH / 10) + (rawJumpH % 10 > 0 ? 2 : 0)))) : 0;
+      var stagH = jumpNH > 1 ? Math.min(0.15, 0.48 / jumpNH) : 0;
+      var wDurH = 0.10, fDurH = 0.60, sDurH = 0.09, bDurH = 0.22;
+      var poppedAtH = jumpNH > 0 ? (wDurH + stagH * (jumpNH - 1) + fDurH + sDurH + bDurH * 0.55) : 0.15;
+      var expProgH = calcState.animKind === "sub_fly" ? clamp((calcState.animT - poppedAtH) / 0.38, 0, 1) : 1;
+      var expEaseH = easeOutBack(expProgH);
+
+      var deficitValH = Math.max(0, b - a);
+
+      if (calcState.animKind === "sub_fly" && b > 0 && (diffVal >= 0 || expProgH < 0.05)) {
+        var rightFade = diffVal < 0
+          ? clamp(1 - expProgH * 4.0, 0, 1)
+          : (clamp(1 - expProgH * 1.6, 0, 1) * clamp(1 - (calcState.animT / Math.max(0.25, poppedAtH)) * 0.45, 0.15, 1));
+        if (rightFade > 0.03) {
+          drawMatteAmountBlocksInZone(ctx, b, rightCx, midY, sideW, sideH, "#8a4b14", {
+            dotted: true, alpha: rightFade, pulsePhase: timeSec, showPills: false
+          });
+        }
+      }
+
+      if (diffVal > 0) {
+        var curRemX = lerp(leftCx, cw * 0.5, clamp(expEaseH, 0, 1.04));
+        var curRemW = lerp(sideW, cw * 0.93, smooth(expProgH));
+        var curRemH = lerp(sideH, ch * 0.91, smooth(expProgH));
+        var remGlowH = expProgH * (0.52 + 0.20 * Math.sin(timeSec * 4.0));
+        if (diffVal <= HIGH_3D_BLOCK_THRESHOLD) {
+          var solvedSubCapHP = clamp(Math.floor(Math.min(cw, ch) * 0.56), 62, 118);
+          var remSimpleG = computeTenFrameCenters(diffVal, curRemX, midY, lerp(sideW, cw * 0.86, smooth(expProgH)), lerp(sideH, ch * 0.84, smooth(expProgH)), null, solvedSubCapHP);
+          for (var rsh = 0; rsh < remSimpleG.pts.length; rsh++) {
+            drawSolar3DBlock(ctx, remSimpleG.pts[rsh].x, remSimpleG.pts[rsh].y, remSimpleG.size, lerpHex("#2d8653", "#2ea662", smooth(expProgH)), { glow: remGlowH });
+          }
+        } else {
+          drawMatteAmountBlocksInZone(
+            ctx, diffVal, curRemX, midY, curRemW, curRemH,
+            lerpHex("#2d8653", "#269658", smooth(expProgH)),
+            { glow: remGlowH, showPills: true, maxSingleCap: 82 }
+          );
+        }
+      } else if (deficitValH > 0 && (expProgH > 0.01 || calcState.animKind !== "sub_fly")) {
+        // Negative subtraction (e.g. 24 - 25 = -1 or 20 - 50 = -30):
+        // Glide & expand the remaining unfilled empty dotted square(s)/blocks right to dead-center!
+        var curDefX = lerp(rightCx, cw * 0.5, clamp(expEaseH, 0, 1.04));
+        var curDefW = lerp(sideW, cw * 0.93, smooth(expProgH));
+        var curDefH = lerp(sideH, ch * 0.91, smooth(expProgH));
+        if (deficitValH <= HIGH_3D_BLOCK_THRESHOLD) {
+          var solvedDefCapH = clamp(Math.floor(Math.min(cw, ch) * 0.56), 62, 118);
+          var defSimpleG = computeTenFrameCenters(deficitValH, curDefX, midY, lerp(sideW, cw * 0.86, smooth(expProgH)), lerp(sideH, ch * 0.84, smooth(expProgH)), null, solvedDefCapH);
+          for (var dsh = 0; dsh < defSimpleG.pts.length; dsh++) {
+            drawDottedEmptySlot(ctx, defSimpleG.pts[dsh].x, defSimpleG.pts[dsh].y, defSimpleG.size, timeSec);
+          }
+        } else {
+          drawMatteAmountBlocksInZone(
+            ctx, deficitValH, curDefX, midY, curDefW, curDefH, "#8a4b14",
+            { dotted: true, pulsePhase: timeSec, showPills: true, maxSingleCap: 82 }
+          );
+        }
+      } else if (diffVal === 0 && expProgH > 0.02) {
+        drawZeroGoldenBadge("0", expEaseH);
+      }
+
+      if (calcState.animKind === "sub_fly" && jumpNH > 0) {
+        var flyBlkSz = clamp(Math.min(cw, ch) * 0.10, 22, 36);
+        for (var kh = 0; kh < jumpNH; kh++) {
+          var tLocH = calcState.animT - kh * stagH;
+          if (tLocH <= 0) continue;
+          var laneY = midY + ((kh % 3) - 1) * (flyBlkSz * 0.85);
+          var sxH = leftCx + ((kh % 2) * 16 - 8);
+          var exH = rightCx + ((kh % 3) - 1) * 18;
+          if (tLocH < wDurH) {
+            var wuH = Math.sin((tLocH / wDurH) * Math.PI);
+            drawSolar3DBlock(ctx, sxH, laneY + wuH * 4, flyBlkSz, "#2d8653", {
+              scaleX: 1 + wuH * 0.24, scaleY: 1 - wuH * 0.22, personalityFace: "rocket"
+            });
+          } else if (tLocH < wDurH + fDurH) {
+            var ufH = clamp((tLocH - wDurH) / fDurH, 0, 1);
+            calcState.gazeX = lerp(2, 11, ufH);
+            var fxH = lerp(sxH, exH, smoother(ufH));
+            var fyH = laneY - Math.sin(ufH * Math.PI) * Math.min(76, ch * 0.28);
+            var faceH = kh % 3 === 0 ? "rocket" : (kh % 3 === 1 ? "happy_flip" : "swoop");
+            var rotH = kh % 3 === 1 ? smoother(ufH) * Math.PI * 2 : Math.cos(ufH * Math.PI) * -0.32;
+            drawSolar3DBlock(ctx, fxH, fyH, flyBlkSz, "#36a862", { rot: rotH, personalityFace: faceH });
+          } else if (tLocH < wDurH + fDurH + sDurH) {
+            if (kh < 30 && !(calcState.landedMask & (1 << kh))) {
+              calcState.landedMask |= (1 << kh);
+              sfx.bounceHop(250 + kh * 34);
+            }
+            var uSwH = clamp((tLocH - (wDurH + fDurH)) / sDurH, 0, 1);
+            var swScH = 1 + easeOutCubic(uSwH) * 0.36;
+            drawSolar3DBlock(ctx, exH, laneY, flyBlkSz, lerpHex("#36a862", "#fde047", uSwH * 0.72), {
+              scaleX: swScH, scaleY: swScH, glow: 0.45 + uSwH * 0.55
+            });
+          } else if (tLocH < wDurH + fDurH + sDurH + bDurH) {
+            if (kh < 30 && !(calcState.poppedMask & (1 << kh))) {
+              calcState.poppedMask |= (1 << kh);
+              sfx.balloonPopOff();
+            }
+            var uPopH = clamp((tLocH - (wDurH + fDurH + sDurH)) / bDurH, 0, 1);
+            drawSubtractedBlockPopBurst(ctx, exH, laneY, flyBlkSz, uPopH);
+          }
+        }
+      }
+
+      ctx.restore();
+      return;
+    }
+
+    // ==================== SUBTRACTION FLYING PERSONALITIES & REMAINING EXPANSION (<= 20) ====================
     if (op === "-" && (calcState.solved || calcState.animKind === "sub_undo")) {
       var jumpN = Math.min(a, b);
       var remN = Math.max(0, a - b);
+      var deficitN = Math.max(0, b - a);
+      var solvedSubCap = clamp(Math.floor(Math.min(cw, ch) * 0.56), 62, 118);
+      var remFullGrid = remN > 0 ? computeTenFrameCenters(
+        remN, cw * 0.5, midY, cw * 0.86, ch * 0.84, null, solvedSubCap
+      ) : { pts: [], size: blkSize };
+      var defFullGrid = deficitN > 0 ? computeTenFrameCenters(
+        deficitN, cw * 0.5, midY, cw * 0.86, ch * 0.84, null, solvedSubCap
+      ) : { pts: [], size: blkSize };
 
-      // Undo animation: jumping blocks hop swiftly back from right dotted slots to left side!
+      // Undo animation: jumping blocks hop back to left & centered blocks/empty-slots glide back to their side!
       if (calcState.animKind === "sub_undo" && calcState.animT < calcState.animDur) {
         var uSubRev = smoother(clamp(calcState.animT / calcState.animDur, 0, 1));
-        for (var rS = 0; rS < rightGrid.pts.length; rS++) {
+        for (var rS = 0; rS < jumpN; rS++) {
           drawDottedEmptySlot(ctx, rightGrid.pts[rS].x, rightGrid.pts[rS].y, blkSize, timeSec);
         }
+        for (var uDi = 0; uDi < deficitN; uDi++) {
+          var dstSlot = rightGrid.pts[jumpN + uDi];
+          var srcCent = defFullGrid.pts[uDi] || dstSlot;
+          drawDottedEmptySlot(
+            ctx,
+            lerp(srcCent.x, dstSlot.x, uSubRev),
+            lerp(srcCent.y, dstSlot.y, uSubRev),
+            lerp(defFullGrid.size, blkSize, uSubRev),
+            timeSec
+          );
+        }
         for (var remI = 0; remI < remN; remI++) {
-          drawSolar3DBlock(ctx, leftGrid.pts[remI].x, leftGrid.pts[remI].y, blkSize, "#2d8653");
+          var dstRem = leftGrid.pts[remI];
+          var srcRem = remFullGrid.pts[remI] || dstRem;
+          drawSolar3DBlock(
+            ctx,
+            lerp(srcRem.x, dstRem.x, uSubRev),
+            lerp(srcRem.y, dstRem.y, uSubRev),
+            lerp(remFullGrid.size, blkSize, uSubRev),
+            "#2d8653"
+          );
         }
         for (var jBack = 0; jBack < jumpN; jBack++) {
-          var srcSlot = rightGrid.pts[jBack];
+          var srcSlotB = rightGrid.pts[jBack];
           var dstOrig = leftGrid.pts[remN + jBack];
-          var hx = lerp(srcSlot.x, dstOrig.x, uSubRev);
-          var hy = lerp(srcSlot.y, dstOrig.y, uSubRev) - Math.sin(uSubRev * Math.PI) * 46;
+          var hx = lerp(srcSlotB.x, dstOrig.x, uSubRev);
+          var hy = lerp(srcSlotB.y, dstOrig.y, uSubRev) - Math.sin(uSubRev * Math.PI) * 46;
           drawSolar3DBlock(ctx, hx, hy, blkSize, "#2d8653");
         }
         ctx.restore();
         return;
       }
 
-      // Solved or Mid-Flight Subtraction:
-      // Each subtracted block hops across into its takeaway box, swells, and POPS away completely
-      // (zero leftover ghost blocks, dotted boxes, or minus sign!), while the remaining answer blocks
-      // glide to the center and expand BIG and unmistakable!
       var stagger = jumpN > 1 ? Math.min(0.15, 0.48 / jumpN) : 0;
       var windupDur = 0.10;
       var flightDur = 0.60;
       var swellDur = 0.09;
       var burstDur = 0.22;
-      var allPoppedAt = jumpN > 0 ? (windupDur + stagger * (jumpN - 1) + flightDur + swellDur + burstDur * 0.55) : 0.15;
+      var allPoppedAt = jumpN > 0 ? (windupDur + stagger * (jumpN - 1) + flightDur + swellDur + burstDur * 0.55) : 0.05;
       var expandProgress = clamp((calcState.animT - allPoppedAt) / 0.38, 0, 1);
       if (calcState.animKind !== "sub_fly") expandProgress = 1;
 
       var expandEase = easeOutBack(expandProgress);
-      var solvedSubCap = clamp(Math.floor(Math.min(cw, ch) * 0.56), 62, 118);
-      var remFullGrid = computeTenFrameCenters(
-        remN,
-        cw * 0.5,
-        midY,
-        cw * 0.86,
-        ch * 0.84,
-        null,
-        solvedSubCap
-      );
 
-      // 1. Draw dotted takeaway slots ONLY while their incoming jumper hasn't popped yet!
-      for (var ds = 0; ds < rightGrid.pts.length; ds++) {
+      // 1. Draw the jumpN dotted takeaway slots ONLY while their incoming jumper hasn't popped yet!
+      for (var ds = 0; ds < jumpN; ds++) {
         var slotAlpha = 1;
         if (calcState.animKind !== "sub_fly") {
           slotAlpha = 0;
-        } else if (ds < jumpN) {
+        } else {
           var tSlot = calcState.animT - ds * stagger;
           var popAtSlot = windupDur + flightDur + swellDur;
           if (tSlot >= popAtSlot) {
             slotAlpha = clamp(1 - (tSlot - popAtSlot) / (burstDur * 0.55), 0, 1);
           }
-        } else {
-          slotAlpha = clamp(1 - expandProgress * 1.4, 0, 1);
         }
         if (slotAlpha > 0.02) {
           ctx.save();
@@ -6928,7 +8080,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         }
       }
 
-      // 2. Draw Remaining Answer Blocks gliding smoothly to dead-center and expanding BIG!
+      // 2a. Positive remainder (a > b): solid remaining blocks glide smoothly to dead-center and expand BIG!
       var remGlow = expandProgress * (0.68 + 0.24 * Math.sin(timeSec * 4.2));
       for (var ri = 0; ri < remN; ri++) {
         var origPt = leftGrid.pts[ri];
@@ -6941,8 +8093,19 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
         });
       }
 
-      // If 0 or negative remaining (e.g. 5 - 5 = 0), bloom a BIG centered golden answer badge!
-      if (remN === 0 && expandProgress > 0.02) {
+      // 2b. Negative remainder (a < b, e.g. 2 - 3 = -1): the remaining unfilled empty square(s)
+      // glide smoothly to dead-center and expand BIG so kids see right away what remains to fill!
+      for (var di = 0; di < deficitN; di++) {
+        var origEmptyPt = rightGrid.pts[jumpN + di];
+        var expEmptyPt = defFullGrid.pts[di] || origEmptyPt;
+        var curEx = lerp(origEmptyPt.x, expEmptyPt.x, clamp(expandEase, 0, 1.08));
+        var curEy = lerp(origEmptyPt.y, expEmptyPt.y, clamp(expandEase, 0, 1.08));
+        var curESz = lerp(blkSize, defFullGrid.size, clamp(expandEase, 0, 1.12));
+        drawDottedEmptySlot(ctx, curEx, curEy, curESz, timeSec);
+      }
+
+      // 2c. Exact zero remaining (a === b, e.g. 3 - 3 = 0): bloom the centered golden "0" badge!
+      if (remN === 0 && deficitN === 0 && expandProgress > 0.02) {
         var badgeLabel = String(a - b);
         ctx.save();
         var zScale = clamp(expandEase, 0.2, 1.12);
@@ -7070,7 +8233,66 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       return;
     }
 
-    // ==================== MULTIPLICATION 3D BLOCK GROUPS & ARRAY CONVERGENCE (A × B) ====================
+    // ==================== MULTIPLICATION BLOCKS & HIGH-NUMBER MATTE PIECES ====================
+    if (op === "*" && (a > 10 || (hasB && b > 10) || (hasB && a * b > 36))) {
+      if (!hasB) {
+        if (a > 0) {
+          drawMatteAmountBlocksInZone(ctx, a, leftCx, midY, sideW, sideH, "#2d8653", { showPills: true });
+        }
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 28, 54) + 'px "Avenir Next", "Century Gothic", sans-serif';
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("\u00d7", cw * 0.5, midY);
+        ctx.restore();
+        return;
+      }
+
+      var prodH = a * b;
+      var blobRM = clamp(Math.min(cw, ch) * 0.22, 32, 68);
+      if (calcState.solved) {
+        if (calcState.animKind === "mul_merge" && calcState.animT < calcState.animDur) {
+          var um = clamp(calcState.animT / calcState.animDur, 0, 1);
+          if (um < 0.30) {
+            var pm1 = smoother(um / 0.30);
+            if (a > 0) drawMatteAmountBlocksInZone(ctx, a, lerp(leftCx, cw * 0.5 - blobRM, pm1), midY, sideW, sideH, "#2d8653", { scale: 1 - pm1 * 0.22, showPills: false });
+            if (b > 0) drawMatteAmountBlocksInZone(ctx, b, lerp(rightCx, cw * 0.5 + blobRM, pm1), midY, sideW, sideH, "#e87a24", { scale: 1 - pm1 * 0.22, showPills: false });
+          } else if (um < 0.68) {
+            if (!calcState.squishFired) { calcState.squishFired = true; sfx.metaballSquishSnap(); }
+            var pm2 = smoother((um - 0.30) / 0.38);
+            drawCalcMetaballBlend(ctx, cw * 0.5, midY, blobRM * (1 + Math.sin(pm2 * Math.PI) * 0.14), lerp(blobRM * 1.05, 0, pm2), CALC_THEMES.leftGreen, CALC_THEMES.rightCoral, pm2, timeSec);
+          } else {
+            var pm3 = clamp((um - 0.68) / 0.32, 0, 1);
+            var bloomM = easeOutBack(pm3);
+            if (prodH === 0) drawZeroGoldenBadge("0", bloomM);
+            else drawMatteAmountBlocksInZone(ctx, prodH, cw * 0.5, midY, cw * 0.93, ch * 0.91, "#269658", { scale: clamp(bloomM, 0.25, 1.05), glow: 0.40, showPills: true });
+          }
+        } else {
+          if (prodH === 0) drawZeroGoldenBadge("0", 1);
+          else drawMatteAmountBlocksInZone(ctx, prodH, cw * 0.5, midY, cw * 0.93, ch * 0.91, "#269658", { glow: 0.28 + 0.14 * Math.sin(timeSec * 3.2), showPills: true });
+        }
+        ctx.restore();
+        return;
+      }
+
+      if (calcState.animKind === "mul_undo" && calcState.animT < calcState.animDur) {
+        var uMuRev = easeOutBack(clamp(calcState.animT / calcState.animDur, 0, 1));
+        if (a > 0) drawMatteAmountBlocksInZone(ctx, a, lerp(cw * 0.5, leftCx, uMuRev), midY, sideW, sideH, "#2d8653", { showPills: true });
+        if (b > 0) drawMatteAmountBlocksInZone(ctx, b, lerp(cw * 0.5, rightCx, uMuRev), midY, sideW, sideH, "#e87a24", { showPills: true });
+        ctx.restore();
+        return;
+      }
+
+      var popBM = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
+      if (a > 0) drawMatteAmountBlocksInZone(ctx, a, leftCx, midY, sideW, sideH, "#2d8653", { showPills: true });
+      ctx.fillStyle = "#2b1706";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.20), 28, 54) + 'px "Avenir Next", "Century Gothic", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("\u00d7", cw * 0.5, midY);
+      if (b > 0) drawMatteAmountBlocksInZone(ctx, b, rightCx, midY, sideW, sideH, "#e87a24", { scale: clamp(popBM, 0.35, 1.05), showPills: true });
+      ctx.restore();
+      return;
+    }
+
     if (op === "*") {
       var groupsN = Math.max(0, Math.min(12, a));
       var perGroupN = hasB ? Math.max(0, Math.min(12, b)) : 0;
@@ -7218,7 +8440,73 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
     }
 
-    // ==================== DIVISION 3D EQUAL-SHARING GROUP TRAYS (A ÷ B) ====================
+    // ==================== DIVISION EQUAL-SHARING TRAYS & HIGH-NUMBER MATTE PIECES ====================
+    if (op === "/" && (a > 36 || (hasB && b > 12))) {
+      if (!hasB || b === 0) {
+        if (a > 0) drawMatteAmountBlocksInZone(ctx, a, leftCx, midY, sideW, sideH, "#2d8653", { showPills: true });
+        ctx.fillStyle = "#2b1706";
+        ctx.font = "900 " + clamp(Math.round(ch * 0.20), 28, 54) + 'px "Avenir Next", "Century Gothic", sans-serif';
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("\u00f7", cw * 0.5, midY);
+        ctx.restore();
+        return;
+      }
+
+      var quotH = Math.floor(a / b);
+      var remH = a % b;
+      if (calcState.solved) {
+        var uDivH = calcState.animKind === "div_share" ? easeOutBack(clamp(calcState.animT / Math.max(0.25, calcState.animDur * 0.80), 0, 1)) : 1;
+        var mainBoxCx = remH > 0 ? cw * 0.37 : cw * 0.50;
+        var mainBoxW = remH > 0 ? cw * 0.64 : cw * 0.90;
+        if (quotH === 0) {
+          drawZeroGoldenBadge("0", uDivH);
+        } else {
+          drawMatteAmountBlocksInZone(ctx, quotH, mainBoxCx, midY + 12, mainBoxW, ch * 0.76, "#269658", {
+            scale: clamp(uDivH, 0.3, 1.05),
+            glow: 0.28 + 0.14 * Math.sin(timeSec * 3.2),
+            showPills: true,
+            maxSingleCap: 68
+          });
+        }
+        var grpBanner = formatCalcNumberComma(b) + (b === 1 ? " group of " : " equal groups of ") + formatCalcNumberComma(quotH);
+        ctx.font = "900 " + clamp(Math.round(ch * 0.064), 12, 17) + 'px "Avenir Next", "Century Gothic", sans-serif';
+        var bTw = ctx.measureText(grpBanner).width + 20;
+        ctx.fillStyle = "#fffbef";
+        ctx.strokeStyle = "#ca8a04";
+        ctx.lineWidth = 2;
+        roundedRectPath(ctx, mainBoxCx - bTw * 0.5, 6, bTw, 24, 9);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#14532d";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText(grpBanner, mainBoxCx, 18.5);
+
+        if (remH > 0) {
+          var remBoxCx = cw * 0.84;
+          drawMatteAmountBlocksInZone(ctx, remH, remBoxCx, midY + 12, cw * 0.26, ch * 0.74, "#e87a24", {
+            scale: clamp(uDivH, 0.3, 1.04),
+            showPills: true,
+            maxSingleCap: 42
+          });
+          ctx.font = "900 " + clamp(Math.round(ch * 0.056), 11, 15) + 'px "Avenir Next", sans-serif';
+          ctx.fillStyle = "#78350f";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("R " + formatCalcNumberComma(remH), remBoxCx, 18.5);
+        }
+        ctx.restore();
+        return;
+      }
+
+      var popBD = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
+      if (a > 0) drawMatteAmountBlocksInZone(ctx, a, leftCx, midY, sideW, sideH, "#2d8653", { showPills: true });
+      ctx.fillStyle = "#2b1706";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.20), 28, 52) + 'px "Avenir Next", "Century Gothic", sans-serif';
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("\u00f7", cw * 0.5, midY);
+      if (b > 0) drawMatteAmountBlocksInZone(ctx, b, rightCx, midY, sideW, sideH, "#8a4b14", { dotted: true, scale: clamp(popBD, 0.35, 1.04), pulsePhase: timeSec, showPills: true, maxSingleCap: 46 });
+      ctx.restore();
+      return;
+    }
+
     if (op === "/") {
       var totalDiv = Math.max(0, a);
       var divGroups = hasB ? Math.max(0, Math.min(12, b)) : 0;
@@ -7367,31 +8655,61 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
 
     // ==================== UNSOLVED TWO-SIDE STAGE (A + B  or  A - B) ====================
-    // Draw Left Solid Blocks (A)
-    for (var ui = 0; ui < leftGrid.pts.length; ui++) {
-      drawSolar3DBlock(ctx, leftGrid.pts[ui].x, leftGrid.pts[ui].y, blkSize, "#2d8653");
-    }
+    if (isHighTwoSide) {
+      var popALive = calcState.animKind === "pop_a" ? easeOutBack(clamp(calcState.animT / 0.26, 0, 1)) : 1;
+      if (a > 0) {
+        drawMatteAmountBlocksInZone(ctx, a, leftCx, midY, sideW, sideH, "#2d8653", {
+          scale: clamp(popALive, 0.35, 1.04),
+          showPills: true,
+          maxSingleCap: 46
+        });
+      }
+      ctx.fillStyle = "#2b1706";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.20), 28, 52) + 'px "Avenir Next", "Century Gothic", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(opDisplaySymbol(op), cw * 0.5, midY);
 
-    // Draw Big Bold Center Operator ("+" or "−")
-    ctx.fillStyle = "#2b1706";
-    ctx.font = "900 " + clamp(Math.round(ch * 0.22), 30, 58) + "px " + '"Avenir Next", "Century Gothic", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(opDisplaySymbol(op), cw * 0.5, midY);
-
-    // Draw Right Side (B):
-    // - For Addition ("+"): Solid warm amber-coral blocks!
-    // - For Subtraction ("−"): Empty dotted-line blocks waiting to be filled!
-    if (hasB && b > 0) {
-      var popProgB = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
-      for (var bi = 0; bi < rightGrid.pts.length; bi++) {
+      if (hasB && b > 0) {
+        var popBHigh = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
         if (op === "+") {
-          drawSolar3DBlock(ctx, rightGrid.pts[bi].x, rightGrid.pts[bi].y, blkSize, "#e87a24", {
-            scaleX: popProgB,
-            scaleY: popProgB
+          drawMatteAmountBlocksInZone(ctx, b, rightCx, midY, sideW, sideH, "#e87a24", {
+            scale: clamp(popBHigh, 0.35, 1.04),
+            showPills: true,
+            maxSingleCap: 46
           });
         } else {
-          drawDottedEmptySlot(ctx, rightGrid.pts[bi].x, rightGrid.pts[bi].y * 1, blkSize * clamp(popProgB, 0.4, 1.04), timeSec);
+          drawMatteAmountBlocksInZone(ctx, b, rightCx, midY, sideW, sideH, "#8a4b14", {
+            dotted: true,
+            scale: clamp(popBHigh, 0.35, 1.04),
+            pulsePhase: timeSec,
+            showPills: true,
+            maxSingleCap: 46
+          });
+        }
+      }
+    } else {
+      for (var ui = 0; ui < leftGrid.pts.length; ui++) {
+        drawSolar3DBlock(ctx, leftGrid.pts[ui].x, leftGrid.pts[ui].y, blkSize, "#2d8653");
+      }
+
+      ctx.fillStyle = "#2b1706";
+      ctx.font = "900 " + clamp(Math.round(ch * 0.22), 30, 58) + "px " + '"Avenir Next", "Century Gothic", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(opDisplaySymbol(op), cw * 0.5, midY);
+
+      if (hasB && b > 0) {
+        var popProgB = calcState.animKind === "pop_b" ? easeOutBack(clamp(calcState.animT / 0.28, 0, 1)) : 1;
+        for (var bi = 0; bi < rightGrid.pts.length; bi++) {
+          if (op === "+") {
+            drawSolar3DBlock(ctx, rightGrid.pts[bi].x, rightGrid.pts[bi].y, blkSize, "#e87a24", {
+              scaleX: popProgB,
+              scaleY: popProgB
+            });
+          } else {
+            drawDottedEmptySlot(ctx, rightGrid.pts[bi].x, rightGrid.pts[bi].y * 1, blkSize * clamp(popProgB, 0.4, 1.04), timeSec);
+          }
         }
       }
     }
@@ -7988,11 +9306,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
     } else if (d.type === "kidsDesk:syncVoice") {
       if (d.voiceId) voice.setVoiceId(d.voiceId);
-      if (d.grade !== undefined || d.age !== undefined) {
-        syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
+      if (d.grade !== undefined || d.age !== undefined || d.opsMode !== undefined) {
+        syncCalculatorGradeFromDeskOrParams(d.grade, d.age, d.nonReader, d.opsMode);
       }
     } else if (d.type === "kidsDesk:syncGrade") {
-      syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
+      syncCalculatorGradeFromDeskOrParams(d.grade, d.age, d.nonReader, d.opsMode);
     } else if (d.type === "kidsDesk:pushOrbieListen") {
       panelPaused = false;
       kickCalcAnimLoop();
@@ -8012,7 +9330,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       var incomingMode = d.mode === "speller" ? "speller" : "calc";
       if (incomingMode === "speller" && activeViewMode === "speller" && !panelPaused && (spWalk.demoRunning || spWalk.timer)) {
         if (typeof d.volume === "number" && isFinite(d.volume)) window.__KD_CALC_VOLUME__ = d.volume;
-        syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
+        syncCalculatorGradeFromDeskOrParams(d.grade, d.age, d.nonReader, d.opsMode);
         kickCalcAnimLoop();
         return;
       }
@@ -8021,7 +9339,7 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       resetOrbieHopStage();
       kickCalcAnimLoop();
       if (d.voiceId) voice.setVoiceId(d.voiceId);
-      syncCalculatorGradeFromDeskOrParams(d.grade, d.age);
+      syncCalculatorGradeFromDeskOrParams(d.grade, d.age, d.nonReader, d.opsMode);
       if (typeof d.volume === "number" && isFinite(d.volume)) {
         window.__KD_CALC_VOLUME__ = d.volume;
       }
@@ -8102,9 +9420,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       applyLockedSingleModeClass("calc");
       syncInitialModeVisibility();
       applyLandscapeViewportLock();
-      var da = clamp(Math.round(Number(d.a != null ? d.a : 3)), 0, 20);
-      var db = clamp(Math.round(Number(d.b != null ? d.b : 3)), 0, 20);
-      var dop = d.op === "-" ? "-" : "+";
+      var da = clamp(Math.round(Number(d.a != null ? d.a : 3)), 0, 9999);
+      var db = clamp(Math.round(Number(d.b != null ? d.b : 3)), 0, 9999);
+      var dop = (d.op === "-" && isCalcOpAllowedForAge("-")) ? "-" : "+";
       calcState.aStr = String(da);
       calcState.op = dop;
       calcState.bStr = String(db);
