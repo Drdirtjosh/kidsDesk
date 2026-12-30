@@ -5878,7 +5878,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v224",
+        version: "v229",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5907,7 +5907,7 @@ export default {
     }
     if (url.pathname === "/sw.js" && request.method === "GET" && !(env && env.ASSETS)) {
       const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v224-live";
+const CACHE_NAME = "kidsdesk-pwa-v229-live";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -6205,7 +6205,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v222$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v229$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -6250,7 +6250,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v222/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v229/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);
@@ -7763,10 +7763,12 @@ function injectKidsDeskLaunchRoomSync(html) {
     '    inspectDeskPointAtClient: function (clientX, clientY) {'
   );
 
-  const beaconAndTapHook = `\n<script src="https://launch.cryptobotman.workers.dev/beacon.js" data-app="kidsdesk" defer></script>\n<script>
+  const hasBeaconAlready = out.indexOf("launch.cryptobotman.workers.dev/beacon.js") !== -1;
+  const beaconTag = hasBeaconAlready ? "" : '\n<script src="https://launch.cryptobotman.workers.dev/beacon.js" data-app="kidsdesk" defer></script>';
+  const beaconAndTapHook = beaconTag + `\n<script>
 (function () {
   var downInfo = null;
-  var dc = document.getElementById("deskCanvas");
+  var dc = document.getElementById("kidsDeskCanvas") || document.getElementById("deskCanvas");
   if (dc) {
     dc.addEventListener("pointerdown", function (e) {
       if (!window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) { downInfo = null; return; }
@@ -7869,140 +7871,5 @@ function injectKidsDeskLaunchRoomSync(html) {
   if (lastBodyIdx !== -1) {
     out = out.slice(0, lastBodyIdx) + beaconAndTapHook + out.slice(lastBodyIdx + 7);
   }
-  return out;
-}
-
-// --- 2. BACKROOM EDGE TRANSFORMER (Used by Launch/worker.js /live-room/backroom/ before backRoom sync zip is uploaded) ---
-function injectBackroomLaunchRoomSync(html) {
-  if (html.indexOf("window.__brHubOnItemReady") !== -1) return html;
-  let out = html;
-  const brHook = `  SPIDER_SETTINGS_ITEMS.forEach(it => applyItemVisibility(it, roomVisState[it.key]));
-  window.__brHubOnItemReady = true;
-  let __brHubHiddenSet = new Set();
-  let __brHubCreatorBypass = false;
-  let __brHubDirectOpenBypass = false;
-  const __BR_CART_APP_IDS = ['orbie_chomp', 'marble_madness', 'beast_kombat'];
-  const __BR_CART_NAMES = ['Cartridge 1: Orbie Chomp', 'Cartridge 2: Marble Madness', 'Cartridge 3: Beast Kombat II'];
-  function __brIsInLaunchCreatorRoom() { const v = window.__HUB_VISIBILITY__; return Boolean(v && v.inLaunchFrame && __brHubCreatorBypass); }
-  function __brResolvePropIdentity(prop, isTrapdoor) {
-    if (isTrapdoor) return { id: 'rage_cellar', label: '3D Rage Cellar Trapdoor', openLabel: 'Open' };
-    if (!prop) return null;
-    const cfg = prop.userData && prop.userData.propCfg;
-    if (cfg && cfg.isSettingsSpider) return null;
-    if (typeof tvCartridges !== 'undefined' && Array.isArray(tvCartridges)) {
-      const cIdx = tvCartridges.indexOf(prop);
-      if (cIdx !== -1) return { id: __BR_CART_APP_IDS[cIdx], label: __BR_CART_NAMES[cIdx], openLabel: 'Open' };
-    }
-    if (typeof looseSprayCans !== 'undefined' && Array.isArray(looseSprayCans) && looseSprayCans.includes(prop)) {
-      return { id: 'toon_ink_studio', label: '90s Toon & 1930s Ink Spray Can', openLabel: 'Open' };
-    }
-    const spIt = SPIDER_SETTINGS_ITEMS.find(it => it.props && it.props.includes(prop));
-    if (spIt && !spIt.locked) return { id: spIt.app || spIt.key, label: spIt.name, openLabel: spIt.app ? 'Open' : 'Test' };
-    return null;
-  }
-  const __brProjVec = new THREE.Vector3();
-  const __brBox3 = new THREE.Box3();
-  function __brProjectObjectToScreen(obj3d, fallbackPoint) {
-    const overlayOpen = (appOverlay && appOverlay.style.display === 'block') || (spyOverlay && spyOverlay.classList.contains('active'));
-    if (overlayOpen) return { x: 0, y: 0, visible: false };
-    if (obj3d) {
-      try { __brBox3.setFromObject(obj3d); if (!__brBox3.isEmpty()) { __brBox3.getCenter(__brProjVec); __brProjVec.y = Math.min(__brBox3.max.y, __brProjVec.y + (__brBox3.max.y - __brBox3.min.y) * 0.32); } else obj3d.getWorldPosition(__brProjVec); } catch (_e) { obj3d.getWorldPosition(__brProjVec); }
-    } else if (fallbackPoint) __brProjVec.copy(fallbackPoint); else return { x: 0, y: 0, visible: false };
-    __brProjVec.project(camera);
-    if (__brProjVec.z > 1.0) return { x: 0, y: 0, visible: false };
-    const rect = canvas.getBoundingClientRect();
-    return { x: rect.left + (__brProjVec.x * 0.5 + 0.5) * rect.width, y: rect.top + (-__brProjVec.y * 0.5 + 0.5) * rect.height, visible: true };
-  }
-  window.__brHubApplyVisibility = function (hiddenList, creatorBypass) {
-    __brHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
-    __brHubCreatorBypass = Boolean(creatorBypass);
-    SPIDER_SETTINGS_ITEMS.forEach(it => {
-      if (it.locked) return;
-      const publicBlocked = !__brHubCreatorBypass && ((it.app && __brHubHiddenSet.has(it.app)) || __brHubHiddenSet.has(it.key));
-      const finalOn = (roomVisState[it.key] !== false) && !publicBlocked;
-      it.props.forEach(p => { p.visible = finalOn; const cfg = p.userData && p.userData.propCfg; if (cfg && cfg.shadowBlob) cfg.shadowBlob.visible = finalOn; });
-      it.extras.forEach(ex => { ex.visible = finalOn; });
-    });
-  };
-  function __brInterceptRoomObjectTap(prop, isTrapdoor, hitPoint, runOriginalFn) {
-    if (!__brIsInLaunchCreatorRoom() || moveMode || __brHubDirectOpenBypass) { runOriginalFn(); return; }
-    const ident = __brResolvePropIdentity(prop, isTrapdoor);
-    if (!ident || typeof window.__hubShowOnItemMenu !== 'function') { runOriginalFn(); return; }
-    if (prop) triggerInPlaceWiggle(prop);
-    const trapPt = isTrapdoor ? (hitPoint ? hitPoint.clone() : new THREE.Vector3(0.12, 0.08, 1.35)) : null;
-    window.__hubShowOnItemMenu({
-      propId: ident.id, label: ident.label, openLabel: ident.openLabel,
-      getPointFn: () => __brProjectObjectToScreen(prop, trapPt),
-      onOpenFn: () => { __brHubDirectOpenBypass = true; try { runOriginalFn(); } finally { setTimeout(() => { __brHubDirectOpenBypass = false; }, 260); } }
-    });
-  }`;
-  out = out.replace("  SPIDER_SETTINGS_ITEMS.forEach(it => applyItemVisibility(it, roomVisState[it.key]));", brHook);
-  out = out.replace(
-    "      if (input.movedDist < 10 && elapsed < 420) {\n        triggerInPlaceWiggle(prop);\n        if (cfg.onTap) cfg.onTap();\n      }",
-    "      if (input.movedDist < 10 && elapsed < 420) {\n        __brInterceptRoomObjectTap(prop, false, null, () => { triggerInPlaceWiggle(prop); if (cfg.onTap) cfg.onTap(); });\n      }"
-  );
-  out = out.replace(
-    "      if (picked && picked.kind === 'trapdoor') {\n        trapOpenState = true;\n        SFX.woodThud(0.6);\n        if (!moveMode && window.openBackroomApp) {\n          window.openBackroomApp('rage_cellar', '', 'trapdoor');\n        }\n      } else if (picked && picked.kind === 'prop') {\n        const prop = picked.prop;\n        const cfg = prop.userData.propCfg;\n\n        if (!cfg.isSettingsSpider && !cfg.isLiveRoom && cfg.featureTitle) {\n          if (window.showBackroomPropShortcut) window.showBackroomPropShortcut(cfg.id);\n          showPropComingSoon(cfg.areaLabel, cfg.featureTitle, cfg.statusLabel || 'Coming Soon');\n        }\n        if (!moveMode) {\n          triggerInPlaceWiggle(prop);\n        }\n        if (cfg.onTap) {\n          cfg.onTap(picked.point);\n        }",
-    "      if (picked && picked.kind === 'trapdoor') {\n        __brInterceptRoomObjectTap(null, true, picked.point, () => { trapOpenState = true; SFX.woodThud(0.6); if (!moveMode && window.openBackroomApp) window.openBackroomApp('rage_cellar', '', 'trapdoor'); });\n      } else if (picked && picked.kind === 'prop') {\n        const prop = picked.prop;\n        const cfg = prop.userData.propCfg;\n        __brInterceptRoomObjectTap(prop, false, picked.point, () => { if (!cfg.isSettingsSpider && !cfg.isLiveRoom && cfg.featureTitle) { if (window.showBackroomPropShortcut) window.showBackroomPropShortcut(cfg.id); showPropComingSoon(cfg.areaLabel, cfg.featureTitle, cfg.statusLabel || 'Coming Soon'); } if (!moveMode) triggerInPlaceWiggle(prop); if (cfg.onTap) cfg.onTap(picked.point); });"
-  );
-  const lastBody = out.lastIndexOf("</body>");
-  if (lastBody !== -1) {
-    out = out.slice(0, lastBody) + "<script>" + __HUB_SHARED_ON_ITEM_UI_CODE + "</script></body>" + out.slice(lastBody + 7);
-  }
-  return out;
-}
-
-// --- 3. PLAYRUG EDGE TRANSFORMER (Used by Launch/worker.js /live-room/playrug/ before playRug sync zip is uploaded) ---
-function injectPlayRugLaunchRoomSync(html) {
-  if (html.indexOf("window.__prHubOnItemReady") !== -1) return html;
-  let out = html;
-  const prBoot = "<script>window.__prHubOnItemReady=true;window.__prHubHiddenSet=new Set();window.__prHubCreatorBypass=false;window.__prHubDirectOpenBypass=false;" +
-    "window.__prHubIsHidden=function(id){return !window.__prHubCreatorBypass&&window.__prHubHiddenSet.has(id);};" +
-    "window.__prHubInLaunchCreator=function(){var v=window.__HUB_VISIBILITY__;return Boolean(v&&v.inLaunchFrame&&window.__prHubCreatorBypass);};" +
-    __HUB_SHARED_ON_ITEM_UI_CODE + "</script>";
-  out = out.replace("<body>", "<body>\n" + prBoot);
-  out = out.replace("        drawWindowPortalCue(ctx, W, H, m, now);", "        if (!window.__prHubIsHidden('window_portal')) drawWindowPortalCue(ctx, W, H, m, now);");
-  out = out.replace("        drawOrder.forEach(function (id) {", "        drawOrder.forEach(function (id) {\n          if (id !== 'orbie' && window.__prHubIsHidden(id)) return;");
-  const prBridge = `
-      window.__prHubApplyVisibility = function (hiddenList, creatorBypass) {
-        window.__prHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
-        window.__prHubCreatorBypass = Boolean(creatorBypass);
-        populateAllToysDrawer();
-      };
-      (function () {
-        var prDown = null;
-        stageCv.addEventListener("pointerdown", function (ev) {
-          if (!window.__prHubInLaunchCreator() || window.__prHubDirectOpenBypass || state.moveMode || state.mode !== "rug") { prDown = null; return; }
-          var hit = hitTestRugItem(ev.clientX, ev.clientY);
-          if (!hit || hit === "orbie") { prDown = null; return; }
-          prDown = { propId: hit, x: ev.clientX, y: ev.clientY, t: Date.now() };
-          ev.stopPropagation(); ev.stopImmediatePropagation();
-        }, true);
-        stageCv.addEventListener("pointerup", function (ev) {
-          if (!prDown || !window.__prHubInLaunchCreator()) return;
-          var info = prDown; prDown = null;
-          ev.stopPropagation(); ev.stopImmediatePropagation();
-          if (Math.hypot(ev.clientX - info.x, ev.clientY - info.y) > 18) return;
-          var pid = info.propId;
-          window.__hubShowOnItemMenu({
-            propId: pid, label: pid.replace(/_/g, " "), openLabel: pid === "window_portal" ? "Go Outside" : "Open",
-            getPointFn: function () { return { x: info.x, y: info.y, visible: state.mode === "rug" }; },
-            onOpenFn: function () {
-              window.__prHubDirectOpenBypass = true;
-              try {
-                if (TourEngine.mode === "kid_intro" || TourEngine.mode === "kid_wait_star") { stopOrbieSpeech(); TourEngine.clearTimersAndDomRings(); TourEngine.runToken++; TourEngine.starPressed = true; TourEngine.mode = "idle"; }
-                if (pid === "library_portal") stepIntoNurseryReadingRoom();
-                else if (pid === "nametag") openNameTagModal();
-                else if (pid === "window_portal") switchRugWorldThroughWindow();
-                else if (pid === "tumbling_portal") stepIntoOrOutOfTumblingRoom();
-                else if (pid === "moon_portal") openGameById("moon_spin_craters");
-                else { var grp = ALL_TOY_GROUPS.find(function (g) { return g.id === pid; }); if (grp && grp.games.length) openGameById(grp.games[0].id); }
-              } finally { setTimeout(function () { window.__prHubDirectOpenBypass = false; }, 220); }
-            }
-          });
-        }, true);
-      })();
-`;
-  out = out.replace("      window.__playRugApp = {", prBridge + "\n      window.__playRugApp = {");
   return out;
 }

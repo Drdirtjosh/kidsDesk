@@ -4533,14 +4533,6 @@
         }
       }
 
-      const faceGroup = document.getElementById('companionFaceGroup');
-      const dock = document.getElementById('companionHintCard');
-      if (faceGroup && dock) {
-        const rect = dock.getBoundingClientRect();
-        const dx = Math.max(-4.5, Math.min(4.5, (e.clientX - (rect.left + 36)) / 45));
-        const dy = Math.max(-3.5, Math.min(3.5, (e.clientY - (rect.top + 32)) / 45));
-        faceGroup.setAttribute('transform', `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`);
-      }
     }, { passive: true });
 
     // Companion Orbie Tap -> Synchronous Spoken Hint & Pulsing First Tile
