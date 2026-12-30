@@ -152597,7 +152597,7 @@ window.NintendoGames = {
         }
       });
       var ga = getDeskCalcGradeAndAge();
-      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(ga.grade) + "&age=" + encodeURIComponent(ga.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=221";
+      frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(ga.grade) + "&age=" + encodeURIComponent(ga.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=222";
       frame.setAttribute("data-loaded", "1");
     }
 
@@ -152650,7 +152650,7 @@ window.NintendoGames = {
           }
         });
         var isPortNow = (window.innerHeight > window.innerWidth) ? "1" : "0";
-        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(gaNow.grade) + "&age=" + encodeURIComponent(gaNow.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=221";
+        frame.src = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./orbie-calculator.html?inpanel=1&mode=" : "orbie-calculator.html?inpanel=1&mode=") + cleanMode + "&only=" + cleanMode + "&grade=" + encodeURIComponent(gaNow.grade) + "&age=" + encodeURIComponent(gaNow.age) + "&portrait=" + isPortNow + "&voice=" + encodeURIComponent(activeVid) + "&v=222";
         frame.setAttribute("data-loaded", "1");
       } else if (!frame._kdCalcReady) {
         pendingMsg = msg;

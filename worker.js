@@ -5650,7 +5650,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v221$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v222$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -5664,6 +5664,11 @@ self.addEventListener("fetch", (event) => {
         assetReq = new Request(idxUrl.toString(), { method: request.method, headers: request.headers });
       }
       let assetRes = await env.ASSETS.fetch(assetReq);
+      if (assetRes && assetRes.ok && /\.html$/i.test(url.pathname)) {
+        const hh = new Headers(assetRes.headers);
+        hh.set("Cache-Control", "no-cache, must-revalidate");
+        assetRes = new Response(assetRes.body, { status: assetRes.status, headers: hh });
+      }
       if (assetRes && assetRes.status === 404 && url.pathname !== "/" && !url.pathname.includes(".")) {
         const cleanBase = url.pathname.replace(/\/+$/, "");
         if (cleanBase) {
@@ -5690,7 +5695,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v218/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v222/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);
