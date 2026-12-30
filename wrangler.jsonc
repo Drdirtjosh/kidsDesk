@@ -1,6 +1,6 @@
 {
   "name": "thekidsdesk",
-  "main": "./worker-v229.js",
+  "main": "./worker-v230.js",
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
   "keep_vars": true,

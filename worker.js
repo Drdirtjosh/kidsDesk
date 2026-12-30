@@ -5878,7 +5878,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v229",
+        version: "v230",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -5907,7 +5907,7 @@ export default {
     }
     if (url.pathname === "/sw.js" && request.method === "GET" && !(env && env.ASSETS)) {
       const swCode = `// === KIDSDESK v60 CLEAN NETWORK-FIRST SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v229-live";
+const CACHE_NAME = "kidsdesk-pwa-v230-live";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -6205,7 +6205,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v229$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v230$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -6250,7 +6250,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v229/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v230/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);

@@ -26,7 +26,7 @@
           document.documentElement.classList.add("kd-standalone-pwa");
         }
         try { var _de = document.documentElement; if (_de && !(_de.requestFullscreen || _de.webkitRequestFullscreen)) _de.classList.add("kd-ios-no-fs"); } catch (_fs0) {}
-        var TARGET_VER = "229";
+        var TARGET_VER = "230";
         window.__KD_ACTIVE_CACHE_PREFIX__ = "kidsdesk-pwa-v" + TARGET_VER;
         window.__KD_ACTIVE_CACHE_NAME__ = "kidsdesk-pwa-v" + TARGET_VER + "-clean-sweep";
         window.__KD_IS_ANDROID__ = Boolean(typeof navigator !== "undefined" && /\bAndroid\b/i.test(String(navigator.userAgent || "")));
@@ -28300,7 +28300,7 @@ window.__kdHubOpenItem = function (propId) {
 </script>
   <script>
   (function () {
-    var TARGET_PREFIX = window.__KD_ACTIVE_CACHE_PREFIX__ || "kidsdesk-pwa-v229";
+    var TARGET_PREFIX = window.__KD_ACTIVE_CACHE_PREFIX__ || "kidsdesk-pwa-v230";
     try {
       if (window.caches && typeof window.caches.keys === "function") {
         window.caches.keys().then(function (keys) {
@@ -28695,7 +28695,14 @@ window.__kdHubOpenItem = function (propId) {
         <!-- Cluster 5: Pure Wordless Floating Orbie, Kid Art Folder, Save to Folder & Fullscreen -->
         <div class="topbar-cluster">
           <button id="fdSaveParentColoringBtn" class="studio-action-pill gold hidden" type="button" title="Save Coloring Page to Kid's Paint Folder">&#10004; Save Coloring Page</button>
-          <button id="fdOrbieHelperBtn" class="global-orbie-header-btn pure-floating-orbie-btn" type="button" title="Orbie" aria-label="Orbie"></button>
+          <button id="fdQuickOrbieDrawBtn" class="studio-action-pill gold fd-kid-orbiedraw-btn" type="button" title="Ask Orbie to Draw or Trace (160+)" aria-label="Ask Orbie to Draw or Trace" data-orbie-what="Orbie Draw! Tap here so I draw animals, dinosaurs, cars, letters, or anything you want to color!">
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4 20L8.5 19L19.2 8.3C19.8 7.7 19.8 6.7 19.2 6.1L17.9 4.8C17.3 4.2 16.3 4.2 15.7 4.8L5 15.5L4 20Z" fill="#ffffff" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M13.8 6.7L17.3 10.2" stroke="#78350f" stroke-width="1.9" stroke-linecap="round"/>
+              <path d="M7.5 3.2L8.3 5.3L10.4 6.1L8.3 6.9L7.5 9L6.7 6.9L4.6 6.1L6.7 5.3L7.5 3.2Z" fill="#f59e0b" stroke="#78350f" stroke-width="1.1" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="fdOrbieHelperBtn" class="global-orbie-header-btn pure-floating-orbie-btn" type="button" title="Ask Orbie to Draw" aria-label="Ask Orbie to Draw"></button>
           <button id="fdSaveBtn" class="studio-action-pill gold fd-kid-save-btn" type="button" title="Save Painting to My Folder" aria-label="Save Painting to My Folder">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <rect x="3" y="4" width="18" height="14" rx="3" fill="#ffffff" stroke="#14532d" stroke-width="2.1"/>
@@ -40893,6 +40900,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     isNativePortrait: function () { return Boolean(metrics && metrics.isPortrait); },
     pointerInElement: pointerInElement,
     pointerDeltaLogical: pointerDeltaLogical,
+    getActiveProfileGradeNum: getActiveProfileGradeNum,
+    getActiveProfileAgeNum: getActiveProfileAgeNum,
     getLogicalLandscapeSize: getLogicalLandscapeSize,
     getVoiceCredits: getVoiceCredits,
     spendVoiceCredits: spendVoiceCredits,
@@ -43397,7 +43406,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           childAge: childAge,
           childGrade: String(childGrade),
           childName: heroName,
-          childGender: String((desk && desk.state && desk.state.profile && desk.state.profile.gender) || ""),
+          childGender: String((window.kidsDesk && window.kidsDesk.state && window.kidsDesk.state.profile && window.kidsDesk.state.profile.gender) || ""),
           readNumber: readNum,
           previousQuestions: prevQs || []
         })
@@ -50946,7 +50955,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
     }
 
-    function canvasToOrbCoords(e) {
+    function rawCanvasToOrbCoords(e) {
       const local = (desk && typeof desk.pointerInElement === "function")
         ? desk.pointerInElement(e, editCanvas)
         : (function () {
@@ -50959,11 +50968,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const cy = editCanvas.height * 0.59;
       const radiusPx = editCanvas.width * 0.355;
       const scale = radiusPx / 82;
-      const rawPt = [
+      return [
         Math.round(((px - cx) / scale) * 10) / 10,
         Math.round(((py - cy) / scale) * 10) / 10
       ];
-      return clampPointToActiveLayerZone(rawPt, editor.activeLayer);
+    }
+
+    function detectOrbDrawLayerForRawPoint(rawPt, curLayer) {
+      const y = rawPt[1];
+      if (curLayer === "mouth" && y >= 5 && y <= 68) return "mouth";
+      if (curLayer === "nose" && y >= -17 && y <= 18) return "nose";
+      if (curLayer === "eyes" && y >= -48 && y <= 2) return "eyes";
+      if (curLayer === "hair" && y <= -34) return "hair";
+      if (y < -42) return "hair";
+      if (y < -11) return "eyes";
+      if (y < 11) return "nose";
+      return "mouth";
+    }
+
+    function canvasToOrbCoords(e) {
+      return clampPointToActiveLayerZone(rawCanvasToOrbCoords(e), editor.activeLayer);
     }
 
     function eraseNearestInLayer(pt) {
@@ -50981,19 +51005,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     editCanvas.addEventListener("pointerdown", function (e) {
       if (!editor.workingFace) return;
       e.preventDefault();
-      const pt = canvasToOrbCoords(e);
-      if (Math.hypot(pt[0], Math.max(-96, pt[1])) > 148) return;
+      const rawPt = rawCanvasToOrbCoords(e);
+      if (Math.hypot(rawPt[0], Math.max(-110, rawPt[1])) > 152) return;
 
+      if (editor.activeLayer !== "stickers") {
+        const targetLayer = detectOrbDrawLayerForRawPoint(rawPt, editor.activeLayer);
+        if (targetLayer && targetLayer !== editor.activeLayer) {
+          setActiveLayer(targetLayer);
+          if (typeof syncQuickPartPillsActive === "function") syncQuickPartPillsActive(targetLayer);
+        }
+      }
+
+      const pt = clampPointToActiveLayerZone(rawPt, editor.activeLayer);
       editor.drawing = true;
       puppet.drawingActive = true;
       try { editCanvas.setPointerCapture(e.pointerId); } catch (_err) {}
-
-      if (editor.activeLayer === "glasses") {
-        editor.drawing = false;
-        puppet.drawingActive = false;
-        triggerInstantBlink(false);
-        return;
-      }
       if (editor.activeLayer === "stickers") {
         if (!Array.isArray(editor.workingFace.stickers)) editor.workingFace.stickers = [];
         if (editor.erasing) {
@@ -55617,7 +55643,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       ctx.beginPath(); ctx.moveTo(cx, cy + sc * 0.1); ctx.quadraticCurveTo(cx + sc * 0.1, cy + sc * 0.5, cx, cy + sc * 0.86); ctx.stroke();
       ctx.fillStyle = "#22c55e";
       ctx.beginPath(); ctx.ellipse(cx + sc * 0.18, cy + sc * 0.54, sc * 0.18, sc * 0.09, -0.4, 0, Math.PI * 2); ctx.fill();
-      const pCol = color || "#ec4899";
+      const pCol = (strokeCol && strokeCol !== "#232323" && strokeCol !== "#334155" && strokeCol !== "#181818") ? strokeCol : "#ec4899";
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
         ctx.fillStyle = pCol;
@@ -57758,6 +57784,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   // - Drawing on the board shrinks it in place; it NEVER zooms back in on its own until you push the Zoom button!
   if (fdBrassOverlay) {
     let lensDrag = null;
+    let passthroughBoardDrawPid = null;
     let lastBrassZoomMs = 0;
     let edgePanRaf = 0;
 
@@ -57807,10 +57834,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
       const hitZone = classifyBrassOverlayHit(e);
       if (hitZone === "outside") {
-        // Transparent box outside the circular rim & walnut handle -> pass straight through to draw on canvas!
+        // Transparent box outside the circular rim & walnut handle -> capture on overlay and forward full stroke to paintCanvas!
         shrinkBrassMagnifierForDrawing();
+        passthroughBoardDrawPid = e.pointerId !== undefined ? e.pointerId : "mouse";
         const pt = getElementCanvasPoint(e, paintCanvas);
-        beginBoardPaintAtPoint(pt, e, paintCanvas);
+        beginBoardPaintAtPoint(pt, e, fdBrassOverlay);
         return;
       }
 
@@ -57833,6 +57861,14 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
 
     fdBrassOverlay.addEventListener("pointermove", function (e) {
+      if (passthroughBoardDrawPid !== null && (e.pointerId === undefined || e.pointerId === passthroughBoardDrawPid)) {
+        if (fdState.drawing) {
+          e.preventDefault();
+          const pt = getElementCanvasPoint(e, paintCanvas);
+          continueBoardPaintAtPoint(pt, e);
+        }
+        return;
+      }
       if (!lensDrag || (e.pointerId !== undefined && lensDrag.pointerId !== undefined && e.pointerId !== lensDrag.pointerId)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -57853,6 +57889,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     });
 
     function finishBrassOverlayGesture(e) {
+      if (passthroughBoardDrawPid !== null && (!e || e.pointerId === undefined || e.pointerId === passthroughBoardDrawPid)) {
+        passthroughBoardDrawPid = null;
+        endStroke(e);
+        return;
+      }
       if (!lensDrag) return;
       stopBrassEdgePan();
       fdBrassOverlay.classList.remove("is-dragging");
@@ -57905,7 +57946,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     fdBrassOverlay.addEventListener("pointerup", finishBrassOverlayGesture);
-    fdBrassOverlay.addEventListener("pointercancel", function () {
+    fdBrassOverlay.addEventListener("pointercancel", function (e) {
+      if (passthroughBoardDrawPid !== null) {
+        passthroughBoardDrawPid = null;
+        endStroke(e);
+      }
       stopBrassEdgePan();
       fdBrassOverlay.classList.remove("is-dragging");
       lensDrag = null;
@@ -58038,7 +58083,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
 
   // v171: Exterior 4-Edge Flood-Fill Keyer for #13 Sticker Page (converts outer background outside white die-cut rims to alpha=0!)
-  const _kdStickerCutoutMem = {};
+  const _kdStickerCutoutMem = window._kdStickerCutoutMem = window._kdStickerCutoutMem || {};
   window.kdBuildTransparentStickerOverlayDataUrl = function (srcUrl, cb) {
     if (!srcUrl) { cb(""); return; }
     if (_kdStickerCutoutMem[srcUrl]) { cb(_kdStickerCutoutMem[srcUrl]); return; }
@@ -59018,6 +59063,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   if (openOrbieDrawBtn) {
     openOrbieDrawBtn.addEventListener("click", function () {
       openOrbieDrawCatalogModal();
+    });
+  }
+  const quickOrbieDrawBtn = document.getElementById("fdQuickOrbieDrawBtn");
+  if (quickOrbieDrawBtn) {
+    quickOrbieDrawBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      openOrbieDrawCatalogModal();
+      if (desk && typeof desk.speakText === "function") {
+        desk.speakText("Tap any picture for me to draw, or tap the microphone and tell me what to draw!", { forceSound: true });
+      }
     });
   }
 
@@ -73646,7 +73702,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             var stBg = sp.stickerBackdrop || "kraft";
             var bgCss = stBg === "matte_black" ? "background:#17191f;" : (stBg === "blank" ? "background:#ffffff;" : (stBg === "notebook" ? "background:#fffef9;background-image:repeating-linear-gradient(180deg,#fffef9 0px,#fffef9 22px,rgba(92,152,214,0.38) 23px);" : "background:#cba36d;"));
             var origSt = toAbsoluteAssetUrl(sp.origIllustrationUrl || sp.colorUrl || sp.paidImageUrl || artUrl);
-            var cutMemUrl = (_kdStickerCutoutMem && _kdStickerCutoutMem[origSt]) || origSt;
+            var cutMemUrl = (window._kdStickerCutoutMem && window._kdStickerCutoutMem[origSt]) || origSt;
             var underUrl = sp.paintLayerUrl ? toAbsoluteAssetUrl(sp.paintLayerUrl) : "";
             artBoxHtml =
               '<div class="kd-pdf-story-art" style="position:relative;' + bgCss + 'border-radius:10px;overflow:hidden;">' +
@@ -74898,7 +74954,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
               var iId = req.itemId || "";
               var pTier = req.passTier || "";
               if (iType === "anthology_story" && iId) {
-                unlockLinearStoryPaid(iId);
+                if (window.KidsDeskAnthology && typeof window.KidsDeskAnthology.unlockLinearStoryPaid === "function") {
+                  window.KidsDeskAnthology.unlockLinearStoryPaid(iId);
+                }
                 loadCatalogIndex().then(function (cat) {
                   var meta = (cat && Array.isArray(cat.stories)) ? cat.stories.find(function (s) { return s.id === iId; }) : null;
                   if (meta && window.KidsDeskAnthology && typeof window.KidsDeskAnthology.loadStoryFromChunk === "function") {
@@ -74925,7 +74983,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
                 }
                 showKdApprovalToastBanner("Parent Approved! Parent Book Uploader is unlocked!");
               } else if (iType === "dr_dirt_book" && iId) {
-                unlockDrDirtBookPaid(iId);
+                if (window.KidsDeskAnthology && typeof window.KidsDeskAnthology.unlockDrDirtBookPaid === "function") {
+                  window.KidsDeskAnthology.unlockDrDirtBookPaid(iId);
+                }
                 showKdApprovalToastBanner('Parent Approved! "' + (req.title || "Dr. Dirt Book") + '" is unlocked on your shelf!');
               } else if (pTier === "tier2_699" || iId === "tier2_699") {
                 entState.bankedApprovedPassesT2 = Number(entState.bankedApprovedPassesT2 || 0) + 1;
@@ -84980,11 +85040,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   desk.studios.bookshelf = function () {
     window.__kdLibraryHistoryStack = [];
     const inTour = Boolean(window.__KD_TOUR_ACTIVE__ || (window.KidsDeskTour && window.KidsDeskTour.isRunning && window.KidsDeskTour.isRunning()));
-    const shouldOpenPlayRugLib = Boolean(
-      (desk.isNonReaderMode && desk.isNonReaderMode()) ||
-      getActiveProfileGradeNum() <= -1 ||
-      getActiveProfileAgeNum() <= 4
-    );
+    let shouldOpenPlayRugLib = false;
+    try {
+      const prof = (desk && desk.state && desk.state.profile) || {};
+      const rawG = (prof.grade !== undefined && prof.grade !== null && String(prof.grade).trim() !== "") ? parseInt(prof.grade, 10) : NaN;
+      const gNum = !isNaN(rawG) ? rawG : (desk && typeof desk.getActiveProfileGradeNum === "function" ? desk.getActiveProfileGradeNum() : 3);
+      const rawA = (prof.age !== undefined && prof.age !== null && String(prof.age).trim() !== "") ? parseInt(prof.age, 10) : NaN;
+      const aNum = !isNaN(rawA) ? rawA : (desk && typeof desk.getActiveProfileAgeNum === "function" ? desk.getActiveProfileAgeNum() : 8);
+      shouldOpenPlayRugLib = Boolean(
+        (desk && desk.isNonReaderMode && desk.isNonReaderMode()) ||
+        gNum <= -1 ||
+        aNum <= 4
+      );
+    } catch (_libPrekErr) {
+      shouldOpenPlayRugLib = false;
+    }
     if (!inTour && shouldOpenPlayRugLib && window.KidsDeskPlayRugLibrary && typeof window.KidsDeskPlayRugLibrary.open === "function") {
       window.KidsDeskPlayRugLibrary.open();
       return;
@@ -99173,9 +99243,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     var wId = String((specs[0] && specs[0].settingId) || bookObj.worldId || "").trim();
     if (!wId || !KID_SIMPLE_ROUTE_BEATS[wId]) {
       var descLow = String((bookObj.desc || "") + " " + (bookObj.title || "")).toLowerCase();
-      for (var i = 0; i < WORLDS_8.length; i++) {
-        if (descLow.indexOf(WORLDS_8[i].name.toLowerCase()) !== -1) {
-          wId = WORLDS_8[i].id;
+      for (var i = 0; i < PAINTED_WORLDS_8.length; i++) {
+        if (descLow.indexOf(PAINTED_WORLDS_8[i].name.toLowerCase()) !== -1) {
+          wId = PAINTED_WORLDS_8[i].id;
           break;
         }
       }
@@ -99219,7 +99289,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     var skEnt = findSidekickById(rawSkId) || (rawSkId ? findSidekickById("sk_" + rawSkId) : null);
     var skPhrase = skEnt ? formatPetStoryMention(skEnt, false) : "";
     var rawK2Id = String(bookObj.kid2Id || (specs[0] && specs[0].kid2Id) || "").trim();
-    var k2Ent = rawK2Id ? findKidById(rawK2Id) : null;
+    var k2Ent = rawK2Id ? findCharacterById(rawK2Id) : null;
     var k2Name = k2Ent ? k2Ent.name : "";
     var teamLbl = hero;
     if (k2Name && skPhrase) teamLbl = hero + ", " + k2Name + ", and " + skPhrase;
@@ -105359,7 +105429,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     drawBlendingSnowballCluster: drawBlendingSnowballCluster,
     drawUnifiedMeltingRampBlend: drawUnifiedMeltingRampBlend,
     computeRampTileAttachFracs: computeRampTileAttachFracs,
-    getGraphemeBottomOffset: getGraphemeBottomOffset
+    getGraphemeBottomOffset: getGraphemeBottomOffset,
+    resolveThemeKeyForGrapheme: resolveThemeKeyForGrapheme
   };
 })(window);
 
@@ -107532,7 +107603,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         showCaption("Let's build a kind, kid-safe word!", 2400);
         sayPhrase("Oops! Let's build a kind, kid-safe word!", {
           onDone: function () {
-            if (onCompleteCb) onDoneCb(null);
+            if (onDoneCb) onDoneCb(null);
           }
         });
         return;
@@ -110898,8 +110969,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
             id: nid,
             kind: "sound",
             grapheme: uSpec ? uSpec.id : gId,
-            themeKey: uSpec ? uSpec.themeKey : resolveThemeKeyForGrapheme(gId, null),
-            theme: THEMES[uSpec ? uSpec.themeKey : resolveThemeKeyForGrapheme(gId, null)] || THEMES.coral,
+            themeKey: uSpec ? uSpec.themeKey : (C.resolveThemeKeyForGrapheme ? C.resolveThemeKeyForGrapheme(gId, null) : "coral"),
+            theme: THEMES[uSpec ? uSpec.themeKey : (C.resolveThemeKeyForGrapheme ? C.resolveThemeKeyForGrapheme(gId, null) : "coral")] || THEMES.coral,
             zone: "ramp",
             x: sp.x,
             y: sp.y - 18,
@@ -112131,7 +112202,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     drawOrbie: drawOrbie,
     drawOrbieFace: drawOrbieFace,
     drawMetaballPeanutOrbie: drawMetaballPeanutOrbie,
-    drawHiccupBubble: drawHiccupBubble
+    drawHiccupBubble: drawHiccupBubble,
+    syncShowHeroThemeToKid: syncShowHeroThemeToKid
   };
 })(window);
 
@@ -116447,7 +116519,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, cw, ch);
 
-      syncShowHeroThemeToKid();
+      if (global.OrbieShowEngine && typeof global.OrbieShowEngine.syncShowHeroThemeToKid === "function") {
+        global.OrbieShowEngine.syncShowHeroThemeToKid();
+      }
       var minDim = Math.min(cw, ch);
       var R = clamp(minDim * 0.235, 28, 108);
       var isTallStage = (ch > cw * 0.88);
@@ -127763,7 +127837,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     soundsApp.stopDemo(true);
     soundsVoice.stop();
-    if (desk && typeof desk.stopSpeech === "function") desk.stopSpeech();
+    if (global.kidsDesk && typeof global.kidsDesk.stopSpeech === "function") global.kidsDesk.stopSpeech();
     soundsSfx.unlock();
     if (soundsVoice.prepareForMicStart) soundsVoice.prepareForMicStart();
     else soundsVoice.unlock(true);
@@ -129075,6 +129149,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       fdBtn.addEventListener("click", function (e) {
         e.preventDefault();
         e.stopPropagation();
+        if (fdBtn.dataset.justDragged === "1") return;
+        const catModal = document.getElementById("fdOrbieDrawCatalogModal");
+        const catAlreadyOpen = Boolean(catModal && !catModal.classList.contains("hidden"));
+        if (!catAlreadyOpen && desk && desk.paintApi && typeof desk.paintApi.openOrbieDrawCatalog === "function") {
+          if (desk.paintApi.completeWalkthrough) desk.paintApi.completeWalkthrough();
+          desk.paintApi.openOrbieDrawCatalog();
+          if (desk && typeof desk.speakText === "function") {
+            desk.speakText("Pick any picture for me to draw, or tap the microphone to tell me what to draw!", { forceSound: true });
+          }
+          return;
+        }
         toggleGlobalOrbieSpotlight();
       });
     }
@@ -129825,7 +129910,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         return;
       }
       if (/\b(repeat|say it again|hear again|what was the question)\b/.test(low)) {
-        closeGlobalOrbieSpotlight(true);
+        hideGlobalHud(true);
         setTimeout(function () { desk.gameBoxApi.repeatPrompt(); }, 80);
         return;
       }
@@ -130516,7 +130601,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           const sh = window.KidSafeShield.filterCleanAlternatives(alts);
           if (sh.blocked) {
             if (sh.silentIgnore || !sh.fallbackSpeech) {
-              resetSpotlightIdleTimer();
+              armSpotlightFollowupIdleTimer(18000);
               return;
             }
             speakAndDismissHud(sh.fallbackSpeech);
@@ -151932,7 +152017,7 @@ window.NintendoGames = {
         mapcatapult: "orbie-map.html"
       };
       var targetFile = ((window.location.protocol === "http:" || window.location.protocol === "https:") ? "./" : "") + (fileMap[cleanKind] || "orbie-crossword.html");
-      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=229";
+      var fromParam = (fromLibrary ? "&from=library" : "") + "&v=230";
       return targetFile + "?inpanel=1&voice=" + encodeURIComponent(activeVid) + "&grade=" + encodeURIComponent(activeGrade) + "&lockgrade=" + (isLocked ? "1" : "0") + fromParam;
     }
 
@@ -158315,7 +158400,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     outline-offset: 2px !important;
   }
 </style>
-<script src="./playrug-library.js?v=229"></script>
+<script src="./playrug-library.js?v=230"></script>
 <script id="kdV185ProactiveUxEngine">
 (function () {
   "use strict";
@@ -165113,5 +165198,44 @@ body.is-native-portrait .wy-pulled-book-3d {
     }
   })();
   </script>
+
+<style id="kd-v230-draw-and-library-fixes-css">
+  /* 1. Compact 1-tap Orbie Draw button in Crayons & Paint topbar (fits Portrait 360px+ & Landscape cleanly) */
+  #freeDrawModal #fdQuickOrbieDrawBtn.fd-kid-orbiedraw-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 !important;
+    border-radius: 11px !important;
+    background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%) !important;
+    border: 2px solid #78350f !important;
+    box-shadow: 0 2px 6px rgba(120, 53, 15, 0.24) !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdQuickOrbieDrawBtn.fd-kid-orbiedraw-btn {
+    width: 31px !important;
+    min-width: 31px !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 10px !important;
+  }
+  body.is-native-portrait #freeDrawModal #fdQuickOrbieDrawBtn.fd-kid-orbiedraw-btn svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+
+  /* 2. Keep under-desk 'Pick your age' banner strictly on the main Desk — never overlapping Draw Orbie, Paint, or Library */
+  body.kd-studio-modal-open #orbieVoicePermissionGate,
+  #appLandscapeRoot:has(.studio-fullscreen:not(.hidden)) #orbieVoicePermissionGate,
+  #appLandscapeRoot:has(.modal-backdrop:not(.hidden)) #orbieVoicePermissionGate {
+    display: none !important;
+    pointer-events: none !important;
+  }
+</style>
 </body>
 </html>
