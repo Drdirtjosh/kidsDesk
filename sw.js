@@ -1,5 +1,5 @@
 // === KIDSDESK v207 SUBPATH-SAFE OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v233-teddy-notes-wonderful";
+const CACHE_NAME = "kidsdesk-pwa-v234-orbie-click-listen-paint";
 const SCOPE_URL = new URL("./", self.location.href);
 const SCOPE_PATH = SCOPE_URL.pathname;
 

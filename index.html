@@ -44810,9 +44810,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const keepGestureRec = Boolean(
       !window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ &&
       typeof micCtrl !== "undefined" &&
-      (micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec) &&
-      micCtrl.rec &&
-      (performance.now() - (micCtrl.turnStartedAt || 0) < 4200)
+      (micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec || micCtrl.allowBargeIn) &&
+      (micCtrl.rec || micCtrl.serverSttActive || micCtrl.active) &&
+      (performance.now() - (micCtrl.turnStartedAt || 0) < 5500)
     );
     if (keepGestureRec) return;
     window.__KD_FORCE_BOOK_PLAYBACK_SPEAKER__ = false;
@@ -48990,6 +48990,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     prepareMicAudioSession();
     micCtrl.serverSttActive = true;
     micCtrl.active = true;
+    micCtrl.turnStartedAt = performance.now();
     emitMicStatus("listening", "\uD83C\uDFA4 Listening...");
 
     getOrAcquireMicStream().then(function (stream) {
@@ -49261,6 +49262,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }).catch(function () {
       teardownServerSttRecorder();
       micCtrl.active = false;
+      micCtrl.getUserMediaDenied = true;
       micCtrl.mutedByUser = true;
       micCtrl.mode = "idle";
       emitMicStatus("blocked", "\uD83C\uDFA4 Tap Mic to Allow");
@@ -49475,6 +49477,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           return;
         }
 
+        const recentUserTap = Boolean(
+          micCtrl.lastUserGestureTapAt &&
+          (performance.now() - micCtrl.lastUserGestureTapAt < 6500)
+        );
         const alreadyPermitted = Boolean(
           micCtrl.warmedUp ||
           micCtrl.osMicGranted ||
@@ -49492,9 +49498,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           return;
         }
 
-        // Seamless per-turn Server STT fallback when iOS blocks gestureless Turn-2+ SpeechRecognition
+        // Seamless per-turn Server STT fallback when iOS / WebView blocks SpeechRecognition or gestureless Turn-2+ SR
         // (Only lock useServerStt permanently if language-not-supported; otherwise re-try fast native SR on next user tap!)
-        if ((err === "service-not-allowed" || err === "network" || err === "language-not-supported" || ((err === "not-allowed" || err === "audio-capture" || (err === "aborted" && !puppet.speaking)) && alreadyPermitted)) && micCtrl.canServerStt) {
+        if (!micCtrl.getUserMediaDenied && (err === "service-not-allowed" || err === "network" || err === "language-not-supported" || ((err === "not-allowed" || err === "audio-capture" || (err === "aborted" && !puppet.speaking)) && (alreadyPermitted || recentUserTap))) && micCtrl.canServerStt) {
           micCtrl.srTimedOutInSession = true;
           if (err === "language-not-supported") micCtrl.useServerStt = true;
           micCtrl.rec = null;
@@ -49594,11 +49600,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       micCtrl.thinkingHold = false;
       const keepRecLive = Boolean(
         micCtrl.allowBargeIn ||
-        ((micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec) && micCtrl.rec && (performance.now() - (micCtrl.turnStartedAt || 0) < 4000))
+        ((micCtrl.mode === "once" || micCtrl.keepInitialGreetingRec) && (micCtrl.rec || micCtrl.serverSttActive || micCtrl.active) && (performance.now() - (micCtrl.turnStartedAt || 0) < 5500))
       );
       if (!keepRecLive && (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)) {
         destroyCurrentRecognizer();
-      } else if (keepRecLive) {
+      } else if (keepRecLive && !micCtrl.allowBargeIn) {
         micCtrl.pendingInterimAlts = null;
       }
       if (micCtrl.mode !== "idle" && !micCtrl.mutedByUser && !micCtrl.pausedByButton) {
@@ -49606,12 +49612,15 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     } else {
       lastOrbSpokeEndAt = performance.now();
+      const wasBargeIn = Boolean(micCtrl.allowBargeIn);
       micCtrl.keepInitialGreetingRec = false;
-      micCtrl.pendingInterimAlts = null;
+      if (!wasBargeIn) {
+        micCtrl.pendingInterimAlts = null;
+      }
       if ((micCtrl.mode === "continuous_turns" || micCtrl.mode === "once") && !micCtrl.mutedByUser && !micCtrl.pausedByButton && !micCtrl.thinkingHold) {
-        if (micCtrl.rec && micCtrl.active) {
+        if ((micCtrl.rec && micCtrl.active) || micCtrl.serverSttActive) {
           emitMicStatus("listening", "\uD83C\uDFA4 Listening...");
-        } else if (!micCtrl.serverSttActive) {
+        } else {
           prepareMicAudioSession();
           scheduleFreshTurn(micCtrl.mode === "once" ? 35 : 60);
         }
@@ -49814,10 +49823,18 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
       micCtrl.mutedByUser = false;
       micCtrl.pausedByButton = false;
-    micCtrl.quietServerCycles = 0;
+      micCtrl.quietServerCycles = 0;
       micCtrl.thinkingHold = false;
       micCtrl.postSpeechSrRetries = 0;
       micCtrl.rapidFailCount = 0;
+      if (o.userGestureStart) {
+        micCtrl.lastUserGestureTapAt = performance.now();
+        micCtrl.getUserMediaDenied = false;
+        if (SR && !micCtrl.useServerStt) {
+          micCtrl.srTimedOutInSession = false;
+        }
+        destroyCurrentRecognizer();
+      }
       micCtrl.keepInitialGreetingRec = Boolean(o.keepInitialGreetingRec);
       micCtrl.mode = "continuous_turns";
       micCtrl.onResultCb = o.onResult || null;
@@ -61428,11 +61445,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const isDirectRoomCommand = hasExplicitNavVerb || hasPracticeVerb || wordCount <= 3;
 
     const cLowRx = escapeCompanionRegex(getActiveCompanionName().toLowerCase());
-    const orbSelfRx = new RegExp("\\b(orbie|orb|your face|" + cLowRx + ")\\b", "i");
-    const drawSelfRx = new RegExp("\\b(draw orbie|draw orb|your face|change your voice|draw " + cLowRx + "|customize " + cLowRx + ")\\b", "i");
+    const drawSelfRx = new RegExp("\\b(draw orbie|paint orbie|color orbie|draw orb|orbie'?s face|your face|change your voice|draw " + cLowRx + "|paint " + cLowRx + "|customize " + cLowRx + "|" + cLowRx + "'?s face)\\b", "i");
 
     if (isDirectRoomCommand && /\b(color|coloring|paint|painting|paintbrush|paintbrushes|paint\s*studio|watercolor|watercolors|brush|brushes|free\s*draw|freedraw|crayon|crayons|art\s*desk|sketch|sketching|draw|drawing)\b/.test(s)) {
-      if (orbSelfRx.test(s)) {
+      if (drawSelfRx.test(s)) {
         return { kind: "open_orb_editor", speak: "Let's customize my face together!" };
       }
       return { kind: "studio", target: "freedraw", speak: "Awesome! Let's head over to your paintbrush and coloring studio!" };
@@ -129239,16 +129255,6 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         e.preventDefault();
         e.stopPropagation();
         if (fdBtn.dataset.justDragged === "1") return;
-        const catModal = document.getElementById("fdOrbieDrawCatalogModal");
-        const catAlreadyOpen = Boolean(catModal && !catModal.classList.contains("hidden"));
-        if (!catAlreadyOpen && desk && desk.paintApi && typeof desk.paintApi.openOrbieDrawCatalog === "function") {
-          if (desk.paintApi.completeWalkthrough) desk.paintApi.completeWalkthrough();
-          desk.paintApi.openOrbieDrawCatalog();
-          if (desk && typeof desk.speakText === "function") {
-            desk.speakText("Pick any picture for me to draw, or tap the microphone to tell me what to draw!", { forceSound: true });
-          }
-          return;
-        }
         toggleGlobalOrbieSpotlight();
       });
     }
@@ -129299,8 +129305,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         document.body.classList.toggle("kd-orbie-speaking-active", nextSpkActive);
       }
       const micTrulyListening = Boolean(
-        !orbSpeakingNow &&
-        (helperState.listening || (window.KidsDeskMic && typeof window.KidsDeskMic.isActive === "function" && window.KidsDeskMic.isActive() && helperState.sessionActive))
+        helperState.listening ||
+        helperState.sessionActive ||
+        (window.KidsDeskMic && typeof window.KidsDeskMic.isActive === "function" && window.KidsDeskMic.isActive() && helperState.sessionActive)
       );
       const prevListenNow = document.body.classList.contains("kd-orbie-listening-now");
       if (prevListenNow !== micTrulyListening) {
@@ -129976,11 +129983,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
-    // 1) Direct "draw a [shape]" from anywhere else on the desk!
-    if (room !== "freedraw" && /\b(draw|trace|sketch)\s+(?:me\s+|over\s+)?(?:a\s+|an\s+|the\s+|letter\s+|number\s+|dotted\s+)?[a-z0-9]{1,24}\b/.test(low) && !/\b(draw\s+orbie|orbie's\s+face|card|conclusion)\b/.test(low)) {
+    // 1) Direct "draw/paint a [shape]" from anywhere else on the desk!
+    if (room !== "freedraw" && /\b(draw|trace|sketch|paint)\s+(?:me\s+|over\s+)?(?:a\s+|an\s+|the\s+|letter\s+|number\s+|dotted\s+)?[a-z0-9]{1,24}\b/.test(low) && !/\b(draw\s+orbie|paint\s+orbie|orbie'?s\s+face|paint\s+studio|paint\s+box|paint\s+room|card|conclusion)\b/.test(low)) {
       closeAllStudiosBackToDesk();
-      desk.launchStudio("freedraw");
-      setTimeout(function () { tryExecutePaintCommand(s); }, 140);
+      speakAndDismissHud("Here is your Paint Studio!", function () {
+        desk.launchStudio("freedraw");
+        setTimeout(function () { tryExecutePaintCommand(s); }, 160);
+      });
       return;
     }
 
@@ -130171,12 +130180,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
 
     // 3) Deep Book Title Search ("Open Stubborn Seed", "Read Bird of Paradise", "Peter Rabbit")!
-    if (desk.libraryApi && /\b(read|open|book|story|bird of paradise|stubborn seed|rooster|potato|taro|bamboo|strawberry|strawberries|squash|peter rabbit|winnie|oz|alice|secret garden)\b/.test(low)) {
+    const isDirectStudioOpenCmd = /^(?:(?:hey|hi|ok|okay)\s+)?(?:orbie\s+)?(?:can\s+(?:i|we)|i\s+want\s+to|i\s+wanna|let'?s|please|open|go\s+to|take\s+me\s+to|launch|start|play)\s+(?:the\s+|my\s+)?(?:paint|painting|paint\s*studio|watercolor|color|coloring|draw|drawing|crayons?|calculator|solar\s+calculator|speller|spell\s+helper|games?|game\s*box|gamebox|arcade|homework|composition\s+book|clock|clock\s+machine|map|map\s+catapult|crossword|word\s+search|math\s+search|orbie\s+munch|rewards?|reward\s+chart|name\s+tag|orbie'?s\s+math|orbie'?s\s+learning|lesson\s+packs?|free\s+packs?)\b/i.test(low);
+    if (!isDirectStudioOpenCmd && desk.libraryApi && /\b(read|open|book|story|bird of paradise|stubborn seed|rooster|potato|taro|bamboo|strawberry|strawberries|squash|peter rabbit|winnie|oz|alice|secret garden)\b/.test(low)) {
       const cleanedTitle = low
         .replace(/^(can we|let's|lets|please|take me to|go to|open|read|find|show me)\s+/i, "")
         .replace(/\b(the book|story|storybook)\b/gi, "")
         .trim();
-      if (cleanedTitle.length >= 3 && !/^(library|bookshelf|a book|books|make a book|comic|comic book)$/.test(cleanedTitle)) {
+      if (cleanedTitle.length >= 3 && !/^(library|bookshelf|a book|books|make a book|comic|comic book|paint|painting|paint studio|coloring|crayons|draw|drawing|games|gamebox|calculator|speller|homework|clock|map|crossword|rewards)$/.test(cleanedTitle)) {
         closeAllStudiosBackToDesk();
         const foundBook = desk.libraryApi.openBookByQuery(cleanedTitle);
         if (foundBook) {
@@ -130684,16 +130694,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       ? "What should we draw?"
       : pickNextSnappyOrbieGreeting();
 
-    // Arm CONTINUOUS multi-turn microphone SYNCHRONOUSLY inside tap gesture so Orbie keeps listening after Question 1, 2, 3...!
+    function stripOrbieSpotlightGreetingEcho(rawStr) {
+      let txt = String(rawStr || "").trim();
+      if (!txt) return "";
+      const norm = txt.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      if (!norm) return "";
+      if (/^(?:uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|you|hi|hello|what|what do|what do you|what do you need|how|how can|how can i|how can i help|how can i help you|what would|what would you|what would you like|what would you like to|what would you like to do|what can|what can i|what can i help|what can i help you|what can i help you find|what should|what should we|what should we draw|should we draw|what to draw|whatcha need|whats up|im listening|ready to help)$/.test(norm)) {
+        return "";
+      }
+      const stripped = txt.replace(/^[\s,.!?;:-]*(?:what\s+do\s+you\s+need|how\s+can\s+i\s+help(?:\s+you)?|what\s+would\s+you\s+like\s+to\s+do|what\s+can\s+i\s+help\s+you\s+find|what\s+should\s+we\s+draw|should\s+we\s+draw|whatcha\s+need)\b[\s,.!?;:-]*/i, "").trim();
+      const strippedNorm = stripped.toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      if (!strippedNorm || /^(?:uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|you)$/.test(strippedNorm)) return "";
+      return stripped;
+    }
+
+    helperState.greetingInProgress = true;
+    try { document.body.classList.add("kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_el0) {}
+
+    // Arm CONTINUOUS multi-turn microphone SYNCHRONOUSLY inside tap gesture (NEVER destroying it during the 0.8s greeting!)
+    // so iOS Safari & Home-Screen PWA keep the user-gesture mic hot and hear the user both during and right after the greeting!
     window.KidsDeskMic.startTurnLoop({
-      keepInitialGreetingRec: (room !== "freedraw"),
+      userGestureStart: true,
+      keepInitialGreetingRec: true,
+      allowBargeIn: true,
+      expectOpenSpeech: true,
       hint: room === "freedraw"
         ? "Draw a dinosaur, trace letter A, red crayon, blue brush, fill background yellow, undo, clear, help"
-        : "Paint, Library, Make a Book, Games, Homework, Calculator, Draw Orbie, Read to me, Next page",
+        : "I want to paint, Paint, Library, Make a Book, Games, Homework, Calculator, Draw Orbie, Read to me, Next page",
       isActiveGuard: function () { return Boolean(helperState.listening); },
       onInterim: function (alts) {
         clearSpotlightIdleTimer();
-        const liveTxt = String((alts && alts[0]) || "").trim();
+        const liveTxt = stripOrbieSpotlightGreetingEcho(String((alts && alts[0]) || ""));
         if (liveTxt && hudSubEl) {
           hudSubEl.textContent = '\uD83C\uDFA4 Hearing: "' + liveTxt + '"';
         }
@@ -130715,18 +130746,24 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           }
           alts = sh.cleanAlts;
         }
-        const top = String((alts && alts[0]) || "").trim();
-        const topClean = top.toLowerCase().replace(/[^a-z0-9\s]/g, "").replace(/\s+/g, " ").trim();
-        if (!top || !topClean || /^(uh+|um+|hmm+|hm+|ah+|oh+|eh+|huh|you|what should we draw|should we draw|what to draw|how can i help|whatcha need|whats up|im listening|ready to help)$/.test(topClean)) {
+        let cleanedCmd = "";
+        if (Array.isArray(alts)) {
+          for (let ai = 0; ai < alts.length; ai++) {
+            const cand = stripOrbieSpotlightGreetingEcho(alts[ai]);
+            if (cand) { cleanedCmd = cand; break; }
+          }
+        }
+        if (!cleanedCmd) {
           armSpotlightFollowupIdleTimer(18000);
           return;
         }
-        if (room === "freedraw" && helperState.paintPromptSpeaking) {
-          armSpotlightFollowupIdleTimer(18000);
-          return;
+        helperState.greetingInProgress = false;
+        helperState.paintPromptSpeaking = false;
+        if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
+          window.KidsDeskMic.setFastMode(false, false);
         }
         helperState.processingCommand = true;
-        Promise.resolve(routeGlobalOrbieCommand(top)).catch(function () {
+        Promise.resolve(routeGlobalOrbieCommand(cleanedCmd)).catch(function () {
           helperState.processingCommand = false;
           if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
             window.KidsDeskMic.holdForThinking(false);
@@ -130738,6 +130775,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         if (st === "blocked") {
           clearSpotlightIdleTimer();
           helperState.listening = false;
+          helperState.greetingInProgress = false;
           try { document.body.classList.remove("kd-orbie-spotlight-growing"); } catch (_e) {}
           helperState.sessionActive = false;
           try { document.body.classList.remove("kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_e2) {}
@@ -130754,29 +130792,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
     armSpotlightFollowupIdleTimer(18000);
 
-    // v179 NON-READER SPOKEN GREETING: Speak snappy pre-warmed greeting ("Hi!", "Whatcha need?", "What should we draw?")
-    // across ALL rooms while holding mic during TTS so zero echo enters the recognizer and non-readers hear Orbie respond!
+    // Speak snappy pre-warmed greeting WITHOUT calling holdForThinking(true), preserving the iOS tap-gesture recognizer continuously!
     if (desk && typeof desk.speakText === "function" && !(desk.state && desk.state.settings && desk.state.settings.soundEnabled === false)) {
       helperState.paintPromptSpeaking = (room === "freedraw");
-      if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
-        window.KidsDeskMic.holdForThinking(true);
-      }
       let released = false;
       const releaseGreetHold = function () {
         if (released) return;
         released = true;
         setTimeout(function () {
+          helperState.greetingInProgress = false;
           helperState.paintPromptSpeaking = false;
-          if (helperState.listening && window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
-            window.KidsDeskMic.holdForThinking(false);
-            if (typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
-              window.KidsDeskMic.ensureTurnLoopAlive();
-            }
+          if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
+            window.KidsDeskMic.setFastMode(false, false);
+          }
+          if (helperState.listening && !helperState.processingCommand && window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
+            window.KidsDeskMic.ensureTurnLoopAlive();
           }
           armSpotlightFollowupIdleTimer(18000);
-        }, 110);
+        }, 90);
       };
-      setTimeout(releaseGreetHold, 1250);
+      setTimeout(releaseGreetHold, 2600);
       desk.speakText(snappyGreet, {
         forceSound: true,
         rate: 1.0,
@@ -130784,6 +130819,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         onCancel: releaseGreetHold
       });
       return;
+    }
+    helperState.greetingInProgress = false;
+    if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
+      window.KidsDeskMic.setFastMode(false, false);
     }
   }
 
@@ -159207,7 +159246,7 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   window.addEventListener("pointermove", function (e) {
     if (!dragInspect.tracking || e.pointerId !== dragInspect.pointerId) return;
     var dist = Math.hypot(e.clientX - dragInspect.startX, e.clientY - dragInspect.startY);
-    if (!dragInspect.dragging && dist > 6) {
+    if (!dragInspect.dragging && dist > 24) {
       dragInspect.dragging = true;
       if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.closeSpotlight === "function") {
         try { window.KidsDeskGlobalOrbie.closeSpotlight(true); } catch (_csE) {}
@@ -159288,8 +159327,20 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     }, 240);
 
     var dropInfo = resolveWhatIsUnderPoint(dragInspect.curX, dragInspect.curY) || dragInspect.lastValidInfo;
+    var netDist = Math.hypot(dragInspect.curX - dragInspect.startX, dragInspect.curY - dragInspect.startY);
     clearHoverHighlight();
     ghostLabelEl.classList.add("hidden");
+
+    if (!dropInfo && !dragInspect.spokenDuringDragKey && netDist < 44 && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.openSpotlight === "function") {
+      if (btn) {
+        btn.style.opacity = "";
+        btn.dataset.justDragged = "0";
+      }
+      ghostEl.classList.add("hidden");
+      ghostEl.classList.remove("is-returning");
+      window.KidsDeskGlobalOrbie.openSpotlight();
+      return;
+    }
 
     if (dropInfo && dropInfo.key !== "desk:wood" && (dropInfo.key !== dragInspect.spokenDuringDragKey || dragInspect.audioConfirmedKey !== dropInfo.key)) {
       speakInspectedItem(dropInfo);
