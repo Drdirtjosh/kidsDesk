@@ -15562,7 +15562,7 @@ body.auto-landscape-rotated #orbieTourPresenterBar.orbie-tour-corner-host {
 
 .kd-bm-preview-adjust-split {
   display: grid;
-  grid-template-columns: 156px minmax(0, 1fr);
+  grid-template-columns: 184px minmax(0, 1fr);
   gap: 10px;
   align-items: stretch;
   height: 100%;
@@ -15667,23 +15667,48 @@ body.auto-landscape-rotated #orbieTourPresenterBar.orbie-tour-corner-host {
 
 
 .kd-bm-preview-left-col .kd-bm-anchor-easel {
-  max-height: 196px !important;
-  padding: 4px !important;
+  max-height: 268px !important;
+  padding: 6px !important;
   justify-content: flex-start !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
 }
 .kd-bm-preview-left-col .kd-bm-anchor-easel.has-art {
   justify-content: center !important;
-  overflow: hidden !important;
+  align-items: center !important;
+  padding: 8px 8px 6px !important;
+  overflow: visible !important;
 }
 .kd-bm-preview-left-col .kd-bm-anchor-easel.has-art img {
-  width: 100% !important;
+  display: block !important;
+  width: auto !important;
   height: auto !important;
-  max-height: 158px !important;
+  max-width: 100% !important;
+  max-height: 228px !important;
   object-fit: contain !important;
-  flex: 1 1 auto;
-  min-height: 0;
+  object-position: center top !important;
+  flex: 0 0 auto !important;
+  margin: 0 auto !important;
+}
+.kd-bm-anchor-easel.is-blueprint-easel {
+  background: #0d3b66 !important;
+  border-color: #7cc4ff !important;
+}
+.kd-bm-anchor-easel.is-blueprint-easel strong,
+.kd-bm-anchor-easel.is-blueprint-easel span,
+.kd-bm-anchor-easel.is-blueprint-easel small,
+.kd-bm-anchor-easel.is-blueprint-easel .kd-bm-easel-caption {
+  color: #e6f4ff !important;
+}
+.kd-bm-anchor-easel.is-chalkboard-easel {
+  background: #18392b !important;
+  border-color: #b7935b !important;
+}
+.kd-bm-anchor-easel.is-chalkboard-easel strong,
+.kd-bm-anchor-easel.is-chalkboard-easel span,
+.kd-bm-anchor-easel.is-chalkboard-easel small,
+.kd-bm-anchor-easel.is-chalkboard-easel .kd-bm-easel-caption {
+  color: #f4f1e6 !important;
 }
 .kd-bm-easel-caption {
   font-size: 9.5px !important;
@@ -16812,8 +16837,15 @@ body.short-landscape-vh #bookMakerModal .kd-bm-anchor-easel {
   max-height: 100% !important;
   padding: 4px !important;
 }
+body.short-landscape-vh #bookMakerModal .kd-bm-anchor-easel.has-art img,
 body.short-landscape-vh #bookMakerModal .kd-bm-anchor-easel img {
-  max-height: calc(var(--lvh, 1dvh) * 40) !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: calc(var(--lvh, 1dvh) * 46) !important;
+  flex: 0 0 auto !important;
+  object-fit: contain !important;
+  object-position: center top !important;
 }
 body.short-landscape-vh #bookMakerModal .kd-bm-preview-right-col {
   min-height: 0 !important;
@@ -18542,14 +18574,18 @@ body.is-native-portrait #bookMakerModal .kd-bm-preview-adjust-split {
   overflow-y: auto !important;
 }
 body.is-native-portrait #bookMakerModal .kd-bm-preview-left-col .kd-bm-anchor-easel {
-  max-height: 224px !important;
-  min-height: 150px !important;
+  max-height: 280px !important;
+  min-height: 190px !important;
+  padding: 8px !important;
 }
 body.is-native-portrait #bookMakerModal .kd-bm-preview-left-col .kd-bm-anchor-easel.has-art img {
-  max-height: 204px !important;
+  max-height: 244px !important;
   width: auto !important;
+  height: auto !important;
   max-width: 100% !important;
+  flex: 0 0 auto !important;
   object-fit: contain !important;
+  object-position: center top !important;
 }
 
 
@@ -29293,11 +29329,19 @@ window.__kdHubOpenItem = function (propId) {
               <img id="kdHomePlushThumbPreview" alt="Toy photo preview" class="hidden" style="width:46px;height:46px;object-fit:cover;border-radius:10px;border:2px solid #c99a49;background:#fff;" />
               <input type="text" id="kdHomePlushNameInput" maxlength="30" placeholder="Toy's name (e.g., Barnaby)" style="flex:1;min-width:140px;padding:7px 10px;border-radius:10px;border:1.5px solid #cbb084;font-size:13px;font-weight:700;background:#fff;color:#2b1b0e;" />
             </div>
+            <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:8px;">
+              <label for="kdHomePlushNotesInput" style="font-size:12px;font-weight:800;color:#4a3016;">&#129525; Special Directions &amp; Unique Bear Details (Optional)</label>
+              <textarea id="kdHomePlushNotesInput" rows="2" maxlength="240" placeholder="Tell the maker unique details to keep — e.g., a small rip on the right foot, stitched patch, floppy left ear, or faded blue ribbon..." style="width:100%;padding:7px 10px;border-radius:10px;border:1.5px solid #cbb084;font-size:13px;line-height:1.38;background:#fff;color:#2b1b0e;font-family:inherit;resize:vertical;"></textarea>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <input type="text" id="kdHomePlushNotesInput" maxlength="100" placeholder="Optional note (e.g., floppy left ear, blue ribbon)" style="flex:1;min-width:180px;padding:7px 10px;border-radius:10px;border:1.5px solid #cbb084;font-size:12.4px;background:#fff;color:#2b1b0e;" />
+              <input type="text" id="kdHomePlushPromoInput" maxlength="32" autocomplete="off" placeholder="&#127873; Free / Gift Code (optional)" style="flex:0 1 190px;padding:7px 10px;border-radius:10px;border:1.5px solid #cbb084;font-size:12.6px;font-weight:700;background:#fff;color:#2b1b0e;" />
               <button type="button" id="kdMakeCustomPlushBtn" class="primary-forest-btn" style="padding:8px 14px;font-size:12.6px;font-weight:800;">&#10024; Paint Into Basket (40 Credits)</button>
             </div>
             <div id="kdTeddyMakerStatusMsg" style="margin-top:7px;font-size:12.2px;font-weight:700;color:#1e5631;min-height:16px;"></div>
+            <div style="margin-top:9px;padding:9px 11px;border-radius:12px;background:linear-gradient(180deg,#fffbeb 0%,#fef3c7 100%);border:1.6px solid #d97706;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div style="font-size:12px;font-weight:800;color:#5c2d0c;line-height:1.4;flex:1 1 210px;">&#127873; <strong>Custom Work, Full Room Changes &amp; Birthday Surprises:</strong> Want an entire room transformed for a birthday morning or any special surprise? Contact Josh below for a quote &mdash; <em>the better the story, the better the quote&hellip; so be creative!</em></div>
+              <button type="button" onclick="var el=document.getElementById('kdJoshAlohaNoteCard');if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'center'});var inp=document.getElementById('kdJoshNoteMessageInput');if(inp)setTimeout(function(){inp.focus();},280);" style="padding:6px 11px;border-radius:999px;border:1.5px solid #b45309;background:#fff;color:#7c2d12;font-size:11.8px;font-weight:800;cursor:pointer;white-space:nowrap;">&#9993;&#65039; Tell Josh Your Story</button>
+            </div>
           </div>
         </div>
 
@@ -86274,16 +86318,27 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     return entry;
   }
 
+  function isFullHeadV2AnchorUrl(url) {
+    const u = String(url || "").trim();
+    if (!u) return false;
+    // Any pre-v232 R2 character anchor without _fh2 lacked 3:4 headroom and could clip tall kids' heads
+    if (/(?:anchors\/(?:hero|sibling)_|\/(?:hero|sibling)_anchor_)/i.test(u) && !/_fh2(?:_|\.png)/i.test(u)) {
+      return false;
+    }
+    return true;
+  }
+
   function anchorUrlMatchesArtStyle(url, styleKey) {
     const u = String(url || "").trim();
     if (!u || u === "__idb_hero_anchor__" || u === "__idb_saved_hero__") return false;
+    if (!isFullHeadV2AnchorUrl(u)) return false;
     const targetNorm = normalizeArtStyleId(styleKey || (bmState && bmState.artStyle) || "style_01");
-    const m = u.match(/(?:anchors\/(?:hero|sibling)_|\/(?:hero|sibling)_anchor_)([a-z0-9_]+?)(?:_[0-9a-f]{10,}|\.png)/i);
+    const m = u.match(/(?:anchors\/(?:hero|sibling)_|\/(?:hero|sibling)_anchor_)([a-z0-9_]+?)(?:_fh2)?(?:_[0-9a-f]{10,}|\.png)/i);
     if (m && m[1]) {
       return normalizeArtStyleId(m[1]) === targetNorm;
     }
     if (/\/(?:hero|sibling)_anchor\.png(?:\?|$)/i.test(u)) {
-      return targetNorm === "style_01";
+      return false;
     }
     return true;
   }
@@ -86304,7 +86359,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     const map = vaultHero.styleAnchors || {};
     const norm = normalizeArtStyleId(styleKey);
     const exact = map[styleKey] || map[norm] || (norm === "style_01" ? map.watercolor : "");
-    if (exact && exact !== "__idb_saved_hero__") return exact;
+    if (exact && exact !== "__idb_saved_hero__" && anchorUrlMatchesArtStyle(exact, norm)) return exact;
     if (vaultHero.primaryAnchorUrl && anchorUrlMatchesArtStyle(vaultHero.primaryAnchorUrl, norm) && normalizeArtStyleId(vaultHero.lastArtStyle || "") === norm) {
       return vaultHero.primaryAnchorUrl;
     }
@@ -88099,8 +88154,26 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       const targetName = getActiveCharacterBuilderName();
       const styleObj = getSelectedArtStyleObj();
       const activeDna = isSibMode ? (bmState.siblingDraftDNA || {}) : (bmState.activeHeroDNA || prof.characterDNA || {});
-      const rawAnc = isSibMode ? (bmState.siblingDraftAnchorUrl || "") : (bmState.activeHeroAnchorUrl || getStyleSafeProfileHeroAnchor(prof, styleObj.id) || "");
+      if (!isSibMode && bmState.activeHeroAnchorUrl && !anchorUrlMatchesArtStyle(bmState.activeHeroAnchorUrl, styleObj.id)) {
+        bmState.activeHeroAnchorUrl = "";
+        bmState.initialPortraitIncludedUsed = false;
+      }
+      if (isSibMode && bmState.siblingDraftAnchorUrl && !anchorUrlMatchesArtStyle(bmState.siblingDraftAnchorUrl, styleObj.id)) {
+        bmState.siblingDraftAnchorUrl = "";
+        bmState.siblingInitialPortraitUsed = false;
+      }
+      const rawAnc = isSibMode
+        ? (bmState.siblingDraftAnchorUrl || "")
+        : ((bmState.activeHeroAnchorUrl && anchorUrlMatchesArtStyle(bmState.activeHeroAnchorUrl, styleObj.id) ? bmState.activeHeroAnchorUrl : "") || getStyleSafeProfileHeroAnchor(prof, styleObj.id) || "");
       const liveAnchor = (rawAnc && rawAnc !== "__idb_hero_anchor__" && rawAnc !== "__idb_saved_hero__") ? rawAnc : "";
+      if (!liveAnchor && !bmState.anchorBusy && !bmState.anchorErr && (activeDna.anatomicalPrompt || activeDna.promptBlock)) {
+        setTimeout(function () {
+          if (bmState.open && bmState.stepKey === "paid_preview" && !bmState.anchorBusy) {
+            const curAnc = bmState.buildingSiblingMode ? bmState.siblingDraftAnchorUrl : bmState.activeHeroAnchorUrl;
+            if (!curAnc) requestLiveHeroAnchorPreview(false, "", 0, 0);
+          }
+        }, 60);
+      }
       const chips = (DNA && DNA.summarizeCharacterDnaCleanly) ? DNA.summarizeCharacterDnaCleanly(activeDna) : [];
       const nextAfterPreview = isSibMode
         ? "__finish_sibling__"
@@ -88114,7 +88187,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         : Boolean(bmState.initialPortraitIncludedUsed && liveAnchor);
 
       const displayPortrait = liveAnchor;
-      const blEaselCls = (styleObj && styleObj.id === "style_20") ? " is-blacklight-easel" : "";
+      const blEaselCls = (styleObj && styleObj.id === "style_20") ? " is-blacklight-easel" : ((styleObj && styleObj.id === "style_blueprint") ? " is-blueprint-easel" : ((styleObj && styleObj.id === "style_chalkboard") ? " is-chalkboard-easel" : ""));
       let leftEaselHtml = "";
       if (bmState.anchorBusy) {
         leftEaselHtml =
@@ -90484,7 +90557,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
       bmState.paidMethod = (sp.buildMethod === "checkbox_walkthrough") ? "walkthrough" : "photo";
       const normSt = normalizeArtStyleId(bmState.artStyle || "style_01");
-      const cachedAnc = (sp.styleAnchors && (sp.styleAnchors[normSt] || sp.styleAnchors[bmState.artStyle])) || "";
+      const rawCachedAnc = (sp.styleAnchors && (sp.styleAnchors[normSt] || sp.styleAnchors[bmState.artStyle])) || "";
+      const cachedAnc = anchorUrlMatchesArtStyle(rawCachedAnc, normSt) ? rawCachedAnc : "";
 
       if (openMode === "checkboxes" && sp.buildMethod === "checkbox_walkthrough") {
         if (!isSib && targetNm) bmState.bookHeroNameOverride = targetNm;
@@ -93541,6 +93615,21 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       openOneStepBookMaker({ format: extraMode === "comic" ? "comic6" : "storybook" });
     }
   };
+
+  // Support ?open=bookmaker (or ?open=paid-bookmaker) direct ad/hub deep link
+  (function checkBookmakerBootParam() {
+    try {
+      const qp = new URLSearchParams(window.location.search || "");
+      const openTarget = String(qp.get("open") || "").trim().toLowerCase();
+      if (openTarget === "bookmaker" || openTarget === "make-a-book" || openTarget === "paid-bookmaker") {
+        const wantPaid = openTarget === "paid-bookmaker" || qp.get("track") === "paid";
+        const wantFree = qp.get("track") === "free";
+        setTimeout(function () {
+          openOneStepBookMaker({ startPaid: wantPaid, startFree: wantFree });
+        }, 420);
+      }
+    } catch (_e) {}
+  })();
 })();
 </script>
   <script data-inlined="character-dna-studio.js">
@@ -94129,7 +94218,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       "6. Signature Outfit & Gear: Wearing " + slots.top + ", paired with " + slots.bottom + " and " + slots.footwear +
         (slots.glasses ? ", plus " + slots.glasses : "") +
         (slots.headwear ? ", and " + slots.headwear : "") + ".",
-      "7. Art Craftsmanship Lock: Hand-inked warm watercolor-and-gouache picture-book character design, consistent five-fingered hands, natural lively posture, zero text or letters anywhere."
+      "7. Full-Head Framing & Craft Lock: Wide full-body head-to-toe 3:4 portrait with generous empty headroom above the very top of the hair/head and full shoes visible at bottom (never crop the head or hair), consistent five-fingered hands, natural lively posture, zero text or letters anywhere."
     ].filter(Boolean);
 
     var compiledPrompt = promptParts.join(" ");
@@ -129699,6 +129788,23 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
+    // Cross-App Bridge: "Teach me how to play a song" / "Teach me to play <song>" -> playRug Secret Xylophone Studio (with Back to kidsDesk button!)
+    if (/\b(?:teach\s+me\s+(?:how\s+)?to\s+play|learn\s+(?:how\s+)?to\s+play\s+(?:a\s+song|music|xylophone)|secret\s+(?:music|xylophone|song))\b/i.test(low) && !/\b(?:soccer|basketball|baseball|football|chess|checkers|tag|gamebox)\b/i.test(low)) {
+      let songArg = "";
+      const sm = s.match(/\bteach\s+me\s+(?:how\s+)?to\s+play\s+(.+)$/i);
+      if (sm && sm[1]) {
+        const cleanedSong = sm[1].replace(/[.!?]+$/g, "").trim();
+        if (cleanedSong && !/^(?:a\s+song|some\s+music|music|songs|the\s+xylophone|xylophone|on\s+the\s+xylophone)$/i.test(cleanedSong)) {
+          songArg = cleanedSong;
+        }
+      }
+      const targetPlayRugUrl = "https://playrug.alongwithyou.app/?open=secret-music&from=kidsdesk" + (songArg ? ("&song=" + encodeURIComponent(songArg)) : "");
+      speakAndDismissHud("Let's head over to playRug's xylophone song studio!", function () {
+        window.location.href = targetPlayRugUrl;
+      });
+      return;
+    }
+
     if (/^(stop listening|mute mic|turn off mic)[.!?]*$/i.test(low)) {
       helperState.userExplicitlyMuted = true;
       helperState.listening = false;
@@ -136095,7 +136201,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     const isVideoStudioOnly = /[?&]videostudio=1\b/i.test(window.location.search || "");
     if (isVideoStudioOnly) return;
-    const skipAutoTourByUrl = /[?&](notour=1|kd_checkout=|gift=)/i.test(window.location.search || "");
+    const skipAutoTourByUrl = /[?&](notour=1|kd_checkout=|gift=|open=)/i.test(window.location.search || "");
     let alreadySeen = false;
     try { alreadySeen = (localStorage.getItem(TOUR_SEEN_KEY) === "1"); } catch (_e) {}
     const cName = (desk.getCompanionName && desk.getCompanionName()) || "Orbie";
@@ -161877,6 +161983,10 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       return true;
     }
 
+    if (/\b(?:teach\s+me\s+(?:how\s+)?to\s+play|secret\s+(?:music|xylophone|song))\b/i.test(q) && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.runCommand === "function") {
+      await window.KidsDeskGlobalOrbie.runCommand(q);
+      return true;
+    }
     var sub = document.getElementById("globalOrbieHudSub");
     var hit = findBestMatch(q);
     if (hit) {
@@ -164780,24 +164890,44 @@ body.is-native-portrait .wy-pulled-book-3d {
       }
 
       var makeBtn = document.getElementById("kdMakeCustomPlushBtn");
+      var promoInp = document.getElementById("kdHomePlushPromoInput");
+      function isKdWonderfulCode() {
+        return String((promoInp && promoInp.value) || "").trim().toLowerCase() === "wonderful";
+      }
+      if (promoInp && makeBtn) {
+        promoInp.addEventListener("input", function () {
+          if (isKdWonderfulCode()) {
+            makeBtn.textContent = "✨ Paint Into Basket — FREE (Code Applied!)";
+            setStatus("kdTeddyMakerStatusMsg", "🎁 Free code applied — 0 Voice Credits will be used!", false);
+          } else {
+            makeBtn.textContent = "✨ Paint Into Basket (40 Credits)";
+          }
+        });
+      }
       if (makeBtn) {
         makeBtn.addEventListener("click", function () {
           if (!stagedPhotoDataUrl) {
             setStatus("kdTeddyMakerStatusMsg", "Please choose or snap a photo of your child's stuffed animal first!", true);
             return;
           }
+          var freeCodeOn = isKdWonderfulCode();
+          var rawPromo = String((promoInp && promoInp.value) || "").trim();
+          if (rawPromo && !freeCodeOn) {
+            setStatus("kdTeddyMakerStatusMsg", "Hmm, that gift code wasn't recognized — double-check spelling or clear the code box.", true);
+            return;
+          }
           var avail = getAvailableCredits();
-          if (avail < CUSTOM_PLUSH_COST) {
+          if (!freeCodeOn && avail < CUSTOM_PLUSH_COST) {
             setStatus("kdTeddyMakerStatusMsg", "Need " + CUSTOM_PLUSH_COST + " Voice Credits (" + avail + " available). Tap Unlock $5.99 Pack (+250 Voice Credits) above!", true);
             return;
           }
           var nameInp = document.getElementById("kdHomePlushNameInput");
           var notesInp = document.getElementById("kdHomePlushNotesInput");
           var toyName = String((nameInp && nameInp.value) || "My Stuffed Friend").trim().slice(0, 30) || "My Stuffed Friend";
-          var toyNotes = String((notesInp && notesInp.value) || "").trim().slice(0, 100);
+          var toyNotes = String((notesInp && notesInp.value) || "").replace(/\s+/g, " ").trim().slice(0, 240);
 
           makeBtn.disabled = true;
-          setStatus("kdTeddyMakerStatusMsg", "✨ Painting " + toyName + " in storybook watercolor (~8 seconds)...", false);
+          setStatus("kdTeddyMakerStatusMsg", "✨ Painting " + toyName + " in storybook watercolor" + (toyNotes ? " with your special details" : "") + " (~8 seconds)...", false);
 
           var tok = (window.KidsDeskAuth && window.KidsDeskAuth.getToken && window.KidsDeskAuth.getToken()) || "";
           var hdrs = { "Content-Type": "application/json" };
@@ -164809,6 +164939,8 @@ body.is-native-portrait .wy-pulled-book-3d {
             body: JSON.stringify({
               plushName: toyName,
               notes: toyNotes,
+              specialDirections: toyNotes,
+              promoCode: freeCodeOn ? "wonderful" : "",
               photoBase64: stagedPhotoDataUrl,
               mimeType: "image/jpeg",
               localCreditsAvailable: avail
@@ -164833,7 +164965,7 @@ body.is-native-portrait .wy-pulled-book-3d {
                 };
                 pState.customPlushToys.push(entry);
                 pState.activePlushId = entry.id;
-                if (typeof data.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
+                if (!freeCodeOn && typeof data.remainingCredits === "number" && window.KidsDeskAuth && typeof window.KidsDeskAuth.setVoiceCredits === "function") {
                   if (!(window.KidsDeskAuth.isMasterAllAccess && window.KidsDeskAuth.isMasterAllAccess())) {
                     window.KidsDeskAuth.setVoiceCredits(data.remainingCredits, false);
                   }

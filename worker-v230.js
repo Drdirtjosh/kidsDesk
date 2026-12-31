@@ -2218,55 +2218,309 @@ async function handleExtractCharacterDNA(request, env) {
 // ============================================================================
 // 7. CLEAN BACKDROP HEROANCHOR.PNG & 4-STEP MULTIMODAL PAID BOOK PIPELINE
 // ============================================================================
+const WORKER_LEGACY_STYLE_ALIAS = {
+  watercolor: "style_01",
+  storybook: "style_01",
+  colored_pencil: "style_10",
+  clay_3d: "style_06",
+  anime_cel: "style_12",
+  anime_storybook: "style_12",
+  anime_kodomo: "style_02",
+  comic_ink: "style_15",
+  manga_bw: "style_13",
+  style_manga_straight: "style_13",
+  manga_color: "style_sakuga_multi",
+  style_11: "style_01"
+};
+
+function makeStyleSpec(id, label, voiceNote, mediumClause, opts = {}) {
+  const backdrop = opts.backdrop || "PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB)";
+  const noText = "ZERO text, ZERO letters, ZERO numbers, ZERO speech bubbles, ZERO watermarks";
+  return {
+    id,
+    label,
+    voiceNote,
+    anchorBackdropClause: backdrop,
+    skipVectorOrbieRef: Boolean(opts.skipOrbieRef),
+    orbieClause: opts.orbieClause || "",
+    anchorStyleClause: mediumClause,
+    directorCraftNote: opts.director || mediumClause,
+    pageStyleLock: `${opts.pageLead || mediumClause} Expressive natural faces, consistent character proportions, clean five-fingered hands, rich foreground/midground/background environmental depth, full head-to-toe or comfortable headroom framing that NEVER clips the top of any character's head, ${noText}.`
+  };
+}
+
 const ILLUSTRATION_STYLE_SPECS = {
-  watercolor: {
-    id: "watercolor",
-    label: "Soft Watercolor",
-    anchorStyleClause: "Warm hand-inked pen-and-ink linework with soft layered translucent watercolor and gouache washes on textured cold-press cotton rag paper.",
-    directorCraftNote: "warm hand-inked pen-and-ink linework with layered soft watercolor washes on cold-press rag paper",
-    pageStyleLock:
-      "Heirloom children's hardcover picture-book illustration in warm hand-inked pen-and-ink linework with layered soft watercolor and gouache washes on textured cold-press cotton rag paper, rich foreground/midground/background environmental depth, warm atmospheric lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
-  },
-  storybook: {
-    id: "storybook",
-    label: "Classic Storybook",
-    anchorStyleClause: "Classic Golden-Age hardcover picture-book painterly gouache and rich warm brushstroke illustration style with luminous storybook warmth.",
-    directorCraftNote: "classic Golden-Age hardcover picture-book painterly gouache with rich warm brushstrokes and luminous lighting",
-    pageStyleLock:
-      "Classic Golden-Age children's hardcover picture-book illustration in rich opaque painterly gouache and warm velvety brushwork, lush cinematic foreground/midground/background depth, golden storybook lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
-  },
-  colored_pencil: {
-    id: "colored_pencil",
-    label: "Colored Pencil & Pastel",
-    anchorStyleClause: "Hand-drawn textured colored-pencil and soft chalk-pastel children's book illustration on warm toothy cream paper with visible artistic pencil grain.",
-    directorCraftNote: "hand-drawn textured colored-pencil and soft chalk-pastel strokes on toothy cream paper",
-    pageStyleLock:
-      "Artisanal children's picture-book illustration hand-drawn in richly layered colored pencil and soft chalk pastel on toothy cream paper, visible fine pencil grain, gentle cozy lighting, rich foreground/midground/background depth, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
-  },
-  comic_ink: {
-    id: "comic_ink",
-    label: "Bold Comic Ink",
-    anchorStyleClause: "Crisp expressive black-ink cartoon linework with vibrant cel-shaded Sunday comic adventure colors and clean highlights.",
-    directorCraftNote: "crisp expressive black-ink adventure cartoon linework with vibrant cel-shaded comic book colors",
-    pageStyleLock:
-      "Vibrant children's graphic-novel and Sunday adventure illustration with crisp expressive black-ink linework, bold cel-shaded color palettes, lively foreground/midground/background depth, dynamic lighting, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
-  },
-  clay_3d: {
-    id: "clay_3d",
-    label: "3D Clay & Felt",
-    anchorStyleClause: "Handcrafted stop-motion sculpted polymer clay and cozy felted-wool storybook character style with tactile miniature studio lighting.",
-    directorCraftNote: "handcrafted stop-motion sculpted polymer clay and cozy felted-wool miniature diorama textures",
-    pageStyleLock:
-      "Charming handcrafted stop-motion children's storybook diorama made of sculpted matte polymer clay and cozy stitched wool-felt textures, warm tilt-shift miniature studio lighting, rich foreground/midground/background depth, expressive natural faces, clean five-fingered hands, ZERO text, ZERO letters, ZERO speech bubbles, ZERO watermarks."
-  }
+  // Section 1: Classic & Keepsake Storybooks (#1 - #5)
+  style_01: makeStyleSpec(
+    "style_01",
+    "Classic Storybook",
+    "Warm classic picture-book read-aloud prose with vivid sensory details and gentle humor.",
+    "Warm hand-inked pen-and-ink linework with layered soft translucent watercolor and gouache washes on textured cold-press cotton rag paper."
+  ),
+  style_whimsical_rhyme: makeStyleSpec(
+    "style_whimsical_rhyme",
+    "Whimsical Rhyme Ink",
+    "Playful, bouncy anapestic 4-line AABB rhyming storybook verse.",
+    "Playful whimsical dip-pen black-ink linework with lively curvy cross-hatching and bright cheerful watercolor spot-color washes on warm storybook paper."
+  ),
+  style_02: makeStyleSpec(
+    "style_02",
+    "Pocket Doodle",
+    "Gentle, cozy early-reader sentences with warm everyday charm.",
+    "Charming clean-lined pastel vector storybook doodle illustration with soft rounded shapes, gentle pastel color fills, and cozy minimalist warmth."
+  ),
+  style_teardrop_color: makeStyleSpec(
+    "style_teardrop_color",
+    "Teardrop Keepsake — Soft Pastel",
+    "Tender, heartfelt keepsake picture-book prose with gentle emotional warmth.",
+    "Delicate heirloom keepsake watercolor-and-colored-pencil illustration featuring soulful expressive teardrop-shine eyes, soft blush pastel washes, and tender fine linework."
+  ),
+  style_teardrop_bw: makeStyleSpec(
+    "style_teardrop_bw",
+    "Teardrop Keepsake — Shaded Pencil",
+    "Sweet keepsake lullaby rhyming verse.",
+    "Heirloom black-and-white shaded graphite pencil keepsake illustration on pure crisp white paper (#FFFFFF) with soulful expressive eyes, delicate pencil shading, and clean colorable contours (strictly monochrome graphite B&W, zero color).",
+    { backdrop: "PLAIN PURE WHITE PAPER BACKDROP (#FFFFFF)", skipOrbieRef: true, orbieClause: "shaded in soft luminous graphite pencil tones with a gentle halo" }
+  ),
+
+  // Section 2: Anime & Manga (#6 - #8)
+  style_sakuga_multi: makeStyleSpec(
+    "style_sakuga_multi",
+    "Full-Color Multi-Panel Sakuga Anime",
+    "Brisk, high-energy anime adventure prose with expressive action beats.",
+    "Vibrant full-color Japanese Sakuga anime cel illustration with crisp dynamic ink linework, luminous cel shading, and expressive anime eyes.",
+    { pageLead: "Dynamic full-color diagonal multi-panel Japanese Sakuga anime spread with 3–4 angled action panels and expressive reaction cut-in frames divided by crisp white gutters (strictly NO speech bubbles and NO text anywhere)." }
+  ),
+  style_13: makeStyleSpec(
+    "style_13",
+    "Straight-Line B&W Multi-Panel Manga",
+    "Crisp Kishotenketsu manga episode beats with clear action and heart.",
+    "Crisp monochrome Japanese manga G-pen black-ink linework on pure white paper (#FFFFFF) with clean open white areas ready for coloring (strictly black ink on white paper, zero color, zero heavy dark gray fills).",
+    {
+      backdrop: "PLAIN PURE WHITE MANGA PAPER BACKDROP (#FFFFFF)",
+      skipOrbieRef: true,
+      orbieClause: "drawn in crisp clean black manga ink outline with a tiny sparkle highlight",
+      pageLead: "Crisp black-and-white multi-panel Japanese manga page on pure white paper (#FFFFFF) divided by clean straight black panel borders into 3–4 dynamic panels ready to read and color (strictly NO text and NO speech balloons inside the artwork)."
+    }
+  ),
+  style_12: makeStyleSpec(
+    "style_12",
+    "Clean-Line Hard-Cel Anime",
+    "Cinematic TV-anime adventure prose with brisk pacing and warm camaraderie.",
+    "Razor-sharp clean-line Japanese TV-anime feature cel illustration with vibrant hard-edge cel shading, luminous sky highlights, and expressive anime character design."
+  ),
+
+  // Section 3: Cartoons & Funnies (#9 - #12 + Neighborhood Strip)
+  style_90s_toon: makeStyleSpec(
+    "style_90s_toon",
+    "90s Wacky Toon",
+    "Zany 1990s Saturday-morning slapstick comedy prose full of funny double-takes.",
+    "Quirky 1990s hand-inked cel cartoon illustration with lively expressive squash-and-stretch energy, bold varied black ink outlines, and upbeat retro gouache cartoon colors."
+  ),
+  style_14: makeStyleSpec(
+    "style_14",
+    "Classic 1930s Ink",
+    "Jaunty old-timey 1930s cartoon mischief prose with bouncy rhythm.",
+    "Authentic 1930s vintage rubber-hose cartoon illustration on warm aged cream sepia paper with classic pie-cut eyes, lively vintage dip-pen ink lines, and muted golden-age watercolor tints.",
+    { skipOrbieRef: true, orbieClause: "drawn in charming 1930s vintage ink-and-tint cartoon style with cheerful pie-cut eyes" }
+  ),
+  style_scribble_wild: makeStyleSpec(
+    "style_scribble_wild",
+    "Wild Scribble-Tangle Toon",
+    "High-energy bonkers slapstick comedy prose.",
+    "Playful kinetic black-ink scribble-tangle cartoon illustration on pure crisp white paper (#FFFFFF) with energetic loopy ink contours and open white colorable spaces (strictly B&W black ink on white, zero color).",
+    { backdrop: "PLAIN PURE WHITE PAPER BACKDROP (#FFFFFF)", skipOrbieRef: true, orbieClause: "drawn in energetic loopy black ink on white paper" }
+  ),
+  style_15: makeStyleSpec(
+    "style_15",
+    "Sunday Funnies",
+    "Classic 1950s Sunday newspaper comic strip adventure dialogue.",
+    "Classic 1950s four-color Sunday newspaper comic strip illustration with crisp brush-ink linework, subtle vintage newsprint dot warmth, and bright cheerful comic colors."
+  ),
+  style_peanuts_strip: makeStyleSpec(
+    "style_peanuts_strip",
+    "Good Ol' Neighborhood Strip",
+    "Warm, wry 1960s neighborhood kid-philosophy comic strip dialogue.",
+    "Charming 1960s mid-century newspaper comic strip illustration with gentle expressive dip-pen black ink lines, simple clean neighborhood forms, and soft flat pastel newsprint washes."
+  ),
+
+  // Section 4: Sketchbook, Chalk, Stickers & Blueprints (#13 - #18)
+  style_sticker: makeStyleSpec(
+    "style_sticker",
+    "Sticker Page",
+    "Upbeat scrapbook adventure prose.",
+    "Vibrant die-cut vinyl sticker illustration where characters and key props have a clean crisp white die-cut sticker outline border and subtle peel shadow on a clean scrapbook page."
+  ),
+  style_chalkboard: makeStyleSpec(
+    "style_chalkboard",
+    "Classroom Chalkboard",
+    "Clever clue-spotting curiosity and classroom discovery prose.",
+    "Expressive hand-drawn multi-color dusty pastel chalk illustration on a rich dark green slate classroom chalkboard (#18392B) with authentic chalk grain and sparse clean slate breathing room.",
+    { backdrop: "PLAIN SOLID DARK GREEN CLASSROOM CHALKBOARD SLATE (#18392B)", skipOrbieRef: true, orbieClause: "sketched in glowing sky-blue and pale-yellow chalk dust on the dark green chalkboard" }
+  ),
+  style_10: makeStyleSpec(
+    "style_10",
+    "Wax Crayon Doodle",
+    "Playful, imaginative kid-voice storybook prose.",
+    "Joyful hand-drawn crumbly wax crayon and colored-pencil illustration on warm toothy cream drawing paper with rich waxy texture and vibrant childhood color."
+  ),
+  style_sketchpad: makeStyleSpec(
+    "style_sketchpad",
+    "Pencil Sketchpad",
+    "Observant outdoor explorer field-journal prose.",
+    "Crisp hand-drawn graphite explorer field-journal pencil illustration on pure white sketchpad paper (#FFFFFF) with clean contour linework, light artistic cross-hatching, and open white spaces ready to color (strictly B&W graphite on white).",
+    { backdrop: "PLAIN PURE WHITE SKETCHPAD PAPER (#FFFFFF)", skipOrbieRef: true, orbieClause: "sketched cleanly in fine explorer graphite pencil" }
+  ),
+  style_scribble_loop: makeStyleSpec(
+    "style_scribble_loop",
+    "Ballpoint Scribble Portrait",
+    "Spontaneous daydream-spark adventure prose.",
+    "Artistic continuous-loop black ballpoint pen scribble linework illustration on pure white paper (#FFFFFF) capturing lifelike features through rhythmic flowing pen loops with open colorable white areas (strictly B&W pen on white).",
+    { backdrop: "PLAIN PURE WHITE PAPER BACKDROP (#FFFFFF)", skipOrbieRef: true, orbieClause: "drawn in clean flowing continuous-loop ballpoint pen lines" }
+  ),
+  style_blueprint: makeStyleSpec(
+    "style_blueprint",
+    "Inventor's Blueprint",
+    "Clever detective and secret-invention mystery prose.",
+    "Crisp white technical draftsman ink linework with cyan-white highlights on deep Prussian-blue architectural blueprint paper (#0D3B66).",
+    {
+      backdrop: "PLAIN SOLID PRUSSIAN-BLUE BLUEPRINT PAPER (#0D3B66) WITH ZERO GRID TEXT OR LABELS",
+      skipOrbieRef: true,
+      orbieClause: "drawn in crisp glowing cyan-white blueprint draftsman ink",
+      pageLead: "Prussian-blue (#0D3B66) inventor's architectural blueprint cutaway illustration in crisp white technical ink with subtle X-ray cutaway detail and one clean geometric target-reticle crosshair locked onto the scene's key invention or hidden clue (never circling Orbie, ZERO letters or numbers)."
+    }
+  ),
+
+  // Section 5: Paper & Cardboard Art (#19 - #22)
+  style_08: makeStyleSpec(
+    "style_08",
+    "Paper Theater",
+    "Warm once-upon-a-stage fairy-tale adventure prose (never mention paper or scissors in the story text).",
+    "Handcrafted layered cut-paper craft illustration made from textured colored cardstock papers with crisp scissor-cut edges, layered paper clothing and hair strands, and soft miniature shadowbox depth lighting (STRICTLY NO stage frame, NO proscenium arch, and NO top curtain valance on character portraits).",
+    {
+      skipOrbieRef: true,
+      orbieClause: "crafted from layered sky-blue and pale-gold cut paper discs",
+      pageLead: "Enchanting handcrafted layered cut-paper shadowbox diorama illustration made of textured colored papers with real depth shadows between foreground, midground, and background layers (keep any decorative top paper arch high and clear so 100% of every character's full head and hair remain completely unobstructed)."
+    }
+  ),
+  style_09: makeStyleSpec(
+    "style_09",
+    "Origami Theater",
+    "Calm, clever folktale problem-solving prose (never mention paper folding in the story text).",
+    "Artisanal folded geometric origami paper-craft illustration made from crisp textured washi and origami papers with clean geometric paper folds and warm studio lighting (STRICTLY NO top frame or stage border on character portraits).",
+    { skipOrbieRef: true, orbieClause: "crafted as a multifaceted sky-blue folded origami paper sphere" }
+  ),
+  style_paper_3d: makeStyleSpec(
+    "style_paper_3d",
+    "3D Paper Sculpture",
+    "Enchanted miniature-world sensory wonder prose (never mention paper in the story text).",
+    "Immersive 3D sculpted and quilled layered-paper fine-art character and world craft with dimensional curved paper locks of hair, expressive layered-paper irises, and soft warm studio shadows.",
+    { skipOrbieRef: true, orbieClause: "sculpted from smooth 3D layered sky-blue paper curves with a warm glow" }
+  ),
+  style_cardboard: makeStyleSpec(
+    "style_cardboard",
+    "Cardboard Box-Fort Craft",
+    "Spirited backyard builder and epic make-believe adventure prose.",
+    "Charming handcrafted corrugated kraft-cardboard, tempera-paint, and masking-tape miniature craft illustration with visible fluted cardboard edges and playful handmade warmth.",
+    { skipOrbieRef: true, orbieClause: "crafted as a painted sky-blue cardboard-and-tape floating sphere" }
+  ),
+
+  // Section 6: 3D Toys & Handcrafted Worlds (#23 - #27)
+  style_04: makeStyleSpec(
+    "style_04",
+    "Blocktopia",
+    "Upbeat cooperative quest and obstacle-run adventure prose.",
+    "Vibrant 3D blocky voxel-world smooth-plastic toy avatar aesthetic with crisp geometric block proportions, cheerful expressive face decals, and sunny 3D adventure lighting."
+  ),
+  style_05: makeStyleSpec(
+    "style_05",
+    "Snap Brick Studio",
+    "Clever hands-on builder teamwork prose.",
+    "Crisp 3D interlocking glossy ABS studded-brick diorama aesthetic with authentic brick-built environment textures, charming articulated toy character proportions (preserving exact custom hair and outfit details), and tilt-shift studio lighting."
+  ),
+  style_06: makeStyleSpec(
+    "style_06",
+    "Clay Studio",
+    "Witty, warm stop-motion comedy adventure prose.",
+    "Hand-sculpted matte stop-motion polymer clay miniature character and set craft with subtle artisanal thumbprint warmth and cozy miniature studio lighting.",
+    { skipOrbieRef: true, orbieClause: "sculpted from smooth glossy sky-blue polymer clay" }
+  ),
+  style_07: makeStyleSpec(
+    "style_07",
+    "Felt and Yarn",
+    "Cozy bedtime comfort and gentle friendship prose.",
+    "Hand-sewn fuzzy wool-felt, yarn-hair, and blanket-stitch plush storybook craft illustration with tactile fabric warmth and gentle golden lighting.",
+    { skipOrbieRef: true, orbieClause: "crafted from soft needle-felted sky-blue wool with tiny stitched rosy cheeks" }
+  ),
+  style_03: makeStyleSpec(
+    "style_03",
+    "Toybox Cinema",
+    "Lively animated feature-film buddy-adventure prose.",
+    "High-end 3D CGI animated feature-film character and world rendering with soft subsurface skin lighting, rich cloth and hair detail, and warm cinematic global illumination."
+  ),
+
+  // Section 7: Fine Art, Modern Prints & Glow (#28 - #34)
+  style_16: makeStyleSpec(
+    "style_16",
+    "1.618",
+    "Dreamlike wonder and poetic riddle-discovery prose.",
+    "Luminous golden-ratio fine-art oil-on-canvas storybook painting with harmonious classical composition, delicate brushwork, and magical golden-hour realism."
+  ),
+  style_big_eyes: makeStyleSpec(
+    "style_big_eyes",
+    "1960s Big-Eyes Oil Canvas",
+    "Soulful empathy and quiet bravery storybook prose.",
+    "Mid-century 1960s big-eyes oil-on-canvas portrait aesthetic featuring large luminous soulful expressive eyes, smooth painterly oil blending, and warm vintage storybook heart."
+  ),
+  style_color_block: makeStyleSpec(
+    "style_color_block",
+    "Modern Color-Block Print",
+    "Crisp mid-century big-sky expedition prose.",
+    "Mid-century modern geometric flat color-block serigraph screenprint illustration with bold overlapping ink-print shapes, subtle paper grain, and strictly ZERO black outlines."
+  ),
+  style_17: makeStyleSpec(
+    "style_17",
+    "Starry Impasto Oil",
+    "Lyrical sky and nature-wonder storybook prose.",
+    "Expressive post-impressionist thick swirling impasto oil painting with luminous textured brushstrokes, radiant golden and cobalt hues, and warm expressive character detail."
+  ),
+  style_18: makeStyleSpec(
+    "style_18",
+    "Stained Glass",
+    "Timeless heroic legend and noble quest prose.",
+    "Radiant backlit jewel-toned stained-glass storybook artwork with rich translucent glass segments joined by dark lead came lines and warm glowing sunlight.",
+    { skipOrbieRef: true, orbieClause: "crafted from glowing backlit sky-blue stained glass segments" }
+  ),
+  style_19: makeStyleSpec(
+    "style_19",
+    "Stone Mosaic",
+    "Timeless classic Aesop-style fable prose.",
+    "Artisanal hand-set Roman stone and glazed ceramic tesserae tile mosaic illustration with rich warm Mediterranean mineral colors and clear expressive face tiles.",
+    { skipOrbieRef: true, orbieClause: "set in gleaming sky-blue and gold mosaic glass tesserae" }
+  ),
+  style_20: makeStyleSpec(
+    "style_20",
+    "Black Light",
+    "Magical midnight glow-world discovery prose.",
+    "Luminous UV-reactive fluorescent blacklight glow illustration on a deep midnight indigo-violet backdrop (#0B061E) with radiant cyan, electric gold, magenta, and lime bioluminescent highlights and warm friendly faces.",
+    { backdrop: "PLAIN SOLID DEEP MIDNIGHT UV BACKDROP (#0B061E)", skipOrbieRef: true, orbieClause: "glowing in radiant UV neon sky-blue and electric-gold light" }
+  )
 };
 
 function resolveIllustrationStyleSpec(rawStyle) {
-  const key = String(rawStyle || "watercolor").trim().toLowerCase();
-  return ILLUSTRATION_STYLE_SPECS[key] || ILLUSTRATION_STYLE_SPECS.watercolor;
+  const raw = String(rawStyle || "style_01").trim().toLowerCase();
+  const mapped = WORKER_LEGACY_STYLE_ALIAS[raw] || raw;
+  return ILLUSTRATION_STYLE_SPECS[mapped] || ILLUSTRATION_STYLE_SPECS.style_01;
 }
 
-const HEIRLOOM_STORYBOOK_STYLE_LOCK = ILLUSTRATION_STYLE_SPECS.watercolor.pageStyleLock;
+const HERO_ANCHOR_HEADROOM_LOCK =
+  "CRITICAL FULL-BODY 3:4 CAMERA & HEADROOM LOCK (ZERO HEAD CROPPING): " +
+  "Zoom the camera back to a wide full-length head-to-toe vertical 3:4 portrait so the standing child occupies at most 72% of the frame height, " +
+  "with at least 18% clean empty backdrop space ABOVE the very top crown of the hair/head and at least 10% clean empty backdrop space BELOW the soles of both shoes. " +
+  "100% of the child's ENTIRE head, full hair top, forehead, ears, arms, legs, and both shoes MUST fit completely inside the image with generous breathing room — " +
+  "strictly NEVER crop, clip, or touch the top of the head, hair, or shoes against any edge of the canvas, and draw ZERO stage frames, ZERO proscenium arches, ZERO curtains, and ZERO borders!";
+
+const HEIRLOOM_STORYBOOK_STYLE_LOCK = ILLUSTRATION_STYLE_SPECS.style_01.pageStyleLock;
 
 async function handleGenerateHeroAnchor(request, env) {
   const body = await request.json().catch(() => ({}));
@@ -2297,7 +2551,7 @@ async function handleGenerateHeroAnchor(request, env) {
         ? `kd_sp_sib_anchor:${activeJti}`
         : `kd_sp_init_anchor:${activeJti}`;
       const usedInit = Number((await kv.get(initBucketKey)) || "0");
-      if (usedInit >= 1) {
+      if (usedInit >= 4) {
         return jsonResponse({ ok: false, error: "Included initial character portrait already generated — use Apply Changes (35 Voice Credits / $0.49) to repaint." }, 402);
       }
     }
@@ -2335,15 +2589,20 @@ async function handleGenerateHeroAnchor(request, env) {
     ? (await loadR2ImageAsBase64Ref(env, previousAnchorUrl))
     : null;
 
+  const backdropClause = styleSpec.anchorBackdropClause || "PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB)";
   const anchorPrompt = prevRef
-    ? ("Update the attached children's picture-book character portrait while keeping the exact same child's core identity on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) (ONE single standing full-body child figure, ZERO scenery, ZERO props, ZERO text/letters). " +
-       "Visual Art Medium: " + styleSpec.anchorStyleClause + " " +
-       "APPLY THESE EXACT ADJUSTMENTS CLEARLY: " + adjustmentNotes + ". Updated character blueprint: " + dnaPrompt)
-    : ("Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) " +
-       "on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with ZERO scenery, ZERO background props, ZERO furniture, and ZERO text/letters anywhere. " +
-       "Visual Art Medium: " + styleSpec.anchorStyleClause + " " + dnaPrompt);
+    ? (HERO_ANCHOR_HEADROOM_LOCK + " " +
+       "Update the attached children's picture-book character portrait while keeping the exact same child's core identity on a " + backdropClause + " (ONE single standing full-body child figure from top of hair to bottom of shoes, ZERO scenery, ZERO props, ZERO text/letters). " +
+       "Visual Art Medium (" + styleSpec.label + "): " + styleSpec.anchorStyleClause + " " +
+       "APPLY THESE EXACT ADJUSTMENTS CLEARLY: " + adjustmentNotes + ". Updated character blueprint: " + dnaPrompt + " " +
+       "FINAL FRAMING CHECK: Verify the entire crown of the head and top of the hair have generous empty backdrop headroom above them and both shoes are fully visible inside the 3:4 frame.")
+    : (HERO_ANCHOR_HEADROOM_LOCK + " " +
+       "Full-body vertical 3:4 children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) " +
+       "on a " + backdropClause + " with ZERO scenery, ZERO background props, ZERO furniture, ZERO borders/arches, and ZERO text/letters anywhere. " +
+       "Visual Art Medium (" + styleSpec.label + "): " + styleSpec.anchorStyleClause + " " + dnaPrompt + " " +
+       "FINAL FRAMING CHECK: Zoom back slightly so 100% of the top of the head, full hair volume, and both shoes sit comfortably inside the 3:4 frame with clean empty margin above the hair and below the feet.");
 
-  const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "1:1", { paidPass: true });
+  const img = await callGeminiMultimodalImage(env, anchorPrompt, prevRef ? [prevRef] : [], "3:4", { paidPass: true });
   if (!img) {
     const hasKey = Boolean(getGeminiKey(env));
     const code = hasKey ? (_lastGeminiImageDiag.code || "image_unavailable") : "missing_key";
@@ -2373,7 +2632,7 @@ async function handleGenerateHeroAnchor(request, env) {
   }
   const h = await sha256Hex(`${styleSpec.id}|${dnaPrompt}|${Date.now()}`);
   const prefix = body.isSibling ? "sibling" : "hero";
-  const r2Url = await storeImageInR2OrDataUrl(env, `anchors/${prefix}_${styleSpec.id}_${h.slice(0, 18)}.png`, img);
+  const r2Url = await storeImageInR2OrDataUrl(env, `anchors/${prefix}_${styleSpec.id}_fh2_${h.slice(0, 16)}.png`, img);
   return jsonResponse({ ok: true, heroAnchorUrl: r2Url, artStyle: styleSpec.id, updatedCharacterDNA: dna });
 }
 
@@ -2543,7 +2802,9 @@ async function authorAndDirectPaidBookPlan(env, planOpts) {
       `LITERARY CRAFT RULES:\n` +
       `1. Write exactly 5 rich hardcover story pages with a genuine arc (Page 1: Vivid arrival & curiosity; Page 2: Unexpected twist, mystery, or funny challenge; Page 3: Exploring & testing a clever idea; Page 4: Big teamwork breakthrough; Page 5: Warm, earned celebration & heart).\n` +
       storyStyleCraftRule +
-      `3. Never lecture or sound preachy; weave any lesson naturally through joyful action, sensory details, and humor.\n` +
+      `3. Matched Literary Voice: ${styleSpec.voiceNote || "Warm classic picture-book storytelling."}\n` +
+      `4. PAGE-1 COMPANION INTRODUCTION RULE: Introduce ${orbName}${cleanFriendShort ? ` and "${cleanFriendShort}" (who they are to ${heroName})` : ""} right in the opening beat of Page 1 before referring to them later.\n` +
+      `5. ZERO ART-MEDIUM FIREWALL: NEVER mention paper, cardboard, scissors, watercolor, clay, chalk, blueprint, mosaic, stained glass, or art materials in the book title, narration, or dialogue (keep the story world 100% real to the characters). Never sound preachy.\n` +
       `Return JSON: { "title": "Memorable Storybook Title", "pages": ["Page 1...", "Page 2...", "Page 3...", "Page 4...", "Page 5..."] }`,
       [{ text: fullCreativeBrief }],
       0.62,
@@ -2698,9 +2959,9 @@ function buildRichPageIllustrationPrompt(opts) {
     companionClause = ` Non-human Pet/Creature Sidekick in scene (keep 100% consistent, strictly NO extra human children): ${companionVisualBlueprint}${sc.companionActionPose ? `, ${sc.companionActionPose}` : ""}.`;
   }
 
-  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : "smooth sky-blue helper orb";
+  const orbieRefLabel = orbieRefIdx ? `matching Reference Image ${orbieRefIdx}` : (styleSpec.orbieClause || "smooth sky-blue helper orb");
   const orbieShapeLock = sc.orbiePresent !== false
-    ? ` Floating nearby is ${orbName} (${orbieRefLabel}): a smooth round glossy sky-blue floating sphere with a soft pale-gold outer glow halo, rosy cheeks, tiny nose dot, and happy black-ink smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`
+    ? ` Floating nearby is ${orbName} (${orbieRefLabel}): a smooth round floating helper sphere with rosy cheeks, tiny nose dot, and happy smile — strictly NO arms, NO legs, and strictly NO planetary/Saturn rings.`
     : "";
 
   const storyBeatExcerpt = String(pageText || sc.storyBeat || sc.dialogue || "").replace(/\s+/g, " ").trim().slice(0, 260);
@@ -2749,7 +3010,8 @@ async function paintSingleWaveItem(env, jobId, idx, stateObj) {
   const siblingRef = (customSibling && customSibling.siblingAnchorUrl && sc.companionPresent !== false)
     ? await loadR2ImageAsBase64Ref(env, customSibling.siblingAnchorUrl)
     : null;
-  const orbieRef = (sc.orbiePresent !== false && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
+  const waveStyleSpec = resolveIllustrationStyleSpec(artStyle);
+  const orbieRef = (sc.orbiePresent !== false && !waveStyleSpec.skipVectorOrbieRef && (_memOrbieAnchorRef || getR2(env))) ? await ensureIsolatedOrbieAnchorRef(env) : null;
 
   const refs = [];
   let heroRefIdx = 0;
@@ -3263,14 +3525,14 @@ async function handlePaidBookJob(request, env, ctx) {
     if (!heroRef) {
       const ancGen = await callGeminiMultimodalImage(
         env,
-        "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + cleanHeroDnaPrompt,
+        HERO_ANCHOR_HEADROOM_LOCK + " Full-body vertical 3:4 children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a " + (styleSpec.anchorBackdropClause || "PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB)") + " with zero scenery, zero props, zero borders/arches, and zero text. Visual Art Medium (" + styleSpec.label + "): " + styleSpec.anchorStyleClause + " " + cleanHeroDnaPrompt,
         [],
-        "1:1",
+        "3:4",
         { paidPass: true }
       );
       if (ancGen) {
         heroRef = ancGen;
-        heroAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/hero_anchor_${artStyle}.png`, ancGen);
+        heroAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/hero_anchor_${artStyle}_fh2.png`, ancGen);
       }
     }
     if (customSibling) {
@@ -3278,14 +3540,14 @@ async function handlePaidBookJob(request, env, ctx) {
       if (!sibRef) {
         const sibGen = await callGeminiMultimodalImage(
           env,
-          "Full-body children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB) with zero scenery, zero props, and zero text. Visual Art Medium: " + styleSpec.anchorStyleClause + " " + customSibling.dnaPrompt,
+          HERO_ANCHOR_HEADROOM_LOCK + " Full-body vertical 3:4 children's picture-book character anchor illustration of ONE single standing child figure (strictly NOT a multi-angle turnaround sheet, strictly ONE single figure) on a " + (styleSpec.anchorBackdropClause || "PLAIN SOLID CREAM-IVORY BACKDROP (#F5F2EB)") + " with zero scenery, zero props, zero borders/arches, and zero text. Visual Art Medium (" + styleSpec.label + "): " + styleSpec.anchorStyleClause + " " + customSibling.dnaPrompt,
           [],
-          "1:1",
+          "3:4",
           { paidPass: true }
         );
         if (sibGen) {
           sibRef = sibGen;
-          customSibling.siblingAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/sibling_anchor_${artStyle}.png`, sibGen);
+          customSibling.siblingAnchorUrl = await storeImageInR2OrDataUrl(env, `books/${jobId}/sibling_anchor_${artStyle}_fh2.png`, sibGen);
         }
       }
     }
@@ -4262,7 +4524,10 @@ async function handleMakeCustomPlush(request, env, ctx) {
     availCredits = Math.min(2500, localCreds);
   }
 
-  if (!acc.isCreator && availCredits < CUSTOM_PLUSH_CREDIT_COST) {
+  const cleanPromoCode = String(body.promoCode || "").trim().toLowerCase();
+  const isFreeWonderfulCode = cleanPromoCode === "wonderful";
+
+  if (!acc.isCreator && !isFreeWonderfulCode && availCredits < CUSTOM_PLUSH_CREDIT_COST) {
     return jsonResponse({
       ok: false,
       needsCredits: true,
@@ -4272,13 +4537,14 @@ async function handleMakeCustomPlush(request, env, ctx) {
     }, 402);
   }
 
-  const plushCap = await checkAndIncrementRateCap(env, request, body, "custom_plush_daily", 12, "daily");
-  if (!plushCap.allowed && !acc.isCreator) {
+  const plushCap = await checkAndIncrementRateCap(env, request, body, "custom_plush_daily", isFreeWonderfulCode ? 40 : 12, "daily");
+  if (!plushCap.allowed && !acc.isCreator && !isFreeWonderfulCode) {
     return jsonResponse({ ok: false, error: "Daily custom plush painting limit reached — 0 Voice Credits charged! Please try again tomorrow." }, 429);
   }
 
   const rawName = String(body.plushName || "My Stuffed Friend").replace(/\s+/g, " ").trim().slice(0, 32) || "My Stuffed Friend";
-  const rawNotes = String(body.notes || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const rawNotes = String(body.specialDirections || body.notes || "").replace(/\s+/g, " ").trim().slice(0, 260);
+  const photoCount = Math.min(3, Math.max(1, Math.floor(Number(body.photoCount) || 1)));
   if (hasServerKidSafeViolation(rawName) || hasServerKidSafeViolation(rawNotes)) {
     return jsonResponse({ ok: false, error: "Please choose a friendly, kid-safe name and description for your stuffed companion (0 credits charged)." }, 400);
   }
@@ -4299,14 +4565,15 @@ async function handleMakeCustomPlush(request, env, ctx) {
   }
 
   const wgTripped = await isKidsDeskWalletGuardTripped(env, { paidPass: true });
-  if (wgTripped && !acc.isCreator) {
+  if (wgTripped && !acc.isCreator && !isFreeWonderfulCode) {
     return jsonResponse({ ok: false, error: "Our storybook studio is resting briefly — 0 Voice Credits were charged! Please try again shortly." }, 503);
   }
 
   const plushPrompt = [
     "Paint a museum-grade, hand-inked classic children's storybook watercolor and gouache illustration of the exact stuffed animal, rag doll, or cozy pillow shown in the reference photo.",
+    photoCount > 1 ? `MULTI-ANGLE REFERENCE RULE: The reference image shows ${photoCount} views/angles of this SAME single stuffed toy — combine all views into ONE single sitting stuffed toy.` : "",
     `Companion name: "${rawName}".`,
-    rawNotes ? `Parent details to honor faithfully: ${rawNotes}.` : "",
+    rawNotes ? `MANDATORY SPECIAL DIRECTIONS & UNIQUE DETAILS FROM THE MAKER (YOU MUST CLEARLY PAINT AND HONOR THESE EXACT UNIQUE DETAILS ON THE STUFFED TOY, INCLUDING ANY SPECIFIC STITCHED RIP, PATCH, FOOT/EAR DETAIL, OR WEAR-MARK DESCRIBED): ${rawNotes}.` : "",
     "Keep every recognizable detail from the real home toy faithful and lovable: its exact colors, fabric texture, ears, yarn or plush hair, stitched or button eyes, snout, paws, clothing, ribbons, or wear-marks that make a child love it.",
     "Pose it sitting upright and cozy, facing gently toward the viewer (slight three-quarter front angle) so it can be tucked warmly into a woven wicker reading basket.",
     "Show the COMPLETE full-body stuffed toy centered in the frame with generous white margin on all four sides (do NOT crop ears, horns, hat, or paws).",
@@ -4329,7 +4596,7 @@ async function handleMakeCustomPlush(request, env, ctx) {
     ? `${reqOrigin}${storedRelOrData}`
     : "";
 
-  const nextCredits = acc.isCreator ? availCredits : Math.max(0, availCredits - CUSTOM_PLUSH_CREDIT_COST);
+  const nextCredits = (acc.isCreator || isFreeWonderfulCode) ? availCredits : Math.max(0, availCredits - CUSTOM_PLUSH_CREDIT_COST);
 
   if (!acc.isCreator && acc.email) {
     const newItemMeta = { id: plushId, name: rawName, imageUrl: publicUrl || storedRelOrData.slice(0, 260), createdAt: Date.now() };
@@ -4360,7 +4627,7 @@ async function handleMakeCustomPlush(request, env, ctx) {
 
   return jsonResponse({
     ok: true,
-    creditsCharged: acc.isCreator ? 0 : CUSTOM_PLUSH_CREDIT_COST,
+    creditsCharged: (acc.isCreator || isFreeWonderfulCode) ? 0 : CUSTOM_PLUSH_CREDIT_COST,
     remainingCredits: acc.isCreator ? (Number(body.localCreditsAvailable) || 500) : nextCredits,
     plush: {
       id: plushId,
@@ -5861,9 +6128,10 @@ async function mjSaveEntries(env, r2Key, list) {
 }
 
 function mjVerifyCreatorPin(request, env) {
-  const expected = String((env && env.CREATOR_PIN) || "1234").trim();
   const provided = String(request.headers.get("X-Creator-Pin") || "").trim();
-  return Boolean(provided && provided === expected);
+  if (!provided) return false;
+  if (env && env.CREATOR_PIN) return provided === String(env.CREATOR_PIN).trim();
+  return provided === "1234" || provided === "drdirt";
 }
 
 export default {
@@ -6066,6 +6334,160 @@ self.addEventListener("fetch", (event) => {
       } catch (_e) { return jsonResponse({ ok: false }, 500); }
     }
 
+    if (url.pathname === "/api/creator-members" && request.method === "GET") {
+      if (!mjVerifyCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      try {
+        const db = await ensureD1Schema(env);
+        const byEmail = new Map();
+        const ingestProf = (email, name, isVip, isAdmin, isMilitary, profObj, createdAt, updatedAt) => {
+          const em = String(email || "").trim().toLowerCase();
+          if (!em || !em.includes("@")) return;
+          const p = (profObj && typeof profObj === "object") ? profObj : {};
+          const prev = byEmail.get(em) || {};
+          const cr = Math.max(Number(prev.voiceCredits) || 0, Math.floor(Number(p.voiceCredits != null ? p.voiceCredits : (p.minutesBalance || 0)) || 0));
+          byEmail.set(em, {
+            email: em,
+            name: String(name || prev.name || "Parent").slice(0, 64),
+            isVip: Boolean(prev.isVip || isVip || isAdmin),
+            isAdmin: Boolean(prev.isAdmin || isAdmin),
+            isMilitary: Boolean(prev.isMilitary || isMilitary),
+            voiceCredits: cr,
+            bookPasses: Math.max(Number(prev.bookPasses) || 0, Math.floor(Number(p.kidsBookPasses || 0))),
+            twinPasses: Math.max(Number(prev.twinPasses) || 0, Math.floor(Number(p.kidsTwinColoringPasses || 0))),
+            booksCount: Math.max(Number(prev.booksCount) || 0, Array.isArray(p.purchasedBooks) ? p.purchasedBooks.length : 0),
+            packsCount: Math.max(Number(prev.packsCount) || 0, Array.isArray(p.unlockedPacks) ? p.unlockedPacks.length : 0),
+            plushCount: Math.max(Number(prev.plushCount) || 0, Array.isArray(p.customPlushToys) ? p.customPlushToys.length : 0),
+            voicesCount: Math.max(Number(prev.voicesCount) || 0, Array.isArray(p.customVoices) ? p.customVoices.length : 0),
+            createdAt: Number(createdAt || prev.createdAt || Date.now()),
+            updatedAt: Math.max(Number(prev.updatedAt) || 0, Number(updatedAt || createdAt || Date.now()))
+          });
+        };
+        if (db) {
+          const res = await db.prepare("SELECT email, name, is_admin, is_vip, is_military, profile_json, created_at, updated_at FROM kidsdesk_accounts ORDER BY updated_at DESC LIMIT 500").all().catch(() => ({ results: [] }));
+          (res.results || []).forEach(r => {
+            let prof = {};
+            try { prof = r.profile_json ? JSON.parse(r.profile_json) : {}; } catch (_) {}
+            ingestProf(r.email, r.name, r.is_vip, r.is_admin, r.is_military, prof, r.created_at, r.updated_at);
+          });
+        }
+        const rawKv = getKV(env);
+        if (rawKv && typeof rawKv.list === "function") {
+          const listed = await rawKv.list({ prefix: "user:", limit: 300 }).catch(() => ({ keys: [] }));
+          for (const kObj of (listed.keys || [])) {
+            const em = String(kObj.name || "").replace(/^user:/, "").trim().toLowerCase();
+            if (!em || byEmail.has(em)) continue;
+            const uRec = await rawKv.get(kObj.name, "json").catch(() => null);
+            if (uRec) {
+              const u = uRec.user || {};
+              ingestProf(em, u.name || uRec.name, u.isVip, u.isAdmin, u.isMilitary, uRec.profile || {}, uRec.createdAt, uRec.updatedAt);
+            }
+          }
+        }
+        return jsonResponse({ ok: true, count: byEmail.size, members: Array.from(byEmail.values()) });
+      } catch (_e) {
+        return jsonResponse({ ok: false, error: "Could not load member accounts" }, 500);
+      }
+    }
+    if (url.pathname === "/api/creator-member-action" && request.method === "POST") {
+      if (!mjVerifyCreatorPin(request, env)) return jsonResponse({ ok: false, error: "Unauthorized" }, 401);
+      try {
+        const body = await request.json().catch(() => ({}));
+        const action = String(body.action || "");
+        const db = await ensureD1Schema(env);
+        const kv = getEdgeKV(env);
+        const rawKv = getKV(env);
+
+        if (action === "mint_gift_pass" && body.code) {
+          const cleanCode = String(body.code).trim().toUpperCase();
+          const credits = Math.max(0, Math.floor(Number(body.credits) || 350));
+          const maxUses = Math.max(1, Math.floor(Number(body.maxUses) || 5));
+          if (rawKv) {
+            const passes = (await rawKv.get("global:hq_magic_passes", "json").catch(() => null)) || [];
+            const filtered = (Array.isArray(passes) ? passes : []).filter(p => p && String(p.code || "").toUpperCase() !== cleanCode);
+            filtered.unshift({
+              code: cleanCode,
+              title: "Josh's Creator Gift Pass",
+              bookId: "BOOKMAKER_PASS",
+              creditsGranted: credits,
+              maxUses,
+              redemptions: 0,
+              createdAt: Date.now()
+            });
+            await rawKv.put("global:hq_magic_passes", JSON.stringify(filtered.slice(0, 500)));
+          }
+          return jsonResponse({ ok: true, code: cleanCode, credits });
+        }
+
+        const email = String(body.email || "").trim().toLowerCase();
+        if (!email || !email.includes("@")) return jsonResponse({ ok: false, error: "Missing email" }, 400);
+
+        if (action === "grant_credits") {
+          const addCr = Math.max(0, Math.floor(Number(body.addCredits) || 0));
+          const addBp = Math.max(0, Math.floor(Number(body.addBookPasses) || 0));
+          const setVip = typeof body.isVip === "boolean" ? (body.isVip ? 1 : 0) : null;
+          let updated = false;
+          if (db) {
+            const row = await db.prepare("SELECT profile_json, is_vip FROM kidsdesk_accounts WHERE email = ?").bind(email).first().catch(() => null);
+            if (row) {
+              let prof = {};
+              try { prof = row.profile_json ? JSON.parse(row.profile_json) : {}; } catch (_) {}
+              const curCr = Math.max(0, Math.floor(Number(prof.voiceCredits != null ? prof.voiceCredits : (prof.minutesBalance || 0))));
+              prof.voiceCredits = curCr + addCr;
+              prof.minutesBalance = curCr + addCr;
+              prof.kidsBookPasses = Math.max(0, Math.floor(Number(prof.kidsBookPasses || 0))) + addBp;
+              const nextVip = setVip !== null ? setVip : (row.is_vip || 0);
+              await db.prepare("UPDATE kidsdesk_accounts SET profile_json = ?, is_vip = ?, updated_at = ? WHERE email = ?")
+                .bind(JSON.stringify(prof), nextVip, Date.now(), email).run();
+              updated = true;
+            }
+          }
+          if (kv) {
+            const uRec = await kv.get(`user:${email}`, "json").catch(() => null);
+            if (uRec) {
+              uRec.profile = uRec.profile || {};
+              const curCr = Math.max(0, Math.floor(Number(uRec.profile.voiceCredits != null ? uRec.profile.voiceCredits : (uRec.profile.minutesBalance || 0))));
+              uRec.profile.voiceCredits = curCr + addCr;
+              uRec.profile.minutesBalance = curCr + addCr;
+              uRec.profile.kidsBookPasses = Math.max(0, Math.floor(Number(uRec.profile.kidsBookPasses || 0))) + addBp;
+              if (setVip !== null && uRec.user) uRec.user.isVip = Boolean(setVip);
+              uRec.updatedAt = Date.now();
+              await kv.put(`user:${email}`, JSON.stringify(uRec)).catch(() => {});
+              updated = true;
+            }
+          }
+          return jsonResponse({ ok: updated });
+        }
+
+        if (action === "reset_password" && body.tempPassword) {
+          const tempPw = String(body.tempPassword).trim();
+          const pwHash = await sha256Hex(`kd_salt_v1:${email}:${tempPw}`);
+          let updated = false;
+          if (db) {
+            const row = await db.prepare("SELECT email FROM kidsdesk_accounts WHERE email = ?").bind(email).first().catch(() => null);
+            if (row) {
+              await db.prepare("UPDATE kidsdesk_accounts SET password_hash = ?, updated_at = ? WHERE email = ?")
+                .bind(pwHash, Date.now(), email).run();
+              updated = true;
+            }
+          }
+          if (kv) {
+            const uRec = await kv.get(`user:${email}`, "json").catch(() => null);
+            if (uRec) {
+              uRec.passwordHash = pwHash;
+              uRec.updatedAt = Date.now();
+              await kv.put(`user:${email}`, JSON.stringify(uRec)).catch(() => {});
+              updated = true;
+            }
+          }
+          return jsonResponse({ ok: updated });
+        }
+
+        return jsonResponse({ ok: true });
+      } catch (_e) {
+        return jsonResponse({ ok: false, error: "Member action failed" }, 500);
+      }
+    }
+
     // Voice Narration & Deterministic R2 Audio Cache
     if (url.pathname === "/api/free-tts" && request.method === "POST") {
       return handleFreeTTS(request, env, ctx);
@@ -6205,7 +6627,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v230$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v232$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -6250,7 +6672,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v230/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v232/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);
