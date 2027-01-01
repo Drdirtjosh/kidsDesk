@@ -1187,6 +1187,13 @@
   }
 
 </style>
+<script>
+try {
+  if ((window.parent && window.parent !== window && window.parent.__KD_VIDEO_STUDIO_EMBED__) || (location.search && location.search.indexOf("videostudio=1") !== -1)) {
+    document.write('<style>#calcOrbieBtn,#calcOrbieCanvas,#orbieMicBtn,#orbieCanvas{display:none!important;}</style>');
+  }
+} catch(_e) {}
+</script>
 </head>
 <body>
   <script>
@@ -9238,14 +9245,28 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
 
     calcRafId = requestAnimationFrame(animateLoop);
   }
+  function releaseAllCalcMicAndAudioOnHide() {
+    if (calcRafId) {
+      cancelAnimationFrame(calcRafId);
+      calcRafId = 0;
+    }
+    try { stopActiveMicHardware(); } catch (_m1) {}
+    try { quietEverythingInCalcStudio(); } catch (_q1) {}
+    try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (_as1) {}
+  }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
-      if (calcRafId) {
-        cancelAnimationFrame(calcRafId);
-        calcRafId = 0;
-      }
+      releaseAllCalcMicAndAudioOnHide();
     } else {
       kickCalcAnimLoop();
+    }
+  });
+  ["pagehide", "freeze", "beforeunload"].forEach(function (evName) {
+    window.addEventListener(evName, releaseAllCalcMicAndAudioOnHide, true);
+  });
+  window.addEventListener("message", function (ev) {
+    if (ev && ev.data && ev.data.type === "kd_parent_hidden_stop_mic") {
+      releaseAllCalcMicAndAudioOnHide();
     }
   });
 
@@ -9420,20 +9441,33 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       applyLockedSingleModeClass("calc");
       syncInitialModeVisibility();
       applyLandscapeViewportLock();
-      var da = clamp(Math.round(Number(d.a != null ? d.a : 3)), 0, 9999);
-      var db = clamp(Math.round(Number(d.b != null ? d.b : 3)), 0, 9999);
-      var dop = (d.op === "-" && isCalcOpAllowedForAge("-")) ? "-" : "+";
+      try {
+        if ((window.parent && window.parent.__KD_VIDEO_STUDIO_EMBED__) || (window.location.search || "").indexOf("videostudio=1") !== -1) {
+          var vsSt = document.getElementById("kdCalcVideoStudioHideOrbie");
+          if (!vsSt) {
+            vsSt = document.createElement("style");
+            vsSt.id = "kdCalcVideoStudioHideOrbie";
+            vsSt.textContent = "#calcOrbieBtn,#calcOrbieCanvas,#orbieMicBtn,#orbieCanvas{display:none!important;}";
+            (document.head || document.documentElement).appendChild(vsSt);
+          }
+        }
+      } catch (_ve) {}
+      var da = clamp(Math.round(Number(d.a != null ? d.a : 124)), 0, 9999);
+      var db = clamp(Math.round(Number(d.b != null ? d.b : 132)), 0, 9999);
+      var rawOp = String(d.op || "+").trim();
+      var dop = (rawOp === "-" || rawOp === "*" || rawOp === "×" || rawOp === "x") ? (rawOp === "-" ? "-" : "×") : "+";
       calcState.aStr = String(da);
       calcState.op = dop;
       calcState.bStr = String(db);
-      calcState.result = dop === "-" ? (da - db) : (da + db);
+      calcState.result = dop === "-" ? (da - db) : (dop === "×" ? (da * db) : (da + db));
       calcState.solved = true;
-      calcState.animKind = dop === "-" ? "sub_fly" : "add_merge";
-      calcState.animT = 0;
-      calcState.animDur = 1.15;
+      calcState.animKind = "none";
+      calcState.animT = 1;
+      calcState.animDur = 1.0;
       calcState.squishFired = true;
       calcState.landedMask = 0xffff;
       updateCalcReadouts();
+      if (typeof drawSolarBlockCanvas === "function") drawSolarBlockCanvas(performance.now() * 0.001);
     }
   });
 
