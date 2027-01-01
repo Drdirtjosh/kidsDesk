@@ -29387,6 +29387,7 @@ window.__kdHubOpenItem = function (propId) {
                   <option value="all" selected>All Shelves</option>
                   <option value="mybooks">My Books</option>
                   <option value="interactive">Interactive Books (23)</option>
+                  <option value="ages-11-12">Ages 11–12 Chapter Books (52)</option>
                   <option value="dr-dirt">Dr. Dirt Storybooks (18)</option>
                   <option value="illustrated-kids">Illustrated Fables &amp; Fairy Tales (16)</option>
                   <option value="classics">Classic Storybooks &amp; Poems (31)</option>
@@ -42316,6 +42317,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           '<div class="kd-auth-actions">' +
             '<button type="button" id="kdAuthCancelBtn" class="secondary-wood-btn">&#8592; Back</button>' +
             '<button type="submit" id="kdAuthSubmitBtn" class="primary-forest-btn">Sign In &amp; Sync Credits</button>' +
+          '</div>' +
+          '<div style="margin-top:10px;padding-top:8px;border-top:1px dashed rgba(120,85,48,0.3);font-size:12px;line-height:1.4;color:#5c4024;text-align:center;">' +
+            '<strong>For Parents &amp; Educators (18+) Only.</strong> Zero ads or sold data &middot; ' +
+            '<a href="./privacy.html" target="_blank" rel="noopener" style="color:#1b4d30;font-weight:800;text-decoration:underline;">Children&rsquo;s Privacy Policy (COPPA) &amp; Safety Terms</a>' +
           '</div>' +
         '</form>' +
       '</div>';
@@ -76502,6 +76507,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   const SHELF_SECTIONS = [
     { id: "mybooks",          label: "\u2728 My Books", sub: "Your Custom Illustrated & Free Books" },
+    { id: "ages-11-12",       label: "\uD83C\uDFD4\uFE0F Ages 11\u201312 Chapter Books", sub: "52 Illustrated Middle-Grade Books \u2022 All Free" },
     { id: "interactive",      label: "\uD83E\uDDED Interactive Books", sub: "23 Illustrated You-Decide Adventures \u2022 All Free" },
     { id: "dr-dirt",          label: "\uD83C\uDF31 Dr. Dirt Storybooks", sub: "18 Authentic Dr. Dirt Books \u2022 All Free" },
     { id: "illustrated-kids", label: "\uD83C\uDFA8 Illustrated Fables & Fairy Tales", sub: "16 Full-Color Fables & Fairy Tales \u2022 All Free" },
@@ -76590,7 +76596,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   function isDeletableCustomBook(bk) {
-    if (!bk || !bk.id || bk.isLibraryPortalBook || bk.isMasterAnthology || bk.isInteractiveBook || (bk.isAnthologyStory && !bk.isPickedFreeCopy && !bk.isPaidStoryCopy)) return false;
+    if (!bk || !bk.id || bk.isAges1112Book || bk.isLibraryPortalBook || bk.isMasterAnthology || bk.isInteractiveBook || (bk.isAnthologyStory && !bk.isPickedFreeCopy && !bk.isPaidStoryCopy)) return false;
     if (bk.isTestBook || bk.isCreatedByKid || bk.isParentUploaded || bk.isPickedFreeCopy || bk.isPaidStoryCopy) return true;
     if (isAuthenticDrDirtBook(bk) || bk.isPublicDomain) return false;
     if (bk.shelf === "mybooks" || bk.category === "mybooks") return true;
@@ -76724,6 +76730,125 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       .replace(/"/g, "&quot;");
   }
 
+
+  const AGES_11_12_RAW_CATALOG = [{"id": "s1-01-saved-seat", "num": 1, "title": "Saved Seat", "desc": "Leo earns his spot at the loudest table in seventh grade by borrowing laughs off everyone else\u2014until a forgotten hoodie shows him how the table talks when his seat is empty.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s1-02-dads-work-shirt", "num": 2, "title": "His Dad\u2019s Work Shirt", "desc": "Outside 7-Eleven with wealthy kids from the new district line, Mateo stays silent for ten seconds when an old concrete-splattered pickup rattles up to the glass.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s1-03-third-grade-friend", "num": 3, "title": "The Kid From Bus Twelve", "desc": "Duncan didn't get the summer memo about acting cool for middle school\u2014and when eighth-graders kick Duncan\u2019s rolling crate down the stairs, Dylan acts like they barely know each other.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s1-04-coachs-kid", "num": 4, "title": "Coach\u2019s Kid", "desc": "Stopwatches don't care whose last name is printed on the team tent\u2014until Saturday\u2019s starting lineup gets written in the front seat of Coach\u2019s truck.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s1-05-two-dollars-short", "num": 5, "title": "I Already Ate", "desc": "The booster-club van pulls into an unannounced burger diner after an away track meet, and Tessa only has three soft dollar bills folded inside his wallet.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#5f370e", "spineTrim": "#ebd08c", "icon": "\ud83c\udf32"}, {"id": "s1-06-yesterdays-favorite", "num": 6, "title": "Two Weeks in the Sun", "desc": "Alina pulls Siena out of obscurity into seventh grade\u2019s inner circle overnight\u2014until Siena discovers a September photo strip in the locker of the girl she replaced.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1f4e52", "spineTrim": "#f6d365", "icon": "\u26a1"}, {"id": "s1-07-quitting-before-you-lose", "num": 7, "title": "If I Don't Try, I Can't Lose", "desc": "Jada turns every race, test, and project into a joke on purpose so nobody can ever beat his real effort\u2014until a district comic contest calls his bluff.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s1-08-fence-post-nine", "num": 8, "title": "Eighteen Inches Deep", "desc": "Working Saturdays for dirt-bike cash, Wyatt saws twelve inches off the bottom of a stubborn corner fence post so nobody can tell from above the grass\u2014until November rain hits.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s1-09-promised-saturday", "num": 9, "title": "Waiting on the Curb", "desc": "Eight-year-old Trey still jumps up every time a silver Honda turns onto Elm Street\u2014while twelve-year-old Jalen decides two boys aren't wasting one more Saturday on a text message.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s1-10-apology-nobody-saw", "num": 10, "title": "Public Punch, Private Sorry", "desc": "Claire humiliates Minji in front of thirty-six kids on the Outdoor Ed bus, then texts a quiet apology at 11:30 PM expecting Monday morning to reset to zero.", "shelfLabel": "Shelf 1 \u2022 20-Page Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s2-11-three-dots-typing", "num": 11, "title": "Three Dots Typing", "desc": "At 10:15 PM someone drops a humiliating locker-room clip of Toby into the seventh-grade chat\u2014and tags your name right underneath it.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-12-backpack-at-chevron", "num": 12, "title": "Slip in Your Zip Pocket", "desc": "At the corner gas station after school, an eighth-grader drops two stolen chargers into YOUR open backpack right as the clerk looks up.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-13-bathroom-sink-cloud", "num": 13, "title": "Locked Bathroom Door", "desc": "You walk into the B-wing restroom just to wash paint off your hands\u2014five seconds before the vice principal bangs the door open on two kids vaping.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-14-two-houses-two-rules", "num": 14, "title": "Two Houses, Two Rules", "desc": "Mom grounded you on Tuesday; on Wednesday at Dad\u2019s apartment across town, he offers to drive you straight to the Friday night game.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-15-wrong-kid-blamed", "num": 15, "title": "Prior Record", "desc": "You crack a three-hundred-dollar shop drill press out of impatience\u2014and the teacher immediately writes up the kid on probation standing next to it.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-16-dent-in-the-tailgate", "num": 16, "title": "Dent in the Tailgate", "desc": "Practicing bunny-hops in the driveway while nobody\u2019s home, your bike pedal punches a deep crease into your stepdad\u2019s new truck.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-17-cut-list-gym-door", "num": 17, "title": "Last Spot on the Roster", "desc": "You grab the twelfth and final jersey on A-team; your best friend since fourth grade didn't even make B-team.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-18-screenshot-weapon", "num": 18, "title": "Receipts in Your Camera Roll", "desc": "An ex-friend humiliates you at lunch\u2014and sitting in your Favorites album is a private late-night message of hers that could end her whole act.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-19-shorted-envelope", "num": 19, "title": "Shorted Twenty", "desc": "After hauling heavy paver bricks for six hours in eighty-degree sun, the neighborhood contractor hands you sixty dollars instead of the eighty he promised.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s2-20-winter-cliff-surge", "num": 20, "title": "High-Tide Ledge", "desc": "December north swell is burying the climb-out rocks at Deadman\u2019s Slot, and three kids with phones out are daring you to jump first.", "shelfLabel": "Shelf 2 \u2022 21-Page Crossroads", "pageCount": 21, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s3-21-off-the-ball", "num": 21, "title": "Number Fourteen on the Tape", "desc": "Mason scores both goals in the club final and soaks up the sideline hype\u2014until he scrubs the elevated Veo game camera back at midnight.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s3-22-dry-wash-flash-flood", "num": 22, "title": "Blue Sky Over Slot Canyon", "desc": "Not a drop of rain is falling overhead\u2014yet three small signs in the dry gravel say they have forty-five seconds to climb sheer sandstone.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s3-23-three-shells-one-thumb", "num": 23, "title": "Watch His Thumb, Not the Cup", "desc": "Two eighth-graders lose forty bucks in ninety seconds on a cardboard table outside the pier\u2014until Nico stops watching the red ball.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#5f370e", "spineTrim": "#ebd08c", "icon": "\ud83c\udf32"}, {"id": "s3-24-night-rip-kehena", "num": 24, "title": "Dusk Rip Off Black Sand", "desc": "Pulled past the outer reef at sunset, an older kid panics and tries to climb your shoulders in deep water.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#1f4e52", "spineTrim": "#f6d365", "icon": "\u26a1"}, {"id": "s3-25-snapped-chain-five-miles", "num": 25, "title": "Five Miles Up Logging Road Four", "desc": "At 4:40 PM in cold rain with zero cell signal, your rear chain snaps clean in half on a steep downhill grade.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s3-26-magnetic-basalt-fog", "num": 26, "title": "Thirty Degrees Off in the Fog", "desc": "Above the cloud line on Mauna trail, the brass compass swears camp lies down a gulch that smells like waterfall spray.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s3-27-third-lap-graveyard", "num": 27, "title": "Lap Three Is Where Lies Show Up", "desc": "Eleven runners blast off the gun at suicidal sprint pace while parents scream at Talia for sitting twelfth\u2014until the 800-meter clock beeps.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s3-28-canyon-wind-flip", "num": 28, "title": "When Canyon Wind Reverses", "desc": "Everyone on the ranch street stands on roofs watching the brushfire climb away up the ridge\u2014except twelve-year-old Bo watching the flag drop at sundown.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s3-29-dead-creek-warm-sun", "num": 29, "title": "Poison That Wasn't Poison", "desc": "The town accuses an old mechanic upstream of dumping oil after every trout dies in July\u2014until Sara measures what zero chemical strips check.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#5f370e", "spineTrim": "#ebd08c", "icon": "\ud83c\udf32"}, {"id": "s3-30-quiet-hall-dead-amps", "num": 30, "title": "When the Mics Cut Out", "desc": "Mei and Lucas spend six weeks trying to drown each other out for First Chair\u2014until storm power fails ten minutes before they walk onstage.", "shelfLabel": "Shelf 3 \u2022 20-Page Field IQ", "pageCount": 20, "isBranching": false, "spineColor": "#1f4e52", "spineTrim": "#f6d365", "icon": "\u26a1"}, {"id": "s4-31-ten-thousand-feet-canopy", "num": 31, "title": "Two Miles Down Into the Amazon", "desc": "True 1971 survival: blown out of an airliner at 10,000 feet still strapped to her seat row, Juliane wakes up alone on the rainforest floor.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s4-32-burned-books-stolen-needles", "num": 32, "title": "Burned Books, Stolen Needles", "desc": "True 1824\u20131840 Paris story: after twelve-year-old Louis Braille gives blind kids a way to read fast, sighted school bosses burn the books in the courtyard.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s4-33-togo-norton-sound", "num": 33, "title": "The Dog Who Didn't Get the Statue", "desc": "True 1925 Alaska relay: Balto ran the last 55 miles and got the bronze statue in New York\u2014while twelve-year-old Togo ran 264 miles across breaking sea ice.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s4-34-one-hundred-thirty-three-days", "num": 34, "title": "133 Days on Eight Feet of Wood", "desc": "True 1942 Atlantic survival: torpedoed alone without knowing how to swim well, Poon Lim refuses to die for four and a half months\u2014then walks off the rescue boat.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s4-35-landslide-bones-stolen-name", "num": 35, "title": "Cliff Mud and Stolen Names", "desc": "True 1811\u20131833 England story: twelve-year-old Mary Anning risks fatal cliff falls to uncover prehistoric monsters\u2014then watches rich men publish her work under their own names.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#5f370e", "spineTrim": "#ebd08c", "icon": "\ud83c\udf32"}, {"id": "s4-36-two-thousand-miles-hull", "num": 36, "title": "Two Thousand Miles Without a Dial", "desc": "True 1976 voyage: experts claimed ancient islanders only drifted into Hawai\u02bbi by accident\u2014until Mau Piailug shut his eyes in pitch-black squalls.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#1f4e52", "spineTrim": "#f6d365", "icon": "\u26a1"}, {"id": "s4-37-coach-said-eat-you-alive", "num": 37, "title": "Thirty Feet Short of the Finish", "desc": "True 2012 race in Spain: Iv\u00e1n refuses to pass an Olympic runner who stopped at the wrong line\u2014and doesn't flinch when his own coach criticizes him for it.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s4-38-no-captains-on-ice", "num": 38, "title": "Zero Rank on the Pack Ice", "desc": "True 1915 Antarctic wreck: twelve hundred miles from civilization with a crushed ship, Shackleton puts professors on scrub-brush duty on Day One.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s4-39-junkyard-windmill-malawi", "num": 39, "title": "Light Wired From a Scrap Pile", "desc": "True 2001 Malawi famine: kicked out of eighth grade while neighbors starve on boiled husks, fourteen-year-old William climbs a shaking wood tower with melted pipe.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s4-40-leningrad-seed-vault", "num": 40, "title": "Starving Inside a Room Full of Grain", "desc": "True 1941\u20131942 siege: locked inside vaults holding tons of edible rice, potatoes, and wheat during a 40-below famine, nine scientists refuse to open a single packet.", "shelfLabel": "Shelf 4 \u2022 20-Page True Grit", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s5-41-bell-curve-locker-214", "num": 41, "title": "The Bell Curve on Locker 214", "desc": "Working off detention hours in the copy room, Maya finds an August placement sheet proving Oakridge\u2019s 'blind' Honors Lab cut wasn't blind at all\u2014until Row 28 shows how she got her own seat.", "shelfLabel": "Shelf 5 \u2022 60-Page Chapter Novel", "pageCount": 60, "isBranching": false, "spineColor": "#5f370e", "spineTrim": "#ebd08c", "icon": "\ud83c\udf32"}, {"id": "s5-42-low-tide-pier-nine", "num": 42, "title": "Low Tide Under Pier Nine", "desc": "Combing king-tide mud for scrap brass, Sam pulls up a severed marine data logger whose midnight temperature spikes point straight at his partner Rory\u2019s own family crab boat.", "shelfLabel": "Shelf 5 \u2022 60-Page Chapter Novel", "pageCount": 60, "isBranching": false, "spineColor": "#1f4e52", "spineTrim": "#f6d365", "icon": "\u26a1"}, {"id": "s5-43-fire-road-six", "num": 43, "title": "Forty-Eight Hours on Fire Road Six", "desc": "Left behind above a closed canyon bridge when two camp buses miscount heads during a fast spot fire, Eli and Nora have to out-think smoke physics\u2014and a panicked fifteen-year-old pulling rank.", "shelfLabel": "Shelf 5 \u2022 60-Page Chapter Novel", "pageCount": 60, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s5-44-second-notebook-room-12", "num": 44, "title": "The Second Notebook of Room 12", "desc": "Five days before bulldozers tear down Westbrook\u2019s 1968 East Wing, Jules and Maren uncover a hidden twenty-eight-year-old ledger proving the wrong seventh-grader got expelled in 1998\u2014while the boy who framed him sponsors Friday\u2019s assembly.", "shelfLabel": "Shelf 5 \u2022 60-Page Chapter Novel", "pageCount": 60, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s6-45-operation-desk-chicken", "num": 45, "title": "Operation Desk Chicken", "desc": "Stashing a neighbor\u2019s escaped bantam rooster inside Mr. Henderson\u2019s rolling AV cart for 'five minutes' seems harmless\u2014until the vice principal wheels that locked cart onto the silent state-testing stage.", "shelfLabel": "Shelf 6 \u2022 20-Page Comedy Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1e3a5f", "spineTrim": "#ebd08c", "icon": "\ud83e\udded"}, {"id": "s6-46-forty-lawn-chairs-sundown", "num": 46, "title": "Forty Lawn Chairs by Sundown", "desc": "Refusing Dad\u2019s fifty-percent pickup-truck hauling cut, Gus and his sister Pippa sign a sixty-dollar flat-rate garage cleanout sight unseen\u2014for a retired stage magician.", "shelfLabel": "Shelf 6 \u2022 20-Page Comedy Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}, {"id": "s6-47-pink-foam-glacier-gym-b", "num": 47, "title": "The Pink Foam Glacier of Gym B", "desc": "Realizing at 7:45 AM Friday that neither partner packed baking soda for Science Expo, Calvin and Sadie grab two unlabeled bottles from a boat-repair tote\u2014and create something unstoppable.", "shelfLabel": "Shelf 6 \u2022 20-Page Comedy Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#5f370e", "spineTrim": "#ebd08c", "icon": "\ud83c\udf32"}, {"id": "s5-48-whiteout-timberline-pass", "num": 48, "title": "Whiteout on Timberline Pass", "desc": "Trapped four miles up a closing Sierra snow road when a blizzard hits three hours early, the single piece of gear you pack on Page 5 quietly decides whether your Chapter 3 route saves you or strands you.", "shelfLabel": "Shelf 5 \u2022 60-Page Crossroads Novel", "pageCount": 65, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s6-49-sixteen-pounds-sourdough", "num": 49, "title": "Sixteen Pounds of Sourdough", "desc": "Forgetting to feed his Home-Ec sourdough cup all weekend, Rocco dumps three packets of rapid-rise yeast into a warm three-gallon cooler on Monday morning\u2014and hides it inside the tuba closet.", "shelfLabel": "Shelf 6 \u2022 20-Page Comedy Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#1b4332", "spineTrim": "#ebd08c", "icon": "\ud83c\udfd4\ufe0f"}, {"id": "s6-50-three-hundred-dollar-dog-wash", "num": 50, "title": "The Three-Hundred-Dollar Dog Wash", "desc": "Phoebe\u2019s Saturday driveway dog wash runs like clockwork\u2014until ten-year-old cousin Otis refills the empty pet-shampoo pump with her older sister\u2019s purple hair-toner bottle right before a snow-white show poodle arrives.", "shelfLabel": "Shelf 6 \u2022 20-Page Comedy Quick Read", "pageCount": 20, "isBranching": false, "spineColor": "#5c2412", "spineTrim": "#f6d365", "icon": "\ud83d\udcd6"}, {"id": "s5-51-night-watch-silverton-vault", "num": 51, "title": "Night Watch at the Silverton Vault", "desc": "Two hours before Friday\u2019s Centennial Gala, someone swaps Silverton Museum\u2019s 1889 gold ingot for painted lead\u2014and the single clue you pocket on Page 5 decides whether your Chapter 3 suspect hunt cracks the frame-up or springs a trap on you.", "shelfLabel": "Shelf 5 \u2022 65-Page Crossroads Mystery", "pageCount": 65, "isBranching": true, "spineColor": "#3b1d5e", "spineTrim": "#fde047", "icon": "\ud83d\udd11"}, {"id": "s5-52-october-rust-april-water", "num": 52, "title": "October Rust, April Water", "desc": "To keep doubled town water rates from wiping out his mom\u2019s hillside strawberry rows, twelve-year-old Sawyer trades forty hours of brush-cutting in October for a seized 1954 iron pump tractor\u2014and spends six brutal months learning cast iron doesn't care about talk.", "shelfLabel": "Shelf 5 \u2022 60-Page Chapter Novel", "pageCount": 60, "isBranching": false, "spineColor": "#4a2545", "spineTrim": "#f6d365", "icon": "\u2728"}];
+  window.__KD_AGES_11_12_COVERS__ = window.__KD_AGES_11_12_COVERS__ || {};
+  let ages1112CoversPromise = null;
+
+  function ensureAges1112CoversLoaded() {
+    if (Object.keys(window.__KD_AGES_11_12_COVERS__).length >= 50) {
+      return Promise.resolve(window.__KD_AGES_11_12_COVERS__);
+    }
+    if (ages1112CoversPromise) return ages1112CoversPromise;
+    ages1112CoversPromise = fetch("./kidsdesk-11-12.html?v=235")
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (txt) {
+        if (!txt) return window.__KD_AGES_11_12_COVERS__;
+        const sIdx = txt.indexOf("var ALL_BOOKS = [");
+        const eIdx = sIdx !== -1 ? txt.indexOf("var STORAGE_KEY =", sIdx) : -1;
+        if (sIdx !== -1 && eIdx !== -1) {
+          const parsed = JSON.parse(txt.slice(sIdx + "var ALL_BOOKS = ".length, eIdx).trim().replace(/;$/, ""));
+          parsed.forEach(function (bkItem) {
+            if (bkItem && bkItem.id && bkItem.coverImg) {
+              window.__KD_AGES_11_12_COVERS__[bkItem.id] = bkItem.coverImg;
+            }
+          });
+        }
+        return window.__KD_AGES_11_12_COVERS__;
+      })
+      .catch(function () { return window.__KD_AGES_11_12_COVERS__; });
+    return ages1112CoversPromise;
+  }
+
+  window.addEventListener("message", function (ev) {
+    const d = ev && ev.data;
+    if (!d || typeof d !== "object") return;
+    if (d.type === "kidsDesk:ages1112Covers" && d.covers && typeof d.covers === "object") {
+      Object.assign(window.__KD_AGES_11_12_COVERS__, d.covers);
+    } else if (d.type === "kidsDesk:closeAges1112Reader") {
+      closeAges1112EmbeddedReader();
+    }
+  });
+
+  function openAges1112EmbeddedReader(bookId) {
+    stopReaderNarration();
+    let wrap = document.getElementById("kdAges1112ReaderOverlay");
+    let frame = document.getElementById("kdAges1112ReaderFrame");
+    const targetBookId = String(bookId || "s1-01-saved-seat");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "kdAges1112ReaderOverlay";
+      wrap.style.cssText = "position:fixed;inset:0;z-index:99995;background:#0b1710;display:flex;flex-direction:column;";
+      frame = document.createElement("iframe");
+      frame.id = "kdAges1112ReaderFrame";
+      frame.title = "kidsDesk Ages 11–12 Illustrated Chapter Books";
+      frame.style.cssText = "width:100%;height:100%;border:0;flex:1;background:#0b1710;";
+      frame.setAttribute("allow", "autoplay");
+      wrap.appendChild(frame);
+      (modal || document.body).appendChild(wrap);
+      frame.src = "./kidsdesk-11-12.html?embed=1&book=" + encodeURIComponent(targetBookId) + "&v=235";
+    } else {
+      wrap.classList.remove("hidden");
+      wrap.style.display = "flex";
+      if (frame && frame.contentWindow && frame.dataset.loadedOnce === "1") {
+        try {
+          frame.contentWindow.postMessage({ type: "kidsDesk:openAges1112Book", bookId: targetBookId }, "*");
+        } catch (_e) {
+          frame.src = "./kidsdesk-11-12.html?embed=1&book=" + encodeURIComponent(targetBookId) + "&v=235";
+        }
+      } else if (frame) {
+        frame.src = "./kidsdesk-11-12.html?embed=1&book=" + encodeURIComponent(targetBookId) + "&v=235";
+      }
+    }
+    if (frame && !frame.dataset.boundLoad) {
+      frame.dataset.boundLoad = "1";
+      frame.addEventListener("load", function () {
+        frame.dataset.loadedOnce = "1";
+      });
+    }
+  }
+
+  function closeAges1112EmbeddedReader() {
+    const wrap = document.getElementById("kdAges1112ReaderOverlay");
+    const frame = document.getElementById("kdAges1112ReaderFrame");
+    if (frame && frame.contentWindow) {
+      try { frame.contentWindow.postMessage({ type: "kidsDesk:stopAges1112Speech" }, "*"); } catch (_e) {}
+    }
+    if (wrap) {
+      wrap.classList.add("hidden");
+      wrap.style.display = "none";
+    }
+    if (modal && !modal.classList.contains("hidden")) {
+      readerState.pulledBook = null;
+      readerState.step = "shelves";
+      syncLibraryStepUI();
+    }
+  }
+
+  function getAges1112CatalogBooks() {
+    return AGES_11_12_RAW_CATALOG.map(function (b) {
+      return {
+        id: b.id,
+        num: b.num,
+        isAges1112Book: true,
+        isIllustratedEdition: true,
+        title: b.title,
+        author: "Ages 11\u201312 Chapter Book",
+        desc: b.desc,
+        shelfLabel: b.shelfLabel,
+        pageCount: b.pageCount,
+        shelf: "ages-11-12",
+        category: "ages-11-12",
+        ageBand: "11-12",
+        icon: b.icon,
+        spineColor: b.spineColor,
+        spineTrim: b.spineTrim,
+        coverImageUrl: window.__KD_AGES_11_12_COVERS__[b.id] || "",
+        pages: [b.desc || b.title]
+      };
+    });
+  }
+
   function getCatalogBooks() {
     const Lib = window.KidsDeskRealLibrary;
     const realList = (Lib && Array.isArray(Lib.BOOKS)) ? Lib.BOOKS : [];
@@ -76779,7 +76904,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       spineTrim: "#fde047",
       pages: ["playRug Library"]
     };
-    return [myPortfolioPortalBook].concat(anth).concat(created).concat(interBooks).concat(realList);
+    const ages1112Books = getAges1112CatalogBooks();
+    return [myPortfolioPortalBook].concat(anth).concat(created).concat(ages1112Books).concat(interBooks).concat(realList);
   }
 
   window.addEventListener("kidsdesk-books-hydrated", function () {
@@ -76823,7 +76949,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
         '<button type="button" class="bs-pr-shelf-pill" data-pr-shelf="classics">&#128214; Classics</button>' +
         '<button type="button" class="bs-pr-shelf-pill" data-pr-shelf="illustrated-kids">&#127912; Fables</button>' +
         '<button type="button" class="bs-pr-shelf-pill" data-pr-shelf="mybooks">&#10024; My Books</button>' +
-        '<button type="button" class="bs-pr-shelf-pill" data-pr-interactive="1">&#127917; 23 Interactive</button>' +
+        '<button type="button" class="bs-pr-shelf-pill" data-pr-shelf="ages-11-12">&#127956;&#65039; Ages 11&ndash;12 (52)</button><button type="button" class="bs-pr-shelf-pill" data-pr-interactive="1">&#127917; 23 Interactive</button>' +
         '<button type="button" class="bs-pr-shelf-pill" data-pr-shelf="all">&#128218; All</button>';
       roomViewport.appendChild(strip);
       Array.from(strip.querySelectorAll("[data-pr-shelf]")).forEach(function (btn) {
@@ -77066,6 +77192,8 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
           let shelfPickNote = "";
           if (sec.id === "mybooks") {
             shelfPickNote = '<span class="kd-shelf-free-banner">&#10024; Your Custom Storybooks &amp; Comics</span>';
+          } else if (sec.id === "ages-11-12") {
+            shelfPickNote = '<span class="kd-shelf-free-banner">&#127956;&#65039; All 52 Ages 11&ndash;12 Books Free</span>';
           } else if (sec.id === "interactive") {
             shelfPickNote = '<span class="kd-shelf-free-banner">&#129517; All ' + totalIaOnShelf + ' Interactive Books Free</span>';
           } else if (sec.id === "dr-dirt") {
@@ -77377,6 +77505,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       tryNext();
     };
 
+    if (bk && bk.isAges1112Book) {
+      const cachedCov = window.__KD_AGES_11_12_COVERS__[bk.id] || bk.coverImageUrl || "";
+      if (cachedCov) {
+        mountVerifiedCoverPlate([cachedCov]);
+      } else {
+        ensureAges1112CoversLoaded().then(function (map) {
+          if (readerState.pulledBook === bk && map && map[bk.id]) {
+            mountVerifiedCoverPlate([map[bk.id]]);
+          }
+        });
+      }
+      return;
+    }
     if (bk && bk.isLibraryPortalBook) {
       const prSrc = window.PLAYRUG_NURSERY_PREVIEW_DATAURL || "";
       if (prSrc) mountVerifiedCoverPlate([prSrc]);
@@ -77491,6 +77632,13 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
+    if (bk && bk.isAges1112Book) {
+      if (pulloutLevelEl) pulloutLevelEl.textContent = "Ages 11\u201312 \u2022 " + (bk.pageCount || 20) + "-Page Illustrated Chapter Book";
+      if (pulloutAuthorEl) pulloutAuthorEl.textContent = bk.shelfLabel || "Ages 11\u201312 Library";
+      if (editPulledBtn) editPulledBtn.classList.add("hidden");
+      if (delPulledBtn) delPulledBtn.classList.add("hidden");
+      if (buyPulledLink) buyPulledLink.classList.add("hidden");
+    }
     if (bk && bk.isLibraryPortalBook) {
       if (pulloutLevelEl) pulloutLevelEl.textContent = "60 First Stories & Rhymes";
       if (editPulledBtn) editPulledBtn.classList.add("hidden");
@@ -83947,6 +84095,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   }
 
   async function openBookInHdReader(bk, readerOpts) {
+    if (bk && bk.isAges1112Book) {
+      if (window.KidsDeskAuth && typeof window.KidsDeskAuth.pingHqRadar === "function") {
+        window.KidsDeskAuth.pingHqRadar("Reading 11-12: " + String(bk.title).slice(0, 40), {
+          mode: "kidsDesk",
+          title: String(bk.title).slice(0, 90),
+          page: 1,
+          voice: "Device",
+          cached: true
+        });
+      }
+      openAges1112EmbeddedReader(bk.id);
+      return;
+    }
     const keepPortalSpeech = Boolean(
       bk && bk.isLibraryPortalBook &&
       (Date.now() - (bk._lastPortalPromptAt || 0) < 3600)
@@ -130136,6 +130297,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       else if (/\b(fable|fables|fairy tale|fairy tales|illustrated kids)\b/.test(low)) targetShelf = "illustrated-kids";
       else if (/\b(dr\.?\s*dirt)\b/.test(low) && !/\b(bird|rooster|potato|seed|taro|bamboo|squash|strawberr|gardener)\b/.test(low)) targetShelf = "dr-dirt";
       else if (/\b(my books)\b/.test(low)) targetShelf = "mybooks";
+      else if (/\b(11|12|eleven|twelve|middle\s*(?:school|grade)|chapter\s*books?|older\s*kids?)\b/.test(low)) targetShelf = "ages-11-12";
       else if (/\b(all shelves|all books|every shelf)\b/.test(low)) targetShelf = "all";
       if (targetShelf && desk.libraryApi && desk.libraryApi.openShelfByVoice) {
         desk.libraryApi.openShelfByVoice(targetShelf);
@@ -130258,7 +130420,17 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     }
     if (/\b(interactive\s*books?|interactive\s*stories|moral\s*stories|moral\s*books?|choose\s*your\s*own|choice\s*books?|decision\s*stories)\b/.test(low)) {
       closeAllStudiosBackToDesk();
-      speakAndDismissHud("Opening Interactive Moral Stories!", function () {
+      if (/\b(ages?\s*11|11\s*(?:to|and|-)\s*12|eleven\s*(?:to|and)\s*twelve|middle\s*(?:school|grade)\s*books?|chapter\s*books?)\b/.test(low)) {
+      closeAllStudiosBackToDesk();
+      speakAndDismissHud("Opening Ages 11 to 12 Chapter Books!", function () {
+        desk.launchStudio("bookshelf");
+        setTimeout(function () {
+          if (desk.libraryApi && desk.libraryApi.openShelfByVoice) desk.libraryApi.openShelfByVoice("ages-11-12");
+        }, 90);
+      });
+      return;
+    }
+    speakAndDismissHud("Opening Interactive Moral Stories!", function () {
         desk.launchStudio("bookshelf");
         setTimeout(function () {
           if (desk.libraryApi && desk.libraryApi.openShelfByVoice) desk.libraryApi.openShelfByVoice("interactive");

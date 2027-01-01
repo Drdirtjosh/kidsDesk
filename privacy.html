@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>privacy</title>
+  <style>
+    :root {
+      --bg: #f6efe2;
+      --paper: #fffdf8;
+      --paper-tint: #faf3e4;
+      --oak-dark: #1f140a;
+      --oak-mid: #4a331d;
+      --oak-muted: #6e5237;
+      --border: #d7bc91;
+      --border-strong: #b89463;
+      --forest: #1e4d32;
+      --forest-bg: #eef7f0;
+      --forest-bd: #8ec5a1;
+      --amber-bg: #fef6e4;
+      --amber-bd: #d99b38;
+      --amber-tx: #6b4108;
+      --red-bg: #fdf0ed;
+      --red-bd: #c8553d;
+      --red-tx: #6e1d0f;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--oak-dark);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.58;
+      overflow-x: hidden;
+    }
+    h1, h2, h3 {
+      font-family: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+      color: var(--oak-dark);
+      line-height: 1.24;
+      margin: 0;
+    }
+    p { margin: 0 0 12px; }
+    p:last-child { margin-bottom: 0; }
+    ul, ol { margin: 8px 0 12px; padding-left: 22px; }
+    li { margin: 5px 0; }
+    a { color: var(--forest); font-weight: 700; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    [hidden] { display: none !important; }
+
+    /* Top Sticky Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(246, 239, 226, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
+    }
+    .topbar-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--paper);
+      color: var(--oak-dark);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn-pill:active { transform: scale(0.97); }
+    .btn-pill.forest {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 16px 64px;
+    }
+
+    /* Hero Banner */
+    .hero-card {
+      background: var(--paper);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 6px 22px rgba(58, 36, 14, 0.06);
+      margin-bottom: 16px;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--forest);
+      background: var(--forest-bg);
+      border: 1px solid var(--forest-bd);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .hero-card h1 {
+      font-size: clamp(1.45rem, 3.8vw, 2rem);
+      margin-bottom: 8px;
+    }
+    .hero-meta {
+      font-size: 0.9rem;
+      color: var(--oak-muted);
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    /* Plain-English 4-Promise Strip */
+    .promise-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width: 600px) {
+      .promise-grid { grid-template-columns: 1fr; }
+    }
+    .promise-box {
+      background: var(--forest-bg);
+      border: 1px solid var(--forest-bd);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.9rem;
+      color: #133923;
+    }
+    .promise-box b {
+      display: block;
+      font-size: 0.94rem;
+      margin-bottom: 2px;
+      color: #0e2c1a;
+    }
+
+    /* Filter Tabs */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 16px;
+    }
+    .tab-chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--paper);
+      color: var(--oak-mid);
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .tab-chip.active {
+      background: var(--oak-dark);
+      border-color: var(--oak-dark);
+      color: #fffdf8;
+    }
+
+    /* Section Cards */
+    .policy-card {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 14px;
+      box-shadow: 0 3px 12px rgba(58, 36, 14, 0.04);
+    }
+    .policy-card h2 {
+      font-size: 1.24rem;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .policy-card h3 {
+      font-size: 1.02rem;
+      margin: 14px 0 6px;
+      color: var(--oak-mid);
+    }
+
+    .callout-amber {
+      background: var(--amber-bg);
+      border: 1.5px solid var(--amber-bd);
+      border-radius: 13px;
+      padding: 13px 15px;
+      color: var(--amber-tx);
+      font-size: 0.92rem;
+      margin: 10px 0;
+    }
+    .callout-red {
+      background: var(--red-bg);
+      border: 1.5px solid var(--red-bd);
+      border-radius: 14px;
+      padding: 15px 17px;
+      color: var(--red-tx);
+      margin: 10px 0;
+    }
+    .callout-red h3 { color: var(--red-tx); margin-top: 0; }
+
+    /* Responsive Retention Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 12px;
+      border-bottom: 1px solid #eadbc1;
+    }
+    th {
+      background: var(--paper-tint);
+      color: var(--oak-dark);
+      font-weight: 800;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: 0; }
+    .ret-zero {
+      display: inline-block;
+      background: var(--forest-bg);
+      border: 1px solid var(--forest-bd);
+      color: var(--forest);
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Operator Identity Grid */
+    .id-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--paper-tint);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-size: 0.91rem;
+    }
+    @media (max-width: 600px) {
+      .id-grid { grid-template-columns: 1fr; }
+    }
+    .id-lbl {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--oak-muted);
+    }
+
+    /* Parent Request Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--oak-mid);
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field input, .field select, .field textarea {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--oak-dark);
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+    .status-banner {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .status-banner.ok {
+      background: var(--forest-bg);
+      border: 1.5px solid var(--forest-bd);
+      color: var(--forest);
+    }
+    .status-banner.warn {
+      background: var(--amber-bg);
+      border: 1.5px solid var(--amber-bd);
+      color: var(--amber-tx);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--oak-muted);
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media print {
+      .topbar, .filter-bar, #parentRequestCard { display: none !important; }
+      body, .hero-card, .policy-card { background: #ffffff !important; box-shadow: none !important; }
+      .policy-card { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <button type="button" id="btnBackToSpace" class="btn-pill" aria-label="Return to app">
+          <span>&larr;</span><span>Back</span>
+        </button>
+        <strong style="font-size:0.96rem;color:#1f140a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">AlongWithYou &middot; Privacy &amp; Safety</strong>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button type="button" id="btnJumpRequest" class="btn-pill">Parent Data Request</button>
+        <button type="button" id="btnPrintPolicy" class="btn-pill forest">Print / Save PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card">
+      <span class="eyebrow">Parent-First Privacy &middot; Updated COPPA Rule (16 CFR Part 312)</span>
+      <h1>Children&rsquo;s Privacy Policy, Data Retention Schedule &amp; Safety Terms</h1>
+      <div class="hero-meta">
+        Effective &amp; Last Updated: December 31, 2026 &middot; Applies to <strong>playRug</strong>, <strong>kidsDesk</strong>, <strong>backRoom</strong> &amp; <strong>Studio</strong> (alongwithyou.app)
+      </div>
+      <p>
+        Aloha&mdash;I&rsquo;m Josh Eisman, a dad, educator, and solo builder in Mountain View, Hawai&#699;i. I built these spaces so children and teens can read real stories, learn visual math, build books to print on paper, fix real things around the house, and then put the screen down and go outside. Here is exactly how your family&rsquo;s privacy and safety are protected in plain English.
+      </p>
+      <div class="promise-grid">
+        <div class="promise-box">
+          <b>1. Zero Ad Networks or Data Brokers</b>
+          No third-party ads, no behavioral ad pixels, no public kid chat rooms, and we never sell or rent family or child data.
+        </div>
+        <div class="promise-box">
+          <b>2. Free to Explore Without Signing Up</b>
+          Kids can read 320+ illustrated books, trace sand letters, balance fraction scales, and play music with zero login or personal info.
+        </div>
+        <div class="promise-box">
+          <b>3. Immediate Voice &amp; Raw Photo Deletion</b>
+          Orbie voice command audio and raw plushie/character reference photos are processed in temporary memory and wiped immediately.
+        </div>
+        <div class="promise-box">
+          <b>4. Parents (18+) Stay in Full Control</b>
+          Accounts, photo uploads, optional adult voice read-aloud, and purchases sit strictly behind grown-up gates, and parents can delete everything anytime.
+        </div>
+      </div>
+    </section>
+
+    <nav class="filter-bar" id="sectionFilterBar" aria-label="Filter sections">
+      <button type="button" class="tab-chip active" data-filter="all">All Sections</button>
+      <button type="button" class="tab-chip" data-filter="coppa">COPPA &amp; Kids&rsquo; Privacy</button>
+      <button type="button" class="tab-chip" data-filter="retention">Retention Schedule</button>
+      <button type="button" class="tab-chip" data-filter="terms">DIY Safety, Giveaways &amp; Terms</button>
+    </nav>
+
+    <!-- 1. OPERATOR IDENTIFICATION -->
+    <section class="policy-card" data-cat="coppa">
+      <h2>1. Operator Identification &amp; Direct Parent Contact (16 CFR &sect; 312.4(d)(1))</h2>
+      <p>
+        All browser spaces under the <strong>AlongWithYou</strong> umbrella&mdash;including <strong>playRug</strong> (<code>playrug.alongwithyou.app</code>, ages 2&ndash;5), <strong>kidsDesk</strong> (<code>kidsdesk.alongwithyou.app</code>, ages 4&ndash;12), <strong>backRoom</strong> (<code>backroom.alongwithyou.app</code>, teens &amp; young adults), and invite-only <strong>Studio</strong> (<code>studio.alongwithyou.app</code>)&mdash;are operated by a single accountable operator:
+      </p>
+      <div class="id-grid">
+        <div>
+          <div class="id-lbl">Operator</div>
+          <div><strong>Joshua Eisman</strong> (Sole Proprietor, AlongWithYou)</div>
+        </div>
+        <div>
+          <div class="id-lbl">Direct Parent &amp; Privacy Email</div>
+          <div><a id="operatorEmailLink" href="mailto:joshthebestdad@gmail.com">joshthebestdad@gmail.com</a></div>
+        </div>
+        <div>
+          <div class="id-lbl">Mailing Address</div>
+          <div id="operatorMailingSlot">16-586 Old Volcano Rd, Suite 100, PMB 3125, Kea&#699;au, HI 96749</div>
+        </div>
+        <div>
+          <div class="id-lbl">Response Commitment</div>
+          <div>Personal human response from Josh within 3&ndash;7 calendar days</div>
+        </div>
+      </div>
+      <p style="margin-top:10px;font-size:0.88rem;color:#6e5237;">
+        There are no subsidiary operators or hidden third-party ad companies collecting information through our pages. Parents may contact Josh directly at the email or mailing address above (or use the instant request form at the bottom of this page) with any privacy question or deletion request.
+      </p>
+    </section>
+
+    <!-- 2. WHAT WE COLLECT & DO NOT COLLECT -->
+    <section class="policy-card" data-cat="coppa">
+      <h2>2. Children&rsquo;s Online Privacy Protection Act (COPPA) Practices</h2>
+      <p>
+        This policy complies with the Federal Trade Commission&rsquo;s amended Children&rsquo;s Online Privacy Protection Rule (16 CFR Part 312, effective June 23, 2025; mandatory compliance April 22, 2026). We never condition a child&rsquo;s participation in an activity on disclosing more information than is reasonably necessary (16 CFR &sect; 312.7).
+      </p>
+
+      <h3>A. Zero-Account Everyday Play &amp; On-Device Browser Storage</h3>
+      <p>
+        By default, reading bookmarks, 20-minute shutoff timer settings, painted coloring pages, and Parent Control switches are stored locally inside your own device&rsquo;s browser (<code>localStorage</code> and <code>IndexedDB</code>). No child name, email address, street address, phone number, or precise GPS geolocation is requested or collected to explore our libraries or learning tools.
+      </p>
+
+      <h3>B. Ephemeral Voice Commands to Orbie (16 CFR &sect; 312.5(c)(9) Audio Exception)</h3>
+      <p>
+        When a user taps Orbie or a microphone helper button to speak a room command out loud (for example, <em>&ldquo;I want to paint&rdquo;</em> or answering a reading-comprehension prompt), a brief audio clip of the spoken phrase&mdash;and no other personal information&mdash;is transmitted solely to transcribe and fulfill that immediate request. Under 16 CFR &sect; 312.5(c)(9), we make zero other use of the audio file, never disclose it for marketing or public AI training, and <strong>delete the audio immediately</strong> upon responding.
+      </p>
+
+      <h3>C. Plushie &amp; Storybook Reference Photos (Immediate Volatile-Memory Wipe &amp; Biometric Firewall)</h3>
+      <p>
+        Inside parent-gated features such as <strong>Create-a-Teddy</strong> (playRug) and <strong>Bookmaker Hero Creator</strong> (kidsDesk), a parent or guardian (age 18+) may optionally select 1 to 3 reference photos (such as a child&rsquo;s favorite stuffed animal or a family reference photo) to inspire a painted watercolor or storybook illustration.
+      </p>
+      <ul>
+        <li><strong>Immediate Raw Photo Deletion:</strong> Raw uploaded reference photos are read strictly in volatile server memory to describe non-identifying artistic illustration details (such as plushie fur color, a stitched ribbon, hair color, or shirt stripes) and are <strong>permanently wiped immediately</strong> once the cartoon/watercolor artwork is painted.</li>
+        <li><strong>Zero Biometric Identifiers (16 CFR &sect; 312.2):</strong> We never extract, index, store, or retain facial-geometry templates, voiceprints of children, iris scans, or biometric identification templates.</li>
+      </ul>
+
+      <h3>D. Strictly Adults 18+ Gates: Parent Accounts, Checkout &amp; Optional Adult Voice Read-Aloud</h3>
+      <div class="callout-amber">
+        <strong>For Parents, Legal Guardians &amp; Educators (18+) Only:</strong> Creating a family sync account, purchasing Bookmaker or Room Teddy passes, submitting a Custom Surprise request, uploading reference photos, and recording an optional grown-up family read-aloud voice are strictly restricted to adults age 18 and older behind our Parent Gate. Children under 13 are not permitted to register accounts or submit voice-cloning recordings.
+      </div>
+      <ul>
+        <li><strong>Verifiable Parental Consent for Paid Features (16 CFR &sect; 312.5(b)(2)):</strong> When a parent purchases a pass or credit pack, verifiable parental consent is confirmed via an adult payment-card transaction processed by Stripe, which sends a separate transaction notification receipt directly to the parent&rsquo;s email address.</li>
+        <li><strong>Direct Parental Notice for Free Starter / Giveaway Passes (16 CFR &sect; 312.4(b)&ndash;(c)):</strong> When a parent creates a free family sync account or redeems a complimentary gift code without a payment card, we collect only the parent&rsquo;s email address and send direct notice linking this Privacy Policy and explaining how the parent can review or delete saved books or revoke consent at any time.</li>
+        <li><strong>Separate Third-Party Disclosure Rule (16 CFR &sect; 312.5(a)(2)):</strong> COPPA requires separate parental consent before disclosing a child&rsquo;s personal information to third parties for targeted advertising or non-integral commercial purposes. Because we <strong>never</strong> share, sell, or disclose children&rsquo;s data for advertising, profiling, or public AI model training, your family&rsquo;s data is used strictly for internal operations and fulfilling the exact story or room feature you requested.</li>
+      </ul>
+
+      <h3>E. Aggregate Reliability Counts (Internal Operations Only)</h3>
+      <p>
+        To keep our apps bug-free on phones and tablets without invasive analytics, a lightweight internal health beacon counts aggregate room visits, prop dwell totals, and JavaScript error crashes. Any network anti-abuse check uses a one-way cryptographic hash that cannot identify a child or track anyone across external websites.
+      </p>
+    </section>
+
+    <!-- 3. WRITTEN DATA RETENTION & DELETION SCHEDULE -->
+    <section class="policy-card" data-cat="retention">
+      <h2>3. Written Data Retention &amp; Deletion Schedule (16 CFR &sect; 312.10)</h2>
+      <p>
+        In accordance with the April 2026 COPPA Rule mandate prohibiting indefinite retention of children&rsquo;s information, we keep information only for the minimum time reasonably necessary to fulfill the specific purpose for which it was collected, and then permanently delete or de-identify it on the schedule below:
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data Category</th>
+              <th>Specific Purpose</th>
+              <th>Maximum Retention Period</th>
+              <th>Deletion Method</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Orbie Voice Command Audio</strong></td>
+              <td>Responding immediately to a spoken room or reading command (16 CFR &sect; 312.5(c)(9))</td>
+              <td><span class="ret-zero">0 sec after reply</span><br />Deleted immediately upon transcription/response</td>
+              <td>Automatic volatile memory buffer discard; never written to permanent storage</td>
+            </tr>
+            <tr>
+              <td><strong>Bookmaker &amp; Room Teddy Reference Photos</strong></td>
+              <td>Painting a watercolor plushie or illustrated storybook character</td>
+              <td><span class="ret-zero">0 sec after painting</span><br />Wiped immediately once artwork renders</td>
+              <td>Immediate server memory wipe; only the finished storybook illustration remains</td>
+            </tr>
+            <tr>
+              <td><strong>Custom Build Request Reference Photos</strong> (Parent-submitted)</td>
+              <td>Hand-building a parent-requested custom family book or game</td>
+              <td>Deleted upon custom build delivery (maximum <strong>30 calendar days</strong>) or earlier on 1-tap wipe</td>
+              <td>Permanent purge from private encrypted Cloudflare R2/KV bucket</td>
+            </tr>
+            <tr>
+              <td><strong>Parent Account Email, Password Hash &amp; Saved Family Books</strong></td>
+              <td>Cross-device family library sync &amp; credit/pass balance</td>
+              <td>Retained while account is active; inactive accounts (<strong>24 months</strong> with zero sign-in) deleted after email notice, or within <strong>7 days</strong> of parent request</td>
+              <td>Permanent key-value &amp; object deletion across Cloudflare storage</td>
+            </tr>
+            <tr>
+              <td><strong>Optional Adult Cloned Read-Aloud Voice</strong> (Adults 18+ only)</td>
+              <td>Reading stories aloud in a parent&rsquo;s or grandparent&rsquo;s voice</td>
+              <td>Until removed by parent in Parent Controls, account closure, or within <strong>7 days</strong> of deletion request</td>
+              <td>API voice-model deletion call to ElevenLabs + removal of voice token</td>
+            </tr>
+            <tr>
+              <td><strong>Parent Inbox Notes &amp; Teen Reading Rack Submissions</strong></td>
+              <td>Answering parent questions &amp; human safety moderation on teen chapters</td>
+              <td>Parent support threads kept up to <strong>12 months</strong>; unapproved Reading Rack holds deleted within <strong>30 days</strong></td>
+              <td>Permanent record deletion from private Launch Hub KV store</td>
+            </tr>
+            <tr>
+              <td><strong>Adult Payment Transaction Receipts</strong> (Stripe)</td>
+              <td>Verifiable adult checkout, refunds &amp; Hawai&#699;i GET / IRS tax accounting</td>
+              <td>Card numbers never touch our servers; basic accounting records kept <strong>7 years</strong> as required by tax law</td>
+              <td>Managed inside Stripe PCI-DSS Level 1 infrastructure</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. INTERNAL SERVICE PROVIDERS & DATA SECURITY -->
+    <section class="policy-card" data-cat="coppa">
+      <h2>4. Internal Service Providers &amp; Security Program (16 CFR &sect;&sect; 312.4(d), 312.8)</h2>
+      <p>
+        We maintain a written information-security program using HTTPS/TLS encryption in transit, hashed credentials, PIN-locked creator administration, and strict least-privilege API keys. We rely on four vetted infrastructure processors strictly to host the apps, process adult payments, and generate requested audio/illustrations&mdash;none of whom are permitted to use your family&rsquo;s inputs for third-party advertising or marketing:
+      </p>
+      <ul>
+        <li><strong>Cloudflare, Inc.:</strong> Edge web hosting, DDoS protection, and encrypted Workers KV / R2 storage for parent-saved books.</li>
+        <li><strong>Google LLC (Paid Gemini API):</strong> Story script, illustration, and speech intent processing operated under paid API data-governance terms (where API prompts and inputs are not used to train public Google models).</li>
+        <li><strong>ElevenLabs, Inc.:</strong> Expressive read-aloud voice synthesis and adult-authorized parent voice narration.</li>
+        <li><strong>Stripe, Inc.:</strong> PCI-DSS Level 1 adult payment processing (we never see or store your full credit card number).</li>
+      </ul>
+      <p style="font-size:0.89rem;color:#6e5237;">
+        We may disclose limited information only if strictly required by law, court order, or to protect the immediate physical safety of a child or the security of our services.
+      </p>
+    </section>
+
+    <!-- 5. PARENTAL RIGHTS -->
+    <section class="policy-card" data-cat="coppa">
+      <h2>5. Your Rights as a Parent or Guardian (16 CFR &sect; 312.6)</h2>
+      <p>At any time, without fee or penalty, a parent or legal guardian has the right to:</p>
+      <ol>
+        <li><strong>Review</strong> any personal information or saved storybooks/companions associated with your family&rsquo;s parent email address.</li>
+        <li><strong>Consent to internal use without third-party disclosure</strong> (we already prohibit third-party advertising or data-broker disclosure for all users by default).</li>
+        <li><strong>Revoke consent &amp; stop further collection</strong>, returning the browser to 100% local, zero-account play.</li>
+        <li><strong>Delete everything permanently</strong>&mdash;including any parent account, saved custom books, Room Teddy illustrations, inbox messages, or adult voice profiles&mdash;completed within <strong>7 calendar days</strong> after we verify you are the parent account holder (so a stranger cannot erase your family&rsquo;s keepsake books).</li>
+      </ol>
+    </section>
+
+    <!-- 6. BACKROOM DIY SAFETY DISCLAIMER -->
+    <section class="policy-card" data-cat="terms">
+      <h2>6. backRoom Real-World DIY, Mechanical, Electrical &amp; Driving Safety Disclaimer</h2>
+      <div class="callout-red">
+        <h3>Read Before Trying Any Real-World Fix-It Guide or Driving Lesson</h3>
+        <p>
+          <strong>backRoom</strong> includes 30 educational walkthroughs for real-life practical skills (including bicycle chains and brakes, skateboard bearings, automotive tire/oil/jump-start basics, and household plumbing/breaker checks) as well as a browser Driving &amp; DMV Road-Test Simulator. These guides are <strong>general educational illustrations only</strong>&mdash;they are not professional automotive, licensed electrical, plumbing, or certified behind-the-wheel driving instruction.
+        </p>
+        <ul>
+          <li><strong>Adult Supervision Required Under Age 18:</strong> Minors must always have a knowledgeable parent or adult physically present and supervising before touching any vehicle, car jack, car battery, circuit breaker panel, power tool, sharp hand tool, or plumbing shutoff.</li>
+          <li><strong>Vehicle, Electrical &amp; Tool Safety:</strong> Never place any part of your body under a vehicle supported only by a portable jack (always use rated jack stands on flat, solid pavement with wheel chocks and parking brake set). Always wear eye protection around batteries, chains, and tools. Never open an electrical outlet or fixture cover without shutting off the main breaker and verifying zero voltage with a non-contact tester; call a licensed electrician or plumber whenever in doubt.</li>
+          <li><strong>Driving Simulator Is a Study Aid Only:</strong> The Driving Simulator helps teens visualize right-of-way and road-test habits on screen, and never replaces an official state DMV driver handbook, a learner&rsquo;s permit, or licensed behind-the-wheel instruction. Always obey local traffic laws and official road signs.</li>
+          <li><strong>Use at Your Own Risk:</strong> By using any DIY guide or simulator, you and your parent/guardian assume full responsibility for safe tool handling and real-world conditions.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 7. OFFICIAL GIVEAWAY RULES & TERMS OF USE -->
+    <section class="policy-card" data-cat="terms">
+      <h2>7. Weekly Family Giveaway Rules &amp; Terms of Use</h2>
+      <h3>A. Weekly Story, Raggedy Bear &amp; Xylophone Giveaways</h3>
+      <ul>
+        <li><strong>No Purchase Necessary:</strong> Entering or winning our weekly custom picture-book, Room Teddy, or 8-Bar Xylophone giveaways is 100% free. Purchasing a pass never increases your chances of winning.</li>
+        <li><strong>Parents / Adults (18+) Enter on Behalf of Their Family:</strong> Giveaway entries on Facebook, Instagram, YouTube, or live readings are submitted by parents, guardians, or teachers age 18 and older sharing their child&rsquo;s story idea or stuffed-animal story. Do not post your child&rsquo;s last name, home address, school address, or personal contact details in public comments.</li>
+        <li><strong>Parent Permission Before Any Credit:</strong> Winning stories or bears are shared publicly using <strong>only the child&rsquo;s first name and age</strong> (never a last name or child photo), and only after the parent replies with explicit permission.</li>
+        <li><strong>Platform Release:</strong> Giveaways are run solely by Joshua Eisman (AlongWithYou) and are in no way sponsored, endorsed, administered by, or associated with Meta/Facebook, Instagram, YouTube, or TikTok.</li>
+      </ul>
+
+      <h3>B. Family Keepsake Ownership, Refunds &amp; Governing Law</h3>
+      <ul>
+        <li><strong>Your Family&rsquo;s Stories:</strong> You are free to download, print on paper, color, and share custom storybooks you create with family, friends, and classrooms for personal and educational keepsake use. The underlying AlongWithYou software, Orbie &amp; Dr. Dirt characters, and original 320+ library books remain copyrighted by Joshua Eisman.</li>
+        <li><strong>Fair Human Refund Policy:</strong> If a technical glitch ever eats credits or a custom pass doesn&rsquo;t work right on your device, message Josh directly and I will restore your pass or refund your purchase promptly.</li>
+        <li><strong>Disclaimer of Warranties, Limitation of Liability &amp; Hawai&#699;i Law:</strong> All AlongWithYou browser spaces are provided &ldquo;as is&rdquo; and &ldquo;as available.&rdquo; To the fullest extent permitted by applicable law, Joshua Eisman&rsquo;s total aggregate liability for any claim arising out of or relating to the spaces shall not exceed the greater of twenty-five U.S. dollars ($25.00) or the total amount paid by you to AlongWithYou during the twelve (12) months preceding the claim. These terms are governed by the laws of the State of Hawai&#699;i, and if any provision is held unenforceable, the remaining provisions stay in full effect.</li>
+      </ul>
+    </section>
+
+    <!-- 8. INSTANT PARENT PRIVACY / DELETION REQUEST FORM -->
+    <section class="policy-card" id="parentRequestCard" data-cat="coppa">
+      <h2>8. Send a Parent Privacy, Review, or Deletion Request Straight to Josh</h2>
+      <p>
+        Need to review saved books, revoke consent, ask a COPPA question, or permanently delete a parent account, custom photo, or adult voice profile? Send your request directly to my desk right below (or email <a href="mailto:joshthebestdad@gmail.com">joshthebestdad@gmail.com</a>).
+      </p>
+      <form id="privacyRequestForm" novalidate>
+        <div class="form-grid">
+          <label class="field">
+            <span>Parent / Guardian Name (18+)</span>
+            <input type="text" id="reqParentName" maxlength="80" placeholder="Your name" required />
+          </label>
+          <label class="field">
+            <span>Parent Account or Reply Email</span>
+            <input type="email" id="reqParentEmail" maxlength="120" placeholder="parent@example.com" required />
+          </label>
+          <label class="field">
+            <span>Request Type</span>
+            <select id="reqActionType">
+              <option value="Delete Account &amp; Saved Data">Delete Parent Account &amp; All Saved Creations</option>
+              <option value="Review Family Data">Review Saved Family Account Data</option>
+              <option value="Delete Reference Photo / Voice Profile">Wipe Custom Reference Photo or Adult Voice Profile</option>
+              <option value="Revoke Consent / Privacy Question">Revoke Consent or Ask a Privacy Question</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Which Space?</span>
+            <select id="reqAppSpace">
+              <option value="kidsdesk">All Spaces / kidsDesk</option>
+              <option value="playrug">playRug</option>
+              <option value="backroom">backRoom</option>
+              <option value="studio">Studio</option>
+            </select>
+          </label>
+          <label class="field full">
+            <span>Details (optional &mdash; please do not include sensitive passwords or child last names)</span>
+            <textarea id="reqDetails" rows="3" maxlength="1000" placeholder="Let me know which email or book you'd like reviewed or deleted..."></textarea>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:14px;">
+          <button type="submit" id="btnSubmitPrivacyReq" class="btn-pill forest">Send Privacy Request to Josh</button>
+          <a id="btnMailtoFallback" href="mailto:joshthebestdad@gmail.com?subject=AlongWithYou%20Parent%20Privacy%20Request" class="btn-pill">Open in Email App</a>
+          <button type="button" id="btnCopyReqSummary" class="btn-pill">Copy Request Text</button>
+        </div>
+        <div id="reqStatusBanner" class="status-banner" hidden></div>
+      </form>
+    </section>
+
+    <footer>
+      <div><strong>AlongWithYou</strong> &middot; playRug &middot; kidsDesk &middot; backRoom &middot; Studio</div>
+      <div style="margin-top:4px;">Operated by Joshua Eisman &middot; <span id="footerMailingSlot">16-586 Old Volcano Rd, Suite 100, PMB 3125, Kea&#699;au, HI 96749</span> &middot; <a href="mailto:joshthebestdad@gmail.com">joshthebestdad@gmail.com</a></div>
+    </footer>
+  </main>
+
+  <script>
+    document.title = "AlongWithYou — Children's Privacy Policy, COPPA & Safety Terms";
+    (function () {
+      "use strict";
+
+      // Swap your exact P.O. Box number right here whenever ready (updates top & footer automatically):
+      var OPERATOR_CONFIG = {
+        operatorName: "Joshua Eisman",
+        email: "joshthebestdad@gmail.com",
+        mailingAddress: "16-586 Old Volcano Rd, Suite 100, PMB 3125, Kea\u02bbau, HI 96749",
+        hubIngestUrl: "https://launch.cryptobotman.workers.dev/api/inbox/ingest"
+      };
+
+      var topMailSlot = document.getElementById("operatorMailingSlot");
+      var footMailSlot = document.getElementById("footerMailingSlot");
+      if (topMailSlot) topMailSlot.textContent = OPERATOR_CONFIG.mailingAddress;
+      if (footMailSlot) footMailSlot.textContent = OPERATOR_CONFIG.mailingAddress;
+
+      // 1. Smart Back button (works inside embedded Meet Josh modal, subpage, or standalone)
+      document.getElementById("btnBackToSpace").addEventListener("click", function () {
+        try {
+          if (window.history && window.history.length > 1 && document.referrer) {
+            window.history.back();
+            return;
+          }
+        } catch (_e) {}
+        try {
+          window.location.assign(window.location.origin + "/");
+        } catch (_e2) {}
+      });
+
+      // 2. Jump to Parent Request form & Print / Save PDF
+      document.getElementById("btnJumpRequest").addEventListener("click", function () {
+        setActiveFilter("all");
+        var card = document.getElementById("parentRequestCard");
+        if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      document.getElementById("btnPrintPolicy").addEventListener("click", function () {
+        try { window.print(); } catch (_e) {}
+      });
+
+      // 3. Section filter tabs
+      var filterBar = document.getElementById("sectionFilterBar");
+      function setActiveFilter(cat) {
+        var chips = filterBar.querySelectorAll("button[data-filter]");
+        for (var i = 0; i < chips.length; i++) {
+          chips[i].classList.toggle("active", chips[i].getAttribute("data-filter") === cat);
+        }
+        var cards = document.querySelectorAll(".policy-card[data-cat]");
+        for (var j = 0; j < cards.length; j++) {
+          var c = cards[j].getAttribute("data-cat");
+          cards[j].hidden = (cat !== "all" && c !== cat);
+        }
+      }
+
+      filterBar.addEventListener("click", function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-filter]") : null;
+        if (!btn) return;
+        setActiveFilter(btn.getAttribute("data-filter") || "all");
+      });
+
+      // 4. Auto-detect current host app for the dropdown default
+      try {
+        var host = String(window.location.hostname || "").toLowerCase();
+        var spaceSel = document.getElementById("reqAppSpace");
+        if (spaceSel) {
+          if (host.indexOf("playrug") !== -1) spaceSel.value = "playrug";
+          else if (host.indexOf("backroom") !== -1) spaceSel.value = "backroom";
+          else if (host.indexOf("studio") !== -1) spaceSel.value = "studio";
+        }
+        if (window.location.hash === "#diy" || host.indexOf("backroom") !== -1 && window.location.hash === "#safety") {
+          setActiveFilter("terms");
+        }
+      } catch (_e) {}
+
+      // 5. Parent Privacy / Deletion Request Form -> Launch Hub Inbox + mailto/copy fallback
+      var statusEl = document.getElementById("reqStatusBanner");
+      function showStatus(msg, isWarn) {
+        statusEl.textContent = msg;
+        statusEl.className = "status-banner " + (isWarn ? "warn" : "ok");
+        statusEl.hidden = false;
+      }
+
+      function buildSummaryString() {
+        var nm = String(document.getElementById("reqParentName").value || "").trim() || "Parent";
+        var em = String(document.getElementById("reqParentEmail").value || "").trim() || "(no email entered)";
+        var act = document.getElementById("reqActionType").value;
+        var sp = document.getElementById("reqAppSpace").value;
+        var dt = String(document.getElementById("reqDetails").value || "").trim();
+        return "[PRIVACY / COPPA REQUEST] " + act + " | Space: " + sp + " | Parent: " + nm + " <" + em + ">" + (dt ? (" | Notes: " + dt) : "");
+      }
+
+      document.getElementById("btnCopyReqSummary").addEventListener("click", function () {
+        var summary = buildSummaryString();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).then(function () {
+            showStatus("Copied request details—paste into an email to " + OPERATOR_CONFIG.email + " anytime.", false);
+          }).catch(function () { fallbackCopy(summary); });
+        } else {
+          fallbackCopy(summary);
+        }
+      });
+
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showStatus("Copied request details—paste into an email to " + OPERATOR_CONFIG.email + ".", false);
+        } catch (_e) {
+          showStatus("Email " + OPERATOR_CONFIG.email + " directly with your request.", true);
+        }
+      }
+
+      document.getElementById("privacyRequestForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var nm = String(document.getElementById("reqParentName").value || "").trim();
+        var em = String(document.getElementById("reqParentEmail").value || "").trim();
+        var act = document.getElementById("reqActionType").value;
+        var sp = document.getElementById("reqAppSpace").value;
+        var dt = String(document.getElementById("reqDetails").value || "").trim();
+
+        if (!nm || !em || em.indexOf("@") === -1) {
+          showStatus("Please enter your name and parent email address so Josh can verify and confirm your request.", true);
+          return;
+        }
+
+        var submitBtn = document.getElementById("btnSubmitPrivacyReq");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending to Josh...";
+
+        var fullMessage = "[PRIVACY / COPPA: " + act + "] " + (dt || "Please process this parent request for " + em + ".");
+        var mailSubject = encodeURIComponent("AlongWithYou Parent Privacy Request: " + act);
+        var mailBody = encodeURIComponent("Parent Name: " + nm + "\nParent Email: " + em + "\nSpace: " + sp + "\nRequest: " + act + "\nDetails: " + dt);
+        document.getElementById("btnMailtoFallback").setAttribute("href", "mailto:" + OPERATOR_CONFIG.email + "?subject=" + mailSubject + "&body=" + mailBody);
+
+        fetch(OPERATOR_CONFIG.hubIngestUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            app: sp,
+            kind: "custom_ticket",
+            nickname: nm + " (Parent Privacy)",
+            parentEmail: em,
+            roomContext: "privacy.html",
+            message: fullMessage
+          })
+        }).then(function (r) {
+          return r.json().catch(function () { return { ok: false }; });
+        }).then(function (res) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Send Privacy Request to Josh";
+          if (res && res.ok) {
+            showStatus("Received on Josh's desk! I will verify and complete your request within 3–7 calendar days at " + em + ".", false);
+            document.getElementById("reqDetails").value = "";
+          } else {
+            showStatus("Preview / offline connection: tap 'Open in Email App' right above to send directly to " + OPERATOR_CONFIG.email + ".", true);
+          }
+        }).catch(function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Send Privacy Request to Josh";
+          showStatus("Could not reach live inbox from this preview—tap 'Open in Email App' above to email " + OPERATOR_CONFIG.email + " directly.", true);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
