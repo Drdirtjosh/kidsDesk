@@ -1,10 +1,10 @@
 {
   "name": "thekidsdesk",
-  "version": "233.0.0",
+  "version": "239.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "node -e \"const fs=require('fs');if(fs.existsSync('worker-v230.js'))fs.copyFileSync('worker-v230.js','worker.js');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker-v217.js\\nworker-v218.js\\nworker-v219.js\\nworker-v220.js\\nworker-v221.js\\nworker-v222.js\\nworker-v223.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\"",
-    "build": "node -e \"const fs=require('fs');if(fs.existsSync('worker-v230.js'))fs.copyFileSync('worker-v230.js','worker.js');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker-v217.js\\nworker-v218.js\\nworker-v219.js\\nworker-v220.js\\nworker-v221.js\\nworker-v222.js\\nworker-v223.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\""
+    "postinstall": "node -e \"const fs=require('fs');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker-v217.js\\nworker-v218.js\\nworker-v219.js\\nworker-v220.js\\nworker-v221.js\\nworker-v222.js\\nworker-v223.js\\nworker-v226.js\\nworker-v229.js\\nworker-v230.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\"",
+    "build": "node -e \"const fs=require('fs');fs.writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker-v214.js\\nworker-v215.js\\nworker-v216.js\\nworker-v217.js\\nworker-v218.js\\nworker-v219.js\\nworker-v220.js\\nworker-v221.js\\nworker-v222.js\\nworker-v223.js\\nworker-v226.js\\nworker-v229.js\\nworker-v230.js\\nworker 2.js\\nworker*.js\\nwrangler.jsonc\\npackage.json\\n');\""
   }
 }

@@ -61,7 +61,24 @@
           throw new DOMException("App backgrounded during mic open", "AbortError");
         }
         syncStoredGrantWithState("granted");
+        window.__kdFlagNeedsLoudspeakerForce();
         if (liveStreams.indexOf(stream) === -1) liveStreams.push(stream);
+        try {
+          stream.getAudioTracks().forEach(function (tr) {
+            if (tr && !tr.__kdStopWrapped) {
+              var _origTrStop = tr.stop.bind(tr);
+              tr.stop = function () {
+                var out = _origTrStop();
+                kdNeedsLoudspeakerForce = true;
+                setTimeout(function () {
+                  if (!window.__kdIsAnyMicStartingOrActive()) window.__kdRecoverSpeakerAfterMic();
+                }, 35);
+                return out;
+              };
+              tr.__kdStopWrapped = true;
+            }
+          });
+        } catch (_tw) {}
         return stream;
       }).catch(function (err) {
         var en = String((err && (err.name || err.message)) || "");
@@ -85,24 +102,133 @@
     navigator.mediaDevices.__kdV236Wrapped = true;
   }
 
+  var kdNeedsLoudspeakerForce = false;
+  var kdLastForcedPlaybackAt = 0;
+  var kdMicStartGuardUntil = 0;
+
+  function hasAnyLiveAudioStreamTrack() {
+    for (var i = 0; i < liveStreams.length; i++) {
+      var st = liveStreams[i];
+      try {
+        if (st && typeof st.getAudioTracks === "function") {
+          var trs = st.getAudioTracks();
+          for (var j = 0; j < trs.length; j++) {
+            if (trs[j] && trs[j].readyState === "live" && trs[j].enabled !== false) return true;
+          }
+        }
+      } catch (_te) {}
+    }
+    return false;
+  }
+
+  window.__kdMarkMicStarting = function (ms) {
+    kdMicStartGuardUntil = (typeof performance !== "undefined" ? performance.now() : Date.now()) + (ms || 550);
+    kdNeedsLoudspeakerForce = true;
+  };
+
+  window.__kdFlagNeedsLoudspeakerForce = function () {
+    kdNeedsLoudspeakerForce = true;
+  };
+
+  window.__kdIsAnyMicStartingOrActive = function () {
+    var nowTs = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    if (nowTs < kdMicStartGuardUntil) return true;
+    if (liveRecognizers.length > 0) return true;
+    if (hasAnyLiveAudioStreamTrack()) return true;
+    if (window.KidsDeskMic && typeof window.KidsDeskMic.isTrulyCapturing === "function" && window.KidsDeskMic.isTrulyCapturing()) {
+      return true;
+    }
+    return false;
+  };
+
+  window.__kdForceLoudspeakerPlaybackNow = function (forceCycle) {
+    if (typeof document !== "undefined" && document.hidden) return;
+    if (window.__kdIsAnyMicStartingOrActive()) return;
+    var nowTs = (typeof performance !== "undefined" ? performance.now() : Date.now());
+    var shouldCycle = Boolean(forceCycle || kdNeedsLoudspeakerForce || (nowTs - kdLastForcedPlaybackAt > 1200));
+    try {
+      if (navigator.audioSession) {
+        if (shouldCycle) {
+          // WebKit DOMAudioSession caches m_type! When webkitSpeechRecognition hijacks iOS AVAudioSession
+          // into PlayAndRecord earpiece ("quiet mode") without updating m_type, setting "playback" directly
+          // is a C++ no-op unless we cycle through "ambient" -> "playback"!
+          try { navigator.audioSession.type = "ambient"; } catch (_asAmb) {}
+        }
+        if (navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      }
+      if (shouldCycle) {
+        kdNeedsLoudspeakerForce = false;
+        kdLastForcedPlaybackAt = nowTs;
+      }
+    } catch (_asErr) {}
+    try {
+      if (window.kidsDesk && typeof window.kidsDesk.getRawAudioContextIfCreated === "function") {
+        var ac = window.kidsDesk.getRawAudioContextIfCreated();
+        if (ac && (ac.state === "suspended" || ac.state === "interrupted")) {
+          ac.resume().catch(function () {});
+        }
+      }
+    } catch (_acR) {}
+  };
+
+  window.__kdRecoverSpeakerAfterMic = function () {
+    kdNeedsLoudspeakerForce = true;
+    kdMicStartGuardUntil = 0;
+    window.__kdForceLoudspeakerPlaybackNow(true);
+    setTimeout(function () {
+      if (!window.__kdIsAnyMicStartingOrActive()) window.__kdForceLoudspeakerPlaybackNow(true);
+    }, 110);
+    setTimeout(function () {
+      if (!window.__kdIsAnyMicStartingOrActive()) window.__kdForceLoudspeakerPlaybackNow(true);
+    }, 265);
+  };
+
   // Wrap SpeechRecognition / webkitSpeechRecognition.prototype.start so no recognizer can EVER
-  // start while hidden or survive app close / swipe-home!
+  // start while hidden, survive app close, or leave iPhone stuck in earpiece quiet mode!
   [window.SpeechRecognition, window.webkitSpeechRecognition].forEach(function (Ctor) {
     if (!Ctor || !Ctor.prototype || Ctor.prototype.__kdV236Wrapped) return;
     var _origStart = Ctor.prototype.start;
+    var _origAbort = Ctor.prototype.abort;
+    var _origStop = Ctor.prototype.stop;
+    function untrackAndRecover(inst) {
+      var idx = liveRecognizers.indexOf(inst);
+      if (idx !== -1) liveRecognizers.splice(idx, 1);
+      if (liveRecognizers.length === 0) {
+        kdNeedsLoudspeakerForce = true;
+        setTimeout(function () {
+          if (!window.__kdIsAnyMicStartingOrActive()) window.__kdRecoverSpeakerAfterMic();
+        }, 30);
+      }
+    }
     Ctor.prototype.start = function () {
       if (typeof document !== "undefined" && document.hidden) {
-        try { this.abort(); } catch (_ab0) {}
+        try { _origAbort.apply(this, arguments); } catch (_ab0) {}
         return;
       }
+      window.__kdMarkMicStarting(560);
       if (liveRecognizers.indexOf(this) === -1) liveRecognizers.push(this);
       var self = this;
       this.addEventListener("end", function () {
-        var idx = liveRecognizers.indexOf(self);
-        if (idx !== -1) liveRecognizers.splice(idx, 1);
+        untrackAndRecover(self);
       }, { once: true });
       return _origStart.apply(this, arguments);
     };
+    if (typeof _origAbort === "function") {
+      Ctor.prototype.abort = function () {
+        var r = _origAbort.apply(this, arguments);
+        untrackAndRecover(this);
+        return r;
+      };
+    }
+    if (typeof _origStop === "function") {
+      Ctor.prototype.stop = function () {
+        var r = _origStop.apply(this, arguments);
+        untrackAndRecover(this);
+        return r;
+      };
+    }
     Ctor.prototype.__kdV236Wrapped = true;
   });
 
@@ -193,9 +319,7 @@
     if (document.hidden) {
       hardReleaseAllKidsDeskHardware();
     } else {
-      try {
-        if (navigator.audioSession) navigator.audioSession.type = "playback";
-      } catch (_asP) {}
+      window.__kdForceLoudspeakerPlaybackNow(true);
     }
   }, true);
 
@@ -37643,20 +37767,37 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   function ensurePlaybackAudioSession() {
     releaseAllKidsDeskMicsBeforePlayback();
     try {
-      if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+      const micCapturing = Boolean(
+        (window.__kdIsAnyMicStartingOrActive && window.__kdIsAnyMicStartingOrActive()) ||
+        (window.KidsDeskMic && typeof window.KidsDeskMic.hasActiveSession === "function" && window.KidsDeskMic.hasActiveSession())
+      );
+      if (micCapturing) {
+        if (navigator.audioSession && navigator.audioSession.type !== "play-and-record") {
+          navigator.audioSession.type = "play-and-record";
+        }
+      } else if (typeof window.__kdForceLoudspeakerPlaybackNow === "function") {
+        window.__kdForceLoudspeakerPlaybackNow(false);
+      } else if (navigator.audioSession && navigator.audioSession.type !== "playback") {
         navigator.audioSession.type = "playback";
       }
     } catch (_e) {}
   }
 
   function healAllKidsDeskAudioNow() {
-    const micBusy = Boolean(window.KidsDeskMic && typeof window.KidsDeskMic.isBusyOrListening === "function" && window.KidsDeskMic.isBusyOrListening());
+    const micBusy = Boolean(
+      (window.__kdIsAnyMicStartingOrActive && window.__kdIsAnyMicStartingOrActive()) ||
+      (window.KidsDeskMic && typeof window.KidsDeskMic.isBusyOrListening === "function" && window.KidsDeskMic.isBusyOrListening())
+    );
     if (!micBusy) {
-      try {
-        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
-          navigator.audioSession.type = "playback";
-        }
-      } catch (_as) {}
+      if (typeof window.__kdForceLoudspeakerPlaybackNow === "function") {
+        window.__kdForceLoudspeakerPlaybackNow(false);
+      } else {
+        try {
+          if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+            navigator.audioSession.type = "playback";
+          }
+        } catch (_as) {}
+      }
     }
     if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
       try { window.KidsDeskOrb.unlockAudioNow(); } catch (_ou) {}
@@ -45153,16 +45294,19 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     } catch (_m) {}
     try {
-      if (navigator.audioSession) {
-        const wantPlayAndRec = Boolean(
-          typeof micCtrl !== "undefined" &&
-          (micCtrl.allowBargeIn || micCtrl.keepInitialGreetingRec) &&
-          (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)
-        );
-        const targetType = wantPlayAndRec ? "play-and-record" : "playback";
-        if (navigator.audioSession.type !== targetType) {
-          navigator.audioSession.type = targetType;
+      const wantPlayAndRec = Boolean(
+        typeof micCtrl !== "undefined" &&
+        (micCtrl.allowBargeIn || micCtrl.keepInitialGreetingRec) &&
+        (micCtrl.active || micCtrl.rec || micCtrl.serverSttActive)
+      );
+      if (wantPlayAndRec) {
+        if (navigator.audioSession && navigator.audioSession.type !== "play-and-record") {
+          navigator.audioSession.type = "play-and-record";
         }
+      } else if (typeof window.__kdForceLoudspeakerPlaybackNow === "function") {
+        window.__kdForceLoudspeakerPlaybackNow(false);
+      } else if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+        navigator.audioSession.type = "playback";
       }
     } catch (_e) {}
   }
@@ -45220,6 +45364,10 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     if (ev && ev.isTrusted) {
       realUserGestureSeen = true;
       lastDirectUserGestureAt = Date.now();
+    }
+    // Never clobber an opening SpeechRecognition / getUserMedia mic on trailing touchend/pointerup/click events!
+    if (window.__kdIsAnyMicStartingOrActive && window.__kdIsAnyMicStartingOrActive()) {
+      return;
     }
 
     try {
@@ -48956,6 +49104,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
   };
 
   function prepareMicAudioSession() {
+    if (typeof window.__kdMarkMicStarting === "function") {
+      window.__kdMarkMicStarting(560);
+    }
     try {
       if (navigator.audioSession && navigator.audioSession.type !== "play-and-record") {
         try {
@@ -49993,6 +50144,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       micCtrl.serverSttPermitted = Boolean(flag);
       if (flag) micCtrl.warmedUp = true;
     },
+    isTrulyCapturing: function () {
+      return Boolean((micCtrl.active && (micCtrl.rec || micCtrl.serverSttActive)) || micCtrl.rec || micCtrl.serverSttActive);
+    },
     isActive: function () {
       return Boolean(micCtrl.active || micCtrl.rec || micCtrl.serverSttActive || (micCtrl.mode !== "idle" && !micCtrl.mutedByUser && !micCtrl.pausedByButton));
     },
@@ -50253,10 +50407,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       micCtrl.sessionEpoch = (micCtrl.sessionEpoch || 0) + 1;
       destroyCurrentRecognizer();
       releasePersistentMicStream(true);
-      if (navigator.audioSession) {
+      puppet.listening = false;
+      if (typeof window.__kdRecoverSpeakerAfterMic === "function") {
+        window.__kdRecoverSpeakerAfterMic();
+      } else if (navigator.audioSession) {
         try { navigator.audioSession.type = "playback"; } catch (_as2) {}
       }
-      puppet.listening = false;
     },
     stop: function () {
       micCtrl.mode = "idle";
@@ -50275,6 +50431,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       destroyCurrentRecognizer();
       releasePersistentMicStream();
       puppet.listening = false;
+      if (typeof window.__kdRecoverSpeakerAfterMic === "function") {
+        window.__kdRecoverSpeakerAfterMic();
+      } else if (navigator.audioSession) {
+        try { navigator.audioSession.type = "playback"; } catch (_as3) {}
+      }
     }
   };
 
@@ -63927,7 +64088,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       if (HW_RHYME_TAP_CHOICES[rKey]) {
         choiceObjs = HW_RHYME_TAP_CHOICES[rKey].slice();
       } else {
-        const mWord = String(qObj.ans || "").match(/([a-z]{3,6})/i);
+        const mWord = String(qObj.ans || "").match(/\b([a-z]{3,6})\b/i);
         const goodW = (mWord && mWord[1] && mWord[1].toLowerCase() !== "words" && mWord[1].toLowerCase() !== "like") ? mWord[1].toLowerCase() : "hat";
         choiceObjs = [{ label: goodW, val: goodW }, { label: "dog", val: "dog" }, { label: "sun", val: "sun" }];
       }
@@ -130474,6 +130635,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     clearSpotlightIdleTimer();
     helperState.processingCommand = false;
     if (!keepListeningAfter) {
+      helperState.sessionActive = false;
       helperState.listening = false;
       helperState.ambientMode = false;
       helperState.sessionPushed = false;
@@ -130482,6 +130644,9 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     } else if (window.KidsDeskMic && typeof window.KidsDeskMic.holdForThinking === "function") {
       window.KidsDeskMic.holdForThinking(true);
+    }
+    if (typeof window.__kdForceLoudspeakerPlaybackNow === "function") {
+      window.__kdForceLoudspeakerPlaybackNow(true);
     }
     const cleanMsg = String(spokenText || "").trim();
     // ZERO ON-SCREEN TEXT RULE: Orbie speaks with her voice and mouth only — never open spotlightHud text pill!
@@ -130537,17 +130702,7 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     clearSpotlightIdleTimer();
     helperState.processingCommand = true;
     if (hudSubEl) hudSubEl.textContent = 'Heard: "' + s + '"';
-    if (window.KidsDeskOrbieOmniSearch && typeof window.KidsDeskOrbieOmniSearch.tryHandleVoiceOrTypedQuery === "function") {
-      const omniHandled = await window.KidsDeskOrbieOmniSearch.tryHandleVoiceOrTypedQuery(s, {
-        fromVoice: true,
-        wasAmbientTurn: Boolean(wasAmbientTurn),
-        speakAndGuideCb: function (spokenReply, navFn) {
-          speakAndDismissHud(spokenReply, navFn);
-        }
-      });
-      if (omniHandled) return;
-    }
-    
+
     // 0) Universal Spoken Volume Commands ("be louder", "I can't hear you", "quiet down", "too loud", "whisper", "shh", "mute")
     if (desk && typeof desk.tryHandleSpokenVolumeCommand === "function") {
       let volReply = "";
@@ -130571,21 +130726,32 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     }
 
-    // Cross-App Bridge: "Teach me a song" / "Teach me how to play a song" / "Play a song" / "Xylophone" -> playRug Secret Xylophone Studio!
-    if (/\b(?:teach\s+me\s+(?:(?:how\s+)?to\s+(?:play|sing)\b|(?:a|some|the)\s+songs?\b|songs?\b|music\b|xylophone\b)|learn\s+(?:(?:how\s+)?to\s+(?:play|sing)\s+)?(?:a\s+song|songs|music|xylophone)\b|(?:play|sing)\s+(?:me\s+)?(?:a\s+song|some\s+music|the\s+xylophone)\b|xylophone(?:\s+studio|\s+songs?|\s+music)?\b|music\s+studio\b|secret\s+(?:music|xylophone|song))\b/i.test(low) && !/\b(?:soccer|basketball|baseball|football|chess|checkers|tag|gamebox)\b/i.test(low)) {
+    // 0a) Top-Priority Secret Song Place / Xylophone Song Studio Bridge (runs BEFORE OmniSearch so "secret song place" never opens "The Secret Garden"!)
+    if (!/\bsecret\s+garden\b/i.test(low) && /\b(?:secret\s+(?:music|xylophone|songs?|song\s+place|music\s+place|studio)|(?:secret\s+)?(?:xylophone|songs?|music)\s+(?:place|studio|room)|teach\s+me\s+(?:(?:how\s+)?to\s+(?:play|sing)\b|(?:a|some|the)\s+songs?\b|songs?\b|music\b|xylophone\b)|learn\s+(?:(?:how\s+)?to\s+(?:play|sing)\s+)?(?:a\s+song|songs|music|xylophone)\b|(?:play|sing)\s+(?:me\s+)?(?:a\s+song|some\s+music|songs|the\s+xylophone)\b|xylophone(?:\s+studio|\s+songs?|\s+music|\s+place)?)\b/i.test(low) && !/\b(?:soccer|basketball|baseball|football|chess|checkers|tag|gamebox)\b/i.test(low)) {
       let songArg = "";
       const sm = s.match(/\b(?:teach\s+me\s+(?:(?:how\s+)?to\s+(?:play|sing)|a\s+song(?:\s+called)?|the\s+song)|learn\s+(?:(?:how\s+)?to\s+play\s+)?(?:a\s+song\s+called)?|play\s+the\s+song)\s+(.+)$/i);
       if (sm && sm[1]) {
         const cleanedSong = sm[1].replace(/[.!?]+$/g, "").trim();
-        if (cleanedSong && !/^(?:a\s+song|some\s+music|music|songs|the\s+xylophone|xylophone|on\s+the\s+xylophone|please|now|orbie)$/i.test(cleanedSong)) {
+        if (cleanedSong && !/^(?:a\s+song|some\s+music|music|songs|the\s+xylophone|xylophone|on\s+the\s+xylophone|please|now|orbie|place|studio)$/i.test(cleanedSong)) {
           songArg = cleanedSong;
         }
       }
       const targetPlayRugUrl = "https://playrug.alongwithyou.app/?open=secret-music&from=kidsdesk" + (songArg ? ("&song=" + encodeURIComponent(songArg)) : "");
-      speakAndDismissHud("Let's head over to playRug's xylophone song studio!", function () {
+      speakAndDismissHud("Let's head over to the Secret Song place!", function () {
         window.location.href = targetPlayRugUrl;
       });
       return;
+    }
+
+    if (window.KidsDeskOrbieOmniSearch && typeof window.KidsDeskOrbieOmniSearch.tryHandleVoiceOrTypedQuery === "function") {
+      const omniHandled = await window.KidsDeskOrbieOmniSearch.tryHandleVoiceOrTypedQuery(s, {
+        fromVoice: true,
+        wasAmbientTurn: Boolean(wasAmbientTurn),
+        speakAndGuideCb: function (spokenReply, navFn) {
+          speakAndDismissHud(spokenReply, navFn);
+        }
+      });
+      if (omniHandled) return;
     }
 
     // Fast top-priority "go paint" / "let's paint" / "open paint" command so nothing upstream can intercept it!
@@ -131509,12 +131675,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
     helperState.greetingInProgress = true;
     try { document.body.classList.add("kd-orbie-listening-now", "kd-orbie-listening-active"); } catch (_el0) {}
 
-    // Arm CONTINUOUS multi-turn microphone SYNCHRONOUSLY inside tap gesture (NEVER destroying it during the 0.8s greeting!)
-    // so iOS Safari & Home-Screen PWA keep the user-gesture mic hot and hear the user both during and right after the greeting!
+    // Arm microphone SYNCHRONOUSLY inside tap gesture with pure silent chime (keepInitialGreetingRec:false & allowBargeIn:false
+    // so the instant Orbie speaks her reply, SpeechRecognition closes cleanly and iPhone plays through the 100% bottom loudspeaker!)
     window.KidsDeskMic.startTurnLoop({
       userGestureStart: true,
-      keepInitialGreetingRec: true,
-      allowBargeIn: true,
+      keepInitialGreetingRec: false,
+      allowBargeIn: false,
       expectOpenSpeech: true,
       hint: room === "freedraw"
         ? "Draw a dinosaur, trace letter A, red crayon, blue brush, fill background yellow, undo, clear, help"
@@ -131596,40 +131762,36 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       }
     });
 
-    armSpotlightFollowupIdleTimer(18000);
-
-    // Speak snappy pre-warmed greeting WITHOUT calling holdForThinking(true), preserving the iOS tap-gesture recognizer continuously!
-    if (desk && typeof desk.speakText === "function" && !(desk.state && desk.state.settings && desk.state.settings.soundEnabled === false)) {
-      helperState.paintPromptSpeaking = (room === "freedraw");
-      let released = false;
-      const releaseGreetHold = function () {
-        if (released) return;
-        released = true;
-        setTimeout(function () {
-          helperState.greetingInProgress = false;
-          helperState.paintPromptSpeaking = false;
-          if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
-            window.KidsDeskMic.setFastMode(false, false);
-          }
-          if (helperState.listening && !helperState.processingCommand && window.KidsDeskMic && typeof window.KidsDeskMic.ensureTurnLoopAlive === "function") {
-            window.KidsDeskMic.ensureTurnLoopAlive();
-          }
-          armSpotlightFollowupIdleTimer(18000);
-        }, 90);
-      };
-      setTimeout(releaseGreetHold, 2600);
-      desk.speakText(snappyGreet, {
-        forceSound: true,
-        rate: 1.0,
-        onEnd: releaseGreetHold,
-        onCancel: releaseGreetHold
-      });
-      return;
-    }
+    helperState.openedAtMs = performance.now();
     helperState.greetingInProgress = false;
+    helperState.paintPromptSpeaking = false;
     if (window.KidsDeskMic && typeof window.KidsDeskMic.setFastMode === "function") {
       window.KidsDeskMic.setFastMode(false, false);
     }
+    // Pure WebAudio 45ms 2-note "ears awake" chime (zero <audio> playback & zero audioSession='playback' flip so iOS Safari mic stays 100% live!)
+    try {
+      const soundOn = !(desk && desk.state && desk.state.settings && desk.state.settings.soundEnabled === false);
+      const ac = (soundOn && desk && typeof desk.getAudioContext === "function") ? desk.getAudioContext() : null;
+      if (ac) {
+        if (ac.state === "suspended" || ac.state === "interrupted") {
+          ac.resume().catch(function () {});
+        }
+        const t0 = ac.currentTime;
+        const o1 = ac.createOscillator();
+        const g1 = ac.createGain();
+        o1.type = "sine";
+        o1.frequency.setValueAtTime(659.25, t0);
+        o1.frequency.setValueAtTime(987.77, t0 + 0.055);
+        g1.gain.setValueAtTime(0.0001, t0);
+        g1.gain.linearRampToValueAtTime(0.055, t0 + 0.012);
+        g1.gain.exponentialRampToValueAtTime(0.0008, t0 + 0.14);
+        o1.connect(g1);
+        g1.connect(ac.destination);
+        o1.start(t0);
+        o1.stop(t0 + 0.15);
+      }
+    } catch (_wcE) {}
+    armSpotlightFollowupIdleTimer(18000);
   }
 
   if (hudRetryBtn) {
@@ -131755,14 +131917,11 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
 
   function toggleGlobalOrbieSpotlight() {
     mountGlobalOrbieBadges();
+    if (window.__kdSuppressNextOrbieClickUntil && performance.now() < window.__kdSuppressNextOrbieClickUntil) {
+      return;
+    }
     helperState.userExplicitlyMuted = false;
     helperState.justPushedUntil = performance.now() + 4500;
-    if (window.__kdHealAllAudioNow) {
-      try { window.__kdHealAllAudioNow(); } catch (_ha) {}
-    }
-    if (window.KidsDeskOrb && window.KidsDeskOrb.unlockAudioNow) {
-      window.KidsDeskOrb.unlockAudioNow();
-    }
     // Inside Spell Helper or Solar Block Calculator, top-bar Orbie triggers the studio's own instant
     // Spell/Math voice helper (instead of pausing the studio iframe!)
     const activeRoomNow = getActiveRoomName();
@@ -131770,15 +131929,12 @@ window.__KD_INLINE_BOOK_CATALOG__ = {"version":"v171-all-200-linear-23-illustrat
       window.KidsDeskSpellerCalc.pushOrbieListen();
       return;
     }
-    // Instant 0ms tactile chime so the child immediately feels & hears Orbie wake up on tap!
-    if (desk && typeof desk.playSoftPaperRustle === "function") {
-      try { desk.playSoftPaperRustle(); } catch (_pr) {}
-    }
-    const micActuallyLiveNow = Boolean(
+    const micTrulyCapturingNow = Boolean(
       window.KidsDeskMic &&
-      ((window.KidsDeskMic.isActive && window.KidsDeskMic.isActive()) || helperState.greetingInProgress)
+      ((window.KidsDeskMic.isTrulyCapturing && window.KidsDeskMic.isTrulyCapturing()) || helperState.greetingInProgress)
     );
-    if ((helperState.sessionActive || helperState.listening) && micActuallyLiveNow) {
+    const openAgeMs = performance.now() - (helperState.openedAtMs || 0);
+    if ((helperState.sessionActive || helperState.listening) && micTrulyCapturingNow && openAgeMs > 650) {
       desk.stopSpeech();
       hideGlobalHud(false);
       return;
@@ -159800,8 +159956,15 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     ghostLabelEl.style.visibility = "";
     if (!hit) return null;
 
-    if (hit.closest && hit.closest(".global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn")) {
-      return null;
+    var selfOrbHit = hit.closest ? hit.closest(".global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn") : null;
+    if (selfOrbHit) {
+      var cNameSpot = (desk && typeof desk.getCompanionName === "function" && desk.getCompanionName()) || "Orbie";
+      return {
+        key: "spot:ask_orbie",
+        label: "Ask " + cNameSpot,
+        speech: "Ask " + cNameSpot + "! Tap me anytime and tell me where you want to go—like Painting, Story Books, Make a Book, Games, or even the Secret Song place!",
+        el: selfOrbHit
+      };
     }
 
     var explicitEl = hit.closest ? hit.closest("[data-orbie-what]") : null;
@@ -159896,25 +160059,25 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
       var low = (cid + " " + raw).toLowerCase();
       var kidSay = "";
       var kidLbl = raw.slice(0, 34) || "Button";
-      if (/undo/.test(low)) { kidLbl = "Oops Button"; kidSay = "Oops button! Tap this to take back your last line."; }
-      else if (/redo/.test(low)) { kidLbl = "Bring Back"; kidSay = "Bring Back! Tap this to put your line back."; }
-      else if (/rewind/.test(low)) { kidLbl = "Rewind Zoom"; kidSay = "Rewind! Tap this to zoom back out one step."; }
+      if (/\bundo\b/.test(low)) { kidLbl = "Oops Button"; kidSay = "Oops button! Tap this to take back your last line."; }
+      else if (/\bredo\b/.test(low)) { kidLbl = "Bring Back"; kidSay = "Bring Back! Tap this to put your line back."; }
+      else if (/\brewind\b/.test(low)) { kidLbl = "Rewind Zoom"; kidSay = "Rewind! Tap this to zoom back out one step."; }
       else if (/put away magnifying|reset zoom/.test(low)) { kidLbl = "Normal Size"; kidSay = "Put Away! Tap this to make the page normal size again."; }
       else if (/magnifying glass/.test(low)) { kidLbl = "Magnifying Glass"; kidSay = "Magnifying Glass! Slide it around and tap it to zoom in."; }
-      else if (/clear|blank page|trash/.test(low)) { kidLbl = "Fresh Page"; kidSay = "Fresh Page! Tap this to start clean."; }
-      else if (/sticker/.test(low)) { kidLbl = "Stickers"; kidSay = "Stickers! Tap here to pick fun stickers."; }
+      else if (/\bclear\b|blank page|trash/.test(low)) { kidLbl = "Fresh Page"; kidSay = "Fresh Page! Tap this to start clean."; }
+      else if (/\bsticker/.test(low)) { kidLbl = "Stickers"; kidSay = "Stickers! Tap here to pick fun stickers."; }
       else if (/import book|upload.*book/.test(low)) { kidLbl = "Add Your Book"; kidSay = "Add Your Own Book! Put your stories and pictures on the shelf for free."; }
       else if (/auto.?turn/.test(low)) { kidLbl = "Turn Pages"; kidSay = "Page Turner! I will turn the pages for you as I read."; }
-      else if (/read aloud|hear/.test(low)) { kidLbl = "Read to Me"; kidSay = "Read to Me! Tap this so I read the words out loud."; }
-      else if (/hint|math step/.test(low)) { kidLbl = "Hint"; kidSay = "Hint button! Tap this and I will show you what to do next."; }
-      else if (/done|ready/.test(low)) { kidLbl = "Done"; kidSay = "Done button! Tap this green check when you finish."; }
-      else if (/microphone|mic|say your|answer out loud|answer/.test(low)) { kidLbl = "Talk Button"; kidSay = "Talk button! Tap this and say your answer out loud."; }
+      else if (/read aloud|\bhear\b/.test(low)) { kidLbl = "Read to Me"; kidSay = "Read to Me! Tap this so I read the words out loud."; }
+      else if (/\bhint\b|math step/.test(low)) { kidLbl = "Hint"; kidSay = "Hint button! Tap this and I will show you what to do next."; }
+      else if (/\bdone\b|\bready\b/.test(low)) { kidLbl = "Done"; kidSay = "Done button! Tap this green check when you finish."; }
+      else if (/microphone|\bmic\b|say your|answer out loud|\banswer\b/.test(low)) { kidLbl = "Talk Button"; kidSay = "Talk button! Tap this and say your answer out loud."; }
       else if (/sound|mute|volume|speaker/.test(low)) { kidLbl = "Sound"; kidSay = "Sound button! Turn my voice on or off."; }
       else if (/fullscreen/.test(low)) { kidLbl = "Big Screen"; kidSay = "Big Screen! Makes your desk fill the whole screen."; }
       else if (/parent/.test(low)) { kidLbl = "Grown-Ups"; kidSay = "Grown-Up Button! This one is for your mom, dad, or teacher."; }
       else if (/pack my desk|offline/.test(low)) { kidLbl = "Backpack"; kidSay = "Desk Backpack! Save books and games so they work without internet."; }
-      else if (/save/.test(low)) { kidLbl = "Save"; kidSay = "Save button! Keeps your work safe."; }
-      else if (/back|close/.test(low)) { kidLbl = "Go Back"; kidSay = "Go Back! Tap here to go back."; }
+      else if (/\bsave\b/.test(low)) { kidLbl = "Save"; kidSay = "Save button! Keeps your work safe."; }
+      else if (/\bback\b|\bclose\b/.test(low)) { kidLbl = "Go Back"; kidSay = "Go Back! Tap here to go back."; }
       else if (raw && raw.length >= 2) {
         kidSay = raw + "! Tap here to try it.";
       }
@@ -159974,6 +160137,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
           var v = typeof DESK_PROP_SPEECH[k] === "function" ? DESK_PROP_SPEECH[k]() : DESK_PROP_SPEECH[k];
           if (v) lines.push(v);
         });
+        var cNm = (desk && typeof desk.getCompanionName === "function" && desk.getCompanionName()) || "Orbie";
+        lines.push("Ask " + cNm + "! Tap me anytime and tell me where you want to go—like Painting, Story Books, Make a Book, Games, or even the Secret Song place!");
         window.KidsDeskOrb.prefetchPhrases(lines);
       } catch (_pwE) {}
     }
@@ -160046,18 +160211,70 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     });
   }
 
+  function enterOrbieInspectorMode(px, py, speakSelfImmediately) {
+    if (dragInspect.dragging) return;
+    dragInspect.dragging = true;
+    clearTimeout(dragInspect.holdOnSelfTimer);
+    dragInspect.holdOnSelfTimer = 0;
+    if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.closeSpotlight === "function") {
+      try { window.KidsDeskGlobalOrbie.closeSpotlight(true); } catch (_csE) {}
+    } else if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
+      try { window.KidsDeskMic.stop(); } catch (_msE) {}
+    }
+    if (typeof window.__kdForceLoudspeakerPlaybackNow === "function") {
+      window.__kdForceLoudspeakerPlaybackNow(true);
+    } else {
+      try {
+        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+          navigator.audioSession.type = "playback";
+        }
+      } catch (_asDrag) {}
+    }
+    if (dragInspect.originBtn) {
+      dragInspect.originBtn.style.opacity = "0.28";
+      dragInspect.originBtn.dataset.justDragged = "1";
+      try { dragInspect.originBtn.setPointerCapture(dragInspect.pointerId); } catch (_pc) {}
+    }
+    ghostEl.style.pointerEvents = "none";
+    ghostLabelEl.classList.add("hidden");
+    ghostEl.style.left = px + "px";
+    ghostEl.style.top = py + "px";
+    ghostEl.classList.remove("hidden", "is-returning");
+    ensureOrbieGhostLoopRunning();
+
+    if (speakSelfImmediately) {
+      var selfInfo = resolveWhatIsUnderPoint(px, py);
+      if (!selfInfo || selfInfo.key !== "spot:ask_orbie") {
+        var cNmSelf = (desk && typeof desk.getCompanionName === "function" && desk.getCompanionName()) || "Orbie";
+        selfInfo = {
+          key: "spot:ask_orbie",
+          label: "Ask " + cNmSelf,
+          speech: "Ask " + cNmSelf + "! Tap me anytime and tell me where you want to go—like Painting, Story Books, Make a Book, Games, or even the Secret Song place!",
+          el: dragInspect.originBtn
+        };
+      }
+      dragInspect.hoverKey = selfInfo.key;
+      dragInspect.hoverSpeech = selfInfo.speech;
+      dragInspect.lastValidInfo = selfInfo;
+      speakInspectedItem(selfInfo);
+    }
+  }
+
+  function isPointOutsideOriginButton(px, py, btn) {
+    if (!btn || typeof btn.getBoundingClientRect !== "function") return true;
+    var r = btn.getBoundingClientRect();
+    var pad = 6;
+    return (px < r.left - pad || px > r.right + pad || py < r.top - pad || py > r.bottom + pad);
+  }
+
   document.addEventListener("pointerdown", function (e) {
     var orbBtn = e.target && e.target.closest
       ? e.target.closest(".global-orbie-header-btn, #deskGlobalOrbieBtn, #frOrbieCompanionBtn")
       : null;
     if (!orbBtn) return;
-    if (window.__kdHealAllAudioNow) {
-      try { window.__kdHealAllAudioNow(); } catch (_h0) {}
-    }
-    if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
-      try { window.KidsDeskOrb.unlockAudioNow(); } catch (_u0) {}
-    }
+    // IMPORTANT: Do NOT call __kdHealAllAudioNow() here on pointerdown so quick taps preserve play-and-record for SpeechRecognition!
     prewarmDragOrbiePropVoicesOnce();
+    clearTimeout(dragInspect.holdOnSelfTimer);
     dragInspect.tracking = true;
     dragInspect.dragging = false;
     dragInspect.pointerId = e.pointerId;
@@ -160071,38 +160288,32 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     dragInspect.lastValidInfo = null;
     dragInspect.spokenDuringDragKey = "";
     dragInspect.audioConfirmedKey = "";
+
+    // Press-and-hold finger right on Orbie (~430ms): treat Orbie's own perch like any other spot she explains!
+    dragInspect.holdOnSelfTimer = setTimeout(function () {
+      if (!dragInspect.tracking || dragInspect.dragging) return;
+      if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+        try { window.KidsDeskOrb.unlockAudioNow(); } catch (_uHold) {}
+      }
+      enterOrbieInspectorMode(dragInspect.curX, dragInspect.curY, true);
+    }, 430);
   }, true);
 
   window.addEventListener("pointermove", function (e) {
     if (!dragInspect.tracking || e.pointerId !== dragInspect.pointerId) return;
+    dragInspect.curX = e.clientX;
+    dragInspect.curY = e.clientY;
     var dist = Math.hypot(e.clientX - dragInspect.startX, e.clientY - dragInspect.startY);
-    if (!dragInspect.dragging && dist > 24) {
-      dragInspect.dragging = true;
-      if (window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.closeSpotlight === "function") {
-        try { window.KidsDeskGlobalOrbie.closeSpotlight(true); } catch (_csE) {}
-      } else if (window.KidsDeskMic && typeof window.KidsDeskMic.stop === "function") {
-        try { window.KidsDeskMic.stop(); } catch (_msE) {}
+    // Only transition into drag-inspector once finger clearly leaves Orbie's button (so quick taps never collide with drag!)
+    if (!dragInspect.dragging && dist > 30 && isPointOutsideOriginButton(e.clientX, e.clientY, dragInspect.originBtn)) {
+      if (window.KidsDeskOrb && typeof window.KidsDeskOrb.unlockAudioNow === "function") {
+        try { window.KidsDeskOrb.unlockAudioNow(); } catch (_uMove) {}
       }
-      try {
-        if (navigator.audioSession && navigator.audioSession.type !== "playback") {
-          navigator.audioSession.type = "playback";
-        }
-      } catch (_asDrag) {}
-      if (dragInspect.originBtn) {
-        dragInspect.originBtn.style.opacity = "0.28";
-        dragInspect.originBtn.dataset.justDragged = "1";
-        try { dragInspect.originBtn.setPointerCapture(e.pointerId); } catch (_pc) {}
-      }
-      ghostEl.style.pointerEvents = "none";
-      ghostLabelEl.classList.add("hidden");
-      ghostEl.classList.remove("hidden", "is-returning");
-      ensureOrbieGhostLoopRunning();
+      enterOrbieInspectorMode(e.clientX, e.clientY, false);
     }
     if (!dragInspect.dragging) return;
     e.preventDefault();
 
-    dragInspect.curX = e.clientX;
-    dragInspect.curY = e.clientY;
     ghostEl.style.left = e.clientX + "px";
     ghostEl.style.top = e.clientY + "px";
 
@@ -160118,11 +160329,12 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
         dragInspect.hoverKey = info.key;
         dragInspect.hoverSpeech = info.speech;
         clearTimeout(dragInspect.hoverSpeakTimer);
+        var hoverDelayMs = (info.key === "spot:ask_orbie") ? 240 : 120;
         dragInspect.hoverSpeakTimer = setTimeout(function () {
           if (dragInspect.dragging && dragInspect.hoverKey === info.key && dragInspect.spokenDuringDragKey !== info.key) {
             speakInspectedItem(info);
           }
-        }, 120);
+        }, hoverDelayMs);
       }
     } else {
       dragInspect.hoverKey = "";
@@ -160133,6 +160345,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
 
   function finishOrbieDrag(e) {
     if (!dragInspect.tracking || (e && e.pointerId !== undefined && e.pointerId !== dragInspect.pointerId)) return;
+    clearTimeout(dragInspect.holdOnSelfTimer);
+    dragInspect.holdOnSelfTimer = 0;
     clearTimeout(dragInspect.hoverSpeakTimer);
     var wasDragging = dragInspect.dragging;
     var btn = dragInspect.originBtn;
@@ -160141,10 +160355,14 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     dragInspect.pointerId = null;
 
     if (!wasDragging) {
+      // Clean quick tap! Let the browser's trusted native click event fire toggleGlobalOrbieSpotlight() -> pure instant listening!
+      if (btn) btn.dataset.justDragged = "0";
       clearHoverHighlight();
       return;
     }
 
+    // Was a hold-on-Orbie or drag-inspect: block synthetic click so releasing finger doesn't cut off Orbie's explanation!
+    window.__kdSuppressNextOrbieClickUntil = performance.now() + 340;
     var suppressClickOnce = function (ce) {
       ce.preventDefault();
       ce.stopPropagation();
@@ -160154,23 +160372,11 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
     setTimeout(function () {
       window.removeEventListener("click", suppressClickOnce, true);
       if (btn) btn.dataset.justDragged = "0";
-    }, 240);
+    }, 320);
 
     var dropInfo = resolveWhatIsUnderPoint(dragInspect.curX, dragInspect.curY) || dragInspect.lastValidInfo;
-    var netDist = Math.hypot(dragInspect.curX - dragInspect.startX, dragInspect.curY - dragInspect.startY);
     clearHoverHighlight();
     ghostLabelEl.classList.add("hidden");
-
-    if (!dropInfo && !dragInspect.spokenDuringDragKey && netDist < 44 && window.KidsDeskGlobalOrbie && typeof window.KidsDeskGlobalOrbie.openSpotlight === "function") {
-      if (btn) {
-        btn.style.opacity = "";
-        btn.dataset.justDragged = "0";
-      }
-      ghostEl.classList.add("hidden");
-      ghostEl.classList.remove("is-returning");
-      window.KidsDeskGlobalOrbie.openSpotlight();
-      return;
-    }
 
     if (dropInfo && dropInfo.key !== "desk:wood" && (dropInfo.key !== dragInspect.spokenDuringDragKey || dragInspect.audioConfirmedKey !== dropInfo.key)) {
       speakInspectedItem(dropInfo);
@@ -160195,6 +160401,8 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   }
 
   function emergencyClearOrbieDragGhost() {
+    clearTimeout(dragInspect.holdOnSelfTimer);
+    dragInspect.holdOnSelfTimer = 0;
     clearTimeout(dragInspect.hoverSpeakTimer);
     if (dragInspect.originBtn) {
       dragInspect.originBtn.style.opacity = "";
@@ -162554,6 +162762,15 @@ body.tight-landscape-vh #orbFaceModal.orb-big-canvas-mode #orbEditorCanvas {
   function getWholeAppCatalog() {
     if (cachedCatalog && cachedCatalog.length > 35) return cachedCatalog;
     var cat = [
+      {
+        id: "nav:secret_song_place",
+        title: "Secret Song Place & Xylophone Studio",
+        keywords: "secret song place songs xylophone music studio teach me how to play a song piano melody",
+        answer: "Let's head over to the Secret Song place!",
+        go: function () {
+          window.location.href = "https://playrug.alongwithyou.app/?open=secret-music&from=kidsdesk";
+        }
+      },
       {
         id: "nav:draw_orbie",
         title: "Draw Orbie's Face & Mouth",

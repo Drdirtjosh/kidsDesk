@@ -4480,6 +4480,7 @@ function sanitizeServerCustomPlushList(prevList, incList) {
 }
 
 async function handleMakeCustomPlush(request, env, ctx) {
+  try {
   const body = await request.json().catch(() => ({}));
   if (!getGeminiKey(env)) {
     return jsonResponse({
@@ -4580,7 +4581,7 @@ async function handleMakeCustomPlush(request, env, ctx) {
     "CRITICAL ISOLATION RULE: Place the stuffed toy on a 100% pure solid flat #FFFFFF white background with ZERO floor shadow, ZERO cast shadow, ZERO basket, ZERO background room, ZERO text, ZERO labels, and ZERO watermarks."
   ].filter(Boolean).join(" ");
 
-  const imgRes = await callGeminiImageWithRefs(env, plushPrompt, [{ mimeType, base64: cleanB64 }], "1:1");
+  const imgRes = await callGeminiMultimodalImage(env, plushPrompt, [{ mimeType, base64: cleanB64 }], "1:1", { paidPass: true });
   if (!imgRes || !imgRes.base64) {
     return jsonResponse({
       ok: false,
@@ -4636,9 +4637,15 @@ async function handleMakeCustomPlush(request, env, ctx) {
       base64DataUrl: `data:${imgRes.mimeType || "image/png"};base64,${imgRes.base64}`
     }
   });
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      error: "Our storybook plush painter hit a brief hiccup — 0 Voice Credits charged! Please try again."
+    }, 500);
+  }
 }
 
-async function handleParentNoteToJosh(request, env) {
+async function handleParentNoteToJosh(request, env, ctx) {
   const body = await request.json().catch(() => ({}));
   const cap = await checkAndIncrementRateCap(env, request, body, "parent_note_daily", 15, "daily");
   if (!cap.allowed) return jsonResponse({ ok: true, throttled: true });
@@ -4668,20 +4675,23 @@ async function handleParentNoteToJosh(request, env) {
     await mjSaveEntries(env, MJ_NOTES_R2_KEY, pList);
   } catch (_pne) {}
   try {
-    fetch("https://launch.cryptobotman.workers.dev/api/inbox/ingest", {
+    const appSlug = /playrug/i.test(sourceApp) ? "playrug" : (/backroom/i.test(sourceApp) ? "backroom" : (/studio/i.test(sourceApp) ? "studio" : "kidsdesk"));
+    const fwdP = fetch("https://launch.cryptobotman.workers.dev/api/inbox/ingest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         id: entry.id,
-        app: "kidsdesk",
+        app: appSlug,
         kind: "parent_aloha_note",
         nickname: entry.parentName || entry.kidName || "Parent",
         parentEmail: entry.parentEmail || "",
-        roomContext: "kidsDesk Father's Aloha Note",
+        roomContext: `${sourceApp} Father's Aloha Note`,
         message: entry.message,
         createdAt: Date.now()
       })
     }).catch(() => {});
+    if (ctx && ctx.waitUntil) ctx.waitUntil(fwdP);
+    else await fwdP;
   } catch (_lfe) {}
 
   try {
@@ -6146,7 +6156,7 @@ export default {
       const k = getGeminiKey(env);
       return jsonResponse({
         ok: true,
-        version: "v235",
+        version: "v238",
         workerActive: true,
         hasGeminiKey: Boolean(k),
         keyHint: k ? (k.slice(0, 6) + "..." + k.slice(-3)) : "",
@@ -6245,7 +6255,7 @@ self.addEventListener("fetch", (event) => {
       return handleMakeCustomPlush(request, env, ctx);
     }
     if (url.pathname === "/api/kids/parent-note-to-josh" && request.method === "POST") {
-      return handleParentNoteToJosh(request, env);
+      return handleParentNoteToJosh(request, env, ctx);
     }
     if (url.pathname === "/api/custom-request" && request.method === "POST") {
       try {
@@ -6627,7 +6637,7 @@ self.addEventListener("fetch", (event) => {
         const swRes = await env.ASSETS.fetch(request);
         if (swRes.ok) {
           let swTxt = await swRes.text();
-          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v235$2");
+          swTxt = swTxt.replace(/(CACHE_NAME\s*=\s*["'][^"']+)(["'])/, "$1-v238$2");
           const sh = new Headers(swRes.headers);
           sh.set("Content-Type", "application/javascript; charset=utf-8");
           sh.set("Cache-Control", "no-cache, must-revalidate");
@@ -6672,7 +6682,7 @@ self.addEventListener("fetch", (event) => {
         const sharedAgeRaw = parseInt(String(url.searchParams.get("age") || url.searchParams.get("a") || "").replace(/[^0-9]/g, ""), 10);
         const sharedAge = (!isNaN(sharedAgeRaw) && sharedAgeRaw >= 4 && sharedAgeRaw <= 14) ? String(sharedAgeRaw) : "";
         const etag = (assetRes.headers.get("etag") || "live").replace(/[^a-zA-Z0-9_-]/g, "");
-        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v235/" + etag;
+        const cacheKey = "https://kidsdesk-edge.internal/hub-sync-v238/" + etag;
         let baseSyncedHtml = "";
         try {
           const cachedHtml = await caches.default.match(cacheKey);

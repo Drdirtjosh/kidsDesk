@@ -1,5 +1,5 @@
 // === KIDSDESK v207 SUBPATH-SAFE OFFLINE BASE DESK + MODULAR "PACK MY DESK" SERVICE WORKER ===
-const CACHE_NAME = "kidsdesk-pwa-v237-clean-mic-fractions-pump10";
+const CACHE_NAME = "kidsdesk-pwa-v240-iphone-mic-loudspeaker-fix";
 const SCOPE_URL = new URL("./", self.location.href);
 const SCOPE_PATH = SCOPE_URL.pathname;
 

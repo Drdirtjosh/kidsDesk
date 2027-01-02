@@ -2817,12 +2817,20 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       }
     }
 
+    function forceCalcLoudspeakerPlaybackNow() {
+      if (typeof activeRecognition !== "undefined" && activeRecognition) return;
+      if (typeof activeMediaRecorder !== "undefined" && activeMediaRecorder && activeMediaRecorder.state === "recording") return;
+      if (typeof activeMediaStream !== "undefined" && activeMediaStream) return;
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = "ambient"; } catch (_asAmb) {}
+        try { navigator.audioSession.type = "playback"; } catch (_asPlay) {}
+      }
+    }
+
     function unlock(fromMicBtn) {
       if (!fromMicBtn) {
         postMicHtmlMode = false;
-        if (navigator.audioSession) {
-          try { navigator.audioSession.type = "playback"; } catch (_asErr) {}
-        }
+        forceCalcLoudspeakerPlaybackNow();
       }
       var c = getSharedAC();
       if (c) {
@@ -2867,9 +2875,9 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
     }
 
     async function recoverAfterMic() {
-      if (navigator.audioSession) {
-        try { navigator.audioSession.type = "playback"; } catch (_asRec) {}
-      }
+      forceCalcLoudspeakerPlaybackNow();
+      setTimeout(forceCalcLoudspeakerPlaybackNow, 115);
+      setTimeout(forceCalcLoudspeakerPlaybackNow, 260);
       var c = getSharedAC();
       if (c) {
         if (c.state !== "running") {
