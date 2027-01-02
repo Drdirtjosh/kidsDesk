@@ -9461,11 +9461,11 @@ document.title = "Orbie's Speller & Solar Calculator — kidsDesk";
       calcState.bStr = String(db);
       calcState.result = dop === "-" ? (da - db) : (dop === "×" ? (da * db) : (da + db));
       calcState.solved = true;
-      calcState.animKind = "none";
-      calcState.animT = 1;
-      calcState.animDur = 1.0;
-      calcState.squishFired = true;
-      calcState.landedMask = 0xffff;
+      calcState.animKind = d.instant ? "none" : (dop === "-" ? "sub_fly" : "add_merge");
+      calcState.animT = d.instant ? 1 : 0;
+      calcState.animDur = 1.28;
+      calcState.squishFired = Boolean(d.instant);
+      calcState.landedMask = d.instant ? 0xffff : 0;
       updateCalcReadouts();
       if (typeof drawSolarBlockCanvas === "function") drawSolarBlockCanvas(performance.now() * 0.001);
     }
